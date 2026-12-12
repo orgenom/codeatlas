@@ -5,6 +5,7 @@
 // A relationship whose ends collapse onto one shape is hidden.
 import type { World } from "../atlas/world";
 import type { Look } from "../style/looks";
+import { railsOf } from "./rails";
 import { nearestVisible, type Visible } from "./visible";
 
 export interface Bundle {
@@ -31,7 +32,10 @@ export const LINK_BUDGET = 2500;
 
 export function bundleEdges(world: World, visible: Visible): Bundle[] {
   const bundles = new Map<string, Bundle>();
+  // Links to a rail are taps, not wires (view/rails.ts). A picked thing gets its own back in `detailEdges`.
+  const rails = railsOf(world);
   for (const rel of world.relationships) {
+    if (rails.has(rel.to)) continue;
     const a = nearestVisible(world, visible, rel.from);
     const b = nearestVisible(world, visible, rel.to);
     if (!a || !b || a === b) continue;
@@ -160,8 +164,11 @@ export function withinBudget(world: World, visible: Visible, fine: Bundle[], bud
  */
 export function detailEdges(world: World, visible: Visible, id: string, known: ReadonlySet<string>): Bundle[] {
   const out = new Map<string, Bundle>();
+  // A rail's own taps are not fanned out as wires: there are thousands. Its users are marked instead.
+  const rails = railsOf(world);
   for (const inner of [id, ...world.descendants(id)]) {
     for (const rel of world.relationshipsOf(inner)) {
+      if (rails.has(rel.to) && rel.to === inner) continue;
       const a = nearestVisible(world, visible, rel.from);
       const b = nearestVisible(world, visible, rel.to);
       if (!a || !b || a === b || (a !== id && b !== id)) continue;

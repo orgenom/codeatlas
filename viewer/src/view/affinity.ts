@@ -4,6 +4,7 @@
 // group, and an explicit `near` hint.
 import type { World } from "../atlas/world";
 import type { Affinity, Directed } from "../layout/types";
+import { railsOf } from "./rails";
 
 /**
  * Affinities between the children of every container, keyed by container id
@@ -40,7 +41,9 @@ export function computeAffinities(world: World): Map<string, Affinity[]> {
     bump(i === 0 ? "" : px[i - 1]!, px[i]!, py[i]!, weight);
   };
 
-  for (const rel of world.relationships) link(rel.from, rel.to, 1);
+  // A link to a rail (view/rails.ts) says nothing about closeness: everything has one.
+  const rails = railsOf(world);
+  for (const rel of world.relationships) if (!rails.has(rel.to)) link(rel.from, rel.to, 1);
   for (const entity of world.entities.values()) {
     for (const near of entity.raw.layout?.near ?? []) {
       const target = world.docs[entity.doc]!.prefix + near;
@@ -110,8 +113,9 @@ export function computeFlows(world: World): Flows {
     for (let k = i + 1; k < py.length; k++) bias.set(py[k]!, (bias.get(py[k]!) ?? 0) - weight);
   };
 
+  const rails = railsOf(world);
   for (const rel of world.relationships) {
-    if (rel.raw.directed ?? true) link(rel.from, rel.to, 1);
+    if ((rel.raw.directed ?? true) && !rails.has(rel.to)) link(rel.from, rel.to, 1);
   }
   for (const flow of world.flows) {
     for (let i = 1; i < flow.steps.length; i++) link(flow.steps[i - 1]!.at, flow.steps[i]!.at, 2);

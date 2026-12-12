@@ -205,6 +205,8 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | `crystal` | node | no, drawn by a skin |  |
 | `led` | node | no, drawn by a skin |  |
 | `standee` | node | no, drawn by a skin |  |
+| `package` | node | no, drawn by a skin |  |
+| `rail` | node | no, drawn by a skin |  |
 | `board` | enclosure | no, drawn by a skin |  |
 | `zone` | enclosure | no, drawn by a skin |  |
 | `chassis` | enclosure | no, drawn by a skin |  |

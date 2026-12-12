@@ -1,6 +1,6 @@
 // Builds what a layout strategy needs from the world and what is visible.
 import type { World } from "../atlas/world";
-import type { LayoutInput, LayoutNode, Vec3 } from "../layout/types";
+import type { LayoutInput, LayoutNode, Tree, Vec3 } from "../layout/types";
 import { shapes, type NodeShape } from "../shapes";
 import { computeAffinities, computeFlows } from "./affinity";
 import type { EntityLook, Look } from "../style/looks";
@@ -16,6 +16,25 @@ function links(world: World): Links {
   const value = { affinities: computeAffinities(world), flows: computeFlows(world) };
   linkCache.set(world, { size: world.entities.size, value });
   return value;
+}
+
+const NONE: readonly never[] = [];
+const trees = new WeakMap<World, Tree>();
+
+/** The whole tree of a world, on screen or not. One object per world, so strategies can key a cache on it. */
+export function treeOf(world: World): Tree {
+  let tree = trees.get(world);
+  if (!tree) {
+    tree = {
+      get roots() {
+        return world.roots;
+      },
+      children: (id) => world.entities.get(id)?.children ?? NONE,
+      near: (container) => links(world).affinities.get(container) ?? NONE,
+    };
+    trees.set(world, tree);
+  }
+  return tree;
 }
 
 /** Size of an entity's own shape, from its builder. */
@@ -55,6 +74,7 @@ export function buildLayoutInput(
     flows: flows.links,
     bias: flows.bias,
     seed: options.seed,
+    tree: treeOf(world),
     pinned: options.pinned,
   };
 }

@@ -36,6 +36,19 @@ export interface Directed {
   weight: number;
 }
 
+/**
+ * The whole tree, including what is closed or hidden. A strategy that budgets
+ * space needs it: how much room a closed folder gets must not depend on
+ * whether it happens to be open. One object per world, so it can key a cache.
+ */
+export interface Tree {
+  roots: readonly string[];
+  /** Everything directly inside a thing, on screen or not. */
+  children(id: string): readonly string[];
+  /** Affinities between the children of a container ("" for the roots). */
+  near(container: string): readonly Affinity[];
+}
+
 export interface LayoutInput {
   roots: LayoutNode[];
   /** Affinities between the children of each container, keyed by container id ("" for the roots). */
@@ -49,6 +62,8 @@ export interface LayoutInput {
    */
   bias?: Map<string, number>;
   seed: number;
+  /** The whole tree, for strategies that budget space. See `Tree`. */
+  tree?: Tree;
   /** Positions a person dragged, relative to the parent's centre. They win over the strategy. */
   pinned: Map<string, Vec3>;
 }

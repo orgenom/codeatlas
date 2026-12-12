@@ -24,6 +24,12 @@
 //   rom      an artifact: a package with a window, one lit line per file.
 //   module   a closed repository or system: a daughterboard raised on pin
 //            headers, one chip on it per thing inside.
+//   package  a closed folder on a big board: a moulded package that fills the
+//            folder's outline exactly, so opening it reveals what is inside
+//            and moves nothing. It is taller the more it holds, and has one
+//            row of balls along each side per level of folders inside.
+//   rail     something almost everything links to (view/rails.ts): a copper
+//            bus bar. Links to it are not drawn as wires.
 //   crystal  a coordinator: a clock crystal with one trace per connection;
 //            light runs out along them in turn at the dispatch rate.
 //   led      an entry point: an LED on two legs that flashes once per run.
@@ -515,6 +521,66 @@ export const led: NodeShape = {
     const die = blinker(new THREE.SphereGeometry(r * 0.55, 16, 10), mixHex(color, "#ffffff", 0.4), opacity * 0.15, ctx.theme.dark);
     out.add(at(die, 0, floor + legH + bodyH * 0.8, 0));
     if (rate > 0) out.userData.tick = (t: number) => setOpacity(die, ((t * rate) % 1 < 0.15 ? 1 : 0.1) * opacity);
+    return out;
+  },
+};
+
+export const lid: NodeShape = {
+  category: "node",
+  bounds: (p) => [num(p, "w", 2), num(p, "h", 0.5), num(p, "d", 2)],
+  build(p, ctx) {
+    const [w, h, d] = this.bounds(p);
+    const floor = -h / 2;
+    const rim = Math.min(0.14, Math.min(w, d) * 0.07);
+    // A dark moulded base with a cap in the folder's colour set in from the rim. The two never share a
+    // face, so they read apart from any distance.
+    const base = (h - STANDOFF) * 0.55;
+    const cap = h - STANDOFF - base;
+    const body = new THREE.BoxGeometry(w, base, d);
+    const lidTop = new THREE.BoxGeometry(w - rim * 2, cap, d - rim * 2);
+    const out = group(
+      at(mesh(body, colored(p, ctx, bodyColor(p, 0.7)), true), 0, floor + STANDOFF + base / 2, 0),
+      at(mesh(lidTop, colored(p, ctx), true), 0, floor + STANDOFF + base + cap / 2, 0),
+    );
+    // Pin 1: a gold corner post, the way a package marks which way round it goes.
+    const dot = Math.min(0.3, Math.min(w, d) * 0.1);
+    const marks: Box[] = [[dot, cap, dot, -w / 2 + dot / 2, floor + STANDOFF + base + cap / 2, -d / 2 + dot / 2]];
+    // One gold band round the base per level of folders inside: how deep it goes.
+    const levels = clampInt(num(p, "levels", 1), 1, 4);
+    const step = base / (levels + 1);
+    for (let i = 1; i <= levels; i++) {
+      const y = floor + STANDOFF + step * i;
+      const t = Math.min(0.03, step * 0.4);
+      marks.push([w + 0.03, t, 0.03, 0, y, -d / 2], [w + 0.03, t, 0.03, 0, y, d / 2], [0.03, t, d + 0.03, -w / 2, y, 0], [0.03, t, d + 0.03, w / 2, y, 0]);
+    }
+    out.add(mesh(boxes(marks), plain(p, ctx, GOLD)));
+    const glow = halo(new THREE.BoxGeometry(w, h, d), p);
+    if (glow) out.add(glow);
+    return out;
+  },
+};
+
+export const rail: NodeShape = {
+  category: "node",
+  bounds: (p) => {
+    const [w, , d] = chipBody(p);
+    return [w + LEG * 2, 0.34, d + LEG * 2];
+  },
+  build(p, ctx) {
+    const [w, h, d] = this.bounds(p);
+    const floor = -h / 2;
+    // A bar of bare copper on two posts, with a tap hole per hundred users, up to eight.
+    const bar = new THREE.BoxGeometry(w, 0.12, d * 0.62);
+    const out = group(
+      at(mesh(bar, plain(p, ctx, COPPER), true), 0, floor + h - 0.06, 0),
+      mesh(boxes([[0.14, h - 0.12, d * 0.4, -w / 2 + 0.14, floor + (h - 0.12) / 2, 0], [0.14, h - 0.12, d * 0.4, w / 2 - 0.14, floor + (h - 0.12) / 2, 0]]), plain(p, ctx, TIN)),
+    );
+    const taps = clampInt(num(p, "users", 100) / 100, 1, 8);
+    const holes: Box[] = [];
+    for (let i = 0; i < taps; i++) holes.push([0.07, 0.012, 0.07, ((i + 0.5) / taps - 0.5) * (w - 0.3), floor + h + 0.004, 0]);
+    out.add(mesh(boxes(holes), colored(p, ctx)));
+    const glow = halo(bar, p);
+    if (glow) out.add(at(glow, 0, floor + h - 0.06, 0));
     return out;
   },
 };

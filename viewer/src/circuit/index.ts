@@ -17,7 +17,8 @@ import { shapes } from "../shapes/types";
 import { skins } from "../style/skins";
 import { pcb } from "./arrange";
 import { board, chassis, shield, zone } from "./boards";
-import { chip, crystal, header, jack, led, memory, module, rom, smd, standee } from "./parts";
+import { floorplan } from "./floorplan";
+import { chip, crystal, header, jack, led, lid, memory, module, rail, rom, smd, standee } from "./parts";
 import "./router";
 import { circuitSkin } from "./skin";
 import { trace } from "./trace";
@@ -33,6 +34,8 @@ shapes
   .register("crystal", crystal)
   .register("led", led)
   .register("standee", standee)
+  .register("package", lid)
+  .register("rail", rail)
   .register("board", board)
   .register("zone", zone)
   .register("chassis", chassis)
@@ -49,7 +52,9 @@ strategies.register("circuit", {
   routing: "trace",
   skin: "circuit",
   frameRoot: true,
+  // A big map is budgeted from the top down (circuit/floorplan.ts). A small one reads as a line.
   layout: (input) =>
+    floorplan(input) ??
     runLayout(input, {
       mode: "ground",
       // As in the factory, an order the atlas gave is kept, and everything else is placed by how work passes.

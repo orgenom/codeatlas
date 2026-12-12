@@ -19,6 +19,9 @@ import { ACTOR_KIND, namesActor } from "../story/people";
 import type { EntityNode, World } from "../atlas/world";
 import type { EntityLook, Look } from "../style/looks";
 import type { Skin } from "../style/skins";
+import { railsOf } from "../view/rails";
+import { treeOf } from "../view/layoutInput";
+import { lidSize, planOf } from "./floorplan";
 
 const NODE: Record<string, { shape: string; extra?: Record<string, boolean> }> = {
   block: { shape: "chip" },
@@ -62,6 +65,22 @@ function maskFor(entity: EntityNode, world: World): string {
   return palette[Math.max(0, siblings.indexOf(entity.id)) % palette.length]!;
 }
 
+/** The mask colour of the top zone a container sits in: the board's children take the colours in turn. */
+function zoneColor(entity: EntityNode, world: World): string {
+  const palette = world.theme.dark ? ZONES : ZONES_LIGHT;
+  const path = [...world.ancestors(entity.id).reverse(), entity.id];
+  // The first container that has siblings decides: below a lone root, its children.
+  let list: readonly string[] = world.roots;
+  for (const id of path) {
+    const index = list.indexOf(id);
+    if (list.length > 1) return palette[Math.max(0, index) % palette.length]!;
+    list = world.entities.get(id)!.children;
+  }
+  return palette[0]!;
+}
+const ZONES = ["#2f6fd0", "#8a48b0", "#c0445a", "#3f9a76", "#b8862a", "#2c8f98", "#c2622c", "#6a7386"];
+const ZONES_LIGHT = ["#3c6fc0", "#8a52a8", "#b54a5a", "#2f8f6b", "#b8952c", "#2c8f98", "#c2622c", "#5d6676"];
+
 /** Stories whose actor names this person, for the rings on their pad. Matched as story/people.ts matches them. */
 function storiesOf(entity: EntityNode, world: World): number {
   const people = [...world.entities.values()].filter((e) => e.raw.kind === ACTOR_KIND).map((e) => ({ id: e.id, name: e.raw.name }));
@@ -91,6 +110,29 @@ export const circuitSkin: Skin = {
       : board
         ? { shape: "board", requested: null, params: { color: maskFor(entity, world), opacity: 1, label, padding: 1, thickness: 0.55 } }
         : { shape: "zone", requested: null, params: { color: world.theme.tokens.ink ?? "#ffffff", opacity: 1, label, padding: 0.5, thickness: 0.02 } };
+
+    // On a big board a closed folder is a package that fills the folder's outline (circuit/floorplan.ts).
+    if (entity.children.length) {
+      const plan = planOf(treeOf(world));
+      const size = plan && lidSize(plan, entity.id);
+      if (plan && size) {
+        const parts = plan.parts.get(entity.id) ?? 1;
+        let levels = 0;
+        const deepest = (id: string, depth: number) => {
+          levels = Math.max(levels, depth);
+          if (depth < 4) for (const child of world.entities.get(id)!.children) if (world.entities.get(child)!.children.length) deepest(child, depth + 1);
+        };
+        deepest(entity.id, 1);
+        // Each top zone of the board has a solder mask colour, and everything in it wears it, so a
+        // zone reads as one area however far it is opened. A colour a lens set is kept.
+        const own = look.params.color === entity.look.params.color;
+        const color = own ? zoneColor(entity, world) : (look.params.color ?? "#888888");
+        return { shape: "package", requested: look.requested, params: { ...look.params, color, w: size[0], d: size[1], h: Math.round((0.3 + 0.22 * Math.log10(parts)) * 100) / 100, levels }, expanded };
+      }
+    }
+    // Something almost everything links to is a rail: a bus bar, with no wires drawn to it (view/rails.ts).
+    const users = railsOf(world).get(entity.id);
+    if (users != null && look.shape === "block") return { shape: "rail", requested: look.requested, params: { ...look.params, users }, expanded };
 
     const part = NODE[look.shape];
     if (!part) return { ...look, expanded };
