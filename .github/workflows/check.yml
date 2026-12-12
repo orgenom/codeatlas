@@ -25,7 +25,17 @@ jobs:
         os: [ubuntu-latest, windows-latest]
         python: ["3.11", "3.13"]
     steps:
-      - uses: actions/checkout@v4
+      # The repository uses SHA-256 object names, which actions/checkout cannot fetch yet.
+      - name: Check out (SHA-256 repository)
+        shell: bash
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}"
+          git fetch -q --depth=1 origin "${{ github.sha }}"
+          git checkout -q FETCH_HEAD
+          git remote set-url origin "https://github.com/${{ github.repository }}"
 
       - uses: astral-sh/setup-uv@v6
         with:

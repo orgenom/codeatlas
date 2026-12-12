@@ -25,7 +25,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      # The repository uses SHA-256 object names, which actions/checkout cannot fetch yet.
+      - name: Check out (SHA-256 repository)
+        shell: bash
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}"
+          git fetch -q --depth=1 origin "${{ github.sha }}"
+          git checkout -q FETCH_HEAD
+          git remote set-url origin "https://github.com/${{ github.repository }}"
 
       - name: Work out the version and the tag
         run: |
@@ -98,12 +108,14 @@ jobs:
           cat > "$RUNNER_TEMP/notes.md" <<EOF
           **Try it on Windows:** download \`CodeAtlas-windows.zip\` below, unzip it, and double-click \`CodeAtlas.cmd\`. Nothing else is needed.
 
-          **With [uv](https://docs.astral.sh/uv/):**
+          **With [uv](https://docs.astral.sh/uv/):** download the \`.whl\` file below, then in that folder:
 
           \`\`\`
-          uv tool install $base/codeatlas-$VERSION-py3-none-any.whl
+          uv tool install ./codeatlas-$VERSION-py3-none-any.whl
           codeatlas demo
           \`\`\`
+
+          (In a public repository you can also install straight from $base/codeatlas-$VERSION-py3-none-any.whl.)
 
           What changed: see [CHANGELOG.md](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/CHANGELOG.md).
           EOF
