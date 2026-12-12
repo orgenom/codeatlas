@@ -270,6 +270,8 @@ const LINK_REACH: Record<string, number> = { line: 45, arc: 60, pipe: 110 };
 const NODE_REACH = 220;
 /** Once near, a thing stays near until this much further away, so it does not flicker at the edge. */
 const HOLD = 1.25;
+/** A link longer than this is never built in full on a big map: it stays its line. */
+const FULL_LINK_MAX = 150;
 /** Most full link shapes built in one frame. The rest wait a frame, as lines, so a fast zoom never stalls. */
 const BUILDS_PER_FRAME = 250;
 /** The camera must move this share of its distance to what it looks at before detail is looked at again. */
@@ -1286,13 +1288,16 @@ export class SceneView {
     if (item.kind === 0) {
       const record = item.edge;
       // What is selected or in focus is what the reader is looking at: always in full.
-      const near = !this.lodLinks || record.loose || record.edge.selected || (focus && !record.glass) || record.line.distanceTo(eye) < record.reach * (record.near ? HOLD : 1);
+      // A link that crosses a huge map would be tens of thousands of pieces in full, so it stays a line whatever it is.
+      const short = record.loose || record.line.length <= FULL_LINK_MAX;
+      const near = !this.lodLinks || (short && (record.loose || record.edge.selected || (focus && !record.glass) || record.line.distanceTo(eye) < record.reach * (record.near ? HOLD : 1)));
       if (near === record.near) return;
       record.near = near;
       this.staleEdges.add(item.key);
     } else if (item.kind === 1) {
       const record = item.trunk;
-      const near = !this.lodLinks || record.loose || (focus && !record.glass) || record.line.distanceTo(eye) < record.reach * (record.near ? HOLD : 1);
+      const short = record.loose || record.line.length <= FULL_LINK_MAX;
+      const near = !this.lodLinks || (short && (record.loose || (focus && !record.glass) || record.line.distanceTo(eye) < record.reach * (record.near ? HOLD : 1)));
       if (near === record.near) return;
       record.near = near;
       this.staleTrunks.add(item.key);

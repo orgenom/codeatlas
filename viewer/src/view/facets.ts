@@ -45,26 +45,39 @@ const countCache = new WeakMap<World, { size: number; value: Map<string, Counts>
 export function counts(world: World): Map<string, Counts> {
   const cached = countCache.get(world);
   if (cached && cached.size === world.entities.size) return cached.value;
+  // One pass over the things, the links and the flows, each handing its numbers to
+  // everything that holds it. Asking every thing about every link does not finish on a huge atlas.
   const value = new Map<string, Counts>();
+  for (const id of world.entities.keys()) value.set(id, { notes: 0, byAspect: new Map(), evidence: 0, fanIn: 0, fanOut: 0, flows: 0 });
+  const parentOf = (id: string) => world.entities.get(id)?.parent;
   for (const entity of world.entities.values()) {
-    const inside = new Set([entity.id, ...world.descendants(entity.id)]);
-    const c: Counts = { notes: 0, byAspect: new Map(), evidence: 0, fanIn: 0, fanOut: 0, flows: 0 };
-    for (const id of inside) {
-      const raw = world.entities.get(id)!.raw;
-      for (const note of raw.notes ?? []) {
-        c.notes++;
-        c.byAspect.set(note.aspect, (c.byAspect.get(note.aspect) ?? 0) + 1);
-        c.evidence += note.evidence?.length ?? 0;
-      }
-      c.evidence += raw.source?.length ?? 0;
+    const notes = entity.raw.notes ?? [];
+    const evidence = notes.reduce((sum, note) => sum + (note.evidence?.length ?? 0), 0) + (entity.raw.source?.length ?? 0);
+    if (!notes.length && !evidence) continue;
+    for (let at: string | null | undefined = entity.id; at; at = parentOf(at)) {
+      const c = value.get(at)!;
+      c.notes += notes.length;
+      c.evidence += evidence;
+      for (const note of notes) c.byAspect.set(note.aspect, (c.byAspect.get(note.aspect) ?? 0) + 1);
     }
-    for (const rel of world.relationships) {
-      const [from, to] = [inside.has(rel.from), inside.has(rel.to)];
-      if (from && !to) c.fanOut++;
-      if (to && !from) c.fanIn++;
+  }
+  const line = new Set<string>();
+  for (const rel of world.relationships) {
+    if (!value.has(rel.from) || !value.has(rel.to)) continue;
+    // A link leaves everything that holds its start but not its end, and enters the reverse.
+    line.clear();
+    for (let at: string | null | undefined = rel.to; at; at = parentOf(at)) line.add(at);
+    let shared: string | null | undefined = rel.from;
+    for (; shared && !line.has(shared); shared = parentOf(shared)) value.get(shared)!.fanOut++;
+    for (let at: string | null | undefined = rel.to; at && at !== shared; at = parentOf(at)) value.get(at)!.fanIn++;
+  }
+  for (const flow of world.flows) {
+    line.clear();
+    for (const step of flow.steps) for (let at: string | null | undefined = step.at; at && !line.has(at); at = parentOf(at)) line.add(at);
+    for (const id of line) {
+      const c = value.get(id);
+      if (c) c.flows++;
     }
-    c.flows = world.flows.filter((f) => f.steps.some((s) => inside.has(s.at))).length;
-    value.set(entity.id, c);
   }
   countCache.set(world, { size: world.entities.size, value });
   return value;

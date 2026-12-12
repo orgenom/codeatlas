@@ -78,6 +78,31 @@ function frame(w: number, d: number, bar: number, height: number, y: number): Bo
 
 const opacityOf = (p: Params) => num(p, "opacity", 1);
 
+/**
+ * The longest side one flat piece may have. A surface thousands of units long
+ * that passes the camera loses its depth accuracy (the card works a triangle's
+ * depth out from corners far behind and far ahead), and whatever lies just
+ * under it shows through in stripes. So a huge slab is laid as tiles.
+ */
+export const TILE = 160;
+
+/** How a floor of `w` by `d` is cut into equal tiles no longer than `TILE`. */
+export function tiling(w: number, d: number): { nx: number; nz: number; tw: number; td: number } {
+  const nx = Math.max(1, Math.ceil(w / TILE));
+  const nz = Math.max(1, Math.ceil(d / TILE));
+  return { nx, nz, tw: w / nx, td: d / nz };
+}
+
+/** A flat slab centred at height `y`: one box, or a grid of equal boxes sharing one geometry and one material. */
+function slab(w: number, t: number, d: number, material: THREE.Material, y: number): THREE.Object3D {
+  const { nx, nz, tw, td } = tiling(w, d);
+  if (nx === 1 && nz === 1) return at(new THREE.Mesh(new THREE.BoxGeometry(w, t, d), material), 0, y, 0);
+  const tile = new THREE.BoxGeometry(tw, t, td);
+  const out = new THREE.Group();
+  for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) out.add(at(new THREE.Mesh(tile, material), -w / 2 + tw * (i + 0.5), y, -d / 2 + td * (k + 0.5)));
+  return out;
+}
+
 export const board: EnclosureShape = {
   category: "enclosure",
   build(p, ctx) {
@@ -91,13 +116,15 @@ export const board: EnclosureShape = {
     if (texture) {
       // One copy of the shared pattern per board, repeated to the board's size.
       map = texture.clone();
-      map.repeat.set(Math.max(1, Math.round(w / 2.4)), Math.max(1, Math.round(d / 2.4)));
+      // Each tile of a huge board carries the pattern whole, so it repeats a whole number of times per tile.
+      const { tw, td } = tiling(w, d);
+      map.repeat.set(Math.max(1, Math.round(tw / 2.4)), Math.max(1, Math.round(td / 2.4)));
       map.needsUpdate = true;
     }
     const out = group(
       // The laminate, with the solder mask as a skin on top of it.
-      at(new THREE.Mesh(new THREE.BoxGeometry(w, SLAB - 0.03, d), lit(FR4, opacity)), 0, top - 0.03 - (SLAB - 0.03) / 2, 0),
-      at(new THREE.Mesh(new THREE.BoxGeometry(w, 0.03, d), lit(mask, opacity, map ? { map } : {})), 0, top - 0.015, 0),
+      slab(w, SLAB - 0.03, d, lit(FR4, opacity), top - 0.03 - (SLAB - 0.03) / 2),
+      slab(w, 0.03, d, lit(mask, opacity, map ? { map } : {}), top - 0.015),
       // A bare copper border all round, as on a board with a plated edge.
       new THREE.Mesh(boxes(frame(w - 0.06, d - 0.06, 0.05, 0.008, top + 0.004)), lit(GOLD, opacity * 0.9)),
     );
@@ -133,7 +160,7 @@ export const zone: EnclosureShape = {
       }
     }
     return group(
-      at(new THREE.Mesh(new THREE.BoxGeometry(w, t, d), flat(ink, 0.06 * opacityOf(p))), 0, -h / 2 + t / 2, 0),
+      slab(w, t, d, flat(ink, 0.06 * opacityOf(p)), -h / 2 + t / 2),
       new THREE.Mesh(boxes(frame(w, d, bar * 0.6, 0.006, y + 0.003)), flat(ink, 0.55)),
       new THREE.Mesh(boxes(marks), flat(ink, 0.95)),
     );
@@ -156,7 +183,7 @@ export const chassis: EnclosureShape = {
       for (const side of [-1, 1]) slots.push([0.7, 0.006, 0.1, x, top + 0.003, side * (d / 2 - rail - 0.22)]);
     }
     return group(
-      at(new THREE.Mesh(new THREE.BoxGeometry(w, t, d), lit(metal, opacityOf(p), { metalness: 0.4, roughness: 0.6 })), 0, -h / 2 + t / 2, 0),
+      slab(w, t, d, lit(metal, opacityOf(p), { metalness: 0.4, roughness: 0.6 }), -h / 2 + t / 2),
       new THREE.Mesh(boxes(frame(w, d, rail * 0.5, rail, top + rail / 2)), lit(mixHex(metal, "#ffffff", 0.12), opacityOf(p), { metalness: 0.4 })),
       new THREE.Mesh(boxes(slots), flat(mixHex(metal, "#000000", 0.55), 1)),
     );
@@ -171,7 +198,7 @@ export const shield: EnclosureShape = {
     const walls = Math.min(h, num(p, "walls", 0));
     const y = -h / 2;
     const out = group(
-      at(new THREE.Mesh(new THREE.BoxGeometry(w, 0.012, d), flat(color, 0.16)), 0, y + 0.03, 0),
+      slab(w, 0.012, d, flat(color, 0.16), y + 0.03),
       new THREE.Mesh(boxes(frame(w, d, 0.06, 0.02, y + 0.04)), flat(color, 0.95)),
     );
     if (walls > 0) {

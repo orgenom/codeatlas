@@ -40,9 +40,27 @@ export class PathLine {
     return this.along[this.along.length - 1]!;
   }
 
-  /** How far a point is from the nearest part of the sphere around the path. Zero inside it. */
+  /**
+   * How far a point is from the path itself. The sphere answers first: a long
+   * link's sphere holds half the map, so being inside it says nothing, and
+   * only then are the straight runs measured.
+   */
   distanceTo(point: THREE.Vector3): number {
-    return Math.max(0, point.distanceTo(this.center) - this.radius);
+    const outside = point.distanceTo(this.center) - this.radius;
+    if (outside > 0 && this.points.length > 2) return outside;
+    const { points } = this;
+    let best = Infinity;
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1]!;
+      const b = points[i]!;
+      const [dx, dy, dz] = [b.x - a.x, b.y - a.y, b.z - a.z];
+      const span = dx * dx + dy * dy + dz * dz;
+      const t = span > 1e-12 ? Math.min(1, Math.max(0, ((point.x - a.x) * dx + (point.y - a.y) * dy + (point.z - a.z) * dz) / span)) : 0;
+      const [x, y, z] = [a.x + dx * t - point.x, a.y + dy * t - point.y, a.z + dz * t - point.z];
+      const d = x * x + y * y + z * z;
+      if (d < best) best = d;
+    }
+    return Math.sqrt(best);
   }
 
   /** A place along the path, from 0 at its start to 1 at its end. */
