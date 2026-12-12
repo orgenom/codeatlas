@@ -8,7 +8,8 @@ import { tinyWorld } from "./helpers";
 
 function frameFor(patch: Parameters<typeof initialState>[0] = {}) {
   const world = tinyWorld();
-  const state = initialState({ open: defaultOpen(world), ...patch });
+  // The factory, so these checks do not depend on which layout is the default.
+  const state = initialState({ open: defaultOpen(world), strategy: "factory", ...patch });
   return { world, state, frame: compose(world, state, { seed: 7, pinned: new Map() }) };
 }
 

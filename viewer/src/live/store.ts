@@ -8,7 +8,7 @@
 // itself, and asks the server for anything older (which reads the past again
 // from sources that can, such as Tempo, Loki or Prometheus).
 import type { LiveEndpoints } from "../host";
-import type { Delta, FlowTraces, LiveState, LogLine, SourceStatus } from "./model";
+import type { Delta, FlowTraces, LiveState, LogLine, SimInfo, SourceStatus } from "./model";
 
 export type LiveStatus = "off" | "connecting" | "live" | "lost" | "snapshot";
 export type LiveEvent = "state" | "tick" | "status" | "flow" | "view";
@@ -74,6 +74,17 @@ export class LiveStore {
     source.addEventListener("state", (event) => this.receiveState(JSON.parse((event as MessageEvent).data) as LiveState));
     source.onmessage = (event) => {
       const message = JSON.parse(event.data as string) as { type: string; delta?: Delta; sources?: SourceStatus[]; state?: LiveState };
+      if (message.type === "mode" && message.state) {
+        // Real and simulated data never mix: what was kept from the other mode goes.
+        this.kept.length = 0;
+        this.logs = [];
+        this.flows.clear();
+        this.at = null;
+        this.paused = false;
+        this.receiveState(message.state);
+        this.emit("status");
+        return;
+      }
       if (message.type !== "tick") return;
       if (message.sources) this.sources = message.sources;
       if (message.state) this.receiveState(message.state);
@@ -167,6 +178,47 @@ export class LiveStore {
     }
     this.emit("state");
     this.emit("view");
+  }
+
+  // -- simulated traffic ------------------------------------------------------------------
+
+  /** Whether the map shows simulated traffic. */
+  get simulated(): boolean {
+    return this.latest?.mode === "sim";
+  }
+
+  get sim(): SimInfo | null {
+    return this.latest?.sim ?? null;
+  }
+
+  /** Switch between real and simulated data. The server starts the map afresh. */
+  setMode(mode: "live" | "sim"): Promise<boolean> {
+    return this.post(this.endpoints?.mode, { mode }).then((answer) => answer != null);
+  }
+
+  /** Change the simulation while it runs: load, errors, latency, spikes, flow shares. */
+  async tune(changes: Record<string, unknown>): Promise<SimInfo | null> {
+    const answer = await this.post<SimInfo>(this.endpoints?.tune, changes);
+    if (answer && this.latest) {
+      this.latest = { ...this.latest, sim: answer };
+      this.emit("view");
+    }
+    return answer;
+  }
+
+  /** Keep the tuning in `<name>.sim.json`, so the next run starts from it. */
+  saveSim(): Promise<{ saved: string } | null> {
+    return this.post(this.endpoints?.save, {});
+  }
+
+  private async post<T>(url: string | undefined, body: unknown): Promise<T | null> {
+    if (!url || !this.endpoints) return null;
+    try {
+      const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "X-CodeAtlas-Token": this.endpoints.token }, body: JSON.stringify(body) });
+      return response.ok ? ((await response.json()) as T) : null;
+    } catch {
+      return null;
+    }
   }
 
   // -- asking the server ------------------------------------------------------------------

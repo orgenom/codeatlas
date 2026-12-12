@@ -39,6 +39,7 @@ Each phase has a section of the same name further down. Re-read a phase's sectio
 | 5 | Notes | `5-notes.md` | `40-<source>.notes.json` |
 | 6 | Groups | `6-groups.md` | `50-<source>.groups.json` |
 | 6b | Behaviour: actors, lifecycles, forks, tables, tests, rules | `6b-behaviour.md` | `60-<source>.behaviour.json` |
+| 6c | Team: homes, terms, decisions, guides, asset sets | `6c-team.md` | `<work>/team/<source>.proposed.toml`, `55-<source>.assets.json` |
 | 7 | Join | `7-join.md` | `80-system.*.json` |
 | 7b | Stories | `7b-stories.md` | `85-system.stories.json` |
 | 8 | Finish | `8-finish.md` | the atlas, passing `{{cli}} check` |
@@ -68,7 +69,7 @@ After phase 1, give each codebase to its own sub-agent with {{tools.subagent}}, 
 - the work folder, its source id, its folder, and the id of its repository entity;
 - to start by running `{{cli}} survey <work> --source <id>`;
 - to keep any helper files it makes in `<work>/tmp/<its source id>/` and nowhere else, since other sub-agents are working beside it;
-- to read `phases/2-skeleton.md` to `phases/6-groups.md` and `phases/reference.md` in this skill's folder, one phase at a time, and do phases 2 to 6 for that source only;
+- to read `phases/2-skeleton.md` to `phases/6c-team.md` and `phases/reference.md` in this skill's folder, one phase at a time, and do phases 2 to 6c for that source only;
 - to write only fragments named `NN-<its source id>.*.json`, and to complete its own repository entity (summary, source, notes) by repeating its id in those fragments;
 - to finish by running `{{cli}} assemble <work> --source <id> -o <work>/partial/<id>.atlas.json` and `{{cli}} check <that file> --work <work>`, and repair until its own gates pass (`joined` stays open until phase 7). Warnings about the system entity and the other repositories are expected at this point and are not its to fix;
 - to report in a few lines: what the codebase is, its entry points, and everything it talks to outside itself, each with the file and line that shows it.

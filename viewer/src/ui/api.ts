@@ -51,4 +51,8 @@ export interface Api {
   xray(id: string | null): void;
   /** Frame a box in space: a stack of floors, a part of a layer. */
   frameBox(center: [number, number, number], size: [number, number, number]): void;
+  /** Say how many pixels at the bottom of the scene a panel covers, so things are framed in what is left free. */
+  inset?(bottom: number): void;
+  /** Seconds until the flow marker reaches the step it is travelling to. Zero when it is resting. */
+  arrival?(): number;
 }

@@ -5,21 +5,37 @@ import { PLATE } from "../../layout/engine";
 import { at, group } from "../kit";
 import { num, str, type EnclosureContext, type EnclosureShape, type Params } from "../types";
 
+// Materials are made once per colour and strength and shared by every enclosure
+// that asks for the same, so the scene can draw all plates of one colour in one
+// call (scene/instances.ts). Shared materials are never disposed with an enclosure.
+const fills = new Map<string, THREE.Material>();
+const outlines = new Map<string, THREE.Material>();
+
 function fill(p: Params, ctx: EnclosureContext, strength = 1): THREE.Material {
-  return new THREE.MeshBasicMaterial({
-    color: str(p, "color", ctx.theme.tokens.surface ?? "#888888"),
-    transparent: true,
-    opacity: Math.min(1, num(p, "opacity", 0.35) * strength),
-    depthWrite: false,
-    side: THREE.DoubleSide,
-  });
+  const color = str(p, "color", ctx.theme.tokens.surface ?? "#888888");
+  const opacity = Math.min(1, num(p, "opacity", 0.35) * strength);
+  const key = `${color}|${opacity}`;
+  let material = fills.get(key);
+  if (!material) {
+    material = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
+    material.userData.shared = true;
+    fills.set(key, material);
+  }
+  return material;
 }
 
 function outline(p: Params, ctx: EnclosureContext, opacity: number, dashed = false): THREE.Material {
   const color = str(p, "color", ctx.theme.tokens.surface ?? "#888888");
-  return dashed
-    ? new THREE.LineDashedMaterial({ color, transparent: true, opacity, dashSize: 0.3, gapSize: 0.2 })
-    : new THREE.LineBasicMaterial({ color, transparent: true, opacity });
+  const key = `${color}|${opacity}|${dashed}`;
+  let material = outlines.get(key);
+  if (!material) {
+    material = dashed
+      ? new THREE.LineDashedMaterial({ color, transparent: true, opacity, dashSize: 0.3, gapSize: 0.2 })
+      : new THREE.LineBasicMaterial({ color, transparent: true, opacity });
+    material.userData.shared = true;
+    outlines.set(key, material);
+  }
+  return material;
 }
 
 function boxEdges(size: [number, number, number], material: THREE.Material): THREE.LineSegments {

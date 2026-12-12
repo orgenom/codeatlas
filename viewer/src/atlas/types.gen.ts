@@ -236,6 +236,10 @@ export type Origin1 = "codeowners" | "team-file" | "proposed";
 export type Owners = Ownership[];
 export type Links1 = Link[];
 /**
+ * experimental, production or deprecated. Leave out if unsure.
+ */
+export type Stage = ("experimental" | "production" | "deprecated") | null;
+/**
  * Needed only if a flow step refers to it.
  */
 export type Id3 = string | null;
@@ -344,8 +348,8 @@ export type Summary5 = string | null;
  * @minItems 1
  */
 export type Beats = [
-  FlowBeat | MomentBeat | RepeatBeat | ChoiceBeat | TogetherBeat,
-  ...(FlowBeat | MomentBeat | RepeatBeat | ChoiceBeat | TogetherBeat)[]
+  FlowBeat | MomentBeat | RepeatBeat | ChoiceBeat | TogetherBeat | StopBeat | EditBeat,
+  ...(FlowBeat | MomentBeat | RepeatBeat | ChoiceBeat | TogetherBeat | StopBeat | EditBeat)[]
 ];
 /**
  * One line saying what this beat means in the story. Budget: 120 characters.
@@ -385,8 +389,8 @@ export type Times = number | null;
  * @minItems 1
  */
 export type Beats1 = [
-  FlowBeat | MomentBeat | RepeatBeat | ChoiceBeat | TogetherBeat,
-  ...(FlowBeat | MomentBeat | RepeatBeat | ChoiceBeat | TogetherBeat)[]
+  FlowBeat | MomentBeat | RepeatBeat | ChoiceBeat | TogetherBeat | StopBeat | EditBeat,
+  ...(FlowBeat | MomentBeat | RepeatBeat | ChoiceBeat | TogetherBeat | StopBeat | EditBeat)[]
 ];
 /**
  * One line saying what this beat means in the story. Budget: 120 characters.
@@ -420,13 +424,43 @@ export type Label3 = string | null;
  * @minItems 1
  */
 export type Beats3 = [
-  FlowBeat | MomentBeat | RepeatBeat | ChoiceBeat | TogetherBeat,
-  ...(FlowBeat | MomentBeat | RepeatBeat | ChoiceBeat | TogetherBeat)[]
+  FlowBeat | MomentBeat | RepeatBeat | ChoiceBeat | TogetherBeat | StopBeat | EditBeat,
+  ...(FlowBeat | MomentBeat | RepeatBeat | ChoiceBeat | TogetherBeat | StopBeat | EditBeat)[]
 ];
+/**
+ * What to notice. Budget: 120 characters.
+ */
+export type Caption6 = string;
+export type Notes11 = Note[];
+export type Kind10 = "stop";
+/**
+ * The entity or group to look at.
+ */
+export type At3 = string;
+/**
+ * What to do here. Budget: 120 characters.
+ */
+export type Caption7 = string;
+export type Notes12 = Note[];
+export type Kind11 = "edit";
+/**
+ * The entity to change.
+ */
+export type At4 = string | null;
+/**
+ * The home a new file goes in.
+ */
+export type Home = string | null;
+/**
+ * The file to change or create; may use the home's {words}.
+ */
+export type Path1 = string | null;
 /**
  * May be empty: 'otherwise nothing more happens'.
  */
-export type Beats2 = (FlowBeat | MomentBeat | RepeatBeat | ChoiceBeat | TogetherBeat)[];
+export type Beats2 = (
+  FlowBeat | MomentBeat | RepeatBeat | ChoiceBeat | TogetherBeat | StopBeat | EditBeat
+)[];
 export type Tags4 = string[];
 export type Stories = Story[];
 export type Id7 = string;
@@ -442,7 +476,7 @@ export type Entity1 = string | null;
  * Members of this group.
  */
 export type Group1 = string | null;
-export type Kind10 = string | null;
+export type Kind12 = string | null;
 export type Tag = string | null;
 /**
  * Relationship kinds it covers. Empty means every kind.
@@ -468,7 +502,7 @@ export type Except = Allowance[];
  * Where the rule is written: a doc, a lint config.
  */
 export type Evidence5 = SourceRef[];
-export type Notes11 = Note[];
+export type Notes13 = Note[];
 export type Constraints = Constraint[];
 export type Id8 = string;
 /**
@@ -497,7 +531,7 @@ export type Source3 = string | null;
 /**
  * A CODEOWNERS-style pattern.
  */
-export type Path1 = string | null;
+export type Path2 = string | null;
 /**
  * This entity and everything inside it.
  */
@@ -514,6 +548,207 @@ export type Line = number | null;
  * The ownership rules that were read, in the order read.
  */
 export type OwnerRules = OwnerRule[];
+export type Id9 = string;
+/**
+ * What lives here, in plain words: 'sound effect'. Budget: 40.
+ */
+export type For = string;
+/**
+ * Other words people use for it: 'sfx', 'sound'.
+ */
+export type Aliases = string[];
+/**
+ * The source the patterns are in.
+ */
+export type Source4 = string | null;
+/**
+ * Folder pattern, such as `assets/audio/sfx/{area}/`.
+ */
+export type Where = string;
+/**
+ * File name pattern, such as `sfx_{area}_{thing}_{nn}.ogg`.
+ */
+export type Name8 = string | null;
+/**
+ * File extensions without the dot: `ogg`, `wav`.
+ */
+export type Formats = string[];
+/**
+ * Largest allowed file, in KB.
+ */
+export type MaxKb = number | null;
+/**
+ * Why it lives here, or what to watch for. Budget: 160.
+ */
+export type Summary7 = string | null;
+/**
+ * A file that follows it well.
+ */
+export type Example = string | null;
+/**
+ * A file to copy to start a new one.
+ */
+export type Template = string | null;
+/**
+ * The guide that walks through adding one.
+ */
+export type Recipe = string | null;
+/**
+ * The team to ask about it.
+ */
+export type Owner = string | null;
+export type Links4 = Link[];
+export type Status = "proposed" | "agreed" | "read";
+/**
+ * Written by codeatlas: the deepest entity holding the folder.
+ */
+export type Entity3 = string | null;
+/**
+ * Files in the home's folder with one of its formats.
+ */
+export type Files = number;
+/**
+ * Of those, how many match the folder, name and limits.
+ */
+export type Follow = number;
+/**
+ * Paths that break it, at most 50, worst first.
+ */
+export type Outliers = string[];
+/**
+ * Where each kind of thing goes.
+ */
+export type Homes = Home1[];
+/**
+ * The word as people say it. Budget: 40.
+ */
+export type Term1 = string;
+/**
+ * One sentence. Budget: 200.
+ */
+export type Means = string;
+export type Aliases1 = string[];
+/**
+ * Entity or group ids it names.
+ */
+export type Maps = string[];
+export type Status1 = "proposed" | "agreed" | "read";
+/**
+ * The team's words.
+ */
+export type Terms = Term[];
+export type Id10 = string;
+/**
+ * As shown in the picker. Budget: 40.
+ */
+export type Name9 = string | null;
+/**
+ * A lens to start from.
+ */
+export type From2 = string | null;
+/**
+ * Who it is for. Budget: 120.
+ */
+export type Summary8 = string | null;
+/**
+ * `plain` labels things by the glossary's terms where it can.
+ */
+export type Labels = ("code" | "plain") | null;
+/**
+ * Layers to switch on.
+ */
+export type Show = string[] | null;
+/**
+ * Layers to switch off.
+ */
+export type Hide = string[] | null;
+/**
+ * The facet that colours the map.
+ */
+export type Colour = string | null;
+/**
+ * The facet that sets heights.
+ */
+export type Height = string | null;
+/**
+ * A filter in the viewer's grammar.
+ */
+export type Filter = string | null;
+/**
+ * How many levels to open.
+ */
+export type Depth1 = number | null;
+/**
+ * A guide to offer on first open.
+ */
+export type Start = string | null;
+/**
+ * One-click questions for this role, in the Ask grammar.
+ */
+export type Questions = string[] | null;
+/**
+ * Panel sections to show first, in order.
+ */
+export type Panels = string[] | null;
+/**
+ * The team's own lenses, added to the packs' ones.
+ */
+export type Lenses = Lens[];
+export type Id11 = string;
+export type Kind13 = "tour" | "recipe";
+/**
+ * Budget: 60 characters.
+ */
+export type Name10 = string;
+/**
+ * Budget: 160 characters.
+ */
+export type Summary9 = string | null;
+/**
+ * Lens ids this guide is offered in.
+ */
+export type For1 = string[];
+/**
+ * @minItems 1
+ */
+export type Beats4 = [
+  FlowBeat | MomentBeat | RepeatBeat | ChoiceBeat | TogetherBeat | StopBeat | EditBeat,
+  ...(FlowBeat | MomentBeat | RepeatBeat | ChoiceBeat | TogetherBeat | StopBeat | EditBeat)[]
+];
+export type Status2 = "proposed" | "agreed" | "read";
+/**
+ * Where it came from: a `.tours` file, git history, a person.
+ */
+export type Origin3 = string | null;
+/**
+ * Tours and recipes.
+ */
+export type Guides = Guide[];
+export type Id12 = string;
+/**
+ * Budget: 120.
+ */
+export type Title1 = string;
+/**
+ * As the record says: proposed, accepted, superseded...
+ */
+export type Status3 = string | null;
+/**
+ * ISO 8601 date, as the record says.
+ */
+export type Date = string | null;
+export type Source5 = string | null;
+/**
+ * The record's path in its source.
+ */
+export type File1 = string | null;
+/**
+ * Entity or group ids this decision shaped.
+ */
+export type Affects = string[];
+export type SupersededBy = string | null;
+export type Origin4 = "proposed" | "agreed" | "read";
+export type Decisions = Decision[];
 export type Label4 = string;
 export type Unit = string | null;
 export type Description1 = string | null;
@@ -524,18 +759,18 @@ export type Better = ("low" | "high") | null;
 /**
  * What sort of number it is, for formatting.
  */
-export type Kind11 = ("count" | "ratio" | "duration" | "date") | null;
+export type Kind14 = ("count" | "ratio" | "duration" | "date") | null;
 /**
  * Where the number comes from: `code`, `git`, `runtime`, `derived` or a tool.
  */
-export type Source4 = string | null;
+export type Source6 = string | null;
 /**
  * Work the value out from other metrics, for example `churn * log2(complexity + 2)`. Operators + - * / and log10, log2, ln, sqrt, abs, min, max.
  */
 export type Formula = string | null;
 export type AppliesTo = "entities" | "relationships" | "groups";
-export type Kind12 = string | string[] | null;
-export type Origin3 = string | string[] | null;
+export type Kind15 = string | string[] | null;
+export type Origin5 = string | string[] | null;
 export type Tags5 = string | string[] | null;
 export type Tech1 = string | string[] | null;
 /**
@@ -545,7 +780,7 @@ export type Group3 = string | string[] | null;
 /**
  * Entity has a reference into it.
  */
-export type Source5 = string | string[] | null;
+export type Source7 = string | string[] | null;
 export type Styles = StyleRule[];
 /**
  * Name in the viewer's layout registry.
@@ -559,7 +794,7 @@ export type Seed = number | null;
  * Deprecated since 0.2.0 and ignored: the viewer's explode opens one more level per notch. Was: what an exploded view separates (`layer`, `tier` or a group kind).
  */
 export type By = string;
-export type Name8 = string | null;
+export type Name11 = string | null;
 
 /**
  * A versioned description of one or more codebases, ready for a viewer to render.
@@ -578,6 +813,11 @@ export interface CodeAtlasAtlas {
   constraints?: Constraints;
   teams?: Teams;
   owner_rules?: OwnerRules;
+  homes?: Homes;
+  terms?: Terms;
+  lenses?: Lenses;
+  guides?: Guides;
+  decisions?: Decisions;
   metric_defs?: MetricDefs;
   styles?: Styles;
   layout?: AtlasLayout | null;
@@ -696,6 +936,7 @@ export interface Entity {
   runtime?: RuntimeHints | null;
   owners?: Owners;
   links?: Links1;
+  stage?: Stage;
   /**
    * This interface was referenced by `Entity`'s JSON-Schema definition
    * via the `patternProperty` "^x-".
@@ -1117,6 +1358,44 @@ export interface Track {
    */
   [k: string]: unknown;
 }
+/**
+ * A tour stop: look here, this is what it is. Guides use it; stories may too.
+ */
+export interface StopBeat {
+  caption: Caption6;
+  notes?: Notes11;
+  kind?: Kind10;
+  at: At3;
+  /**
+   * The lines to read, anchored by a quote so it survives edits.
+   */
+  show?: SourceRef | null;
+  /**
+   * This interface was referenced by `StopBeat`'s JSON-Schema definition
+   * via the `patternProperty` "^x-".
+   */
+  [k: string]: unknown;
+}
+/**
+ * A recipe step: change this place. Points at a home, an entity, or both.
+ */
+export interface EditBeat {
+  caption: Caption7;
+  notes?: Notes12;
+  kind?: Kind11;
+  at?: At4;
+  home?: Home;
+  path?: Path1;
+  /**
+   * An existing example to copy from.
+   */
+  show?: SourceRef | null;
+  /**
+   * This interface was referenced by `EditBeat`'s JSON-Schema definition
+   * via the `patternProperty` "^x-".
+   */
+  [k: string]: unknown;
+}
 export interface Constraint {
   id: Id7;
   text: Text1;
@@ -1125,7 +1404,7 @@ export interface Constraint {
   kinds?: Kinds;
   except?: Except;
   evidence?: Evidence5;
-  notes?: Notes11;
+  notes?: Notes13;
   /**
    * This interface was referenced by `Constraint`'s JSON-Schema definition
    * via the `patternProperty` "^x-".
@@ -1138,7 +1417,7 @@ export interface Constraint {
 export interface Selector {
   entity?: Entity1;
   group?: Group1;
-  kind?: Kind10;
+  kind?: Kind12;
   tag?: Tag;
   /**
    * This interface was referenced by `Selector`'s JSON-Schema definition
@@ -1158,7 +1437,7 @@ export interface Selector {
 export interface Selector1 {
   entity?: Entity1;
   group?: Group1;
-  kind?: Kind10;
+  kind?: Kind12;
   tag?: Tag;
   /**
    * This interface was referenced by `Selector`'s JSON-Schema definition
@@ -1200,7 +1479,7 @@ export interface Allowance {
 export interface Selector2 {
   entity?: Entity1;
   group?: Group1;
-  kind?: Kind10;
+  kind?: Kind12;
   tag?: Tag;
   /**
    * This interface was referenced by `Selector`'s JSON-Schema definition
@@ -1240,7 +1519,7 @@ export interface Team1 {
 export interface OwnerRule {
   origin: Origin2;
   source?: Source3;
-  path?: Path1;
+  path?: Path2;
   entity?: Entity2;
   group?: Group2;
   tag?: Tag1;
@@ -1249,6 +1528,149 @@ export interface OwnerRule {
   line?: Line;
   /**
    * This interface was referenced by `OwnerRule`'s JSON-Schema definition
+   * via the `patternProperty` "^x-".
+   */
+  [k: string]: unknown;
+}
+/**
+ * Where one kind of thing lives, so anyone can put a new one in the right place.
+ *
+ * ``where`` and ``name`` are patterns: ``{word}`` stands for one folder or one part of a
+ * name, ``{nn}`` (any run of n's) for digits, and ``*`` and ``**`` work as in globs.
+ */
+export interface Home1 {
+  id: Id9;
+  for: For;
+  aliases?: Aliases;
+  source?: Source4;
+  where: Where;
+  name?: Name8;
+  formats?: Formats;
+  limits?: HomeLimits | null;
+  summary?: Summary7;
+  example?: Example;
+  template?: Template;
+  recipe?: Recipe;
+  owner?: Owner;
+  links?: Links4;
+  status?: Status;
+  entity?: Entity3;
+  /**
+   * Written by codeatlas.
+   */
+  health?: HomeHealth | null;
+  /**
+   * This interface was referenced by `Home1`'s JSON-Schema definition
+   * via the `patternProperty` "^x-".
+   */
+  [k: string]: unknown;
+}
+export interface HomeLimits {
+  max_kb?: MaxKb;
+  /**
+   * This interface was referenced by `HomeLimits`'s JSON-Schema definition
+   * via the `patternProperty` "^x-".
+   */
+  [k: string]: unknown;
+}
+/**
+ * How well the files already there follow the home. Written by codeatlas.
+ */
+export interface HomeHealth {
+  files: Files;
+  follow: Follow;
+  outliers?: Outliers;
+  why?: Why1;
+  /**
+   * This interface was referenced by `HomeHealth`'s JSON-Schema definition
+   * via the `patternProperty` "^x-".
+   */
+  [k: string]: unknown;
+}
+/**
+ * For each outlier: folder, name, format or size.
+ */
+export interface Why1 {
+  [k: string]: string;
+}
+/**
+ * A word the team uses, what it means, and the parts of the map it points at.
+ */
+export interface Term {
+  term: Term1;
+  means: Means;
+  aliases?: Aliases1;
+  maps?: Maps;
+  status?: Status1;
+  /**
+   * This interface was referenced by `Term`'s JSON-Schema definition
+   * via the `patternProperty` "^x-".
+   */
+  [k: string]: unknown;
+}
+/**
+ * A way of looking at the same map: one role's labels, layers, colours and questions.
+ *
+ * Packs ship lenses for common roles. A team's lenses add to them or change them; ``from``
+ * starts a lens from another one, and only the fields given replace that lens's values.
+ */
+export interface Lens {
+  id: Id10;
+  name?: Name9;
+  from?: From2;
+  summary?: Summary8;
+  labels?: Labels;
+  show?: Show;
+  hide?: Hide;
+  colour?: Colour;
+  height?: Height;
+  filter?: Filter;
+  depth?: Depth1;
+  start?: Start;
+  questions?: Questions;
+  panels?: Panels;
+  /**
+   * This interface was referenced by `Lens`'s JSON-Schema definition
+   * via the `patternProperty` "^x-".
+   */
+  [k: string]: unknown;
+}
+/**
+ * A tour that explains the layout, or a recipe that walks through adding something.
+ *
+ * Guides play in the same dock as stories, so there is one guided feature. A tour is a
+ * tutorial (look here, then here); a recipe is a how-to (to add a sound, edit these places).
+ */
+export interface Guide {
+  id: Id11;
+  kind: Kind13;
+  name: Name10;
+  summary?: Summary9;
+  for?: For1;
+  beats: Beats4;
+  status?: Status2;
+  origin?: Origin3;
+  /**
+   * This interface was referenced by `Guide`'s JSON-Schema definition
+   * via the `patternProperty` "^x-".
+   */
+  [k: string]: unknown;
+}
+/**
+ * An architecture decision record, pinned to the parts it shaped.
+ */
+export interface Decision {
+  id: Id12;
+  title: Title1;
+  status?: Status3;
+  date?: Date;
+  source?: Source5;
+  file?: File1;
+  affects?: Affects;
+  superseded_by?: SupersededBy;
+  origin?: Origin4;
+  /**
+   * This interface was referenced by `Decision`'s JSON-Schema definition
    * via the `patternProperty` "^x-".
    */
   [k: string]: unknown;
@@ -1264,8 +1686,8 @@ export interface MetricDef {
   unit?: Unit;
   description?: Description1;
   better?: Better;
-  kind?: Kind11;
-  source?: Source4;
+  kind?: Kind14;
+  source?: Source6;
   formula?: Formula;
   /**
    * This interface was referenced by `MetricDef`'s JSON-Schema definition
@@ -1292,12 +1714,12 @@ export interface StyleRule {
  * A list inside one field means any of its values. An empty match selects everything.
  */
 export interface Match {
-  kind?: Kind12;
-  origin?: Origin3;
+  kind?: Kind15;
+  origin?: Origin5;
   tags?: Tags5;
   tech?: Tech1;
   group?: Group3;
-  source?: Source5;
+  source?: Source7;
   /**
    * This interface was referenced by `Match`'s JSON-Schema definition
    * via the `patternProperty` "^x-".
@@ -1333,7 +1755,7 @@ export interface Explode {
   [k: string]: unknown;
 }
 export interface Theme {
-  name?: Name8;
+  name?: Name11;
   tokens?: Tokens;
   /**
    * This interface was referenced by `Theme`'s JSON-Schema definition

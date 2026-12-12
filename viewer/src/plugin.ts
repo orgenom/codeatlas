@@ -13,7 +13,8 @@
 //
 // API versions. Version 1 had the shape, surface, animation, scale, layout,
 // router, camera, theme, panel-section and setting registries. Version 2 adds
-// skins, layers, facets, describers, clocks and look feeds, `extendCard` and the
+// skins, layers, facets, describers, clocks, look feeds, Find answers and bar
+// trays, `extendCard` and the
 // `view` helpers, and lets a layer draw beside the scene (`mount`). Nothing was removed, so a
 // version 1 plugin works unchanged. A plugin may export `apiVersion`, the
 // version it was written for; a viewer older than that refuses it by name
@@ -33,6 +34,7 @@ import { scales } from "./style/scales";
 import { skins } from "./style/skins";
 import { themes } from "./style/themes";
 import { clocks } from "./time/clock";
+import { barTrays, findAnswers } from "./ui/answers";
 import { describer, describers, extendCard } from "./ui/describe";
 import { panelSections } from "./ui/panel";
 import { h } from "./ui/dom";
@@ -41,6 +43,7 @@ import { facet, facets, format } from "./view/facets";
 import { lookFeeds } from "./view/feeds";
 import { health } from "./view/health";
 import { layers } from "./view/layers";
+import { presets } from "./view/presets";
 import { nearestVisible } from "./view/visible";
 
 export const API_VERSION = 2;
@@ -63,10 +66,12 @@ export const viewer = {
   settings,
   /** Version 2. A layout's own way of drawing things: maps each look to one in its idiom. A strategy names one in `skin`. */
   skins,
-  /** Version 2. Things drawn over the map (or beside it) that the reader switches on in the Layers tray (Overlays). */
+  /** Version 2. Things drawn over the map (or beside it) that the reader switches on in the Show tray (Overlays). */
   layers,
   /** Version 2. Facts about an entity that Colour, Height, Base and the filter can use. */
   facets,
+  /** Version 2. Named views in the Show tray: sets of what is hidden and shown, applied in one click. */
+  presets,
   /** Version 2. What each kind of drawn part says on hover and does on click, double click and right click. */
   describers,
   /** Version 2. Kinds of time the map can be wound back through on the time strip (history, live). */
@@ -77,6 +82,13 @@ export const viewer = {
    * you set: a shape is rebuilt whenever its params change.
    */
   lookFeeds,
+  /**
+   * Version 2. Text typed into Find that is not a name or a filter, such as a question
+   * ("Where does a new icon go?"), answered above the names. The team module answers questions.
+   */
+  findAnswers,
+  /** Version 2. A button in the bottom bar that opens a tray of its own, such as the role picker. */
+  barTrays,
   /** Version 2. Add rows to a card a describer already shows, without replacing it. */
   extendCard,
   /** Helpers the built-in shapes and layouts are made from. */
@@ -91,6 +103,7 @@ export type Viewer = typeof viewer;
 // Types for a plugin written in TypeScript. They describe plain data: a JavaScript plugin needs none of them.
 export type { DataRef, CoreRefType, CoreRefPart } from "./scene/dataref";
 export type { Action, Card, Describer } from "./ui/describe";
+export type { BarTray, FindAnswer } from "./ui/answers";
 export type { Api } from "./ui/api";
 export type { PanelSection, PanelTarget } from "./ui/panel";
 export type { Setting } from "./ui/settings";

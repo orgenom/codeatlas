@@ -53,9 +53,11 @@ class Context:
         return {f.id: f for f in self.atlas.flows}
 
     def beats(self) -> Iterator[tuple[str, Beat]]:
-        """Every beat of every story, however deep, with its JSON pointer."""
+        """Every beat of every story and guide, however deep, with its JSON pointer."""
         for i, story in enumerate(self.atlas.stories):
             yield from walk(story.beats, f"/stories/{i}/beats")
+        for i, guide in enumerate(self.atlas.guides):
+            yield from walk(guide.beats, f"/guides/{i}/beats")
 
     @cached_property
     def source_ids(self) -> set[str]:

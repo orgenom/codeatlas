@@ -20,6 +20,7 @@ The built-in CodeAtlas vocabulary. Loaded the same way as any third-party pack.
 | `external_service` | 1 | Something outside the codebase that it talks to. | `orb` |
 | `interface` | 2 | A surface others talk to: a REST API, an IPC pipe, a CLI. | `gate` |
 | `artifact` | 2 | A file-like product: a contract, an installer, an image. | `tablet` |
+| `asset_set` | 3 | A folder of non-code files used together: textures, sounds, models, levels, fonts, design tokens. | `shelf` |
 | `actor` | 1 | A person or outside role that uses the system. | `figure` |
 | `table` | 3 | One table, collection or keyspace inside a datastore. | `shelf` |
 
@@ -38,6 +39,7 @@ The built-in CodeAtlas vocabulary. Loaded the same way as any third-party pack.
 | `extends` | Inherits from or specialises. | `line` |
 | `verifies` | A test or check that exercises the target. | `line` |
 | `notifies` | The source raises an event or signal that the target subscribed to. The source does not know the target. | `pipe` |
+| `loads` | The source loads the target asset or asset set: a scene, a resource path, an import of an image or font. | `pipe` |
 
 ### Group kinds
 
@@ -90,7 +92,7 @@ Falls back to `block`.
 | Param | Type | Default | Bindable | Notes |
 |---|---|---|---|---|
 | `height` | number, 0.3 to 20 | `2` | yes |  |
-| `pulse_rate` | number, 0.1 to 5 | `1` | no | Runs per second at normal speed: one sweep of the beam per run. |
+| `pulse_rate` | number, 0 to 5 | `0` | no | Runs per second at normal speed: each run the lamp flares and a pulse runs down the beam. 0, the default, means the schedule is not known: the lighthouse stands still and dark. |
 
 #### `block`
 
@@ -149,6 +151,7 @@ Falls back to `block`.
 | `width` | number, 0.3 to 12 | `1.5` | yes |  |
 | `height` | number, 0.3 to 12 | `1.5` | yes |  |
 | `lanes` | integer, 1 to 12 | `1` | yes | Openings, for example one per resource group. |
+| `rate` | number, 0 to 20 | `0` | yes | Calls per second coming in through it, when monitored. In the circuit layout its ribbon glows in time with this rate; 0 keeps it still. |
 
 #### `hub`
 
@@ -178,6 +181,7 @@ Falls back to `block`.
 | `ring` | boolean | `False` | no | Kept for older atlases; draws nothing. Moons show how many depend on it. |
 | `callers` | integer, 0 to 8 | `0` | yes | Moons, one per caller. The viewer counts incoming links when this is unset. |
 | `endpoints` | integer, 0 to 24 | `0` | yes | Lit sockets, one per endpoint you call. |
+| `rate` | number, 0 to 20 | `0` | yes | Calls per second you make to it, when monitored. In the circuit layout each port's activity light blinks at this rate; 0 keeps them still. |
 
 #### `pebble`
 

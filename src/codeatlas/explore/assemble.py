@@ -15,7 +15,7 @@ from .stylesheet import default_styles
 from .workspace import Workspace
 
 SCHEMA_URL = schema_id()
-DEFAULT_LAYOUT = {"strategy": "factory", "seed": 7}
+DEFAULT_LAYOUT = {"strategy": "circuit", "seed": 7}
 LOC_DEF = {"label": "Lines of code", "unit": "lines"}
 #: Top-level keys in the order an atlas is written.
 ORDER = (
@@ -75,6 +75,8 @@ def _add_loc(doc: dict[str, Any], workspace: Workspace) -> None:
         if "loc" in entity.get("metrics", {}):
             used = True
             continue
+        if entity.get("kind") == "asset_set":
+            continue  # lines of an image or a sound mean nothing; assets get files and bytes
         counted: dict[tuple[str, str], int] = {}
         for ref in entity.get("source", []):
             if ref.get("lines") is not None:
@@ -100,7 +102,10 @@ def _add_team(doc: dict[str, Any], workspace: Workspace, out: list[str] | None) 
             files[source["id"]] = source_files(
                 root, source.get("ignore", []), source.get("x-include", [])
             )
-    report = apply_team(doc, workspace.roots, files)
+    from ..team.assets import apply_metrics
+
+    apply_metrics(doc, workspace.roots, files)
+    report = apply_team(doc, workspace.roots, files, workspace.proposed_files())
     if out is not None:
         out += report.lines()
 

@@ -11,7 +11,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field
 
-from .common import AtlasModel, Id, NonEmptyStr, Note
+from .common import AtlasModel, Id, NonEmptyStr, Note, SourceRef
 
 
 class BeatBase(AtlasModel):
@@ -80,8 +80,36 @@ class TogetherBeat(BeatBase):
     tracks: list[Track] = Field(min_length=2)
 
 
+class StopBeat(BeatBase):
+    """A tour stop: look here, this is what it is. Guides use it; stories may too."""
+
+    kind: Literal["stop"] = "stop"
+    at: Id = Field(description="The entity or group to look at.")
+    caption: NonEmptyStr = Field(  # pyright: ignore[reportIncompatibleVariableOverride]
+        description="What to notice. Budget: 120 characters."
+    )
+    show: SourceRef | None = Field(
+        default=None, description="The lines to read, anchored by a quote so it survives edits."
+    )
+
+
+class EditBeat(BeatBase):
+    """A recipe step: change this place. Points at a home, an entity, or both."""
+
+    kind: Literal["edit"] = "edit"
+    caption: NonEmptyStr = Field(  # pyright: ignore[reportIncompatibleVariableOverride]
+        description="What to do here. Budget: 120 characters."
+    )
+    at: Id | None = Field(default=None, description="The entity to change.")
+    home: Id | None = Field(default=None, description="The home a new file goes in.")
+    path: str | None = Field(
+        default=None, description="The file to change or create; may use the home's {words}."
+    )
+    show: SourceRef | None = Field(default=None, description="An existing example to copy from.")
+
+
 Beat = Annotated[
-    FlowBeat | MomentBeat | RepeatBeat | ChoiceBeat | TogetherBeat,
+    FlowBeat | MomentBeat | RepeatBeat | ChoiceBeat | TogetherBeat | StopBeat | EditBeat,
     Field(discriminator="kind"),
 ]
 
@@ -97,7 +125,28 @@ class Story(AtlasModel):
     tags: list[str] = Field(default_factory=list)
 
 
-for _model in (RepeatBeat, Branch, ChoiceBeat, Track, TogetherBeat, Story):
+class Guide(AtlasModel):
+    """A tour that explains the layout, or a recipe that walks through adding something.
+
+    Guides play in the same dock as stories, so there is one guided feature. A tour is a
+    tutorial (look here, then here); a recipe is a how-to (to add a sound, edit these places).
+    """
+
+    id: Id
+    kind: Literal["tour", "recipe"]
+    name: NonEmptyStr = Field(description="Budget: 60 characters.")
+    summary: str | None = Field(default=None, description="Budget: 160 characters.")
+    for_: list[Id] = Field(
+        default_factory=list, alias="for", description="Lens ids this guide is offered in."
+    )
+    beats: list[Beat] = Field(min_length=1)
+    status: Literal["proposed", "agreed", "read"] = "proposed"
+    origin: str | None = Field(
+        default=None, description="Where it came from: a `.tours` file, git history, a person."
+    )
+
+
+for _model in (RepeatBeat, Branch, ChoiceBeat, Track, TogetherBeat, Story, Guide):
     _model.model_rebuild()
 
 

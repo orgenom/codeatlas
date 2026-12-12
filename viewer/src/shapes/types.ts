@@ -58,10 +58,17 @@ export interface ConnectorContext extends BuildContext {
    * one look share (view/trunks.ts). Drawn wider, and over the riders' own belts.
    */
   trunk?: number;
+  /** The link has no cited source: a guess. Only passed to shapes with `drawsInferred`. */
+  inferred?: boolean;
 }
 
 export interface ConnectorShape {
   category: "connector";
+  /**
+   * The shape draws an inferred link its own way (from `ctx.inferred`), so the
+   * scene does not ghost it to see-through as it does every other connector.
+   */
+  drawsInferred?: boolean;
   build(params: Params, ctx: ConnectorContext): Connector;
 }
 

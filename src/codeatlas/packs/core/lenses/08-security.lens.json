@@ -1,0 +1,19 @@
+{
+  "id": "security",
+  "name": "Security",
+  "summary": "Sensitive data, entry points and trust boundaries.",
+  "labels": "code",
+  "colour": "sensitivity",
+  "show": [
+    "decisions"
+  ],
+  "questions": [
+    "Where is \u2026?",
+    "What uses \u2026?",
+    "Who owns \u2026?"
+  ],
+  "panels": [
+    "team",
+    "decisions"
+  ]
+}

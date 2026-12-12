@@ -57,7 +57,7 @@ When an atlas of these codebases already exists, keep what it settled:
 
 1. `{{cli}} init <work> --from <old atlas> --root ...` carries each source's `name`, `ignore`, `include`, `depth`, `commands` and `needs` into `00-sources.json` (check they still hold), and surveys with those ignores.
 2. Run `{{cli}} outline <old atlas>`. Reuse its ids for the things that still exist, so links and saved positions keep working.
-3. If `init` wrote `<work>/renames.json`, some old ids lack the source prefix (rule 4). Each is mapped to a prefixed id, and `assemble` applies the map to every fragment, so you may write either id. Remove an entry from the file to keep that old id as it is (for instance when other tools link to it).
+3. Old ids are kept as they are, even ones that lack the source prefix (rule 4 is for new ids): saved positions, links and other tools depend on them. Only when the person asks for prefixed ids, run `init` with `--prefix-ids` as well. It writes `<work>/renames.json`, mapping each old id to a prefixed one, and `assemble` applies the map to every fragment, so you may write either id.
 4. Copy notes and citations you still trust from the old atlas into fragments. Where the old citation had an `x-quote`, write it as `find` instead. Then run `{{cli}} cite-migrate <work> --from <old atlas>`: it finds the text each line citation pointed at and says where it is now. Read what it lists, run it again with `--write`, and open each citation it calls `lost` or `unknown` yourself.
 
 ## Depth

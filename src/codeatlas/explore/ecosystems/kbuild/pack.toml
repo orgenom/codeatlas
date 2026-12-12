@@ -1,0 +1,32 @@
+name = "kbuild"
+description = "Linux kernel build: one unit per folder whose Makefile builds objects, the Kconfig switches that turn it on, and where kernel work starts (system calls, init calls, driver registration)."
+# `Kconfig` is the marker: a plain C project has Makefiles too, but not these.
+markers = ["Kconfig", "Kbuild"]
+
+[languages]
+"kconfig" = { name = "kconfig", role = "config" }
+"kbuild" = { name = "make", role = "config" }
+
+# Units are in detect.py: an `obj-$(CONFIG_X) += a.o b/` line spans continuations and names
+# both the switch and the objects.
+
+[[entries]]
+suffixes = [".c"]
+pattern = '^\s*(?:COMPAT_)?SYSCALL_DEFINE\d\((\w+)'
+what = "kbuild-syscall"
+trigger = "A program makes this system call."
+trigger_kind = "request"
+
+[[entries]]
+suffixes = [".c"]
+pattern = '^\s*(?:module_init|\w+_initcall(?:_sync)?)\((\w+)\)'
+what = "kbuild-initcall"
+trigger = "The kernel boots, or the module is loaded."
+trigger_kind = "lifecycle"
+
+[[entries]]
+suffixes = [".c"]
+pattern = '^\s*(?:module|builtin)_(\w+)_driver\((\w+)'
+what = "kbuild-driver"
+trigger = "The bus finds a device this driver matches."
+trigger_kind = "event"

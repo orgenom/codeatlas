@@ -14,7 +14,8 @@ def vocab_bundle(registry: Registry) -> dict[str, Any]:
     return {
         "vocab_version": 1,
         "packs": {
-            name: pack.model_dump(exclude_none=True) for name, pack in registry.packs.items()
+            name: pack.model_dump(exclude_none=True, by_alias=True)
+            for name, pack in registry.packs.items()
         },
     }
 

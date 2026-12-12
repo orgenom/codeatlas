@@ -26,7 +26,8 @@
       "url_template": "{url}/blob/{revision}/{path}#L{start}-L{end}",
       "ignore": [
         "*.md",
-        ".github"
+        ".github",
+        ".tours"
       ],
       "depth": "symbol",
       "commands": [
@@ -79,22 +80,22 @@
       "owners": [
         {
           "team": "core",
-          "share": 0.5556,
+          "share": 0.6667,
           "origin": "codeowners"
         },
         {
           "team": "api",
-          "share": 0.1111,
+          "share": 0.0833,
           "origin": "codeowners"
         },
         {
           "team": "notify",
-          "share": 0.1111,
+          "share": 0.0833,
           "origin": "codeowners"
         },
         {
           "team": "tinytodo/qa",
-          "share": 0.1111,
+          "share": 0.0833,
           "origin": "codeowners"
         }
       ]
@@ -148,17 +149,17 @@
       "owners": [
         {
           "team": "core",
-          "share": 0.625,
+          "share": 0.7273,
           "origin": "codeowners"
         },
         {
           "team": "api",
-          "share": 0.125,
+          "share": 0.0909,
           "origin": "codeowners"
         },
         {
           "team": "notify",
-          "share": 0.125,
+          "share": 0.0909,
           "origin": "codeowners"
         }
       ]
@@ -201,12 +202,12 @@
       "owners": [
         {
           "team": "core",
-          "share": 0.6667,
+          "share": 0.7778,
           "origin": "codeowners"
         },
         {
           "team": "notify",
-          "share": 0.1667,
+          "share": 0.1111,
           "origin": "codeowners"
         }
       ]
@@ -738,6 +739,7 @@
       "metrics": {
         "loc": 7
       },
+      "stage": "experimental",
       "notes": [
         {
           "aspect": "how",
@@ -1064,6 +1066,9 @@
           "share": 1.0,
           "origin": "codeowners"
         }
+      ],
+      "tags": [
+        "user-text"
       ]
     },
     {
@@ -1148,9 +1153,65 @@
           "origin": "codeowners"
         }
       ]
+    },
+    {
+      "id": "todo/server/icons",
+      "kind": "asset_set",
+      "name": "icons",
+      "parent": "todo/server/app",
+      "summary": "Small icons the routes serve.",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "Served by file name from the ICONS list, so an unlisted icon is never shown.",
+          "evidence": [
+            {
+              "source": "tinytodo",
+              "path": "app/api.py",
+              "lines": [
+                19,
+                20
+              ]
+            }
+          ]
+        }
+      ],
+      "source": [
+        {
+          "source": "tinytodo",
+          "path": "app/static/icons"
+        }
+      ],
+      "metrics": {
+        "files": 3,
+        "bytes": 367,
+        "unused": 1
+      },
+      "owners": [
+        {
+          "team": "core",
+          "share": 1.0,
+          "origin": "codeowners"
+        }
+      ]
     }
   ],
   "relationships": [
+    {
+      "kind": "loads",
+      "from": "todo/server/api",
+      "to": "todo/server/icons",
+      "evidence": [
+        {
+          "source": "tinytodo",
+          "path": "app/api.py",
+          "lines": [
+            20,
+            20
+          ]
+        }
+      ]
+    },
     {
       "id": "http-api",
       "kind": "calls",
@@ -1779,6 +1840,21 @@
     "loc": {
       "label": "Lines of code",
       "unit": "lines"
+    },
+    "files": {
+      "label": "Files",
+      "unit": "files",
+      "description": "Asset files in the set."
+    },
+    "bytes": {
+      "label": "Size",
+      "unit": "bytes",
+      "description": "All its files together."
+    },
+    "unused": {
+      "label": "Unused",
+      "unit": "files",
+      "description": "Files no code or scene file names. Check before deleting: names can be built at run time."
     }
   },
   "styles": [
@@ -1966,6 +2042,185 @@
       "file": ".github/CODEOWNERS",
       "line": 7,
       "teams": []
+    }
+  ],
+  "homes": [
+    {
+      "id": "icon",
+      "for": "icon",
+      "aliases": [
+        "image",
+        "svg",
+        "glyph"
+      ],
+      "where": "app/static/icons/",
+      "name": "icon_{name}.svg",
+      "limits": {
+        "max_kb": 8.0
+      },
+      "summary": "Small single-colour icons the routes serve. Keep them under 8 KB.",
+      "example": "app/static/icons/icon_add.svg",
+      "recipe": "add-icon",
+      "owner": "core",
+      "status": "agreed",
+      "source": "tinytodo",
+      "entity": "todo/server/icons",
+      "health": {
+        "files": 3,
+        "follow": 3,
+        "outliers": [],
+        "why": {}
+      }
+    },
+    {
+      "id": "test",
+      "for": "test",
+      "aliases": [
+        "unit test",
+        "pytest"
+      ],
+      "where": "tests/",
+      "name": "test_{name}.py",
+      "summary": "One test file per module, named after it.",
+      "owner": "core",
+      "status": "agreed",
+      "source": "tinytodo",
+      "entity": "todo/server/tests",
+      "health": {
+        "files": 1,
+        "follow": 1,
+        "outliers": [],
+        "why": {}
+      }
+    }
+  ],
+  "terms": [
+    {
+      "term": "Reminder",
+      "means": "An e-mail sent when a to-do with a due date is saved.",
+      "aliases": [
+        "nudge",
+        "notification"
+      ],
+      "maps": [
+        "todo/server/mailer",
+        "domain/reminders"
+      ],
+      "status": "agreed"
+    }
+  ],
+  "lenses": [
+    {
+      "id": "mail-on-call",
+      "name": "Mail on call",
+      "from": "ops",
+      "summary": "Everything the Notifications team answers for.",
+      "filter": "owner:Notifications",
+      "questions": [
+        "Who owns the mailer?",
+        "What uses the mailer?"
+      ]
+    }
+  ],
+  "guides": [
+    {
+      "id": "tour/start-here",
+      "kind": "tour",
+      "name": "Start here",
+      "beats": [
+        {
+          "kind": "stop",
+          "at": "todo/server/api",
+          "caption": "Every request arrives at a route. Routes hold no decisions.",
+          "show": {
+            "source": "tinytodo",
+            "path": "app/api.py",
+            "lines": [
+              9,
+              9
+            ]
+          }
+        },
+        {
+          "kind": "stop",
+          "at": "todo/server/service",
+          "caption": "The service decides what a valid to-do is.",
+          "show": {
+            "source": "tinytodo",
+            "path": "app/service.py",
+            "lines": [
+              12,
+              12
+            ]
+          }
+        },
+        {
+          "kind": "stop",
+          "at": "todo/server/store",
+          "caption": "Only the store talks to SQLite.",
+          "show": {
+            "source": "tinytodo",
+            "path": "app/store.py",
+            "lines": [
+              1,
+              1
+            ]
+          }
+        }
+      ],
+      "status": "read",
+      "origin": ".tours/start-here.tour",
+      "summary": "Three stops from a request to the database."
+    },
+    {
+      "id": "add-icon",
+      "kind": "recipe",
+      "name": "Add an icon",
+      "summary": "Two places: the icon file, and the list the routes serve.",
+      "for": [
+        "designer",
+        "programmer"
+      ],
+      "beats": [
+        {
+          "caption": "Draw the icon and save it here as icon_<name>.svg.",
+          "notes": [],
+          "kind": "edit",
+          "home": "icon",
+          "path": "app/static/icons/icon_{name}.svg"
+        },
+        {
+          "caption": "Add its file name to ICONS so the routes serve it.",
+          "notes": [],
+          "kind": "edit",
+          "at": "todo/server/api",
+          "show": {
+            "source": "tinytodo",
+            "path": "app/api.py",
+            "lines": [
+              20,
+              20
+            ],
+            "x-quote": "ICONS = ["
+          }
+        }
+      ],
+      "status": "agreed"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "tinytodo/adr-0001",
+      "title": "Store to-dos in SQLite",
+      "source": "tinytodo",
+      "file": "docs/adr/0001-store-to-dos-in-sqlite.md",
+      "origin": "read",
+      "status": "accepted",
+      "date": "2026-12-01",
+      "affects": [
+        "todo/db",
+        "todo/server/store"
+      ]
     }
   ]
 }

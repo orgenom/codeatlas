@@ -40,7 +40,7 @@ TYPES = {
     ".map": "application/json",
 }
 
-LIVE_OFF = "live data is off: run codeatlas view --live"
+LIVE_OFF = "live data is off: run codeatlas view --live (or --sim)"
 
 
 @dataclass
@@ -56,7 +56,9 @@ class ViewOptions:
     #: Live data on the map: see docs/live.md.
     live: bool = False
     live_config: Path | None = None
+    #: Simulated traffic (``--sim``, once ``--demo``). ``no_sim`` ignores a sim profile on disk.
     demo: bool = False
+    no_sim: bool = False
     otlp_port: int | None = None
     #: False when the atlas sits in a throwaway folder (``codeatlas demo``).
     keep_layout: bool = True
@@ -98,6 +100,10 @@ def sidecar_path(atlas: Path) -> Path:
     return atlas.with_name(f"{name}.layout.json")
 
 
+#: How long the page's config waits for the validator before going without its findings.
+CHECK_WAIT_SECONDS = 1.5
+
+
 class App:
     """State shared by every request."""
 
@@ -115,8 +121,18 @@ class App:
             if not plugin.is_file():
                 raise SystemExit(f"{plugin}: plugin file not found")
         self._write_lock = threading.Lock()
+        self._check_lock = threading.Lock()
+        self._check: tuple[int, threading.Event, dict[str, Any]] | None = None
         self.hub: Any = None
-        if options.live or options.demo or options.live_config:
+        from .live.serve import wants_hub
+
+        if wants_hub(
+            self.atlas,
+            live=options.live,
+            sim=options.demo and not options.no_sim,
+            config=options.live_config,
+            profile=not options.no_sim,
+        ):
             from .live.config import ConfigError
             from .live.serve import make_hub
 
@@ -124,16 +140,57 @@ class App:
                 self.hub = make_hub(
                     self.atlas,
                     config=options.live_config,
-                    demo=options.demo,
+                    sim=options.demo and not options.no_sim,
+                    live=options.live,
+                    use_profile=not options.no_sim,
                     otlp_port=options.otlp_port,
                 )
             except ConfigError as exc:
                 raise SystemExit(str(exc)) from exc
 
+    def diagnostics(self) -> dict[str, Any]:
+        """The validator's findings, without making the page wait for them.
+
+        Checking a very large atlas takes many seconds, and the page cannot
+        start until it has its config. So the check runs once per version of
+        the file on a thread of its own; the config waits a moment for it and,
+        if it is still running, goes without and says so in one finding.
+        """
+        stamp = self.atlas.stat().st_mtime_ns
+        with self._check_lock:
+            if self._check is None or self._check[0] != stamp:
+                done = threading.Event()
+                box: dict[str, Any] = {}
+
+                def run() -> None:
+                    try:
+                        report = validate_file(
+                            self.atlas,
+                            registry=self.registry,
+                            options=Options(roots=self.options.roots),
+                        )
+                        box["report"] = report.to_dict()
+                    finally:
+                        done.set()
+
+                threading.Thread(target=run, daemon=True).start()
+                self._check = (stamp, done, box)
+            _, done, box = self._check
+        if done.wait(CHECK_WAIT_SECONDS) and "report" in box:
+            return box["report"]
+        return {
+            "diagnostics": [
+                {
+                    "severity": "info",
+                    "code": "I900",
+                    "pointer": "/",
+                    "message": "This atlas is large, so the map opened before its full check "
+                    "finished. Run `codeatlas validate` on it for the findings.",
+                }
+            ]
+        }
+
     def config(self) -> dict[str, Any]:
-        report = validate_file(
-            self.atlas, registry=self.registry, options=Options(roots=self.options.roots)
-        )
         return {
             "atlas": f"/atlas/{self.atlas.name}",
             "vocab": "/api/vocab",
@@ -143,7 +200,7 @@ class App:
             "token": self.token,
             "roots": sorted(self.options.roots),
             "plugins": [f"/plugins/{name}" for name in self.plugins],
-            "diagnostics": report.to_dict(),
+            "diagnostics": self.diagnostics(),
             "overlays": self.overlay_kinds(),
             "runtime": self.snapshot_path().is_file(),
             **({"live": self._live_endpoints()} if self.hub else {}),
@@ -378,6 +435,18 @@ def make_handler(app: App) -> type[BaseHTTPRequestHandler]:
         def do_POST(self) -> None:  # noqa: N802
             if urlsplit(self.path).path.startswith("/v1/"):
                 self._otlp(urlsplit(self.path).path)
+                return
+            if urlsplit(self.path).path.startswith("/api/live/"):
+                from .live.serve import change
+
+                if not self._authorised():
+                    self._json({"error": "forbidden"}, HTTPStatus.FORBIDDEN)
+                elif app.hub is None:
+                    self._json({"error": LIVE_OFF}, HTTPStatus.NOT_FOUND)
+                else:
+                    route = urlsplit(self.path).path[len("/api/live/") :]
+                    status, data = change(app.hub, route, self._body())
+                    self._json(data, status)
                 return
             if urlsplit(self.path).path != "/api/open" or not self._authorised():
                 self._json({"error": "forbidden"}, HTTPStatus.FORBIDDEN)

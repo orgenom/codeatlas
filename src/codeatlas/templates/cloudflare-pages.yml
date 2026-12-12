@@ -1,0 +1,74 @@
+# Keeps the team's CodeAtlas map at a private link, rebuilt on every merge.
+# Written by `codeatlas publish --ci cloudflare`.
+#
+# Teammates open the link and sign in with their email (Cloudflare sends a one-time code);
+# nothing to install. Cloudflare Zero Trust is free for up to 50 people. Set up once:
+#
+#   1. Cloudflare dashboard > Workers & Pages > Create > Pages > Direct Upload: make a project,
+#      for example `team-map`. Its link is https://team-map.pages.dev.
+#   2. Make it private: in the project's Settings > General, enable the Access policy. Then in
+#      Zero Trust > Access > Applications, edit the application this made, add the domain
+#      `team-map.pages.dev` (without it only preview links are protected), and allow your
+#      teammates' emails or your email domain.
+#   3. My Profile > API Tokens > Create Token with "Cloudflare Pages: Edit". In this
+#      repository's Settings > Secrets and variables > Actions add CLOUDFLARE_API_TOKEN, and
+#      CLOUDFLARE_ACCOUNT_ID (on the dashboard's Workers & Pages page).
+#   4. Put this file at .github/workflows/codeatlas.yml, commit the atlas the skill made, and
+#      change the four values under `env`.
+#
+# What runs here needs no model: ownership, homes, decisions and tours are re-read from the
+# repository, git history is mined, and the map is rebuilt. Re-running the skill itself
+# (which does need a model) is a separate job, and its proposals arrive as a pull request
+# that edits .codeatlas/team.proposed.toml.
+name: CodeAtlas
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeatlas-site
+  cancel-in-progress: true
+
+env:
+  ATLAS: docs/atlas/app.atlas.json   # the atlas the skill wrote, committed to the repository
+  SOURCE: app                        # the source id that atlas gives this repository
+  PROJECT: team-map                  # the Cloudflare Pages project from step 1
+  CODEATLAS: codeatlas               # or: git+https://github.com/<you>/CodeAtlas
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0            # history and recipes read git log
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "$CODEATLAS"
+      - name: Re-read ownership, homes, decisions and tours
+        run: codeatlas team apply "$ATLAS" --root "$SOURCE=."
+      - name: Check where things go
+        # Fails the build when an agreed home is broken. Remove --strict to only report.
+        run: codeatlas homes check "$ATLAS" --root "$SOURCE=." --strict
+      - name: Mine history
+        run: codeatlas history "$ATLAS" --root "$SOURCE=."
+      - name: Build the site
+        run: codeatlas publish "$ATLAS" --root "$SOURCE=." --out site
+      - name: Build the one-file copy, for people outside the link
+        run: codeatlas publish "$ATLAS" --root "$SOURCE=." --one-file --out team-map.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: team-map
+          path: team-map.html
+      - name: Deploy
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy site --project-name=${{ env.PROJECT }} --branch=main

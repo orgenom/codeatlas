@@ -16,6 +16,7 @@ import { shapes } from "../src/shapes/types";
 import { scales } from "../src/style/scales";
 import { skins } from "../src/style/skins";
 import { themes } from "../src/style/themes";
+import { barTrays, findAnswers } from "../src/ui/answers";
 import { describers } from "../src/ui/describe";
 import { panelSections } from "../src/ui/panel";
 import { settings } from "../src/ui/settings";
@@ -181,6 +182,22 @@ export function renderReference(): string {
       table(
         ["Name"],
         lookFeeds.entries().map(([name]) => [code(name)]),
+      ),
+    ),
+    ...section(
+      "Find answers",
+      "`findAnswers` in `src/ui/answers.ts`. Text typed into Find that is not a name or a filter, answered above the names that match. The first one that claims the text answers it.",
+      table(
+        ["Name"],
+        findAnswers.entries().map(([name]) => [code(name)]),
+      ),
+    ),
+    ...section(
+      "Bar trays",
+      "`barTrays` in `src/ui/answers.ts`. Buttons in the bottom bar, after Stories, that open a tray of their own. Each shows only when it has something for this atlas.",
+      table(
+        ["Name", "Title"],
+        barTrays.entries().map(([name, t]) => [code(name), t.title]),
       ),
     ),
     ...section(

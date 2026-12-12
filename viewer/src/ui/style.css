@@ -1053,6 +1053,38 @@ code {
 .tray[data-kind="look"] {
   width: 460px;
 }
+/* The Show tray: one row per kind of drawn thing. Pressed chips are drawn. */
+.tray[data-kind="show"] {
+  width: 560px;
+}
+.show-grid {
+  align-items: start;
+}
+.show-grid > .bar-label {
+  padding-top: 3px;
+}
+.chip-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+}
+.chip-pair > .ghost.small {
+  padding: 0 4px;
+  opacity: 0.6;
+}
+.chip-pair > .ghost.small:hover,
+.chip-pair > .ghost.small[aria-pressed="true"] {
+  opacity: 1;
+  color: var(--accent-1);
+}
+.tray[data-kind="show"] .chip:not([aria-pressed="true"]) {
+  color: var(--muted);
+}
+.view-name {
+  width: 130px;
+  font-size: 12px;
+  padding: 2px 8px;
+}
 .tray h3 {
   margin: 0;
   font-size: 10.5px;

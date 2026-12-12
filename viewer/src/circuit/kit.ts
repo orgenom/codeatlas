@@ -10,6 +10,7 @@ export const GOLD = "#e3b341";
 export const TIN = "#c3cad6";
 export const PACKAGE = "#0f1115";
 export const FR4 = "#b89a5e";
+export const COPPER = "#c87533";
 
 export type Box = [w: number, h: number, d: number, x: number, y: number, z: number];
 
@@ -19,6 +20,8 @@ export function boxes(list: Box[]): THREE.BufferGeometry {
   const parts = list.map(([w, h, d, x, y, z]) => new THREE.BoxGeometry(w, h, d).translate(x, y, z));
   const merged = mergeGeometries(parts, false)!;
   for (const part of parts) part.dispose();
+  // What it is made of, so the scene can draw a short list as shared boxes (scene/instances.ts).
+  merged.userData.boxes = list;
   return merged;
 }
 

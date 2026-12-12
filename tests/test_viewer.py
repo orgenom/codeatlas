@@ -182,3 +182,28 @@ def test_open_in_editor_is_confined_to_known_roots(served) -> None:
     ):
         status, body = call("/api/open", "POST", bad, app.token)
         assert status == 400 and "editor" not in json.loads(body)["error"].lower(), bad
+
+
+def test_config_does_not_wait_long_for_the_check(served, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A slow check gives the page one I900 finding instead of holding it up."""
+    import time
+
+    from codeatlas import viewer
+
+    _, app = served
+    assert "I900" not in json.dumps(app.diagnostics())  # The tiny atlas is checked in time.
+    release = threading.Event()
+    real = viewer.validate_file
+
+    def slow(*args, **kwargs):
+        release.wait(5)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(viewer, "validate_file", slow)
+    monkeypatch.setattr(viewer, "CHECK_WAIT_SECONDS", 0.05)
+    app.atlas.touch()
+    time.sleep(0.01)
+    assert [d["code"] for d in app.diagnostics()["diagnostics"]] == ["I900"]
+    release.set()
+    monkeypatch.setattr(viewer, "CHECK_WAIT_SECONDS", 5)
+    assert "I900" not in json.dumps(app.diagnostics())

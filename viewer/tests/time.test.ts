@@ -9,6 +9,7 @@ import type { Overlay } from "../src/atlas/world";
 import { audit } from "../src/scene/dataref";
 import { ExtrasLayer } from "../src/scene/extrasLayer";
 import { stopIndex } from "../src/time/clock";
+import { momentAt, place } from "../src/time";
 import { describers } from "../src/ui/describe";
 import { compose } from "../src/view/compose";
 import { facet, facetNames } from "../src/view/facets";
@@ -150,5 +151,30 @@ describe("the station X-ray", () => {
       const part = e.ref.part ? `${e.ref.type}.${e.ref.part}` : e.ref.type;
       expect(describers.has(part) || describers.has(e.ref.type), part).toBe(true);
     }
+  });
+});
+
+describe("the timeline track", () => {
+  const stops = { min: 10, max: 40, stops: [10, 20, 30, 40] };
+  it("puts each stop in the middle of its column, now last", () => {
+    expect(place(stops, 10)).toBeCloseTo(0.125);
+    expect(place(stops, 25)).toBeCloseTo(0.375);
+    expect(place(stops, null)).toBeCloseTo(0.875);
+  });
+
+  it("reads a point on the track as the stop under it, and the last column as now", () => {
+    expect(momentAt(stops, 0)).toBe(10);
+    expect(momentAt(stops, 0.49)).toBe(20);
+    expect(momentAt(stops, 0.8)).toBeNull();
+    expect(momentAt(stops, -3)).toBe(10);
+    expect(momentAt(stops, 7)).toBeNull();
+  });
+
+  it("is continuous for a clock without stops", () => {
+    const live = { min: 100, max: 200 };
+    expect(momentAt(live, 0.5)).toBe(150);
+    expect(momentAt(live, 1)).toBeNull();
+    expect(place(live, 150)).toBeCloseTo(0.5);
+    expect(place(live, null)).toBe(1);
   });
 });

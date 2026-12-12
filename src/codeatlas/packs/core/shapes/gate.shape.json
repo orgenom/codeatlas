@@ -29,6 +29,14 @@
       "max": 12,
       "bindable": true,
       "description": "Openings, for example one per resource group."
+    },
+    "rate": {
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 20,
+      "bindable": true,
+      "description": "Calls per second coming in through it, when monitored. In the circuit layout its ribbon glows in time with this rate; 0 keeps it still."
     }
   }
 }

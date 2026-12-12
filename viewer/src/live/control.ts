@@ -3,7 +3,7 @@
 // could not be placed, with a rule for each to fill in.
 import type { Api } from "../ui/api";
 import { h } from "../ui/dom";
-import { fmtAgo, WINDOW_LABELS } from "./model";
+import { fmtAgo, fmtRate, linear, logScale, merge, WINDOW_LABELS, type Scale } from "./model";
 import { live } from "./store";
 import { openTimeline } from "../time";
 
@@ -45,8 +45,28 @@ export function mountControl(root: HTMLElement, api: Api): () => void {
           },
         },
         h("i"),
-        STATUS[live.status] ?? live.status,
+        live.simulated && live.status === "live" ? "Simulated" : (STATUS[live.status] ?? live.status),
       ),
+      // Real and simulated data: one feeds the map at a time, and the reader picks.
+      (live.latest?.modes?.length ?? 0) > 1 &&
+        h(
+          "div",
+          { class: "segmented live-mode", role: "group", "aria-label": "Data" },
+          (["live", "sim"] as const).map((mode) =>
+            h(
+              "button",
+              {
+                class: `ghost small${live.latest?.mode === mode ? " is-on" : ""}`,
+                "aria-pressed": String(live.latest?.mode === mode),
+                title: mode === "live" ? "Real data from the sources in the live file" : "Simulated traffic from the sim profile. Not connected to anything.",
+                onclick: () => void live.setMode(mode),
+              },
+              mode === "live" ? "Real" : "Simulated",
+            ),
+          ),
+        ),
+      live.simulated && live.sim &&
+        h("button", { class: "ghost small live-traffic", title: "Tune the simulated traffic: load, errors, latency, spikes, flows", onclick: () => openTraffic() }, `Traffic · ${fmtRate(live.sim.now?.load ?? live.sim.load)}${live.sim.now?.spiking ? " ⚡" : ""}`),
       h(
         "div",
         { class: "segmented", role: "group", "aria-label": "Window" },
@@ -83,7 +103,79 @@ export function mountControl(root: HTMLElement, api: Api): () => void {
         ),
       h("button", { class: "ghost small", title: "Where live data comes from", onclick: () => void openTray("sources") }, "Sources"),
     ];
+    bar.classList.toggle("is-sim", live.simulated);
     bar.replaceChildren(...parts.filter((p): p is Node => p instanceof Node));
+  };
+
+  // -- the Traffic controls, for simulated traffic ----------------------------------------
+  // Each change goes to the server at once (a quarter second after the slider stops), so the
+  // map answers while the reader drags. "Keep" writes the tuning to <name>.sim.json.
+  let pending: Record<string, unknown> = {};
+  let sendTimer = 0;
+  const send = (changes: Record<string, unknown>) => {
+    pending = merge(pending, changes);
+    window.clearTimeout(sendTimer);
+    sendTimer = window.setTimeout(() => {
+      const body = pending;
+      pending = {};
+      void live.tune(body).then(render);
+    }, 250);
+  };
+  const openTraffic = () => {
+    const sim = live.sim;
+    if (!sim) return;
+    tray.hidden = false;
+    const close = h("button", { class: "ghost close", "aria-label": "Close", onclick: () => (tray.hidden = true) }, "×");
+    const flows = Object.entries(sim.flows);
+    const every = h(
+      "select",
+      { onchange: (e: Event) => send({ spikes: { every: Number((e.target as HTMLSelectElement).value) } }) },
+      [0, 60, 300, 900].map((s) => h("option", { value: String(s) }, s ? `${s / 60} min` : "never")),
+    );
+    every.value = String(sim.spikes.every ?? 0);
+    tray.replaceChildren(
+      close,
+      h("h3", {}, "Simulated traffic"),
+      h("p", { class: "hint" }, `Made up from ${sim.path ?? "the atlas's flows and stories"}, not connected to anything. It goes through the same placing and summing as real data.`),
+      h(
+        "div",
+        { class: "sim-controls" },
+        slider("Load", "Requests a second arriving at the ways in", logScale(0.1, 500), sim.load, fmtRate, (v) => send({ load: v })),
+        slider("Errors", "Multiplies every error rate. 0 is none.", linear(0, 10, 0.1), sim.errors, (v) => `×${v.toFixed(1)}`, (v) => send({ errors: v })),
+        slider("Latency", "Multiplies every step's time", logScale(0.25, 10), sim.latency, (v) => `×${v.toFixed(2)}`, (v) => send({ latency: v })),
+        slider("Daily wave", "How far load rises and falls over the wave's period", linear(0, 0.9, 0.05), sim.wave.depth ?? 0, (v) => `±${Math.round(v * 100)}%`, (v) => send({ wave: { depth: v } })),
+        slider("Spike size", "Load during a spike", linear(1, 10, 0.5), sim.spikes.factor ?? 4, (v) => `×${v.toFixed(1)}`, (v) => send({ spikes: { factor: v } })),
+        h(
+          "label",
+          { class: "sim-row" },
+          h("span", { class: "sim-name" }, "Spikes every"),
+          every,
+          h("button", { class: "ghost small", title: "A 30 second burst, now", onclick: () => send({ spike_now: 30 }) }, "Spike now"),
+        ),
+      ),
+      ...(flows.length ? [h("h4", {}, "How often each flow runs")] : []),
+      h(
+        "div",
+        { class: "sim-controls" },
+        flows.map(([id, f]) =>
+          slider(sim.flow_names?.[id] ?? id, f.why ?? "", linear(0, 5, 0.05), f.share ?? 1, (v) => (v === 0 ? "off" : v.toFixed(2)), (v) => send({ flows: { [id]: { share: v } } })),
+        ),
+      ),
+      h(
+        "div",
+        { class: "sim-actions" },
+        h(
+          "button",
+          {
+            class: "small",
+            title: "Write this tuning to the sim profile beside the atlas, so the next run starts from it",
+            onclick: () => void live.saveSim().then((r) => api.notify(r ? `Kept in ${r.saved}.` : "Could not write the profile.")),
+          },
+          "Keep this tuning",
+        ),
+        (live.latest?.modes?.length ?? 0) > 1 && h("button", { class: "ghost small", onclick: () => void live.setMode("live") }, "Back to real data"),
+      ),
+    );
   };
 
   const openTray = async (what: "unplaced" | "sources" = "unplaced") => {
@@ -143,6 +235,19 @@ export function mountControl(root: HTMLElement, api: Api): () => void {
     bar.remove();
     tray.remove();
   };
+}
+
+// -- sliders -------------------------------------------------------------------------------
+
+function slider(name: string, help: string, scale: Scale, value: number, show: (v: number) => string, change: (v: number) => void): HTMLElement {
+  const out = h("output", {}, show(value));
+  const input = h("input", { type: "range", min: String(scale.min), max: String(scale.max), step: String(scale.step), value: String(scale.from(value)), "aria-label": name }) as HTMLInputElement;
+  input.addEventListener("input", () => {
+    const v = scale.to(Number(input.value));
+    out.textContent = show(v);
+    change(v);
+  });
+  return h("label", { class: "sim-row", title: help }, h("span", { class: "sim-name" }, name), input, out);
 }
 
 function copyRule(api: Api, row: { kind: string; name: string }): void {

@@ -54,3 +54,68 @@ cmd = "pytest tests"
 does = "run"
 cmd = "python -m app.api"
 note = "Example data: nothing here really runs."
+
+# Where things go. The viewer marks each home on the map and lists the files that break it.
+[[home]]
+id = "icon"
+for = "icon"
+aliases = ["image", "svg", "glyph"]
+where = "app/static/icons/"
+name = "icon_{name}.svg"
+limits = { max_kb = 8 }
+summary = "Small single-colour icons the routes serve. Keep them under 8 KB."
+example = "app/static/icons/icon_add.svg"
+recipe = "add-icon"
+owner = "core"
+
+[[home]]
+id = "test"
+for = "test"
+aliases = ["unit test", "pytest"]
+where = "tests/"
+name = "test_{name}.py"
+summary = "One test file per module, named after it."
+owner = "core"
+
+[[term]]
+term = "Reminder"
+means = "An e-mail sent when a to-do with a due date is saved."
+aliases = ["nudge", "notification"]
+maps = ["todo/server/mailer", "domain/reminders"]
+
+[[lens]]
+id = "mail-on-call"
+from = "ops"
+name = "Mail on call"
+summary = "Everything the Notifications team answers for."
+filter = "owner:Notifications"
+questions = ["Who owns the mailer?", "What uses the mailer?"]
+
+[[guide]]
+id = "add-icon"
+kind = "recipe"
+name = "Add an icon"
+for = ["designer", "programmer"]
+summary = "Two places: the icon file, and the list the routes serve."
+
+[[guide.beats]]
+kind = "edit"
+home = "icon"
+path = "app/static/icons/icon_{name}.svg"
+caption = "Draw the icon and save it here as icon_<name>.svg."
+
+[[guide.beats]]
+kind = "edit"
+at = "todo/server/api"
+caption = "Add its file name to ICONS so the routes serve it."
+show = { source = "tinytodo", path = "app/api.py", find = "ICONS = [" }   # cited by quote: the lines follow the code
+
+# Pins the decision record to the parts it shaped.
+[[decision]]
+id = "tinytodo/adr-0001"
+affects = ["todo/db", "todo/server/store"]
+
+# Facts a person confirmed.
+[[entity]]
+id = "todo/db/todo"
+tags = ["user-text"]

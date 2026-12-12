@@ -26,6 +26,9 @@ export interface CameraRig {
   dispose(): void;
 }
 
+/** How far back the camera may pull. The Linux kernel, fully opened, is tens of thousands of units across. */
+const MAX_REACH = 400000;
+
 export interface RigEnvironment {
   /** The point in the scene under a screen position, or null over empty space. */
   pointUnder(clientX: number, clientY: number): THREE.Vector3 | null;
@@ -181,7 +184,7 @@ class Rig implements CameraRig {
     // Never pass through the thing itself.
     const travel = share > 0 ? Math.min(share * distance, Math.max(0, distance - 0.6)) : share * distance;
     if (distance > 1e-6) this.camera.position.addScaledVector(step, travel / distance);
-    this.reach = THREE.MathUtils.clamp(this.reach - travel, 1, 4000);
+    this.reach = THREE.MathUtils.clamp(this.reach - travel, 1, MAX_REACH);
     this.apply();
   }
 

@@ -249,9 +249,17 @@
           "scale": "categorical"
         }
       }
+    },
+    "todo/server/icons": {
+      "shape": "shelf",
+      "params": {}
     }
   },
   "relationships": [
+    {
+      "shape": "pipe",
+      "params": {}
+    },
     {
       "shape": "pipe",
       "params": {

@@ -7,6 +7,7 @@ from typing import Literal
 from pydantic import Field
 
 from .common import AtlasModel, Id, NonEmptyStr, Note, SourceRef, VocabName
+from .knowledge import Stage
 from .lifecycle import Lifecycle
 from .runtime import RuntimeHints
 from .team import Link, Ownership
@@ -48,3 +49,6 @@ class Entity(AtlasModel):
         description="Written by codeatlas from CODEOWNERS and the team file. Not for hand edits.",
     )
     links: list[Link] = Field(default_factory=list)
+    stage: Stage | None = Field(
+        default=None, description="experimental, production or deprecated. Leave out if unsure."
+    )

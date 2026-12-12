@@ -212,7 +212,7 @@ describe("shapes with gauges of their own", () => {
     });
     const closed = (open: Set<string>, id: string) => (open.delete(id), open);
     const shapes = (show: string[]) => {
-      const frame = compose(world, initialState({ open: closed(openToLevel(world, 9), "todo/db"), show: new Set(show) }), { seed: 7, pinned: new Map() });
+      const frame = compose(world, initialState({ open: closed(openToLevel(world, 9), "todo/db"), show: new Set(show), strategy: "factory" }), { seed: 7, pinned: new Map() });
       return new Map(frame.nodes.map((n) => [n.id, n.look]));
     };
     const on = shapes(["live"]);
@@ -227,5 +227,22 @@ describe("shapes with gauges of their own", () => {
     const off = shapes([]);
     expect(off.get("todo/db")?.params.monitored).not.toBe(true);
     live.close();
+  });
+});
+
+describe("the Traffic controls", () => {
+  it("moves load by ratio, so 0.1 and 100 requests a second are both easy to reach", async () => {
+    const { logScale, linear } = await import("../src/live/model");
+    const load = logScale(0.1, 500);
+    expect(load.to(0)).toBeCloseTo(0.1);
+    expect(load.to(1000)).toBeCloseTo(500);
+    expect(load.to(load.from(4))).toBeCloseTo(4, 0);
+    expect(linear(0, 10, 0.1).to(2.345)).toBeCloseTo(2.3);
+  });
+
+  it("merges changes that wait to be sent, flow by flow", async () => {
+    const { merge } = await import("../src/live/model");
+    const a = merge({ load: 3, flows: { x: { share: 1 } } }, { flows: { y: { share: 2 } }, spikes: { every: 60 } });
+    expect(merge(a, { flows: { x: { share: 0 } }, spikes: { factor: 3 } })).toEqual({ load: 3, flows: { x: { share: 0 }, y: { share: 2 } }, spikes: { every: 60, factor: 3 } });
   });
 });

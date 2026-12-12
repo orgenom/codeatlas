@@ -1,0 +1,19 @@
+{
+  "id": "designer",
+  "name": "UI or product designer",
+  "summary": "Where screens, components, icons and tokens live.",
+  "labels": "plain",
+  "show": [
+    "homes"
+  ],
+  "questions": [
+    "Where does \u2026 go?",
+    "Where is \u2026?",
+    "Who owns \u2026?"
+  ],
+  "panels": [
+    "homes",
+    "team-links",
+    "team"
+  ]
+}

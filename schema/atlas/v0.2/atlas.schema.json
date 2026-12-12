@@ -216,9 +216,11 @@
             "discriminator": {
               "mapping": {
                 "choice": "#/$defs/ChoiceBeat",
+                "edit": "#/$defs/EditBeat",
                 "flow": "#/$defs/FlowBeat",
                 "moment": "#/$defs/MomentBeat",
                 "repeat": "#/$defs/RepeatBeat",
+                "stop": "#/$defs/StopBeat",
                 "together": "#/$defs/TogetherBeat"
               },
               "propertyName": "kind"
@@ -238,6 +240,12 @@
               },
               {
                 "$ref": "#/$defs/TogetherBeat"
+              },
+              {
+                "$ref": "#/$defs/StopBeat"
+              },
+              {
+                "$ref": "#/$defs/EditBeat"
               }
             ]
           },
@@ -442,6 +450,214 @@
       "title": "Constraint",
       "type": "object"
     },
+    "Decision": {
+      "additionalProperties": false,
+      "description": "An architecture decision record, pinned to the parts it shaped.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "description": "Budget: 120.",
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "As the record says: proposed, accepted, superseded...",
+          "title": "Status"
+        },
+        "date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "ISO 8601 date, as the record says.",
+          "title": "Date"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source"
+        },
+        "file": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The record's path in its source.",
+          "title": "File"
+        },
+        "affects": {
+          "description": "Entity or group ids this decision shaped.",
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+            "type": "string"
+          },
+          "title": "Affects",
+          "type": "array"
+        },
+        "superseded_by": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Superseded By"
+        },
+        "origin": {
+          "default": "read",
+          "enum": [
+            "proposed",
+            "agreed",
+            "read"
+          ],
+          "title": "Origin",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title"
+      ],
+      "title": "Decision",
+      "type": "object"
+    },
+    "EditBeat": {
+      "additionalProperties": false,
+      "description": "A recipe step: change this place. Points at a home, an entity, or both.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "caption": {
+          "description": "What to do here. Budget: 120 characters.",
+          "minLength": 1,
+          "title": "Caption",
+          "type": "string"
+        },
+        "notes": {
+          "items": {
+            "$ref": "#/$defs/Note"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "kind": {
+          "const": "edit",
+          "default": "edit",
+          "title": "Kind",
+          "type": "string"
+        },
+        "at": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The entity to change.",
+          "title": "At"
+        },
+        "home": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The home a new file goes in.",
+          "title": "Home"
+        },
+        "path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The file to change or create; may use the home's {words}.",
+          "title": "Path"
+        },
+        "show": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SourceRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "An existing example to copy from."
+        }
+      },
+      "required": [
+        "caption"
+      ],
+      "title": "EditBeat",
+      "type": "object"
+    },
     "Entity": {
       "additionalProperties": false,
       "patternProperties": {
@@ -619,6 +835,24 @@
           },
           "title": "Links",
           "type": "array"
+        },
+        "stage": {
+          "anyOf": [
+            {
+              "enum": [
+                "experimental",
+                "production",
+                "deprecated"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "experimental, production or deprecated. Leave out if unsure.",
+          "title": "Stage"
         }
       },
       "required": [
@@ -1068,6 +1302,627 @@
         "name"
       ],
       "title": "Group",
+      "type": "object"
+    },
+    "Guide": {
+      "additionalProperties": false,
+      "description": "A tour that explains the layout, or a recipe that walks through adding something.\n\nGuides play in the same dock as stories, so there is one guided feature. A tour is a\ntutorial (look here, then here); a recipe is a how-to (to add a sound, edit these places).",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "tour",
+            "recipe"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "description": "Budget: 60 characters.",
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Budget: 160 characters.",
+          "title": "Summary"
+        },
+        "for": {
+          "description": "Lens ids this guide is offered in.",
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+            "type": "string"
+          },
+          "title": "For",
+          "type": "array"
+        },
+        "beats": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "choice": "#/$defs/ChoiceBeat",
+                "edit": "#/$defs/EditBeat",
+                "flow": "#/$defs/FlowBeat",
+                "moment": "#/$defs/MomentBeat",
+                "repeat": "#/$defs/RepeatBeat",
+                "stop": "#/$defs/StopBeat",
+                "together": "#/$defs/TogetherBeat"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/FlowBeat"
+              },
+              {
+                "$ref": "#/$defs/MomentBeat"
+              },
+              {
+                "$ref": "#/$defs/RepeatBeat"
+              },
+              {
+                "$ref": "#/$defs/ChoiceBeat"
+              },
+              {
+                "$ref": "#/$defs/TogetherBeat"
+              },
+              {
+                "$ref": "#/$defs/StopBeat"
+              },
+              {
+                "$ref": "#/$defs/EditBeat"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "Beats",
+          "type": "array"
+        },
+        "status": {
+          "default": "proposed",
+          "enum": [
+            "proposed",
+            "agreed",
+            "read"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "origin": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Where it came from: a `.tours` file, git history, a person.",
+          "title": "Origin"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "beats"
+      ],
+      "title": "Guide",
+      "type": "object"
+    },
+    "Home": {
+      "additionalProperties": false,
+      "description": "Where one kind of thing lives, so anyone can put a new one in the right place.\n\n``where`` and ``name`` are patterns: ``{word}`` stands for one folder or one part of a\nname, ``{nn}`` (any run of n's) for digits, and ``*`` and ``**`` work as in globs.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "for": {
+          "description": "What lives here, in plain words: 'sound effect'. Budget: 40.",
+          "minLength": 1,
+          "title": "For",
+          "type": "string"
+        },
+        "aliases": {
+          "description": "Other words people use for it: 'sfx', 'sound'.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Aliases",
+          "type": "array"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The source the patterns are in.",
+          "title": "Source"
+        },
+        "where": {
+          "description": "Folder pattern, such as `assets/audio/sfx/{area}/`.",
+          "minLength": 1,
+          "title": "Where",
+          "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "File name pattern, such as `sfx_{area}_{thing}_{nn}.ogg`.",
+          "title": "Name"
+        },
+        "formats": {
+          "description": "File extensions without the dot: `ogg`, `wav`.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Formats",
+          "type": "array"
+        },
+        "limits": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HomeLimits"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Why it lives here, or what to watch for. Budget: 160.",
+          "title": "Summary"
+        },
+        "example": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A file that follows it well.",
+          "title": "Example"
+        },
+        "template": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A file to copy to start a new one.",
+          "title": "Template"
+        },
+        "recipe": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The guide that walks through adding one.",
+          "title": "Recipe"
+        },
+        "owner": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The team to ask about it.",
+          "title": "Owner"
+        },
+        "links": {
+          "items": {
+            "$ref": "#/$defs/Link"
+          },
+          "title": "Links",
+          "type": "array"
+        },
+        "status": {
+          "default": "proposed",
+          "enum": [
+            "proposed",
+            "agreed",
+            "read"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "entity": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Written by codeatlas: the deepest entity holding the folder.",
+          "title": "Entity"
+        },
+        "health": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HomeHealth"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Written by codeatlas."
+        }
+      },
+      "required": [
+        "id",
+        "for",
+        "where"
+      ],
+      "title": "Home",
+      "type": "object"
+    },
+    "HomeHealth": {
+      "additionalProperties": false,
+      "description": "How well the files already there follow the home. Written by codeatlas.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "files": {
+          "description": "Files in the home's folder with one of its formats.",
+          "minimum": 0,
+          "title": "Files",
+          "type": "integer"
+        },
+        "follow": {
+          "description": "Of those, how many match the folder, name and limits.",
+          "minimum": 0,
+          "title": "Follow",
+          "type": "integer"
+        },
+        "outliers": {
+          "description": "Paths that break it, at most 50, worst first.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Outliers",
+          "type": "array"
+        },
+        "why": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "For each outlier: folder, name, format or size.",
+          "title": "Why",
+          "type": "object"
+        }
+      },
+      "required": [
+        "files",
+        "follow"
+      ],
+      "title": "HomeHealth",
+      "type": "object"
+    },
+    "HomeLimits": {
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "max_kb": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Largest allowed file, in KB.",
+          "title": "Max Kb"
+        }
+      },
+      "title": "HomeLimits",
+      "type": "object"
+    },
+    "Lens": {
+      "additionalProperties": false,
+      "description": "A way of looking at the same map: one role's labels, layers, colours and questions.\n\nPacks ship lenses for common roles. A team's lenses add to them or change them; ``from``\nstarts a lens from another one, and only the fields given replace that lens's values.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "As shown in the picker. Budget: 40.",
+          "title": "Name"
+        },
+        "from": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A lens to start from.",
+          "title": "From"
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Who it is for. Budget: 120.",
+          "title": "Summary"
+        },
+        "labels": {
+          "anyOf": [
+            {
+              "enum": [
+                "code",
+                "plain"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "`plain` labels things by the glossary's terms where it can.",
+          "title": "Labels"
+        },
+        "show": {
+          "anyOf": [
+            {
+              "items": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Layers to switch on.",
+          "title": "Show"
+        },
+        "hide": {
+          "anyOf": [
+            {
+              "items": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Layers to switch off.",
+          "title": "Hide"
+        },
+        "colour": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The facet that colours the map.",
+          "title": "Colour"
+        },
+        "height": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The facet that sets heights.",
+          "title": "Height"
+        },
+        "filter": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A filter in the viewer's grammar.",
+          "title": "Filter"
+        },
+        "depth": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How many levels to open.",
+          "title": "Depth"
+        },
+        "start": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A guide to offer on first open.",
+          "title": "Start"
+        },
+        "questions": {
+          "anyOf": [
+            {
+              "items": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "One-click questions for this role, in the Ask grammar.",
+          "title": "Questions"
+        },
+        "panels": {
+          "anyOf": [
+            {
+              "items": {
+                "maxLength": 80,
+                "pattern": "^([a-z0-9][a-z0-9_-]*:)?[a-z][a-z0-9_-]*$",
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Panel sections to show first, in order.",
+          "title": "Panels"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "Lens",
       "type": "object"
     },
     "Lifecycle": {
@@ -1936,9 +2791,11 @@
             "discriminator": {
               "mapping": {
                 "choice": "#/$defs/ChoiceBeat",
+                "edit": "#/$defs/EditBeat",
                 "flow": "#/$defs/FlowBeat",
                 "moment": "#/$defs/MomentBeat",
                 "repeat": "#/$defs/RepeatBeat",
+                "stop": "#/$defs/StopBeat",
                 "together": "#/$defs/TogetherBeat"
               },
               "propertyName": "kind"
@@ -1958,6 +2815,12 @@
               },
               {
                 "$ref": "#/$defs/TogetherBeat"
+              },
+              {
+                "$ref": "#/$defs/StopBeat"
+              },
+              {
+                "$ref": "#/$defs/EditBeat"
               }
             ]
           },
@@ -2548,6 +3411,60 @@
       "title": "Step",
       "type": "object"
     },
+    "StopBeat": {
+      "additionalProperties": false,
+      "description": "A tour stop: look here, this is what it is. Guides use it; stories may too.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "caption": {
+          "description": "What to notice. Budget: 120 characters.",
+          "minLength": 1,
+          "title": "Caption",
+          "type": "string"
+        },
+        "notes": {
+          "items": {
+            "$ref": "#/$defs/Note"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "kind": {
+          "const": "stop",
+          "default": "stop",
+          "title": "Kind",
+          "type": "string"
+        },
+        "at": {
+          "description": "The entity or group to look at.",
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+          "title": "At",
+          "type": "string"
+        },
+        "show": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SourceRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The lines to read, anchored by a quote so it survives edits."
+        }
+      },
+      "required": [
+        "caption",
+        "at"
+      ],
+      "title": "StopBeat",
+      "type": "object"
+    },
     "Story": {
       "additionalProperties": false,
       "description": "An end-to-end scenario: who does what, and every flow that sets off, in order.",
@@ -2590,9 +3507,11 @@
             "discriminator": {
               "mapping": {
                 "choice": "#/$defs/ChoiceBeat",
+                "edit": "#/$defs/EditBeat",
                 "flow": "#/$defs/FlowBeat",
                 "moment": "#/$defs/MomentBeat",
                 "repeat": "#/$defs/RepeatBeat",
+                "stop": "#/$defs/StopBeat",
                 "together": "#/$defs/TogetherBeat"
               },
               "propertyName": "kind"
@@ -2612,6 +3531,12 @@
               },
               {
                 "$ref": "#/$defs/TogetherBeat"
+              },
+              {
+                "$ref": "#/$defs/StopBeat"
+              },
+              {
+                "$ref": "#/$defs/EditBeat"
               }
             ]
           },
@@ -2736,6 +3661,62 @@
       "title": "Team",
       "type": "object"
     },
+    "Term": {
+      "additionalProperties": false,
+      "description": "A word the team uses, what it means, and the parts of the map it points at.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "term": {
+          "description": "The word as people say it. Budget: 40.",
+          "minLength": 1,
+          "title": "Term",
+          "type": "string"
+        },
+        "means": {
+          "description": "One sentence. Budget: 200.",
+          "minLength": 1,
+          "title": "Means",
+          "type": "string"
+        },
+        "aliases": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Aliases",
+          "type": "array"
+        },
+        "maps": {
+          "description": "Entity or group ids it names.",
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+            "type": "string"
+          },
+          "title": "Maps",
+          "type": "array"
+        },
+        "status": {
+          "default": "proposed",
+          "enum": [
+            "proposed",
+            "agreed",
+            "read"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "term",
+        "means"
+      ],
+      "title": "Term",
+      "type": "object"
+    },
     "Theme": {
       "additionalProperties": false,
       "patternProperties": {
@@ -2838,9 +3819,11 @@
             "discriminator": {
               "mapping": {
                 "choice": "#/$defs/ChoiceBeat",
+                "edit": "#/$defs/EditBeat",
                 "flow": "#/$defs/FlowBeat",
                 "moment": "#/$defs/MomentBeat",
                 "repeat": "#/$defs/RepeatBeat",
+                "stop": "#/$defs/StopBeat",
                 "together": "#/$defs/TogetherBeat"
               },
               "propertyName": "kind"
@@ -2860,6 +3843,12 @@
               },
               {
                 "$ref": "#/$defs/TogetherBeat"
+              },
+              {
+                "$ref": "#/$defs/StopBeat"
+              },
+              {
+                "$ref": "#/$defs/EditBeat"
               }
             ]
           },
@@ -3093,6 +4082,45 @@
         "$ref": "#/$defs/OwnerRule"
       },
       "title": "Owner Rules",
+      "type": "array"
+    },
+    "homes": {
+      "description": "Where each kind of thing goes.",
+      "items": {
+        "$ref": "#/$defs/Home"
+      },
+      "title": "Homes",
+      "type": "array"
+    },
+    "terms": {
+      "description": "The team's words.",
+      "items": {
+        "$ref": "#/$defs/Term"
+      },
+      "title": "Terms",
+      "type": "array"
+    },
+    "lenses": {
+      "description": "The team's own lenses, added to the packs' ones.",
+      "items": {
+        "$ref": "#/$defs/Lens"
+      },
+      "title": "Lenses",
+      "type": "array"
+    },
+    "guides": {
+      "description": "Tours and recipes.",
+      "items": {
+        "$ref": "#/$defs/Guide"
+      },
+      "title": "Guides",
+      "type": "array"
+    },
+    "decisions": {
+      "items": {
+        "$ref": "#/$defs/Decision"
+      },
+      "title": "Decisions",
       "type": "array"
     },
     "metric_defs": {

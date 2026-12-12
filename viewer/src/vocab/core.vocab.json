@@ -199,6 +199,12 @@
           "default_shape": "tablet",
           "default_params": {}
         },
+        "asset_set": {
+          "meaning": "A folder of non-code files used together: textures, sounds, models, levels, fonts, design tokens.",
+          "tier": 3,
+          "default_shape": "shelf",
+          "default_params": {}
+        },
         "actor": {
           "meaning": "A person or outside role that uses the system.",
           "tier": 1,
@@ -279,6 +285,11 @@
           "default_params": {
             "flow": "forward"
           }
+        },
+        "loads": {
+          "meaning": "The source loads the target asset or asset set: a scene, a resource path, an import of an image or font.",
+          "default_shape": "pipe",
+          "default_params": {}
         }
       },
       "group_kinds": {
@@ -398,11 +409,11 @@
             },
             "pulse_rate": {
               "type": "number",
-              "default": 1,
-              "min": 0.1,
+              "default": 0,
+              "min": 0.0,
               "max": 5.0,
               "bindable": false,
-              "description": "Runs per second at normal speed: one sweep of the beam per run."
+              "description": "Runs per second at normal speed: each run the lamp flares and a pulse runs down the beam. 0, the default, means the schedule is not known: the lighthouse stands still and dark."
             }
           }
         },
@@ -629,6 +640,14 @@
               "max": 12.0,
               "bindable": true,
               "description": "Openings, for example one per resource group."
+            },
+            "rate": {
+              "type": "number",
+              "default": 0,
+              "min": 0.0,
+              "max": 20.0,
+              "bindable": true,
+              "description": "Calls per second coming in through it, when monitored. In the circuit layout its ribbon glows in time with this rate; 0 keeps it still."
             }
           }
         },
@@ -736,6 +755,14 @@
               "max": 24.0,
               "bindable": true,
               "description": "Lit sockets, one per endpoint you call."
+            },
+            "rate": {
+              "type": "number",
+              "default": 0,
+              "min": 0.0,
+              "max": 20.0,
+              "bindable": true,
+              "description": "Calls per second you make to it, when monitored. In the circuit layout each port's activity light blinks at this rate; 0 keeps them still."
             }
           }
         },
@@ -922,6 +949,280 @@
               "bindable": false
             }
           }
+        }
+      },
+      "tags": {
+        "secret": {
+          "meaning": "Holds or handles credentials, keys or tokens.",
+          "family": "sensitivity",
+          "rank": 0
+        },
+        "payment": {
+          "meaning": "Touches money: cards, invoices, payouts.",
+          "family": "sensitivity",
+          "rank": 1
+        },
+        "pii": {
+          "meaning": "Stores or moves personal data about people.",
+          "family": "sensitivity",
+          "rank": 2
+        },
+        "public-api": {
+          "meaning": "Reachable from outside: a change here can break other people.",
+          "family": "sensitivity",
+          "rank": 3
+        },
+        "user-text": {
+          "meaning": "Shows or takes text a user wrote: escape it, moderate it.",
+          "family": "sensitivity",
+          "rank": 4
+        },
+        "telemetry": {
+          "meaning": "Sends usage or crash data somewhere.",
+          "family": "sensitivity",
+          "rank": 5
+        }
+      },
+      "lenses": {
+        "newcomer": {
+          "id": "newcomer",
+          "name": "New to the project",
+          "summary": "Where to start, how to run it, and who to ask.",
+          "labels": "plain",
+          "show": [
+            "homes"
+          ],
+          "colour": "owner",
+          "depth": 1,
+          "questions": [
+            "How do I run it?",
+            "What does \u2026 mean?",
+            "Who owns \u2026?",
+            "Where does \u2026 go?"
+          ],
+          "panels": [
+            "run-it",
+            "team",
+            "means"
+          ]
+        },
+        "programmer": {
+          "id": "programmer",
+          "name": "Programmer",
+          "summary": "Where code goes, what uses what, and who reviews it.",
+          "labels": "code",
+          "show": [
+            "homes"
+          ],
+          "questions": [
+            "Where does \u2026 go?",
+            "What uses \u2026?",
+            "How do I add \u2026?",
+            "Who owns \u2026?"
+          ],
+          "panels": [
+            "homes",
+            "team",
+            "run-it"
+          ]
+        },
+        "lead": {
+          "id": "lead",
+          "name": "Lead or architect",
+          "summary": "Health, history, decisions and team boundaries.",
+          "labels": "code",
+          "show": [
+            "health",
+            "history",
+            "decisions"
+          ],
+          "colour": "owner",
+          "questions": [
+            "Who owns \u2026?",
+            "What uses \u2026?",
+            "Where is \u2026?"
+          ],
+          "panels": [
+            "decisions",
+            "team",
+            "health"
+          ]
+        },
+        "designer": {
+          "id": "designer",
+          "name": "UI or product designer",
+          "summary": "Where screens, components, icons and tokens live.",
+          "labels": "plain",
+          "show": [
+            "homes"
+          ],
+          "questions": [
+            "Where does \u2026 go?",
+            "Where is \u2026?",
+            "Who owns \u2026?"
+          ],
+          "panels": [
+            "homes",
+            "team-links",
+            "team"
+          ]
+        },
+        "artist": {
+          "id": "artist",
+          "name": "Artist, audio or level designer",
+          "summary": "Asset shelves, where new assets go, and what loads them.",
+          "labels": "plain",
+          "show": [
+            "homes"
+          ],
+          "filter": "kind:asset_set",
+          "questions": [
+            "Where does \u2026 go?",
+            "What uses \u2026?",
+            "Who owns \u2026?",
+            "How do I add \u2026?"
+          ],
+          "panels": [
+            "homes",
+            "assets",
+            "team"
+          ]
+        },
+        "product": {
+          "id": "product",
+          "name": "Product manager or owner",
+          "summary": "Features in plain words, and who looks after each.",
+          "labels": "plain",
+          "colour": "owner",
+          "depth": 1,
+          "questions": [
+            "Where is \u2026?",
+            "Who owns \u2026?",
+            "What does \u2026 mean?"
+          ],
+          "panels": [
+            "means",
+            "team"
+          ]
+        },
+        "qa": {
+          "id": "qa",
+          "name": "QA and test",
+          "summary": "What is tested, what a change reaches, how to run the tests.",
+          "labels": "code",
+          "colour": "tests",
+          "questions": [
+            "What uses \u2026?",
+            "How do I run it?",
+            "Who owns \u2026?"
+          ],
+          "panels": [
+            "run-it",
+            "team"
+          ]
+        },
+        "ops": {
+          "id": "ops",
+          "name": "DevOps or SRE",
+          "summary": "Runtimes, datastores and outside services, with runbooks and owners.",
+          "labels": "code",
+          "colour": "owner",
+          "questions": [
+            "Who owns \u2026?",
+            "How do I run it?",
+            "What uses \u2026?"
+          ],
+          "panels": [
+            "team",
+            "team-links",
+            "run-it"
+          ]
+        },
+        "security": {
+          "id": "security",
+          "name": "Security",
+          "summary": "Sensitive data, entry points and trust boundaries.",
+          "labels": "code",
+          "show": [
+            "decisions"
+          ],
+          "colour": "sensitivity",
+          "questions": [
+            "Where is \u2026?",
+            "What uses \u2026?",
+            "Who owns \u2026?"
+          ],
+          "panels": [
+            "team",
+            "decisions"
+          ]
+        },
+        "writer": {
+          "id": "writer",
+          "name": "Technical writer",
+          "summary": "How well each part is explained, in the team's own words.",
+          "labels": "plain",
+          "colour": "notes",
+          "questions": [
+            "What does \u2026 mean?",
+            "Where is \u2026?",
+            "Who owns \u2026?"
+          ],
+          "panels": [
+            "means",
+            "team-links"
+          ]
+        },
+        "data": {
+          "id": "data",
+          "name": "Data, analytics or ML",
+          "summary": "Datastores, tables and what reads and writes them.",
+          "labels": "code",
+          "filter": "kind:datastore",
+          "questions": [
+            "What uses \u2026?",
+            "Where is \u2026?",
+            "Who owns \u2026?"
+          ],
+          "panels": [
+            "team"
+          ]
+        },
+        "support": {
+          "id": "support",
+          "name": "Support",
+          "summary": "Which part a user problem lives in, and who to ask.",
+          "labels": "plain",
+          "colour": "owner",
+          "questions": [
+            "Where is \u2026?",
+            "Who owns \u2026?",
+            "What does \u2026 mean?"
+          ],
+          "panels": [
+            "team",
+            "means"
+          ]
+        },
+        "contributor": {
+          "id": "contributor",
+          "name": "Outside contributor",
+          "summary": "How to run it, where changes go, who reviews them.",
+          "labels": "code",
+          "show": [
+            "homes"
+          ],
+          "depth": 1,
+          "questions": [
+            "How do I run it?",
+            "Where does \u2026 go?",
+            "Who owns \u2026?"
+          ],
+          "panels": [
+            "run-it",
+            "homes",
+            "team"
+          ]
         }
       }
     }

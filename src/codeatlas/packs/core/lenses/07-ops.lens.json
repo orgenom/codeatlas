@@ -1,0 +1,17 @@
+{
+  "id": "ops",
+  "name": "DevOps or SRE",
+  "summary": "Runtimes, datastores and outside services, with runbooks and owners.",
+  "labels": "code",
+  "colour": "owner",
+  "questions": [
+    "Who owns \u2026?",
+    "How do I run it?",
+    "What uses \u2026?"
+  ],
+  "panels": [
+    "team",
+    "team-links",
+    "run-it"
+  ]
+}

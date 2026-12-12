@@ -11,9 +11,10 @@ from .constraint import Constraint
 from .entity import Entity
 from .flow import Flow
 from .group import Group
+from .knowledge import Decision, Home, Lens, Term
 from .relationship import Relationship
 from .source import Source
-from .story import Story
+from .story import Guide, Story
 from .team import OwnerRule, Team
 from .visual import AtlasLayout, MetricDef, StyleRule, Theme
 
@@ -57,6 +58,13 @@ class Atlas(AtlasModel):
     owner_rules: list[OwnerRule] = Field(
         default_factory=list, description="The ownership rules that were read, in the order read."
     )
+    homes: list[Home] = Field(default_factory=list, description="Where each kind of thing goes.")
+    terms: list[Term] = Field(default_factory=list, description="The team's words.")
+    lenses: list[Lens] = Field(
+        default_factory=list, description="The team's own lenses, added to the packs' ones."
+    )
+    guides: list[Guide] = Field(default_factory=list, description="Tours and recipes.")
+    decisions: list[Decision] = Field(default_factory=list)
     metric_defs: dict[str, MetricDef] = Field(default_factory=dict)
     styles: list[StyleRule] = Field(default_factory=list)
     layout: AtlasLayout | None = None

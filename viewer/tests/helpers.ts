@@ -27,8 +27,14 @@ export const ctx: LookContext = {
   hasBuilder: (name) => shapes.has(name),
 };
 
-export function tinyWorld(): World {
+/**
+ * The tiny example. `people: false` gives it without its drawn user (the actor
+ * becomes a plain service), for what only happens on a map that draws no people.
+ */
+export function tinyWorld(options: { people?: boolean } = {}): World {
   const world = new World(ctx);
-  world.addDoc(atlas("examples/tiny/tiny.atlas.json"));
+  const doc = atlas("examples/tiny/tiny.atlas.json");
+  if (options.people === false) for (const entity of doc.entities) if (entity.kind === "actor") entity.kind = "external_service";
+  world.addDoc(doc);
   return world;
 }

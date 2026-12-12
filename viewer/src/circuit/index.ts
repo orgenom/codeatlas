@@ -17,7 +17,7 @@ import { shapes } from "../shapes/types";
 import { skins } from "../style/skins";
 import { pcb } from "./arrange";
 import { board, chassis, shield, zone } from "./boards";
-import { chip, header, jack, memory, module, rom, smd } from "./parts";
+import { chip, crystal, header, jack, led, memory, module, rom, smd, standee } from "./parts";
 import "./router";
 import { circuitSkin } from "./skin";
 import { trace } from "./trace";
@@ -30,6 +30,9 @@ shapes
   .register("jack", jack)
   .register("rom", rom)
   .register("module", module)
+  .register("crystal", crystal)
+  .register("led", led)
+  .register("standee", standee)
   .register("board", board)
   .register("zone", zone)
   .register("chassis", chassis)

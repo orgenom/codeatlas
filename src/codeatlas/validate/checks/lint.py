@@ -344,3 +344,46 @@ def team_basics(ctx: Context) -> Iterator[Diagnostic]:
             "Owners come from CODEOWNERS, then .codeatlas/team.toml. `codeatlas team apply` "
             "lists what each source covers.",
         )
+
+
+@check("lint")
+def team_knowledge(ctx: Context) -> Iterator[Diagnostic]:
+    """Homes people agreed that the code has drifted from, and proposals nobody has looked at."""
+    for i, home in enumerate(ctx.atlas.homes):
+        health = home.health
+        if home.status != "agreed" or health is None or health.follow >= health.files:
+            continue
+        broken = health.files - health.follow
+        sample = ", ".join(f"{p} ({health.why.get(p, '?')})" for p in health.outliers[:3])
+        yield warning(
+            "W431",
+            f"/homes/{i}/health",
+            f"{broken} of {health.files} files do not follow home '{home.id}' "
+            f"({home.where}): {sample}.",
+            "Move or rename them, or change the home in the team file if the convention moved. "
+            "`codeatlas homes check` lists them all.",
+        )
+    waiting = (
+        sum(1 for h in ctx.atlas.homes if h.status == "proposed")
+        + sum(1 for t in ctx.atlas.terms if t.status == "proposed")
+        + sum(1 for g in ctx.atlas.guides if g.status == "proposed")
+        + sum(1 for r in ctx.atlas.owner_rules if r.origin == "proposed")
+    )
+    if waiting:
+        yield info(
+            "I405",
+            "/",
+            f"{waiting} proposals (homes, terms, guides, owners) are waiting for a person.",
+            "`codeatlas team diff <source root>` shows them as TOML to copy into team.toml.",
+        )
+    unlinked = [d.id for d in ctx.atlas.decisions if not d.affects]
+    if unlinked:
+        yield info(
+            "I406",
+            "/decisions",
+            f"{len(unlinked)} decision records are not linked to the code they shaped: "
+            + ", ".join(unlinked[:5])
+            + ("..." if len(unlinked) > 5 else "")
+            + ".",
+            "Link them in the Team phase, or pin them under [[decision]] in team.toml.",
+        )

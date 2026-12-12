@@ -1,0 +1,15 @@
+{
+  "id": "data",
+  "name": "Data, analytics or ML",
+  "summary": "Datastores, tables and what reads and writes them.",
+  "labels": "code",
+  "filter": "kind:datastore",
+  "questions": [
+    "What uses \u2026?",
+    "Where is \u2026?",
+    "Who owns \u2026?"
+  ],
+  "panels": [
+    "team"
+  ]
+}

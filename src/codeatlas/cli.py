@@ -275,10 +275,12 @@ def cmd_history(args: argparse.Namespace) -> int:
     )
     out = Path(args.out) if args.out else overlay_path(args.file)
     out.write_text(render_overlay(overlay), encoding="utf-8")
-    hidden = sum(1 for c in overlay.couplings if not c.linked)
+    hidden = [c for c in overlay.couplings if not c.linked]
+    look = sum(1 for c in hidden if c.expected is None)
     print(
         f"wrote {out}: {len(overlay.entities)} entities with history, "
-        f"{len(overlay.couplings)} couplings ({hidden} with no link in the code)."
+        f"{len(overlay.couplings)} couplings ({len(hidden)} with no link in the code, "
+        f"{len(hidden) - look} of them tests, tooling or generated files; {look} to look at)."
     )
     return 0
 
@@ -297,39 +299,6 @@ def cmd_export(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_team(args: argparse.Namespace) -> int:
-    from .coverage import source_files
-    from .team import apply
-    from .team.resolve import who
-
-    try:
-        doc = json.loads(Path(args.file).read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        raise SystemExit(f"{args.file}: {exc}") from exc
-    if args.action == "who":
-        if not args.query:
-            raise SystemExit("team who needs a path or an entity id.")
-        answer = who(doc, args.query, args.source)
-        print(json.dumps(answer.to_dict(), indent=2) if args.format == "json" else answer.text())
-        return 0 if answer.teams else 1
-    roots = _work_roots(args)
-    if not roots:
-        raise SystemExit("team apply needs --root <source-id>=<path> (or --work) for each source.")
-    files: dict[str, list[str]] = {}
-    for source in doc.get("sources", []):
-        root = roots.get(source["id"])
-        if root is not None:
-            files[source["id"]] = source_files(
-                root, source.get("ignore", []), source.get("x-include", [])
-            )
-    report = apply(doc, roots, files)
-    out = Path(args.out) if args.out else Path(args.file)
-    out.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
-    print("\n".join(report.lines()))
-    print(f"wrote {out}")
-    return 1 if report.problems else 0
-
-
 def cmd_view(args: argparse.Namespace) -> int:
     from .viewer import ViewOptions, serve
 
@@ -345,7 +314,8 @@ def cmd_view(args: argparse.Namespace) -> int:
             editor=args.editor,
             live=args.live,
             live_config=Path(args.live_config) if args.live_config else None,
-            demo=args.demo,
+            demo=args.sim,
+            no_sim=args.no_sim,
             otlp_port=args.otlp_port,
         )
     )
@@ -468,9 +438,16 @@ def build_parser() -> argparse.ArgumentParser:
         help="The live file. Defaults to <name>.live.json beside the atlas.",
     )
     w.add_argument(
+        "--sim",
         "--demo",
+        dest="sim",
         action="store_true",
-        help="Live mode with made-up traffic along the atlas's flows.",
+        help="Start on simulated traffic (from <name>.sim.json, or written from the flows).",
+    )
+    w.add_argument(
+        "--no-sim",
+        action="store_true",
+        help="Do not run the simulator, even when <name>.sim.json is beside the atlas.",
     )
     w.add_argument(
         "--otlp-port",
@@ -539,19 +516,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     hi.set_defaults(func=cmd_history)
 
-    tm = sub.add_parser(
-        "team",
-        help="Fold CODEOWNERS and .codeatlas/team.toml into an atlas, or ask who owns a path.",
-    )
-    tm.add_argument("action", choices=("apply", "who"))
-    tm.add_argument("file", type=Path)
-    tm.add_argument("query", nargs="?", help="For who: an entity id or a path in a source.")
-    tm.add_argument("--source", help="For who: the source the path is in.")
-    tm.add_argument("--root", action="append", default=[], metavar="ID=PATH")
-    tm.add_argument("--work", metavar="WORKDIR", help="Take local roots from a work folder.")
-    tm.add_argument("--out", help="For apply: write here instead of over the atlas.")
-    tm.add_argument("--format", choices=("text", "json"), default="text")
-    tm.set_defaults(func=cmd_team)
+    from .team.cli import register as register_team
+
+    register_team(sub)
 
     from .textexport import EXPORTERS
 

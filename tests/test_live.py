@@ -546,7 +546,8 @@ def test_demo_traffic_survives_a_round_trip_through_otlp(atlas: dict[str, Any]) 
 
 def test_every_built_in_adapter_loads() -> None:
     for name in names():
-        assert adapter_class(name).name == name
+        # ``demo`` is the simulator's old name.
+        assert adapter_class(name).name == ("sim" if name == "demo" else name)
     with pytest.raises(AdapterError):
         adapter_class("nope")
 
@@ -992,7 +993,7 @@ def test_make_hub_defaults_to_an_otlp_receiver(tmp_path: Path) -> None:
     atlas.write_text(TINY.read_text(encoding="utf-8"), encoding="utf-8")
     hub = make_hub(atlas, otlp_port=0)
     assert [(a.name, a.port) for a in hub.adapters] == [("otlp", 0)]  # type: ignore[attr-defined]
-    assert make_hub(atlas, demo=True).adapters[0].name == "demo"
+    assert make_hub(atlas, demo=True).adapters[0].name == "sim"
     with pytest.raises(ConfigError):
         make_hub(atlas, config=tmp_path / "missing.live.json")
 

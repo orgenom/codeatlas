@@ -276,6 +276,7 @@ class Hub:
         state_every: int = 4,
         history_every: float = 5.0,
         history_keep: int = 180,
+        mode: str | None = None,
     ) -> None:
         self.atlas = atlas
         self.config = config
@@ -312,6 +313,57 @@ class Hub:
                         "message": str(exc),
                     }
                 )
+        # Real and simulated sources never mix on the map: one mode feeds it at a time.
+        self.mode = mode if mode in self.modes() else (self.modes() or ["live"])[0]
+
+    # -- live or simulated ---------------------------------------------------------------
+
+    @staticmethod
+    def _simulated(adapter: Adapter) -> bool:
+        return bool(getattr(adapter, "simulated", False))
+
+    def modes(self) -> list[str]:
+        """``live`` when real sources are configured, ``sim`` when a simulator is."""
+        out = []
+        if any(not self._simulated(a) for a in self.adapters):
+            out.append("live")
+        if any(self._simulated(a) for a in self.adapters):
+            out.append("sim")
+        return out
+
+    def _active(self, adapter: Adapter) -> bool:
+        return self._simulated(adapter) == (self.mode == "sim")
+
+    def set_mode(self, mode: str) -> dict[str, Any]:
+        """Switch between real and simulated data. The map starts empty again, so the two
+        never mix in one number."""
+        if mode not in self.modes():
+            raise ValueError(f"no {mode} sources: the modes here are {', '.join(self.modes())}")
+        with self.lock:
+            if mode != self.mode:
+                self.mode = mode
+                self.ingestor = Ingestor(self.resolver, self.config)
+                self.resolver.placed.clear()
+                self.resolver.unplaced.clear()
+                self.history.clear()
+        state = self.state()
+        self.publish({"type": "mode", "mode": mode, "state": state})
+        return state
+
+    def simulator(self) -> Any | None:
+        return next((a for a in self.adapters if self._simulated(a)), None)
+
+    def tune(self, data: dict[str, Any]) -> dict[str, Any]:
+        sim = self.simulator()
+        if sim is None:
+            raise ValueError("no simulator is running")
+        return sim.tune(data)  # type: ignore[no-any-return]
+
+    def save_sim(self, path: Path | None = None) -> str:
+        sim = self.simulator()
+        if sim is None:
+            raise ValueError("no simulator is running")
+        return str(sim.save(path).name)
 
     # -- the atlas's own links, for drift ------------------------------------------------
 
@@ -360,7 +412,7 @@ class Hub:
 
     def _run(self, adapter: Adapter) -> None:
         try:
-            adapter.run(self.emit, self.stop_event)
+            adapter.run(lambda events: self._emit_from(adapter, events), self.stop_event)
         except Exception as exc:  # noqa: BLE001 - a source that dies says so and the rest go on
             adapter.status, adapter.message = "error", str(exc)[:300]
 
@@ -373,6 +425,10 @@ class Hub:
         with self.lock:
             self.ingestor.ingest(events, time.time())
 
+    def _emit_from(self, adapter: Adapter, events: list[Event]) -> None:
+        if self._active(adapter):
+            self.emit(events)
+
     def receive_otlp(
         self, path: str, body: bytes, content_type: str, encoding: str | None, auth: str | None
     ) -> tuple[int, dict[str, Any]]:
@@ -381,7 +437,7 @@ class Hub:
             if adapter.name == "otlp":
                 receive = adapter.receive  # type: ignore[attr-defined]
                 if getattr(adapter, "emit", None) is None:
-                    adapter.emit = self.emit  # type: ignore[attr-defined]
+                    adapter.emit = lambda events, a=adapter: self._emit_from(a, events)  # type: ignore[attr-defined]
                 return receive(path, body, content_type, encoding, auth)  # type: ignore[no-any-return]
         return 404, {"error": "no otlp source is configured in the live file"}
 
@@ -440,6 +496,11 @@ class Hub:
         snap["events"] = self.ingestor.events
         snap["revisions"] = self.revision_check()
         snap["error_threshold"] = self.config.error_threshold
+        snap["mode"] = self.mode
+        snap["modes"] = self.modes()
+        sim = self.simulator()
+        if sim is not None:
+            snap["sim"] = sim.describe_sim()
         return snap
 
     def state(self) -> dict[str, Any]:
@@ -543,7 +604,7 @@ class Hub:
         if kept:
             best = min(kept, key=lambda h: abs(h["t"] - at))
             return best | {"from": "history"}
-        readers = [a for a in self.adapters if a.can_backfill]
+        readers = [a for a in self.adapters if a.can_backfill and self._active(a)]
         if not readers:
             return {"error": "nothing kept that far back, and no source can read the past", "t": at}
         ingestor = Ingestor(self.resolver, self.config, count=False)

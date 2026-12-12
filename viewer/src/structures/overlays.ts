@@ -11,6 +11,7 @@ import { facets } from "../view/facets";
 import { beltFindings, health } from "../view/health";
 import { layers, type FrameExtra, type LayerContext } from "../view/layers";
 import { nearestVisible } from "../view/visible";
+import { HISTORY_ALL } from "../view/state";
 import { lifecycleOf } from "./marksLayers";
 
 layers.register("health", {
@@ -29,18 +30,25 @@ layers.register("health", {
 
 /** Couplings as drawn: lifted to what is visible, strongest kept when two land on the same pair. */
 export function visibleCouplings(ctx: Pick<LayerContext, "world" | "visible">) {
-  const best = new Map<string, { a: string; b: string; shared: number; degree: number; linked: boolean; count: number }>();
+  const best = new Map<
+    string,
+    { a: string; b: string; shared: number; degree: number; linked: boolean; expected: string | null; count: number }
+  >();
   for (const c of ctx.world.couplingsNow()) {
     const a = nearestVisible(ctx.world, ctx.visible, c.a);
     const b = nearestVisible(ctx.world, ctx.visible, c.b);
     if (!a || !b || a === b || ctx.world.isAncestor(a, b) || ctx.world.isAncestor(b, a)) continue;
     const key = [a, b].sort().join("|");
     const have = best.get(key);
-    if (!have) best.set(key, { a, b, shared: c.shared, degree: c.degree, linked: c.linked, count: 1 });
+    const expected = c.linked ? null : (c.expected ?? null);
+    if (!have) best.set(key, { a, b, shared: c.shared, degree: c.degree, linked: c.linked, expected, count: 1 });
     else {
       have.count++;
       have.shared += c.shared;
       have.degree = Math.max(have.degree, c.degree);
+      // A lifted pair is explained only when every pair inside it is.
+      if (!have.linked && have.expected !== expected) have.expected = null;
+      if (have.linked && !c.linked) have.expected = expected;
       have.linked &&= c.linked;
     }
   }
@@ -49,11 +57,14 @@ export function visibleCouplings(ctx: Pick<LayerContext, "world" | "visible">) {
 
 layers.register("history", {
   label: "History",
-  meaning: "Arcs between things that keep changing in the same commits. Dashed means nothing in the code links them.",
+  meaning:
+    "Arcs between things that keep changing in the same commits, for what is selected (or for everything, from the Show tray). Dashed means nothing in the code links them; faint dashes are tests, tooling or generated files, which are expected to.",
   available: (world) => world.couplings.length > 0,
   compose(ctx) {
     const { boxes, tokens, solid } = ctx;
     const extras: FrameExtra[] = [];
+    // Quiet by default: arcs only for what is in focus, unless the reader asks for all of them.
+    if (!solid && !ctx.state.show.has(HISTORY_ALL)) return { extras };
     for (const [key, c] of visibleCouplings(ctx)) {
       const [a, b] = [boxes.get(c.a), boxes.get(c.b)];
       if (!a || !b) continue;
@@ -70,8 +81,8 @@ layers.register("history", {
         points: [p, mid, q],
         // Thickness is how often they change together, from a third of the time to always.
         radius: 0.02 + 0.05 * Math.min(1, Math.max(0, (c.degree - 0.3) / 0.7)),
-        color: (c.linked ? tokens["accent-5"] : tokens.bad) ?? "#ff5d5d",
-        opacity: c.linked ? 0.55 : 0.9,
+        color: (c.linked || c.expected ? tokens["accent-5"] : tokens.bad) ?? "#ff5d5d",
+        opacity: c.linked ? 0.55 : c.expected ? 0.35 : 0.9,
         dash: !c.linked,
       });
     }

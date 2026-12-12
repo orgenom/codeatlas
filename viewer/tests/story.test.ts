@@ -77,8 +77,8 @@ describe("stories", () => {
   });
 });
 
-describe("story figures", () => {
-  it("stands a person for each story where it begins, and the person answers for the story", async () => {
+describe("story walkers", () => {
+  it("stands a person wherever reading starts, instead of the Start marker, and the person answers for the start", async () => {
     const THREE = await import("three");
     await import("../src/layout/strategies");
     const { storyStart, FIGURE_HEIGHT } = await import("../src/story/figures");
@@ -88,22 +88,103 @@ describe("story figures", () => {
     const { ExtrasLayer } = await import("../src/scene/extrasLayer");
     const { audit } = await import("../src/scene/dataref");
     const { describers, describer } = await import("../src/ui/describe");
-    const world = tinyWorld();
+    // On a map that draws no people: where it does, they are the start (see "people" below).
+    const world = tinyWorld({ people: false });
     const story = storiesOf(world)[0]!;
     const frame = compose(world, initialState({ open: openToLevel(world, 9) }), { seed: 7, pinned: new Map() });
-    const figures = frame.extras.filter((e) => e.kind === "figure");
-    expect(figures.map((f) => f.ref)).toEqual(storiesOf(world).map((s) => ({ type: "story", id: s.id, part: "figure" })));
-    // On the floor, just upstream of the station the first flow starts at.
+    const walkers = frame.extras.filter((e) => e.kind === "figure");
+    expect(walkers.length).toBeGreaterThan(0);
+    for (const w of walkers) expect(w.ref).toMatchObject({ type: "start", part: "figure" });
+    // The walkers took the markers over: the scene is left no start to mark.
+    expect(frame.starts).toEqual([]);
+    // One stands at the station the story begins at, on the floor at its entry face.
     const start = frame.nodes.find((n) => n.id === storyStart(story))!;
-    const feet = (figures.find((f) => f.ref.id === story.id) as { feet: number[] }).feet;
-    expect(feet[0]).toBeLessThan(start.center[0] - start.size[0] / 2);
-    expect(feet[1]).toBeCloseTo(start.center[1] - start.size[1] / 2);
+    const walker = walkers.find((w) => w.ref.id === start.id)! as Extract<(typeof walkers)[number], { kind: "figure" }>;
+    expect(walker.feet[0]).toBeLessThan(start.center[0] - start.size[0] / 2);
+    expect(walker.feet[1]).toBeCloseTo(start.center[1] - start.size[1] / 2);
+    // Its disc has a segment for each flow that begins there, and each segment names its flow.
+    expect(walker.segments!.length).toBeGreaterThan(0);
+    for (const seg of walker.segments!) expect(world.flows.some((f) => f.id === seg.ref.flow)).toBe(true);
     const layer = new ExtrasLayer();
-    layer.update(figures.slice(0, 1), false);
+    const tallest = walkers.reduce((a, b) => ((b as { height: number }).height > (a as { height: number }).height ? b : a));
+    layer.update([tallest], false);
     const root = new THREE.Group().add(layer.object);
     expect(audit(root)).toEqual([]);
     expect(new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3()).y).toBeGreaterThanOrEqual(FIGURE_HEIGHT - 0.01);
-    expect(describers.has("story")).toBe(true);
-    expect(describer(figures[0]!.ref)?.card(figures[0]!.ref, { world } as never)?.title).toBe(story.name);
+    // Hover says what the start says; a segment says its flow.
+    expect(describers.has("start.figure")).toBe(true);
+    const api = { world } as never;
+    expect(describer(walker.ref)?.card(walker.ref, api)?.title).toBe(describers.get("start")!.card(walker.ref, api)?.title);
+    const seg = walker.segments![0]!.ref;
+    expect(describer(seg)?.card(seg, api)?.title).toBe(world.flows.find((f) => f.id === seg.flow)!.raw.name);
+  });
+});
+
+describe("people", () => {
+  it("matches a story to the person its actor names, by whole name before a shared word", async () => {
+    const { namesActor } = await import("../src/story/people");
+    const player = { id: "x/player", name: "A player" };
+    expect(namesActor("a player", player)).toBe(2);
+    expect(namesActor("the clock and an operator", { id: "x/op", name: "An operator" })).toBe(2);
+    expect(namesActor("a Discord community", { id: "x/m", name: "A Discord member" })).toBe(1);
+    expect(namesActor("a Discord community", { id: "x/a", name: "A server admin" })).toBe(0);
+    expect(namesActor(null, player)).toBe(0);
+    expect(namesActor("x/player", player)).toBe(2);
+  });
+
+  it("makes the people on the map the one place reading starts, and each answers for their stories", async () => {
+    await import("../src/layout/strategies");
+    const { peopleOf, hasPeople } = await import("../src/story/people");
+    const { compose } = await import("../src/view/compose");
+    const { initialState } = await import("../src/view/state");
+    const { openToLevel } = await import("../src/view/visible");
+    const { describer } = await import("../src/ui/describe");
+    const world = tinyWorld();
+    expect(hasPeople(world)).toBe(true);
+    const person = [...peopleOf(world).values()][0]!;
+    expect(person.stories.length).toBeGreaterThan(0);
+    // The flows they start begin somewhere they have a link into.
+    expect(person.flows).toContain("add-todo");
+    // Nothing is scattered over the map: no start marker and no walker beside a station.
+    const frame = compose(world, initialState({ open: openToLevel(world, 9) }), { seed: 7, pinned: new Map() });
+    expect(frame.starts).toEqual([]);
+    expect(frame.extras.filter((e) => e.ref.type === "start")).toEqual([]);
+    // The person is drawn, says what they start, and a click offers it where the reader clicked.
+    expect(frame.nodes.some((n) => n.id === person.id)).toBe(true);
+    const ref = { type: "entity", id: person.id } as never;
+    let offered: { label: string }[] = [];
+    const api = { world, frame: () => frame, menu: (actions: { label: string }[]) => (offered = actions), select: () => {} } as never;
+    const card = describer(ref)!.card(ref, api)!;
+    expect(card.kind).toBe("person");
+    expect(card.rows!.some((r) => r.label === "User stories")).toBe(true);
+    describer(ref)!.click(ref, api);
+    expect(offered.filter((a) => a.label.startsWith("◆")).length).toBe(person.stories.length);
+    expect(offered.some((a) => a.label.startsWith("▶"))).toBe(true);
+  });
+});
+
+describe("the timeline", () => {
+  it("gives every stop a column in the lane of its codebase, grouped into chapters", async () => {
+    const { timeline } = await import("../src/story/model");
+    const stops = sequence(story, emptyRoute());
+    const line = timeline(world, story, stops);
+    expect(line.columns.length).toBe(stops.length);
+    expect(line.columns.map((c) => c.index)).toEqual(stops.map((_, i) => i));
+    for (const column of line.columns) expect(line.lanes[column.lane]).toBeDefined();
+    // Chapters cover every column once, in order.
+    expect(line.chapters[0]!.from).toBe(0);
+    expect(line.chapters[line.chapters.length - 1]!.to).toBe(stops.length - 1);
+    line.chapters.forEach((c, i) => i && expect(c.from).toBe(line.chapters[i - 1]!.to + 1));
+    // A flow is one chapter named after it; each pass of a loop is its own chapter and says which pass it is.
+    expect(line.chapters[0]!.label).toBe(world.flows.find((f) => f.id === "contract-change")!.raw.name);
+    expect(line.chapters.filter((c) => c.pass === "2 of 3").length).toBeGreaterThan(0);
+    // A decision is a column of its own, in the person's lane.
+    const choice = line.columns.find((c) => c.kind === "choice")!;
+    expect(line.lanes[choice.lane]!.key).toBe("actor");
+    // A step sits in the lane of the codebase it happens in.
+    const step = line.columns.find((c) => c.kind === "step")!;
+    const at = stops[step.index]!;
+    const place = at.beat.kind === "flow" ? at.beat.flow.steps[at.step - 1]!.at : "";
+    expect(line.lanes[step.lane]!.entity === null || world.isAncestor(line.lanes[step.lane]!.entity!, place) || line.lanes[step.lane]!.entity === place).toBe(true);
   });
 });

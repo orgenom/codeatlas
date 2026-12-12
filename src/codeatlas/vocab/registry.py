@@ -11,7 +11,9 @@ from typing import Literal
 from .pack import AspectDef, KindDef, Pack, ParamDef, ShapeDef, load_pack
 
 CORE = "core"
-Section = Literal["entity_kinds", "relationship_kinds", "group_kinds", "aspects", "shapes"]
+Section = Literal[
+    "entity_kinds", "relationship_kinds", "group_kinds", "aspects", "shapes", "tags", "lenses"
+]
 Lookup = Literal["found", "unknown", "unknown_pack"]
 
 

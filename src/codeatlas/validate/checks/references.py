@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Iterator
 from typing import Any
 
-from ...model import FlowBeat, MomentBeat, Selector
+from ...model import EditBeat, FlowBeat, MomentBeat, Selector, StopBeat
 from ...paths import is_glob
 from ..context import Context
 from ..registry import check
@@ -39,6 +39,10 @@ def unique_ids(ctx: Context) -> Iterator[Diagnostic]:
         "flows",
         "stories",
         "constraints",
+        "homes",
+        "lenses",
+        "guides",
+        "decisions",
     ):
         yield from _duplicates(getattr(ctx.atlas, section), section)
 
@@ -299,6 +303,15 @@ def story_beats(ctx: Context) -> Iterator[Diagnostic]:
             )
         if isinstance(beat, MomentBeat) and beat.at is not None and beat.at not in ctx.entities:
             yield error("E215", f"{pointer}/at", f"Moment entity '{beat.at}' is not in this atlas.")
+        if isinstance(beat, StopBeat | EditBeat):
+            if beat.at is not None and beat.at not in ctx.entities and beat.at not in ctx.groups:
+                yield error("E222", f"{pointer}/at", f"'{beat.at}' is not an entity or group here.")
+            if (
+                isinstance(beat, EditBeat)
+                and beat.home
+                and beat.home not in {h.id for h in ctx.atlas.homes}
+            ):
+                yield error("E222", f"{pointer}/home", f"No home has the id '{beat.home}'.")
 
 
 @check("references")
@@ -348,4 +361,74 @@ def team_refs(ctx: Context) -> Iterator[Diagnostic]:
         if rule.group and rule.group not in ctx.groups:
             yield error(
                 "E221", f"/owner_rules/{i}/group", f"Owner rule group '{rule.group}' is unknown."
+            )
+
+
+@check("references")
+def knowledge_refs(ctx: Context) -> Iterator[Diagnostic]:
+    """Homes, terms, lenses, guides and decisions point at things that exist."""
+    teams = {t.id for t in ctx.atlas.teams}
+    guides = {g.id for g in ctx.atlas.guides}
+    places = set(ctx.entities) | set(ctx.groups)
+    hint = "Fix it in the team file it came from (.codeatlas/team.toml), then re-run `team apply`."
+    for i, home in enumerate(ctx.atlas.homes):
+        if home.source and home.source not in ctx.source_ids:
+            yield error("E222", f"/homes/{i}/source", f"Home source '{home.source}' is unknown.")
+        if home.owner and home.owner not in teams:
+            yield error(
+                "E220", f"/homes/{i}/owner", f"Home owner '{home.owner}' is not a team.", hint
+            )
+        if home.recipe and home.recipe not in guides:
+            yield error("E222", f"/homes/{i}/recipe", f"No guide has the id '{home.recipe}'.", hint)
+        if home.entity and home.entity not in ctx.entities:
+            yield error("E222", f"/homes/{i}/entity", f"Home entity '{home.entity}' is unknown.")
+    for i, term in enumerate(ctx.atlas.terms):
+        for j, target in enumerate(term.maps):
+            if target not in places:
+                yield error(
+                    "E222",
+                    f"/terms/{i}/maps/{j}",
+                    f"Term '{term.term}' maps to unknown '{target}'.",
+                    hint,
+                )
+    known_lenses = {lens.id for lens in ctx.atlas.lenses} | set(ctx.registry.names("lenses"))
+    for i, lens in enumerate(ctx.atlas.lenses):
+        if lens.from_ and lens.from_ not in known_lenses:
+            yield error(
+                "E222",
+                f"/lenses/{i}/from",
+                f"Lens '{lens.id}' starts from unknown lens '{lens.from_}'.",
+                hint,
+            )
+        if lens.start and lens.start not in guides:
+            yield error(
+                "E222",
+                f"/lenses/{i}/start",
+                f"Lens '{lens.id}' starts unknown guide '{lens.start}'.",
+                hint,
+            )
+    for i, guide in enumerate(ctx.atlas.guides):
+        for j, lens_id in enumerate(guide.for_):
+            if lens_id not in known_lenses:
+                yield error(
+                    "E222",
+                    f"/guides/{i}/for/{j}",
+                    f"Guide '{guide.id}' is for unknown lens '{lens_id}'.",
+                    hint,
+                )
+    decisions = {d.id for d in ctx.atlas.decisions}
+    for i, decision in enumerate(ctx.atlas.decisions):
+        for j, target in enumerate(decision.affects):
+            if target not in places:
+                yield error(
+                    "E222",
+                    f"/decisions/{i}/affects/{j}",
+                    f"Decision '{decision.id}' affects unknown '{target}'.",
+                    hint,
+                )
+        if decision.superseded_by and decision.superseded_by not in decisions:
+            yield error(
+                "E222",
+                f"/decisions/{i}/superseded_by",
+                f"No decision has the id '{decision.superseded_by}'.",
             )

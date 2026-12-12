@@ -1,5 +1,8 @@
 /* The time strip: one line above the bottom bar, centred. It moves up when a
-   flow's strip is showing, so both can be used at once. */
+   flow's strip is showing, so both can be used at once.
+
+   The track is the control: bars for how much happened at each stop, a
+   playhead over them, and a tip that names the stop under the pointer. */
 .time-strip {
   position: absolute;
   left: 50%;
@@ -7,70 +10,150 @@
   transform: translateX(-50%);
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  width: min(760px, calc(100% - 40px));
+  gap: 8px;
+  padding: 6px 12px 6px 8px;
+  width: min(880px, calc(100% - 40px));
   font-size: 12.5px;
   z-index: 3;
+  user-select: none;
 }
 .has-strip .time-strip {
   bottom: calc(var(--bar-h, 0px) + 64px);
 }
 .has-panel .time-strip {
-  width: min(760px, calc(100% - 420px));
+  width: min(880px, calc(100% - 420px));
   transform: translateX(calc(-50% - 170px));
 }
-.time-strip[hidden] {
+.time-strip[hidden],
+.time-strip [hidden] {
   display: none;
 }
 .time-strip .segmented .is-on,
 .time-strip button.is-on {
   background: color-mix(in srgb, var(--accent-1) 28%, transparent);
 }
+.time-play {
+  min-width: 30px;
+}
+
 .time-track {
   position: relative;
   flex: 1;
-  min-width: 160px;
-  height: 30px;
-  display: flex;
-  align-items: flex-end;
+  min-width: 180px;
+  height: 40px;
+  cursor: pointer;
+  touch-action: none;
+  border-radius: 6px;
+  outline: none;
 }
+.time-track:focus-visible:not(.by-pointer) {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-1) 60%, transparent);
+}
+.time-track.is-dragging {
+  cursor: grabbing;
+}
+/* A continuous clock (live) has no bars: a plain rail instead. */
+.time-track.is-continuous::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 6px;
+  height: 4px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--muted) 35%, transparent);
+}
+
 .time-bars {
   position: absolute;
-  inset: 2px 7px 12px;
+  inset: 2px 0 4px;
   display: flex;
-  align-items: flex-end;
+  align-items: stretch;
   gap: 2px;
+  pointer-events: none;
 }
 .time-bar {
   flex: 1;
   min-width: 2px;
-  padding: 0;
-  border: 0;
+  display: flex;
+  align-items: flex-end;
+  border-radius: 3px;
+}
+.time-bar > i {
+  display: block;
+  width: 100%;
   border-radius: 2px 2px 0 0;
   background: color-mix(in srgb, var(--accent-1) 55%, transparent);
-  cursor: pointer;
+  transition: background-color 120ms;
 }
-.time-bar.is-later {
-  background: color-mix(in srgb, var(--muted) 35%, transparent);
+.time-bar.is-later > i {
+  background: color-mix(in srgb, var(--muted) 30%, transparent);
 }
 .time-bar.is-on {
+  background: color-mix(in srgb, var(--accent-1) 14%, transparent);
+}
+.time-bar.is-on > i {
   background: var(--accent-1);
 }
-.time-bar:hover {
-  background: var(--ink);
+.time-track:hover .time-bar:hover > i {
+  filter: brightness(1.25);
 }
-.time-slider {
-  position: relative;
-  width: 100%;
-  margin: 0;
-  accent-color: var(--accent-1);
+
+/* The playhead: a line through the bars with a knob below, centred on its stop. */
+.time-head {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+  border-radius: 1px;
+  pointer-events: none;
+  transition: left 90ms ease-out;
+}
+.time-track.is-dragging .time-head {
+  transition: none;
+}
+.time-head::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -3px;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--accent-1);
+}
+
+.time-tip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%);
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: linear-gradient(var(--panel), var(--panel)), var(--bg);
+  border: 1px solid var(--panel-border);
+  color: var(--ink);
+  white-space: nowrap;
+  font-size: 12px;
+  pointer-events: none;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 35%);
+}
+
+.time-readout {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 108px;
+  line-height: 1.25;
 }
 .time-label {
-  min-width: 78px;
-  text-align: center;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 .time-status {
   white-space: nowrap;
+  font-size: 11.5px;
 }

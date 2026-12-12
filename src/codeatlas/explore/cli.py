@@ -18,6 +18,7 @@ from .cite import CiteError, find_lines
 from .ecosystems import ecosystems
 from .fragments import merge_fragments, read_fragments
 from .gates import Thresholds
+from .lazy.cli import register as register_lazy
 from .outline import outline
 from .refs import Ref, by_folder, fold
 from .rerun import git_reader, migrate_citations, rename_map, seed_sources
@@ -113,6 +114,7 @@ def register(sub: Any, parse_roots: Roots, registry_for: Callable[[Any], Registr
             title=args.title or (old.get("meta") or {}).get("title") or Path(args.workdir).name,
             roots={k: v.resolve() for k, v in roots.items()},
             previous=Path(earlier).resolve() if earlier else None,
+            simulate=not args.no_sim,
         )
         work.save()
         kept = {s.get("id"): s for s in old.get("sources", [])}
@@ -136,7 +138,13 @@ def register(sub: Any, parse_roots: Roots, registry_for: Callable[[Any], Registr
             print(f"Wrote {target}{also}")
         if old:
             renames = rename_map(old)
-            if renames and (args.force or not work.renames_file.exists()):
+            if renames and not args.prefix_ids:
+                print(
+                    f"Kept every old id as it is, so saved layouts and links still work. "
+                    f"{len(renames)} lack a source prefix; run init again with --prefix-ids "
+                    f"to write renames.json, which prefixes them."
+                )
+            elif renames and (args.force or not work.renames_file.exists()):
                 work.renames_file.write_text(
                     json.dumps({"rename": renames}, indent=2) + "\n", encoding="utf-8"
                 )
@@ -150,6 +158,15 @@ def register(sub: Any, parse_roots: Roots, registry_for: Callable[[Any], Registr
                 f"codeatlas cite-migrate {work.path} --from {args.from_} once you have "
                 f"copied old citations into fragments."
             )
+        print(
+            "Simulated traffic: "
+            + (
+                "on. Each assemble also writes <name>.sim.json beside the atlas, so the map can "
+                "show made-up live traffic before anything is connected (init --no-sim: off)."
+                if work.simulate
+                else "off (--no-sim)."
+            )
+        )
         print(f"Work folder ready: {work.path}. Next: codeatlas survey {work.path}")
         return 0
 
@@ -234,6 +251,11 @@ def register(sub: Any, parse_roots: Roots, registry_for: Callable[[Any], Registr
         out = Path(args.out) if args.out else work.path / "atlas.json"
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+        if work.simulate:
+            from ..live.sim import refresh_profile
+
+            done, where = refresh_profile(out, doc)
+            print(f"sim: {done} {where} (simulated traffic; tune it in the viewer's Live bar)")
         counts = ", ".join(
             f"{len(doc.get(k, []))} {k}"
             for k in ("entities", "relationships", "groups", "flows", "stories")
@@ -256,12 +278,14 @@ def register(sub: Any, parse_roots: Roots, registry_for: Callable[[Any], Registr
     def cmd_check(args: argparse.Namespace) -> int:
         thresholds = Thresholds(min_coverage=args.min_coverage, min_evidence=args.min_evidence)
         surveys: dict[str, dict[str, Any]] = {}
+        proposed: dict[str, Path] = {}
         if args.work:
             work = Workspace.load(args.work)
             surveys = {sid: s for sid in work.roots if (s := work.read_survey(sid))}
+            proposed = work.proposed_files()
         result = run_check(args.file, roots=_all_roots(args, parse_roots),
                            registry=registry_for(args), thresholds=thresholds,
-                           surveys=surveys)  # fmt: skip
+                           surveys=surveys, proposed=proposed)  # fmt: skip
         if args.format == "json":
             print(json.dumps(result.to_dict(), indent=2))
         else:
@@ -335,9 +359,19 @@ def register(sub: Any, parse_roots: Roots, registry_for: Callable[[Any], Registr
     i.add_argument(
         "--from", dest="from_", metavar="FILE",
         help="An earlier atlas to run again from: keeps its ids (as --previous), its sources' "
-        "names, ignores, depth and commands, and proposes prefixed ids in renames.json.",
+        "names, ignores, depth and commands.",
+    )  # fmt: skip
+    i.add_argument(
+        "--prefix-ids", action="store_true",
+        help="With --from: write renames.json, giving each old id that lacks a source prefix "
+        "a prefixed one. Saved layouts and outside links to the old ids stop matching.",
     )  # fmt: skip
     i.add_argument("--force", action="store_true", help="Rewrite the sources fragment.")
+    i.add_argument(
+        "--no-sim",
+        action="store_true",
+        help="Do not write a simulated environment (<name>.sim.json) beside the atlas.",
+    )
     roots(i)
     i.set_defaults(func=cmd_init)
 
@@ -413,6 +447,8 @@ def register(sub: Any, parse_roots: Roots, registry_for: Callable[[Any], Registr
     g = sub.add_parser("guide", help="Print the field guide for an ecosystem, or list them.")
     g.add_argument("name", nargs="?")
     g.set_defaults(func=cmd_guide)
+
+    register_lazy(sub)
 
     c = sub.add_parser("check", help="Say whether an atlas is finished: validation plus the gates.")
     c.add_argument("file", type=Path)

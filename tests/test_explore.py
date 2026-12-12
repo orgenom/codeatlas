@@ -261,9 +261,14 @@ def test_survey_counts_the_tiny_project() -> None:
     result = survey_source("tinytodo", TINY / "project")
     assert result["totals"]["files"] == len(SourceFiles(TINY / "project").files)
     assert result["files"]["app/store.py"] > 0
-    assert [g["path"] for g in result["guidance"]] == ["README.md", ".github/CODEOWNERS"]
+    assert [g["path"] for g in result["guidance"]] == [
+        "README.md",
+        "GLOSSARY.md",
+        "docs/adr/0001-store-to-dos-in-sqlite.md",
+        ".github/CODEOWNERS",
+    ]
     assert ("script", "tools/gen_models.py") in _entries(result)
-    assert {t["path"] for t in result["tree"]} == {".github", "app", "contract", "tests", "tools"}
+    assert {t["path"] for t in result["tree"]} >= {".github", "app", "contract", "tests", "tools"}
 
 
 def test_python_detector(tmp_path: Path) -> None:

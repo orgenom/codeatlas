@@ -10,8 +10,8 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 
 | Name | Label | Default | Mode | Routing | Skin | What it does |
 |---|---|---|---|---|---|---|
-| `circuit` | Circuit |  | ground | `trace` | `circuit` | Electronics. Each repository is a circuit board, packages are zones on it, modules are chips, and links are traces. A link that leaves a board becomes a cable. |
-| `factory` | Factory | yes | ground | `conveyor` |  | A production line. Work enters on the left and moves right, station to station, on belts. |
+| `circuit` | Circuit | yes | ground | `trace` | `circuit` | Electronics. Each repository is a circuit board, packages are zones on it, modules are chips, and links are traces. A link that leaves a board becomes a cable. |
+| `factory` | Factory |  | ground | `conveyor` |  | A production line. Work enters on the left and moves right, station to station, on belts. |
 | `constellation` | Constellation |  | space | `direct` |  | A floating 3D space. Each container is a small cloud of the things inside it. |
 | `districts` | Districts |  | ground | `direct` |  | A ground plane, like a city. Containers are plates and code stands on them. |
 
@@ -48,17 +48,20 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | Name | Label | Default | Draws in the scene | What it shows |
 |---|---|---|---|---|
 | `timeline` | Timeline | off | no, beside it | A slider over dates: git history, or the last minutes of live data. The map shows its numbers as they were then. |
-| `+story-figures` | Story figures | always | yes | A little person where each story begins. |
-| `rise` | Time | on | yes | While a flow is open, draw its steps as rungs rising above the stations, lowest first. |
+| `+story-figures` | Walkers | always | yes | A little person wherever reading starts, standing on the flows that begin there. |
+| `rise` | Time | off | yes | While a flow is open, draw its steps as rungs rising above the stations, lowest first. |
 | `live` | Live | off | yes | Traffic, errors, logs and levels from the running system, placed on what they came from. |
 | `realtime` | Real time | off | no, beside it | The Time view rises by when each step really happens, from recent traces, instead of by order. |
 | `+lifecycle` | Lifecycles | always | yes | A ring of lamps on anything that has states. |
-| `+switches` | Decisions | always | yes | A post where one flow parts from another. |
+| `+switches` | Forks | always | yes | A post where one flow parts from another. |
 | `health` | Health | off | yes | Colour the links that form a dependency loop, run the wrong way between layers, or break a written rule. |
-| `history` | History | on | yes | Arcs between things that keep changing in the same commits. Dashed means nothing in the code links them. |
+| `history` | History | off | yes | Arcs between things that keep changing in the same commits, for what is selected (or for everything, from the Show tray). Dashed means nothing in the code links them; faint dashes are tests, tooling or generated files, which are expected to. |
 | `matrix` | Matrix | off | no, beside it | Every link between the things in view as one grid: a row depends on a column. Marks above the diagonal run against the reading order. |
-| `map` | Mini-map | on | no, beside it | The whole floor from above, with what the camera is looking at. Click it to go there. |
+| `map` | Mini-map | off | no, beside it | The whole floor from above, with what the camera is looking at. Click it to go there. |
 | `+xray` | X-ray | always | yes | One station pulled apart into its files and symbols. |
+| `homes` | Where things go | off | yes | A lit slot on each place the team keeps one kind of thing. Amber when some files there break its naming or limits. |
+| `decisions` | Decisions | off | yes | A flag over each thing a decision record shaped. Grey when the decision no longer holds. |
+| `+assets` | Unused assets | always | yes | An amber block on each asset set that holds files nothing names. |
 
 ## Facets
 
@@ -91,6 +94,8 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | `inheritance` | Inheritance depth | number | levels | How many `extends` links lie between this and the top of its hierarchy. |
 | `coupled` | Change coupling | number |  | How many other things this keeps changing together with. Needs a history overlay. |
 | `owner` | Team | category |  | The team that looks after most of it, from CODEOWNERS and the team file. |
+| `stage` | Stage | category |  | Experimental, production or deprecated, as the team file or the code says. |
+| `sensitivity` | Sensitive data | category |  | The most sensitive data it or anything inside it handles: secrets, payments, personal data... |
 
 ## Panel sections
 
@@ -102,19 +107,22 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | 2 | `team` |
 | 3 | `team-links` |
 | 4 | `run-it` |
-| 5 | `live` |
-| 6 | `step` |
-| 7 | `gauges` |
-| 8 | `notes` |
-| 9 | `links` |
-| 10 | `where` |
-| 11 | `relationships` |
-| 12 | `membership` |
-| 13 | `lifecycle` |
-| 14 | `health` |
-| 15 | `ways-on` |
-| 16 | `code` |
-| 17 | `files` |
+| 5 | `homes` |
+| 6 | `decisions` |
+| 7 | `means` |
+| 8 | `live` |
+| 9 | `step` |
+| 10 | `gauges` |
+| 11 | `notes` |
+| 12 | `links` |
+| 13 | `where` |
+| 14 | `relationships` |
+| 15 | `membership` |
+| 16 | `lifecycle` |
+| 17 | `health` |
+| 18 | `ways-on` |
+| 19 | `code` |
+| 20 | `files` |
 
 ## Settings
 
@@ -122,7 +130,7 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 
 | Name | Label | View state | Default | Choices |
 |---|---|---|---|---|
-| `layout` | Layout | `strategy` | `factory` | `circuit`, `factory`, `constellation`, `districts` |
+| `layout` | Layout | `strategy` | `circuit` | `circuit`, `factory`, `constellation`, `districts` |
 | `camera` | Camera | `camera` | `free` | `free`, `orbit` |
 | `theme` | Theme | `theme` | `dark` | `dark`, `light` |
 | `labels` | Name pins | `labels` | `few` | `off`, `few`, `more` |
@@ -148,24 +156,28 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 |---|
 | `live` |
 
+## Find answers
+
+`findAnswers` in `src/ui/answers.ts`. Text typed into Find that is not a name or a filter, answered above the names that match. The first one that claims the text answers it.
+
+| Name |
+|---|
+| `team-ask` |
+
+## Bar trays
+
+`barTrays` in `src/ui/answers.ts`. Buttons in the bottom bar, after Stories, that open a tray of their own. Each shows only when it has something for this atlas.
+
+| Name | Title |
+|---|---|
+| `role` | Look as a role: a designer, QA, ops, a newcomer... and the questions they ask |
+
 ## Shapes
 
 `shapes` in `src/shapes/types.ts`. Builders for the vocabulary's shapes, and the parts a skin swaps in. Params are in the [vocabulary reference](vocabulary.md).
 
 | Name | Category | In the vocabulary | Meaning |
 |---|---|---|---|
-| `chip` | node | no, drawn by a skin |  |
-| `smd` | node | no, drawn by a skin |  |
-| `memory` | node | no, drawn by a skin |  |
-| `header` | node | no, drawn by a skin |  |
-| `jack` | node | no, drawn by a skin |  |
-| `rom` | node | no, drawn by a skin |  |
-| `module` | node | no, drawn by a skin |  |
-| `board` | enclosure | no, drawn by a skin |  |
-| `zone` | enclosure | no, drawn by a skin |  |
-| `chassis` | enclosure | no, drawn by a skin |  |
-| `shield` | enclosure | no, drawn by a skin |  |
-| `trace` | connector | no, drawn by a skin |  |
 | `block` | node | core | A unit of code. The neutral default: floors for its children, with an optional gauge. |
 | `pebble` | node | core | A small leaf: one symbol. Its form says its kind; public symbols glow. |
 | `drum` | node | core | A place where state lives: one stack of platters per schema, one platter per table. |
@@ -183,6 +195,21 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | `dome` | enclosure | core | A runtime boundary: things inside share a process or a network. On a factory floor it is a low ring wall, so nothing inside is hidden. |
 | `fence` | enclosure | core | A soft boundary: a layer or a domain. |
 | `tint` | enclosure | core | No geometry. Recolours its members. |
+| `chip` | node | no, drawn by a skin |  |
+| `smd` | node | no, drawn by a skin |  |
+| `memory` | node | no, drawn by a skin |  |
+| `header` | node | no, drawn by a skin |  |
+| `jack` | node | no, drawn by a skin |  |
+| `rom` | node | no, drawn by a skin |  |
+| `module` | node | no, drawn by a skin |  |
+| `crystal` | node | no, drawn by a skin |  |
+| `led` | node | no, drawn by a skin |  |
+| `standee` | node | no, drawn by a skin |  |
+| `board` | enclosure | no, drawn by a skin |  |
+| `zone` | enclosure | no, drawn by a skin |  |
+| `chassis` | enclosure | no, drawn by a skin |  |
+| `shield` | enclosure | no, drawn by a skin |  |
+| `trace` | connector | no, drawn by a skin |  |
 
 ## Describers
 
@@ -202,6 +229,7 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | `step` |  | yes |
 | `group` |  | yes |
 | `start` |  | yes |
+| `start.figure` | yes | yes |
 | `story` | yes | yes |
 | `entity.meter` |  |  |
 | `entity.ring` |  |  |
@@ -220,6 +248,9 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | `file` | yes | yes |
 | `symbol` | yes | yes |
 | `entity.floor` | yes | yes |
+| `home.slot` |  | yes |
+| `decision.flag` |  | yes |
+| `entity.unused` |  | yes |
 
 ## Other registries
 

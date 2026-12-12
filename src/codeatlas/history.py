@@ -26,6 +26,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from itertools import combinations
 from pathlib import Path
+from typing import Literal
 
 from .model import Atlas, MetricDef
 from .model.overlay import OVERLAY_VERSION, Coupling, EntityFacts, FactDef, Overlay, Timeline
@@ -272,6 +273,29 @@ def build_overlay(
         one, two = holds[a], holds[b]
         return any((f in one and t in two) or (f in two and t in one) for f, t in ends)
 
+    made = {r.to for r in atlas.relationships if r.kind in ("generates", "publishes")}
+    tests = {r.from_ for r in atlas.relationships if r.kind == "verifies"}
+
+    def marked(x: str) -> set[str]:
+        """The tags of an entity and everything above it."""
+        out: set[str] = set()
+        for e in (x, *ancestors(x)):
+            out |= set(entities[e].tags)
+        return out
+
+    def expected(a: str, b: str) -> Literal["tests", "tooling", "generated"] | None:
+        """Why two things may change together with no link: the atlas says what one is for."""
+        for x in (a, b):
+            if x in tests or "tests" in marked(x) or entities[x].kind == "test":
+                return "tests"
+        for x in (a, b):
+            if marked(x) & {"tooling", "ci"}:
+                return "tooling"
+        for x in (a, b):
+            if x in made or "generated" in marked(x):
+                return "generated"
+        return None
+
     dates = timeline_dates(oldest, now) if oldest else []
     loc = loc or {}
 
@@ -340,9 +364,11 @@ def build_overlay(
         if shared < min_shared or degree < min_degree or related(a, b):
             continue
         when = sorted(pair_dates[(a, b)])[min_shared - 1]
+        joined = linked(a, b)
         couplings.append(
             Coupling(a=a, b=b, shared=shared, degree=round(degree, 2),
-                     linked=linked(a, b), since=when.isoformat(timespec="seconds"))
+                     linked=joined, expected=None if joined else expected(a, b),
+                     since=when.isoformat(timespec="seconds"))
         )  # fmt: skip
     couplings.sort(key=lambda c: (-c.degree, -c.shared, c.a, c.b))
 

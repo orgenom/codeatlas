@@ -40,6 +40,8 @@ class GateContext:
     thresholds: Thresholds
     #: Each source's survey, by source id, when the check was given the work folder.
     surveys: dict[str, dict[str, Any]] = field(default_factory=dict)
+    #: Proposal files the Team phase wrote in the work folder, by source id.
+    proposed: dict[str, Path] = field(default_factory=dict)
 
 
 @dataclass
@@ -515,3 +517,39 @@ def _state_hints(ctx: GateContext, most: int = 3) -> list[str]:
                 if len(found) >= most:
                     return found
     return found
+
+
+@gate("team")
+def team(ctx: GateContext) -> GateResult:
+    """Every source says how to run it, and who looks after it is written down or proposed."""
+    from ..team import teamfile
+    from ..team.codeowners import find as find_codeowners
+
+    if ctx.atlas is None:
+        return GateResult("team", False, "Not checked: the atlas is not valid yet.")
+    todo = _by_code(ctx, "W430")
+    for source in ctx.atlas.sources:
+        root = ctx.roots.get(source.id)
+        if root is None:
+            continue
+        has = [
+            root / name for name in (teamfile.PATH, teamfile.PROPOSED) if (root / name).is_file()
+        ]
+        if source.id in ctx.proposed and ctx.proposed[source.id].is_file():
+            has.append(ctx.proposed[source.id])
+        if not has and find_codeowners(root) is None:
+            todo.append(
+                f"{source.id}: nothing says who looks after it. Run the Team phase: "
+                "`codeatlas team scan <work>`, then write <work>/team/<source>.proposed.toml."
+            )
+        for path in has:
+            try:
+                teamfile.read_file(path)
+            except teamfile.TeamFileError as exc:
+                todo.append(f"{source.id}: {exc}")
+    summary = (
+        "Every source has run-it commands, and ownership is written down or proposed."
+        if not todo
+        else f"{len(todo)} thing(s) a team needs are missing."
+    )
+    return GateResult("team", not todo, summary, _cut(todo, ctx.thresholds.todo_limit))

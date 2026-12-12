@@ -12,6 +12,7 @@
 import type { World } from "../atlas/world";
 import type { Api } from "../ui/api";
 import { add, clear, h } from "../ui/dom";
+import { reference } from "../ui/panel";
 import { facets } from "../view/facets";
 import {
   avenues,
@@ -19,33 +20,35 @@ import {
   emptyRoute,
   findStop,
   flowsIn,
+  guidesOf,
   homeOf,
-  layout,
   loneStory,
   MAX_PASSES,
-  passesOf,
   reachOrder,
   routeTo,
   sequence,
   storiesOf,
+  timeline,
   walk,
   type Beat,
-  type Board,
-  type Item,
-  type Region,
   type Route,
   type Stop,
   type Story,
+  type Timeline,
 } from "./model";
 import "./figures";
+import { pace, SPEEDS } from "./pace";
 import "./story.css";
 
 const SVG = "http://www.w3.org/2000/svg";
-const LANE = 46;
-const HEAD = 22;
-const CAPSULE = 26;
-/** Seconds each stop is held while playing. */
-const HOLD = 2.6;
+/** The timeline: one column per stop, one row per codebase, chapter names above. */
+const LANE = 24;
+const HEAD = 24;
+const COLUMN = 30;
+/** Where "show the detail of each step" is remembered. Off unless the reader turns it on. */
+const DETAIL_KEY = "codeatlas.stories.detail";
+/** Where "the board is folded away" is remembered. */
+const FOLD_KEY = "codeatlas.stories.folded";
 const LANE_COLORS = ["accent-2", "accent-1", "accent-3", "accent-4", "accent-6", "accent-5"];
 
 type Attrs = Record<string, string | number | null | undefined>;
@@ -65,7 +68,7 @@ export interface StoryDock {
   close(): void;
   destroy(): void;
   /** For tests and screenshots. */
-  debug(): { story: Story | null; cursor: number; stops: Stop[]; board: Board | null };
+  debug(): { story: Story | null; cursor: number; stops: Stop[]; board: Timeline | null; detail: boolean };
 }
 
 let mounted: StoryDock | null = null;
@@ -103,15 +106,33 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
   const { world, store } = api;
   const stories = storiesOf(world);
   stories.forEach((_, i) => storyFacet(i));
+  /** Tours and recipes: walked like stories, listed apart. */
+  const guides = guidesOf(world);
 
   let story: Story | null = null;
   let route: Route = emptyRoute();
   let stops: Stop[] = [];
   /** Index into `stops`. -1 is the overview, before anything has happened. */
   let cursor = -1;
-  let board: Board | null = null;
+  let board: Timeline | null = null;
+  /** Show how each step arrives, what it carries and where the code is. One line per step otherwise. */
+  let detail = false;
+  try {
+    detail = localStorage.getItem(DETAIL_KEY) === "1";
+  } catch {
+    // No storage: one line per step.
+  }
+  /** Seconds the stop under the cursor is being held while playing, for the countdown line. */
+  let held = 0;
   let playing = false;
   let timer = 0;
+  /** The board is folded away, leaving the title row and the caption. */
+  let folded = false;
+  try {
+    folded = localStorage.getItem(FOLD_KEY) === "1";
+  } catch {
+    // No storage: the board starts open.
+  }
   let query = "";
   /** Where the reader came from, when they followed an avenue out of a story. */
   const trail: { story: Story; route: Route; cursor: number }[] = [];
@@ -124,10 +145,36 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
   const head = h("header", { class: "stories-head" });
   const body = h("div", { class: "stories-body" });
   const foot = h("footer", { class: "stories-foot" });
-  const panel = h("section", { class: "stories surface", "aria-label": "Stories" }, head, body, foot);
+  // Title and controls, then the step being read, then the timeline it sits on.
+  const panel = h("section", { class: "stories surface", "aria-label": "Stories" }, head, foot, body);
   panel.hidden = true;
   root.append(tab, panel);
   root.classList.add("has-stories");
+
+  panel.classList.toggle("is-folded", folded);
+  function setDetail(on: boolean): void {
+    detail = on;
+    try {
+      localStorage.setItem(DETAIL_KEY, on ? "1" : "0");
+    } catch {
+      // Not remembered.
+    }
+    render();
+  }
+  function setFolded(on: boolean): void {
+    folded = on;
+    panel.classList.toggle("is-folded", on);
+    try {
+      localStorage.setItem(FOLD_KEY, on ? "1" : "0");
+    } catch {
+      // Not remembered.
+    }
+    render();
+  }
+  // The scene frames what happens in the part of the screen this dock leaves free.
+  const report = () => api.inset?.(panel.hidden ? 0 : Math.max(0, root.getBoundingClientRect().bottom - panel.getBoundingClientRect().top));
+  const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(report);
+  watch?.observe(panel);
 
   const stop = (): Stop | null => stops[cursor] ?? null;
   const write = (patch: Parameters<typeof store.set>[0]) => {
@@ -172,12 +219,32 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     render();
   }
 
-  function go(index: number): void {
+  /**
+   * Move to a stop. Anything the reader does by hand (a click on the board, an
+   * arrow key, a branch) pauses: only the play timer passes `auto`, so a story
+   * never runs away from someone who went back to look at something.
+   */
+  function go(index: number, auto = false): void {
     cursor = Math.max(-1, Math.min(stops.length - 1, index));
-    if (cursor >= stops.length - 1 || stop()?.beat.kind === "choice") setPlaying(false); // a choice waits for the reader
+    if (!auto || cursor >= stops.length - 1) playing = false;
     show();
     schedule();
+    if (playing) renderFoot();
   }
+
+  /** Play or pause. Playing from the overview starts with the first stop straight away. */
+  function togglePlay(): void {
+    setPlaying(!playing);
+    if (playing && cursor < 0) go(0, true);
+    else render();
+  }
+
+  /**
+   * Seconds the stop under the cursor is held while playing. A decision is held
+   * longer: play carries on down the avenue already picked, and the reader gets
+   * time to pick another (which pauses, like anything done by hand).
+   */
+  const holdFor = (): number => pace.hold() * (stop()?.beat.kind === "choice" ? 1.6 : 1);
 
   function setPlaying(on: boolean): void {
     playing = on && Boolean(story) && cursor < stops.length - 1;
@@ -185,7 +252,11 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
   }
   function schedule(): void {
     window.clearTimeout(timer);
-    if (playing) timer = window.setTimeout(() => go(cursor + 1), HOLD * 1000);
+    if (!playing) return;
+    // Long enough to watch the marker arrive (the wide shot, then the ride) and then read the step.
+    const reading = pace.read() * (stop()?.beat.kind === "choice" ? 1.6 : 1);
+    held = Math.max(holdFor(), (api.arrival?.() ?? 0) + reading);
+    timer = window.setTimeout(() => go(cursor + 1, true), held * 1000);
   }
 
   function openStory(next: Story, at = -1, keepTrail = false): void {
@@ -268,6 +339,7 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     if (here?.beat.kind === "flow" && here.beat.flow.id === state.flow.id) {
       const index = findStop(stops, here.beat.path, state.flow.step, cursor - here.step);
       if (index >= 0) cursor = index;
+      setPlaying(false); // stepped from somewhere else (the bar, the scene): that is by hand too
       render();
     } else {
       follow(state.flow.id, state.flow.step);
@@ -279,7 +351,8 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     if (!story || panel.hidden || /^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName) || event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.key === "ArrowRight") go(cursor + 1);
     else if (event.key === "ArrowLeft") go(cursor - 1);
-    else if (event.key === " ") setPlaying(!playing), render();
+    else if (event.key === " ") togglePlay();
+    else if (event.key === "d" || event.key === "D") setDetail(!detail);
     else return;
     event.preventDefault();
     event.stopImmediatePropagation();
@@ -295,7 +368,7 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     if (panel.hidden) return;
     renderHead();
     clear(body);
-    if (story) renderBoard();
+    if (story) renderLanes();
     else renderPicker();
     renderFoot();
   }
@@ -311,19 +384,47 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
       trail.length > 0 && h("button", { class: "chip crumb", title: "Back to where you left this story", onclick: back }, `← ${clip(trail[trail.length - 1]!.story.name, 28)}`),
       h("strong", { class: "stories-title", title: story?.summary ?? undefined }, story ? story.name : "Stories"),
       story?.actor && h("span", { class: "chip", title: "Who lives through this" }, story.actor),
-      story && !story.lone && h("span", { class: "chip", title: flows.map((f) => f.raw.name).join("\n") }, `${flows.length} flows`),
+      story?.guide && h("span", { class: "chip", title: story.guide === "recipe" ? "The steps of a common job" : "A walk through the code" }, `${story.guide === "recipe" ? "Recipe" : "Tour"} · ${story.beats.length} steps`),
+      story && !story.lone && !story.guide && h("span", { class: "chip", title: flows.map((f) => f.raw.name).join("\n") }, `${flows.length} flows`),
       story && homes.size > 1 && h("span", { class: "chip", title: "Codebases this passes through" }, `${homes.size} codebases`),
       h("span", { class: "spacer" }),
       story && h("span", { class: "stories-progress", title: "Where you are" }, cursor < 0 ? "start" : `${cursor + 1} / ${stops.length}`),
-      story && h("button", { class: "ghost", title: "Back to the start", "aria-label": "Back to the start", disabled: cursor < 0, onclick: () => go(-1) }, "⏮"),
-      story && h("button", { class: "ghost", title: "Previous (Left arrow)", "aria-label": "Previous", disabled: cursor < 0, onclick: () => go(cursor - 1) }, "◀"),
       story &&
         h(
           "button",
-          { class: "play", title: at?.beat.kind === "choice" ? "Play on down the avenue picked (Space)" : "Play from here (Space)", "aria-pressed": String(playing), disabled: cursor >= stops.length - 1, onclick: () => (setPlaying(!playing), playing && cursor < 0 ? go(0) : render()) },
+          {
+            class: "ghost speed",
+            title: `Playback speed. Now ${pace.speed}×: each step is held ${Math.round(pace.hold() * 10) / 10} s. Click to change.`,
+            "aria-label": "Playback speed",
+            onclick: () => {
+              pace.speed = SPEEDS[(SPEEDS.indexOf(pace.speed as (typeof SPEEDS)[number]) + 1) % SPEEDS.length]!;
+              schedule();
+              render();
+            },
+          },
+          `${pace.speed}×`,
+        ),
+      story &&
+        h(
+          "button",
+          { class: "ghost detail", title: "Show how each step arrives, what it carries and where the code is (D). One line per step otherwise.", "aria-pressed": String(detail), onclick: () => setDetail(!detail) },
+          "Detail",
+        ),
+      story && h("button", { class: "ghost", title: "Back to the start", "aria-label": "Back to the start", disabled: cursor < 0, onclick: () => go(-1) }, "⏮"),
+      story && h("button", { class: "ghost step", title: "One step back (Left arrow). Pauses.", "aria-label": "Previous", disabled: cursor < 0, onclick: () => go(cursor - 1) }, "‹"),
+      story &&
+        h(
+          "button",
+          { class: "play", title: at?.beat.kind === "choice" ? "Play on down the avenue picked (Space)" : "Play from here (Space)", "aria-pressed": String(playing), disabled: cursor >= stops.length - 1, onclick: togglePlay },
           playing ? "⏸ Pause" : "▶ Play",
         ),
-      story && h("button", { class: "ghost", title: "Next (Right arrow)", "aria-label": "Next", disabled: cursor >= stops.length - 1, onclick: () => go(cursor + 1) }, "▶"),
+      story && h("button", { class: "ghost step", title: "One step on (Right arrow). Pauses.", "aria-label": "Next", disabled: cursor >= stops.length - 1, onclick: () => go(cursor + 1) }, "›"),
+      story &&
+        h(
+          "button",
+          { class: "ghost", title: folded ? "Show the timeline" : "Fold the timeline away, keep the caption, so the map has room", "aria-label": folded ? "Show the board" : "Fold the board away", "aria-pressed": String(folded), onclick: () => setFolded(!folded) },
+          folded ? "▴" : "▾",
+        ),
       h("button", { class: "ghost", title: "Close", "aria-label": "Close", onclick: () => dock.close() }, "×"),
     );
   }
@@ -342,6 +443,9 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
       byHome.set(label, [...(byHome.get(label) ?? []), flow]);
     }
     const shown = stories.filter((s) => hit(s.name, s.actor, s.summary));
+    // The reader's role first: a designer sees the recipes for designers at the front.
+    const role = store.state.role;
+    const guidesShown = guides.filter((g) => hit(g.name, g.summary)).sort((a, b) => Number(Boolean(role && b.for?.includes(role))) - Number(Boolean(role && a.for?.includes(role))));
     add(
       body,
       h(
@@ -380,6 +484,25 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
             }),
           ),
         !stories.length && h("p", { class: "muted" }, "This atlas has no stories yet, only single flows. Each one opens the same way."),
+        guidesShown.length > 0 &&
+          h(
+            "div",
+            { class: "flow-group" },
+            h("span", { class: "muted flow-group-name", title: "Tours of the code, and recipes for common jobs" }, "Guides"),
+            h(
+              "div",
+              { class: "story-cards" },
+              guidesShown.map((g) =>
+                h(
+                  "button",
+                  { class: "story-card guide-card", title: g.summary ?? undefined, onclick: () => openStory(g) },
+                  h("strong", {}, g.name),
+                  h("span", { class: "muted" }, [g.guide === "recipe" ? "Recipe" : "Tour", `${g.beats.length} steps`].join(" · ")),
+                  g.summary && h("span", { class: "story-card-summary" }, clip(g.summary, 110)),
+                ),
+              ),
+            ),
+          ),
         [...byHome].map(([label, flows]) =>
           h(
             "div",
@@ -402,39 +525,69 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     );
   }
 
-  function renderBoard(): void {
+  /**
+   * The timeline: time runs left to right, one column per stop, one lane per
+   * codebase. A chapter (a flow, a moment, a decision, or one pass of a loop)
+   * is named above its columns. Every mark is a way to go there.
+   */
+  function renderLanes(): void {
     if (!story) return;
-    const at = stop();
-    const open = at?.beat.kind === "flow" ? at.beat.path : null;
-    board = layout(world, story, route, open);
-    const top = Math.max(1, board.depth) * HEAD + 4;
-    const height = top + board.lanes.length * LANE + 8;
-    const y = (lane: number) => top + lane * LANE + LANE / 2;
-    const color = (lane: number) => `var(--${LANE_COLORS[lane % LANE_COLORS.length]})`;
-    const art = svg("svg", { class: "story-board", width: board.width, height, viewBox: `0 0 ${board.width} ${height}`, role: "img", "aria-label": story.name });
+    board = timeline(world, story, stops);
+    const { lanes, columns, chapters } = board;
+    const width = columns.length * COLUMN + 16;
+    const height = HEAD + lanes.length * LANE + 6;
+    const x = (index: number) => index * COLUMN + COLUMN / 2 + 4;
+    const y = (lane: number) => HEAD + lane * LANE + LANE / 2;
+    const color = (chapter: number) => `var(--${LANE_COLORS[chapter % LANE_COLORS.length]})`;
+    const art = svg("svg", { class: "story-board", width, height, viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": story.name });
+    lanes.forEach((_, i) => art.append(svg("line", { class: "lane-line", x1: 0, x2: width, y1: y(i), y2: y(i) })));
 
-    board.lanes.forEach((_, i) => art.append(svg("rect", { class: `lane${i % 2 ? " odd" : ""}`, x: 0, y: top + i * LANE + 2, width: board!.width, height: LANE - 4, rx: 6 })));
+    chapters.forEach((chapter, i) => {
+      const g = svg("g", { class: `chapter${cursor >= chapter.from && cursor <= chapter.to ? " is-current" : ""}`, style: `--chapter:${color(i)}` });
+      const x0 = x(chapter.from) - COLUMN / 2 + 2;
+      const w = (chapter.to - chapter.from + 1) * COLUMN - 4;
+      g.append(svg("rect", { class: "chapter-band", x: x0, y: 3, width: w, height: 5, rx: 2 }));
+      const room = Math.floor(w / 6.2);
+      const text = `${chapter.pass ? `↻ ${chapter.pass} · ` : ""}${chapter.label}`;
+      if (room >= 6) g.append(svg("text", { class: "chapter-label", x: x0 + 1, y: 20 }, clip(text, room)));
+      g.append(svg("rect", { class: "chapter-hit", x: x0, y: 0, width: w, height: HEAD }), tip(`${text}\nClick to go to its start`));
+      g.addEventListener("click", () => go(chapter.from));
+      art.append(g);
+    });
 
-    // Boxes, outermost first, so inner ones draw on top.
-    for (const region of [...board.regions].sort((a, b) => a.depth - b.depth)) art.append(drawRegion(region, height));
-
-    for (const link of board.links) {
-      const [x1, y1, x2, y2] = [link.from.x, y(link.from.lane), link.to.x, y(link.to.lane)];
-      const mid = (x1 + x2) / 2;
-      art.append(svg("path", { class: `rail${link.dim ? " dim" : ""}`, d: `M ${x1} ${y1} C ${mid} ${y1} ${mid} ${y2} ${x2} ${y2}` }));
+    // The path the story takes from lane to lane.
+    for (let i = 1; i < columns.length; i++) {
+      const [a, b] = [columns[i - 1]!, columns[i]!];
+      art.append(svg("path", { class: `rail${i > cursor ? " dim" : ""}`, style: `stroke:${color(b.chapter)}`, d: `M ${x(i - 1)} ${y(a.lane)} H ${x(i) - 9} V ${y(b.lane)} H ${x(i)}` }));
     }
-
-    for (const item of board.items) art.append(item.dots ? drawOpenFlow(item, height, y, color) : drawItem(item, y, color));
+    if (cursor >= 0) art.append(svg("line", { class: "playhead", x1: x(cursor), x2: x(cursor), y1: HEAD - 3, y2: height - 3 }));
+    columns.forEach((column, i) => {
+      const at = stops[column.index]!;
+      const [cx, cy] = [x(i), y(column.lane)];
+      const now = i === cursor;
+      const cls = `dot is-${column.kind}${now ? " is-current" : ""}${i > cursor ? " dim" : ""}${column.conditional ? " is-conditional" : ""}`;
+      const mark =
+        column.kind === "choice"
+          ? svg("rect", { class: cls, x: cx - 6, y: cy - 6, width: 12, height: 12, transform: `rotate(45 ${cx} ${cy})` })
+          : column.kind === "moment"
+            ? svg("rect", { class: cls, x: cx - 5, y: cy - 5, width: 10, height: 10, rx: 2 })
+            : svg("circle", { class: cls, cx, cy, r: now ? 7 : 5 });
+      mark.style.setProperty("--chapter", color(column.chapter));
+      const says = at.beat.kind === "flow" ? (at.step ? at.beat.flow.steps[at.step - 1]!.raw.caption : at.beat.flow.raw.trigger) : at.beat.kind === "choice" ? (at.beat.caption ?? "Which way?") : (at.beat.caption ?? "");
+      mark.append(tip(`${i + 1}. ${says}`));
+      mark.addEventListener("click", () => go(i));
+      art.append(mark);
+    });
 
     const labels = h(
       "div",
-      { class: "story-lanes", style: `padding-top:${top}px` },
-      board.lanes.map((lane, i) =>
+      { class: "story-lanes", style: `padding-top:${HEAD}px` },
+      lanes.map((lane) =>
         h(
           "button",
           {
             class: "story-lane",
-            style: `height:${LANE}px;--lane:${color(i)}`,
+            style: `height:${LANE}px`,
             title: lane.entity ? "Show this codebase in the scene" : lane.key === "actor" ? "What the person does, outside the code" : "Services outside these codebases",
             disabled: !lane.entity,
             onclick: () => lane.entity && api.reveal(lane.entity),
@@ -447,114 +600,8 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     scroller.append(art);
     add(body, h("div", { class: "story-stage" }, labels, scroller));
     // Keep the place being read in view.
-    const focus = at && board.items.find((i) => i.beat.path === at.beat.path);
-    const focusX = focus ? (focus.dots?.find((d) => d.step === at!.step)?.x ?? focus.x + focus.w / 2) : at ? (board.regions.find((r) => r.beat.path === at.beat.path)?.x ?? 0) : 0;
-    queueMicrotask(() => (scroller.scrollLeft = Math.max(0, focusX - scroller.clientWidth / 2)));
+    queueMicrotask(() => (scroller.scrollLeft = Math.max(0, x(Math.max(0, cursor)) - scroller.clientWidth / 2)));
   }
-
-  function drawRegion(region: Region, height: number): SVGElement {
-    const { beat } = region;
-    const y0 = region.depth * HEAD + 2;
-    const here = stop();
-    const g = svg("g", { class: `region ${beat.kind}${region.dim ? " dim" : ""}${here?.beat.path === beat.path ? " current" : ""}` });
-    g.append(svg("rect", { class: "region-box", x: region.x, y: y0, width: region.w, height: height - y0 - 3 - region.depth * 3, rx: 9 }));
-    if (beat.kind === "repeat") {
-      const passes = passesOf(beat, route);
-      const on = here?.loops.find((l) => l.path === beat.path)?.pass ?? 0;
-      const label = svg("text", { class: "region-label", x: region.x + 10, y: y0 + 15 }, region.label);
-      label.append(tip(`Everything in this box happens again and again: ${beat.label}.${beat.caption ? `\n${beat.caption}` : ""}${notesText(beat)}`));
-      g.append(label);
-      let x = region.x + 18 + region.label.length * 7.1;
-      for (let pass = 1; pass <= passes; pass++, x += 12) {
-        const pip = svg("circle", { class: `pip${pass === on ? " on" : pass < on ? " done" : ""}`, cx: x + 5, cy: y0 + 11, r: 4.5 });
-        pip.append(tip(`Pass ${pass} of ${passes}. Click to go to the start of this pass.`));
-        const first = beat.beats[0];
-        pip.addEventListener("click", () => {
-          if (!first) return;
-          const index = stops.findIndex((s) => s.loops.some((l) => l.path === beat.path && l.pass === pass));
-          if (index >= 0) go(index);
-        });
-        g.append(pip);
-      }
-      for (const [text, delta, what] of [["−", -1, "One pass fewer"], ["+", 1, "One more pass"]] as const) {
-        const button = svg("text", { class: "region-button", x: x + 6, y: y0 + 15 }, text);
-        button.append(tip(`${what}. Playback goes round ${passes} time${passes === 1 ? "" : "s"}${beat.times ? `, and ${beat.times} is typical` : ""}.`));
-        button.addEventListener("click", () => setPasses(beat, passes + delta));
-        g.append(button);
-        x += 16;
-      }
-      return g;
-    }
-    const glyph = svg("text", { class: "region-glyph", x: region.x + 3, y: y0 + 15 }, beat.kind === "choice" ? "◇" : "‖");
-    glyph.append(tip(beat.kind === "choice" ? `One of these happens.${beat.caption ? `\n${beat.caption}` : ""}${notesText(beat)}\nClick a heading to take that avenue.` : `These happen at the same time.${beat.caption ? `\n${beat.caption}` : ""}${notesText(beat)}`));
-    if (beat.kind === "choice") glyph.addEventListener("click", () => goTo(beat.path));
-    g.append(glyph);
-    region.columns.forEach((column, i) => {
-      if (i) g.append(svg("path", { class: "column-line", d: `M ${column.x - 3} ${y0 + HEAD} V ${height - 8 - region.depth * 3}` }));
-      const w = Math.min(column.w - 4, column.label.length * 6.4 + 18);
-      const chip = svg(
-        "g",
-        { class: `column-chip${column.chosen ? " chosen" : ""}`, role: "button", tabindex: 0 },
-        svg("rect", { x: column.x + 2, y: y0 + 3, width: w, height: 17, rx: 8.5 }),
-        svg("text", { x: column.x + 11, y: y0 + 15 }, clip(column.label, Math.max(4, Math.floor((column.w - 20) / 6.4)))),
-        tip(beat.kind === "choice" ? `${column.label}\n${column.chosen ? "The avenue being followed." : "Click to follow this avenue instead."}` : `${column.label}\nRuns alongside the others.`),
-      );
-      if (beat.kind === "choice") chip.addEventListener("click", () => choose(beat, column.index));
-      g.append(chip);
-    });
-    return g;
-  }
-
-  function drawItem(item: Item, y: (lane: number) => number, color: (lane: number) => string): SVGElement {
-    const { beat } = item;
-    const here = stop();
-    const cy = y(item.lane);
-    const g = svg("g", { class: `beat ${beat.kind}${item.dim ? " dim" : ""}${here?.beat.path === beat.path ? " current" : ""}`, role: "button", tabindex: 0, style: `--lane:${color(item.lane)}` });
-    for (const lane of item.touches) {
-      g.append(svg("path", { class: "touch-line", d: `M ${item.x + item.w / 2} ${cy} V ${y(lane)}` }), svg("circle", { class: "touch", cx: item.x + item.w / 2, cy: y(lane), r: 4.5, style: `--lane:${color(lane)}` }));
-    }
-    g.append(svg("rect", { class: "capsule", x: item.x, y: cy - CAPSULE / 2, width: item.w, height: CAPSULE, rx: CAPSULE / 2 }));
-    g.append(svg("text", { class: "beat-label", x: item.x + item.w / 2, y: cy + 4, "text-anchor": "middle" }, clip(item.label, 34)));
-    g.append(
-      tip(
-        beat.kind === "flow"
-          ? `${beat.flow.raw.name}\n${beat.flow.raw.trigger}${beat.caption ? `\n${beat.caption}` : ""}\n${beat.flow.steps.length} steps. Click to step through it.${notesText(beat)}`
-          : `${beat.caption}\nThis happens outside the code.${notesText(beat)}`,
-      ),
-    );
-    g.addEventListener("click", () => goTo(beat.path));
-    return g;
-  }
-
-  function drawOpenFlow(item: Item, height: number, y: (lane: number) => number, color: (lane: number) => string): SVGElement {
-    const beat = item.beat as Extract<Beat, { kind: "flow" }>;
-    const here = stop();
-    const y0 = item.depth * HEAD + 2;
-    const g = svg("g", { class: `open-flow${item.dim ? " dim" : ""}`, style: `--lane:${color(item.lane)}` });
-    g.append(svg("rect", { class: "open-box", x: item.x, y: y0, width: item.w, height: height - y0 - 3 - item.depth * 3, rx: 9 }));
-    const title = svg("text", { class: "open-title", x: item.x + 10, y: y0 + 15 }, clip(item.label, Math.floor((item.w - 16) / 6.4)));
-    title.append(tip(`${beat.flow.raw.name}\n${beat.flow.raw.trigger}${beat.flow.raw.summary ? `\n${beat.flow.raw.summary}` : ""}`));
-    g.append(title);
-    const dots = item.dots!;
-    g.append(svg("path", { class: "open-line", d: dots.map((d, i) => `${i ? "L" : "M"} ${d.x} ${y(d.lane)}`).join(" ") }));
-    for (const dot of dots) {
-      const step = beat.flow.steps[dot.step - 1];
-      const current = here?.beat.path === beat.path && here.step === dot.step;
-      const done = here?.beat.path === beat.path && here.step > dot.step;
-      const d = svg(
-        "g",
-        { class: `dot${current ? " current" : done ? " done" : ""}${dot.conditional ? " conditional" : ""}`, role: "button", tabindex: 0, style: `--lane:${color(dot.lane)}` },
-        svg("circle", { cx: dot.x, cy: y(dot.lane), r: 10 }),
-        svg("text", { x: dot.x, y: y(dot.lane) + 4, "text-anchor": "middle" }, dot.step === 0 ? "▸" : String(dot.step)),
-        tip(step ? `${dot.step}. ${step.raw.caption}${step.raw.condition ? `\n${step.raw.condition}` : ""}\nAt ${world.entities.get(step.at)?.raw.name ?? step.at}` : `What sets it off: ${beat.flow.raw.trigger}`),
-      );
-      d.addEventListener("click", () => goTo(beat.path, dot.step));
-      g.append(d);
-    }
-    return g;
-  }
-
-  const notesText = (beat: Beat) => (beat.notes.length ? `\n${beat.notes.map((n) => `${n.aspect}: ${n.text}`).join("\n")}` : "");
 
   function renderFoot(): void {
     clear(foot);
@@ -565,14 +612,51 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
       add(
         foot,
         h("p", { class: "story-caption" }, story.summary ?? "Press Play, or pick anything on the board."),
-        h("p", { class: "muted" }, "▶ plays from the start. Every capsule, dot, box heading and lane can be clicked. Left and Right step, Space plays."),
+        detail && h("p", { class: "muted" }, "▶ plays from the start. Every dot, chapter name and lane can be clicked. Left and Right step, Space plays, D shows more about each step."),
       );
       return;
     }
     const { beat } = at;
-    const loops = at.loops.map((l) => h("span", { class: "chip loop", title: `Inside the loop "${l.label}"` }, `↻ ${l.pass} of ${l.of}`));
+    // While playing, a line fills across the top of the caption: how long until the next step.
+    if (playing) {
+      const bar = h("div", { class: "story-countdown", "aria-hidden": "true" });
+      bar.style.animationDuration = `${held || holdFor()}s`;
+      add(foot, bar);
+    }
+    const loops = at.loops.map((l) => {
+      const repeat = story && [...walk(story.beats)].find((b) => b.path === l.path);
+      return h(
+        "span",
+        { class: "chip loop", title: `Inside the loop "${l.label}"` },
+        `↻ ${l.label} · ${l.pass} of ${l.of}`,
+        repeat?.kind === "repeat" && h("button", { class: "ghost tiny", title: "One pass fewer", disabled: l.of <= 1, onclick: () => setPasses(repeat, l.of - 1) }, "−"),
+        repeat?.kind === "repeat" && h("button", { class: "ghost tiny", title: "One pass more", disabled: l.of >= MAX_PASSES, onclick: () => setPasses(repeat, l.of + 1) }, "+"),
+      );
+    });
+    // One line per step unless the reader asked for detail: where it is, and what happens.
+    if (!detail && beat.kind !== "choice" && !(beat.kind === "moment" && story.guide)) {
+      const step = beat.kind === "flow" ? beat.flow.steps[at.step - 1] : undefined;
+      const placeId = step?.at ?? (beat.kind === "flow" ? beat.flow.steps[0]?.at : beat.kind === "moment" ? beat.at : null);
+      const place = placeId ? world.entities.get(placeId) : null;
+      const home = placeId ? homeOf(world, placeId) : null;
+      const where = [String(cursor + 1), home && home !== placeId ? world.entities.get(home)?.raw.name : null, place?.raw.name ?? story.actor ?? "outside the code"].filter(Boolean).join(" · ");
+      const says = beat.kind === "flow" ? (step ? step.raw.caption : beat.flow.raw.trigger) : beat.kind === "moment" ? beat.caption : "";
+      add(
+        foot,
+        h(
+          "div",
+          { class: "story-where" },
+          placeId ? h("button", { class: "story-at", title: "Show where this happens", onclick: () => api.reveal(placeId) }, where) : h("span", { class: "story-at" }, where),
+          loops,
+          step?.raw.condition && h("span", { class: "chip only-when", title: "This step does not always happen" }, step.raw.condition),
+        ),
+        h("p", { class: "story-caption" }, says),
+      );
+      return;
+    }
     if (beat.kind === "flow") {
       const step = beat.flow.steps[at.step - 1];
+      const via = step && step.via != null ? world.relationships[step.via] : null;
       const others = avenues(world, at);
       add(
         foot,
@@ -592,6 +676,17 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
         ),
         h("p", { class: "story-caption" }, step ? step.raw.caption : beat.flow.raw.trigger),
         at.step === 0 && beat.caption && h("p", { class: "muted" }, beat.caption),
+        // More about the step, as small tags: how it arrives, what it carries, the state it leaves, where the code is.
+        step &&
+          h(
+            "div",
+            { class: "story-tags" },
+            via && h("span", { class: "tag", title: "How this step arrives" }, `→ ${via.raw.kind}${via.raw.label ? ` · ${via.raw.label}` : ""}`),
+            step.raw.carries && h("span", { class: "tag", title: "What it carries" }, `⧉ ${step.raw.carries}`),
+            step.raw.state && h("span", { class: "tag", title: "The state this leaves it in" }, `◍ ${step.raw.state.to}`),
+            (step.raw.evidence ?? []).slice(0, 3).map((ref) => (ref.source ? reference(api, beat.doc, ref) : null)),
+          ),
+        step?.raw.notes?.length ? h("ul", { class: "story-notes" }, step.raw.notes.map((n) => h("li", {}, h("span", { class: "chip" }, n.aspect), " ", n.text))) : null,
         others.length > 0 &&
           h(
             "div",
@@ -603,6 +698,19 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
             }),
             others.length > 6 && h("span", { class: "muted", title: others.slice(6).map((f) => f.raw.name).join("\n") }, `and ${others.length - 6} more`),
           ),
+      );
+    } else if (beat.kind === "moment" && story.guide) {
+      const place = beat.at ? world.entities.get(beat.at)?.raw.name : null;
+      add(
+        foot,
+        h(
+          "div",
+          { class: "story-where" },
+          h("span", { class: "chip", title: beat.edit ? "A change to make" : "A place to look" }, beat.edit ? "change" : "look"),
+          place && h("span", { class: "muted" }, place),
+        ),
+        h("p", { class: "story-caption" }, beat.caption),
+        beat.show && beat.show.source ? reference(api, beat.doc, beat.show) : null,
       );
     } else if (beat.kind === "moment") {
       add(
@@ -651,7 +759,7 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     open(id) {
       panel.hidden = false;
       root.classList.add("stories-open");
-      const wanted = id == null ? null : (stories.find((s) => s.id === id) ?? (id.startsWith("flow:") ? world.flows.find((f) => f.id === id.slice(5)) : null));
+      const wanted = id == null ? null : (stories.find((s) => s.id === id) ?? guides.find((g) => g.id === id) ?? (id.startsWith("flow:") ? world.flows.find((f) => f.id === id.slice(5)) : null));
       if (wanted) openStory("beats" in wanted ? wanted : loneStory(wanted));
       else render();
     },
@@ -660,9 +768,12 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
       panel.hidden = true;
       root.classList.remove("stories-open");
       render();
+      report();
     },
     destroy() {
       window.clearTimeout(timer);
+      watch?.disconnect();
+      api.inset?.(0);
       window.removeEventListener("keydown", onKey, true);
       unsubscribe();
       panel.remove();
@@ -670,7 +781,7 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
       root.classList.remove("has-stories", "stories-open");
       if (mounted === dock) mounted = null;
     },
-    debug: () => ({ story, cursor, stops, board }),
+    debug: () => ({ story, cursor, stops, board, detail }),
   };
   mounted = dock;
 

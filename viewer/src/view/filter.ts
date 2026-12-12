@@ -33,6 +33,11 @@ const TEXT_KEYS: Record<string, (e: EntityNode, world: World) => string[]> = {
   in: (e, world) => [e.id, ...world.ancestors(e.id)],
 };
 
+/** Add a filter key, such as `decision` from team knowledge. A facet of the same name wins. */
+export function registerFilterKey(name: string, values: (e: EntityNode, world: World) => string[]): void {
+  TEXT_KEYS[name] = values;
+}
+
 function test(entity: EntityNode, world: World, term: Term): boolean {
   const want = term.value.toLowerCase();
   if (term.key == null) {

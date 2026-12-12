@@ -156,6 +156,12 @@ function coupling(ref: DataRef, api: Api) {
   return frame ? visibleCouplings({ world: api.world, visible: frame.visible }).get(ref.id) : undefined;
 }
 
+const EXPECTED: Record<string, string> = {
+  tests: "tests",
+  tooling: "build or CI tooling",
+  generated: "a file generated or published from code",
+};
+
 describers.register("coupling", {
   card(ref, api) {
     const c = coupling(ref, api);
@@ -163,7 +169,11 @@ describers.register("coupling", {
     return {
       title: `${name(api, c.a)} ⇄ ${name(api, c.b)}`,
       kind: "change together",
-      text: c.linked ? "These change in the same commits, and the code links them." : "These change in the same commits, but nothing in the atlas links them.",
+      text: c.linked
+        ? "These change in the same commits, and the code links them."
+        : c.expected
+          ? `These change in the same commits with no link, as expected: one side is ${EXPECTED[c.expected] ?? c.expected}.`
+          : "These change in the same commits, but nothing in the atlas links them.",
       rows: [
         { label: "Thickness · How often", value: `${Math.round(c.degree * 100)}% of the rarer one's commits` },
         { label: "Commits touching both", value: String(c.shared) },

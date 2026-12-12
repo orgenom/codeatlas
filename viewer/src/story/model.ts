@@ -12,7 +12,7 @@
 //
 // A flow that belongs to no story is shown the same way, as a story of one
 // beat, so there is one way to step through behaviour and not two.
-import type { Note } from "../atlas/types";
+import type { Note, SourceRef } from "../atlas/types";
 import type { FlowNode, World } from "../atlas/world";
 
 // -- the tree -----------------------------------------------------------------------------
@@ -32,6 +32,10 @@ export interface MomentBeat extends Common {
   kind: "moment";
   caption: string;
   at: string | null;
+  /** In a guide: a change to make here, not only a place to look. */
+  edit?: boolean;
+  /** In a guide: the lines to look at or change. */
+  show?: SourceRef | null;
 }
 export interface RepeatBeat extends Common {
   kind: "repeat";
@@ -57,6 +61,10 @@ export interface Story {
   beats: Beat[];
   /** A flow shown by itself, not a story the atlas wrote. */
   lone: boolean;
+  /** A guide, not a story: a tour of the code, or a recipe for a common job. */
+  guide?: "tour" | "recipe";
+  /** For a guide, the role lenses it is for. */
+  for?: string[];
 }
 
 /** The atlas's raw beat, read loosely so a newer or older file still loads. */
@@ -112,6 +120,64 @@ export function storiesOf(world: World): Story[] {
       });
     for (const raw of ((doc.atlas as { stories?: RawStory[] }).stories ?? [])) {
       out.push({ id: doc.prefix + raw.id, name: raw.name, actor: raw.actor ?? null, summary: raw.summary ?? null, beats: read(raw.beats, ""), lone: false });
+    }
+  });
+  return out;
+}
+
+/** Raw guide beats: stops and edits, read loosely like story beats. */
+interface RawGuideBeat {
+  kind?: string;
+  caption?: string | null;
+  at?: string | null;
+  home?: string | null;
+  path?: string | null;
+  show?: SourceRef | null;
+  notes?: Note[];
+}
+
+/** The deepest entity whose source covers a path, within one document. */
+function coveringEntity(world: World, doc: number, path: string): string | null {
+  let best: { id: string; length: number } | null = null;
+  for (const entity of world.entities.values()) {
+    if (entity.doc !== doc) continue;
+    for (const ref of entity.raw.source ?? []) {
+      const base = ref.path.replace(/^\.\/?/, "").replace(/\/$/, "");
+      const covers = base === "" || path === base || path.startsWith(`${base}/`);
+      if (covers && !/[*?]/.test(base) && (!best || base.length > best.length)) best = { id: entity.id, length: base.length };
+    }
+  }
+  return best?.id ?? null;
+}
+
+/**
+ * The atlas's guides (tours and recipes) as stories, so the dock walks them the same
+ * way: each stop or edit is a moment at the place it names, with the lines to look at.
+ */
+export function guidesOf(world: World): Story[] {
+  const out: Story[] = [];
+  world.docs.forEach((doc, index) => {
+    const raw = doc.atlas as { guides?: { id: string; kind: "tour" | "recipe"; name: string; summary?: string | null; for?: string[]; beats?: RawGuideBeat[] }[]; homes?: { id: string; entity?: string | null; where: string }[] };
+    const homes = new Map((raw.homes ?? []).map((h) => [h.id, h]));
+    for (const guide of raw.guides ?? []) {
+      const beats: Beat[] = (guide.beats ?? []).map((b, i): MomentBeat => {
+        const home = b.home ? homes.get(b.home) : undefined;
+        const path = b.path ?? b.show?.path ?? home?.where ?? null;
+        const local = b.at ?? home?.entity ?? null;
+        const at = local ? doc.prefix + local : path ? coveringEntity(world, index, path.replace(/\/$/, "")) : null;
+        return {
+          kind: "moment",
+          path: String(i),
+          caption: b.caption ?? "",
+          notes: b.notes ?? [],
+          doc: index,
+          at: at && world.entities.has(at) ? at : null,
+          edit: b.kind === "edit",
+          // A path with pattern words ({name}) is where a new file goes, not a file to open.
+          show: b.show ?? (b.path && !b.path.includes("{") ? { source: doc.atlas.sources?.[0]?.id ?? "", path: b.path } : null),
+        };
+      });
+      out.push({ id: `guide:${doc.prefix}${guide.id}`, name: guide.name, actor: null, summary: guide.summary ?? null, beats, lone: false, guide: guide.kind, for: guide.for ?? [] });
     }
   });
   return out;
@@ -438,4 +504,79 @@ export function avenues(world: World, stop: Stop): FlowNode[] {
   if (!at) return [];
   const current = stop.beat.kind === "flow" ? stop.beat.flow.id : null;
   return world.flows.filter((f) => f.id !== current && f.steps.some((s) => s.at === at));
+}
+
+// -- lanes over time: the dock's timeline -------------------------------------------------
+
+export interface TimelineColumn {
+  /** Index into the stops the timeline was made from. */
+  index: number;
+  lane: number;
+  kind: "trigger" | "step" | "moment" | "choice";
+  chapter: number;
+  /** A step that does not always happen. */
+  conditional: boolean;
+}
+export interface Chapter {
+  /** First and last column, inclusive. */
+  from: number;
+  to: number;
+  label: string;
+  /** The beat the chapter is: a flow, a moment or a decision. */
+  path: string;
+  /** Which pass of a loop this is, such as "2 of 3", when it is inside one. */
+  pass: string | null;
+}
+export interface Timeline {
+  lanes: Lane[];
+  columns: TimelineColumn[];
+  chapters: Chapter[];
+}
+
+/**
+ * A story as time running left to right: one column per stop, each in the lane
+ * of the codebase it happens in, grouped into chapters (one per flow, moment or
+ * decision, and one per pass of a loop). It shows the route the reader has
+ * picked and nothing else, so the order on screen is the order Next walks.
+ */
+export function timeline(world: World, story: Story, stops: Stop[]): Timeline {
+  const lanes: Lane[] = [];
+  const laneIndex = new Map<string, number>();
+  const lane = (key: string, label: string, entity: string | null): number => {
+    if (!laneIndex.has(key)) laneIndex.set(key, lanes.push({ key, label, entity }) - 1);
+    return laneIndex.get(key)!;
+  };
+  const placeLane = (id: string): number => {
+    const home = homeOf(world, id);
+    return home ? lane(home, world.entities.get(home)!.raw.name, home) : lane(OUTSIDE_LANE, "Outside", null);
+  };
+  const actor = () => lane(ACTOR_LANE, story.actor ?? "someone", null);
+  // The person's lane comes first when anything happens outside the code.
+  if (stops.some((s) => (s.beat.kind === "moment" && !s.beat.at) || s.beat.kind === "choice")) actor();
+
+  const columns: TimelineColumn[] = [];
+  const chapters: Chapter[] = [];
+  let last = "";
+  stops.forEach((stop, index) => {
+    const { beat } = stop;
+    const pass = stop.loops.length ? stop.loops.map((l) => `${l.pass} of ${l.of}`).join(", ") : null;
+    const key = `${beat.path}|${pass ?? ""}`;
+    if (key !== last) {
+      last = key;
+      const label = beat.kind === "flow" ? beat.flow.raw.name : beat.kind === "moment" ? beat.caption : beat.kind === "choice" ? "Which way?" : "";
+      chapters.push({ from: index, to: index, label, path: beat.path, pass });
+    }
+    chapters[chapters.length - 1]!.to = index;
+    const chapter = chapters.length - 1;
+    if (beat.kind === "flow") {
+      const step = beat.flow.steps[Math.max(0, stop.step - 1)];
+      columns.push({ index, lane: step ? placeLane(step.at) : actor(), kind: stop.step === 0 ? "trigger" : "step", chapter, conditional: stop.step > 0 && Boolean(step?.raw.condition) });
+    } else if (beat.kind === "moment") {
+      columns.push({ index, lane: beat.at && world.entities.has(beat.at) ? placeLane(beat.at) : actor(), kind: "moment", chapter, conditional: false });
+    } else {
+      columns.push({ index, lane: actor(), kind: "choice", chapter, conditional: false });
+    }
+  });
+  if (!lanes.length) actor();
+  return { lanes, columns, chapters };
 }

@@ -11,6 +11,7 @@ import type { FrameExtra } from "../view/layers";
 import { silhouette } from "../shapes/core/figure";
 import { mixHex } from "../style/themes";
 import { tag, type DataRef } from "./dataref";
+import { InstanceStore, partsOf } from "./instances";
 
 const v3 = (p: Vec3) => new THREE.Vector3(p[0], p[1], p[2]);
 const UNIT = new THREE.BoxGeometry(1, 1, 1);
@@ -101,7 +102,7 @@ function person(extra: Extract<FrameExtra, { kind: "figure" }>): THREE.Object3D 
   const disc = h * 0.03;
   const radius = h * 0.26;
   // A plain disc under the segments, so even a story with no flows stands on something.
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.62, radius * 0.66, disc, 24), mat);
+  const base = new THREE.Mesh(stand(radius, disc), mat);
   base.position.y = disc / 2;
   const group = new THREE.Group();
   group.add(base); // a mesh first: removal disposes the first child's material
@@ -111,18 +112,22 @@ function person(extra: Extract<FrameExtra, { kind: "figure" }>): THREE.Object3D 
   segments.forEach((segment, i) => {
     const tone =
       segment.lit === "now" ? mixHex(extra.color, "#ffffff", 0.45) : segment.lit === "done" ? extra.color : mixHex(extra.color, "#000000", 0.55);
+    const lit = segment.lit === "now";
+    const sides = Math.max(6, Math.round(48 / segments.length));
+    // The same slice for every segment (and every walker this size), turned into its place.
     const ring = new THREE.Mesh(
-      new THREE.CylinderGeometry(radius, radius, disc * (segment.lit === "now" ? 1.8 : 1), Math.max(6, Math.round(48 / segments.length)), 1, false, i * share + gap / 2, share - gap),
-      new THREE.MeshStandardMaterial({ color: tone, roughness: 0.5, transparent, opacity: extra.opacity, depthWrite: !transparent, emissive: tone, emissiveIntensity: segment.lit === "now" ? 0.6 : 0.1 }),
+      slice(radius, disc * (lit ? 1.8 : 1), sides, share - gap),
+      new THREE.MeshStandardMaterial({ color: tone, roughness: 0.5, transparent, opacity: extra.opacity, depthWrite: !transparent, emissive: tone, emissiveIntensity: lit ? 0.6 : 0.1 }),
     );
+    ring.rotation.y = i * share + gap / 2;
     ring.position.y = (disc * (segment.lit === "now" ? 1.8 : 1)) / 2;
     group.add(tag(ring, segment.ref));
   });
   // The cut-out: scaled so the top of the head is the figure's height.
   const tall = h / 0.93;
   const standee = new THREE.Mesh(silhouette(tall), mat);
-  standee.geometry.translate(0, tall / 2, 0);
-  standee.position.y = disc;
+  standee.position.y = disc + tall / 2;
+  standee.userData.billboard = true; // Drawn as copies, the layer's store does the turning.
   standee.onBeforeRender = (_r, _s, camera) => {
     standee.parent?.getWorldQuaternion(parentTurn);
     standee.getWorldPosition(here);
@@ -135,6 +140,32 @@ function person(extra: Extract<FrameExtra, { kind: "figure" }>): THREE.Object3D 
   return group;
 }
 
+const slices = new Map<string, THREE.CylinderGeometry>();
+/** A slice of a disc starting at angle zero, shared by everything that asks for the same one. */
+function slice(radius: number, height: number, sides: number, length: number): THREE.CylinderGeometry {
+  const key = [radius, height, sides, length].map((v) => Math.round(v * 1e4)).join("|");
+  let made = slices.get(key);
+  if (!made) {
+    made = new THREE.CylinderGeometry(radius, radius, height, sides, 1, false, 0, length);
+    made.userData.shared = true;
+    slices.set(key, made);
+  }
+  return made;
+}
+
+const stands = new Map<string, THREE.CylinderGeometry>();
+/** The plain disc a walker stands on, one per size. */
+function stand(radius: number, height: number): THREE.CylinderGeometry {
+  const key = `${Math.round(radius * 1e4)}|${Math.round(height * 1e4)}`;
+  let made = stands.get(key);
+  if (!made) {
+    made = new THREE.CylinderGeometry(radius * 0.62, radius * 0.66, height, 24);
+    made.userData.shared = true;
+    stands.set(key, made);
+  }
+  return made;
+}
+
 export class ExtrasLayer {
   readonly object = new THREE.Group();
 
@@ -142,6 +173,16 @@ export class ExtrasLayer {
   constructor(private readonly onPick?: (ref: DataRef) => void) {}
 
   private readonly built = new Map<string, { signature: string; object: THREE.Object3D }>();
+  /** What can be drawn as copies is: a layer that adds a thousand bars costs a draw per colour, not per bar. */
+  private readonly store = new InstanceStore();
+  private stale = false;
+
+  /** Turn the cut-out people towards the camera, and hand changed copies to the graphics card. Call before drawing. */
+  place(eye: THREE.Vector3): void {
+    if (!this.store.object.parent) this.object.add(this.store.object);
+    this.store.face(eye);
+    this.store.sync();
+  }
 
   update(extras: FrameExtra[], _motion: boolean): void {
     const seen = new Set<string>();
@@ -154,14 +195,28 @@ export class ExtrasLayer {
       const object = tag(extra.kind === "tube" ? tube(extra) : extra.kind === "figure" ? person(extra) : box(extra, this.onPick), extra.ref);
       this.object.add(object);
       this.built.set(extra.key, { signature, object });
+      const parts = partsOf(object);
+      if (parts) {
+        object.updateMatrix();
+        this.store.put(extra.key, parts, extra.ref, false);
+        this.store.transform(extra.key, object.matrix);
+        // The object stays for its label; its meshes are drawn by the store now.
+        object.traverse((child) => {
+          if ((child as THREE.Mesh).isMesh || (child as THREE.Line).isLine) child.layers.mask = 0;
+        });
+      }
     }
     for (const key of [...this.built.keys()]) if (!seen.has(key)) this.remove(key);
+    if (this.stale) this.store.prune();
+    this.stale = false;
   }
 
   private remove(key: string): void {
     const record = this.built.get(key);
     if (!record) return;
     this.object.remove(record.object);
+    this.store.drop(key);
+    this.stale = true;
     // Every geometry and material here was made for this one extra, except the shared unit box.
     const materials = new Set<THREE.Material>();
     record.object.traverse((child) => {
@@ -172,7 +227,8 @@ export class ExtrasLayer {
       if (!mesh.geometry.userData.shared) mesh.geometry.dispose();
       for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) materials.add(m);
     });
-    for (const m of materials) m.dispose();
+    // A material that came to stand for others with the same look lives on.
+    for (const m of materials) if (!m.userData.shared) m.dispose();
     this.built.delete(key);
   }
 

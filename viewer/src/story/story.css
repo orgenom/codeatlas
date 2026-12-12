@@ -395,3 +395,173 @@
     display: none;
   }
 }
+
+/* Playback: speed, single steps, and the line that fills while a step is held. */
+.stories .speed {
+  min-width: 38px;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+.stories .step {
+  font-size: 19px;
+  line-height: 1;
+  padding: 2px 9px 4px;
+}
+.stories-foot {
+  position: relative;
+}
+.story-countdown {
+  position: absolute;
+  left: 0;
+  top: -1px;
+  height: 2px;
+  width: 100%;
+  background: var(--warn);
+  transform-origin: left;
+  animation: story-countdown linear both;
+}
+@keyframes story-countdown {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+/* Folded: the board steps aside and the title row and caption stay, so the map has the screen. */
+.stories.is-folded .stories-body {
+  display: none;
+}
+
+/* The flow marker's caption in the scene: which step, and where it happens. */
+.pin.pin-marker {
+  background: var(--warn);
+  border-color: var(--warn);
+  color: #111;
+  font-weight: 600;
+  font-size: 12px;
+  pointer-events: none;
+  margin-top: -22px;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pin.pin-marker::after {
+  background: var(--warn);
+  opacity: 1;
+}
+
+/* The timeline: a column per stop, a lane per codebase, chapters named above. */
+.story-stage {
+  grid-template-columns: 124px 1fr;
+}
+.story-board .lane-line {
+  stroke: var(--panel-border);
+  stroke-width: 1;
+}
+.story-board .chapter {
+  cursor: pointer;
+}
+.story-board .chapter-band {
+  fill: var(--chapter);
+  opacity: 0.55;
+}
+.story-board .chapter.is-current .chapter-band {
+  opacity: 1;
+}
+.story-board .chapter-label {
+  fill: var(--muted);
+  font-size: 10.5px;
+}
+.story-board .chapter.is-current .chapter-label,
+.story-board .chapter:hover .chapter-label {
+  fill: var(--ink);
+}
+.story-board .chapter-hit {
+  fill: transparent;
+}
+.story-board .rail {
+  fill: none;
+  stroke-width: 2;
+  opacity: 1;
+}
+.story-board .rail.dim {
+  opacity: 0.35;
+}
+.story-board .dot {
+  fill: var(--chapter);
+  stroke: var(--panel);
+  stroke-width: 2;
+  cursor: pointer;
+}
+.story-board .dot.dim {
+  opacity: 0.55;
+}
+.story-board .dot.is-trigger {
+  fill: var(--panel);
+  stroke: var(--chapter);
+}
+.story-board .dot.is-conditional {
+  stroke-dasharray: 2 2;
+  stroke: var(--ink);
+}
+.story-board .dot.is-current {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  opacity: 1;
+}
+.story-board .dot:hover {
+  stroke: var(--ink);
+}
+.story-board .playhead {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+.story-lane {
+  border-left: none;
+  margin-left: 4px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.story-lane:not(:disabled):hover {
+  color: var(--ink);
+}
+/* The step being read sits between the controls and the timeline. */
+.stories-foot {
+  border-top: 1px solid var(--panel-border);
+  border-bottom: 1px solid var(--panel-border);
+}
+.story-at {
+  font: 11px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: none;
+  border: none;
+  padding: 0;
+}
+button.story-at:hover {
+  color: var(--ink);
+}
+.story-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.story-tags .tag {
+  font: 11px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+.stories .detail[aria-pressed="true"] {
+  background: var(--accent-1, var(--ink));
+  color: var(--bg);
+}
+.stories .tiny {
+  padding: 0 5px;
+  margin-left: 4px;
+  line-height: 1.2;
+}

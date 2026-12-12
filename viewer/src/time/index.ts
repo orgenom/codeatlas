@@ -3,10 +3,16 @@
 // share it: a History | Live choice appears when there is more than one.
 //
 //   ▶          play from the start (history), or back to now (live)
-//   ‹ ›        one step back or forward (also , and . on the keyboard)
-//   bars       how much happened at each stop; click one to go there
-//   slider     drag through time; the map follows
+//   track      bars for how much happened at each stop, and a playhead.
+//              Press anywhere on it and drag: the playhead and the date
+//              follow the pointer at once, and the map catches up once per
+//              frame with the latest position, so a slow map never makes the
+//              drag stick. Arrow keys, Home and End work when it has focus;
+//              , and . step from anywhere.
 //   Now        back to the present
+//
+// The strip is built once per clock and then only updated in place, so
+// nothing under the pointer is replaced while it is held.
 //
 // Moving the history clock off now also turns Colour to "Commits, last 90
 // days" if Colour was left as the atlas has it, so the map shows where work
@@ -17,7 +23,7 @@ import { facet } from "../view/facets";
 import { layers } from "../view/layers";
 import { fmtAgo } from "../live/model";
 import { live } from "../live/store";
-import { clocks, stopIndex, type Clock } from "./clock";
+import { clocks, stopIndex, type Clock, type Span } from "./clock";
 import "./time.css";
 
 const PLAY_MS = 900;
@@ -77,7 +83,7 @@ clocks.register("live", {
   },
 });
 
-// The switch: in the bar's panel list, and in the Layers tray elsewhere. No compose: it only shows the strip.
+// The switch: in the bar's panel list, and in the Show tray elsewhere. No compose: it only shows the strip.
 layers.register("timeline", {
   label: "Timeline",
   meaning: "A slider over dates: git history, or the last minutes of live data. The map shows its numbers as they were then.",
@@ -95,6 +101,24 @@ export function openTimeline(api: Api, clock: string): void {
   rerender?.();
 }
 
+/** Where a moment sits along the track, 0 to 1: stops sit in the middle of their column. */
+export function place(span: Span, t: number | null): number {
+  if (span.stops) return (stopIndex(span.stops, t) + 0.5) / span.stops.length;
+  const at = t ?? span.max;
+  return span.max > span.min ? (at - span.min) / (span.max - span.min) : 1;
+}
+
+/** The moment at a point along the track, 0 to 1. Null is now. */
+export function momentAt(span: Span, x: number): number | null {
+  x = Math.max(0, Math.min(1, x));
+  if (span.stops) {
+    const i = Math.min(span.stops.length - 1, Math.floor(x * span.stops.length));
+    return i >= span.stops.length - 1 ? null : span.stops[i]!;
+  }
+  const t = Math.round(span.min + x * (span.max - span.min));
+  return t >= span.max - 1 ? null : t;
+}
+
 export function mountTime(root: HTMLElement, api: Api): () => void {
   const strip = h("div", { class: "time-strip surface", role: "group", "aria-label": "Time" });
   strip.hidden = true;
@@ -103,42 +127,148 @@ export function mountTime(root: HTMLElement, api: Api): () => void {
   let stopWatch: (() => void) | null = null;
   let watched: string | null = null;
 
+  // What the track is drawn for: rebuilt only when this changes.
+  let built = "";
+  let clockName = "";
+  let span: Span = { min: 0, max: 1 };
+  let bars: HTMLElement[] = [];
+
+  // Dragging: the playhead shows `preview` at once; `go` reaches the map once per frame.
+  let dragging = false;
+  let preview: number | null | undefined; // undefined: not previewing
+  let pending: number | null | undefined;
+  let frame = 0;
+
+  const switches = h("div", { class: "segmented", role: "group", "aria-label": "Which time" });
+  const playButton = h("button", { class: "ghost small time-play" });
+  const track = h("div", { class: "time-track", role: "slider", tabindex: 0 });
+  const barsBox = h("div", { class: "time-bars", "aria-hidden": "true" });
+  const head = h("div", { class: "time-head", "aria-hidden": "true" });
+  const tip = h("div", { class: "time-tip", "aria-hidden": "true" });
+  track.append(barsBox, head, tip);
+  const label = h("strong", { class: "time-label" });
+  const status = h("span", { class: "hint time-status" });
+  const readout = h("div", { class: "time-readout" }, label, status);
+  const nowButton = h("button", { class: "ghost small", title: "Back to the present (End)" }, "Now");
+  const close = h("button", { class: "ghost small close", title: "Hide the timeline (stays at the date shown until you press Now)", "aria-label": "Hide the timeline" }, "×");
+  strip.append(switches, playButton, track, readout, nowButton, close);
+
   const current = (): [string, Clock] | null => {
     const open = clocks.entries().filter(([, c]) => c.available(api));
     return open.find(([name]) => name === chosen) ?? open[0] ?? null;
   };
+  const clock = () => clocks.get(clockName)!;
 
   const stopPlay = () => {
     window.clearInterval(playing);
     playing = 0;
   };
 
-  const step = (clock: Clock, by: number) => {
-    const span = clock.span(api);
-    if (span.stops) {
-      const i = stopIndex(span.stops, clock.at(api)) + by;
-      const t = span.stops[Math.max(0, Math.min(span.stops.length - 1, i))]!;
-      clock.go(api, i >= span.stops.length - 1 ? null : t);
-    } else {
-      const at = clock.at(api) ?? span.max;
-      const t = Math.max(span.min, Math.min(span.max, at + by * 10));
-      clock.go(api, t >= span.max ? null : t);
+  const go = (t: number | null) => {
+    const c = clock();
+    if ((c.at(api) ?? null) !== t) c.go(api, t);
+  };
+
+  const flush = () => {
+    if (frame) window.cancelAnimationFrame(frame);
+    frame = 0;
+    if (pending === undefined) return;
+    const t = pending;
+    pending = undefined;
+    go(t);
+    if (!dragging) {
+      preview = undefined;
+      paint();
     }
   };
 
-  const play = (clock: Clock) => {
+  /** Show a moment on the strip now, and bring the map to it on the next frame. */
+  const seek = (t: number | null) => {
+    preview = t;
+    pending = t;
+    paint();
+    if (!frame) frame = window.requestAnimationFrame(flush);
+  };
+
+  const step = (by: number) => {
+    const c = clock();
+    const s = c.span(api);
+    const at = preview !== undefined ? preview : c.at(api);
+    if (s.stops) {
+      const i = stopIndex(s.stops, at) + by;
+      const clamped = Math.max(0, Math.min(s.stops.length - 1, i));
+      seek(clamped >= s.stops.length - 1 ? null : s.stops[clamped]!);
+    } else {
+      const t = Math.max(s.min, Math.min(s.max, (at ?? s.max) + by * 10));
+      seek(t >= s.max ? null : t);
+    }
+  };
+
+  const play = () => {
     if (playing) return stopPlay();
-    const span = clock.span(api);
-    if (!span.stops) return clock.go(api, null); // live: playing is being at now
-    if (clock.at(api) == null) clock.go(api, span.stops[0]!);
+    const c = clock();
+    const s = c.span(api);
+    if (!s.stops) return go(null); // live: playing is being at now
+    if (c.at(api) == null) go(s.stops[0]!);
     playing = window.setInterval(() => {
-      const i = stopIndex(span.stops!, clock.at(api));
-      if (i >= span.stops!.length - 2) {
-        clock.go(api, null);
+      const stops = c.span(api).stops!;
+      const i = stopIndex(stops, c.at(api));
+      if (i >= stops.length - 2) {
         stopPlay();
-        render();
-      } else clock.go(api, span.stops![i + 1]!);
+        go(null);
+      } else go(stops[i + 1]!);
+      paint();
     }, PLAY_MS);
+  };
+
+  /** The track's bars, for this clock's span. Only when the span's stops or activity change. */
+  const build = (name: string) => {
+    const c = clocks.get(name)!;
+    span = c.span(api);
+    const key = `${name}|${span.stops?.join(",") ?? `${span.min}`}|${span.activity?.join(",") ?? ""}`;
+    if (key === built) return;
+    built = key;
+    const most = Math.max(1, ...(span.activity ?? [0]));
+    bars = (span.stops ?? []).map((_, i) => {
+      const n = span.activity?.[i] ?? 0;
+      const fill = h("i");
+      // Square root, so a quiet week still shows beside a busy one; empty stays a sliver.
+      fill.style.height = n ? `${18 + 82 * Math.sqrt(n / most)}%` : "6%";
+      return h("div", { class: "time-bar" }, fill);
+    });
+    barsBox.replaceChildren(...bars);
+    track.classList.toggle("is-continuous", !span.stops);
+  };
+
+  /** Everything that moves with time, updated in place. */
+  const paint = () => {
+    if (!clockName) return;
+    const c = clock();
+    if (!span.stops) span = c.span(api); // a live span slides with the clock
+    const at = preview !== undefined ? preview : c.at(api);
+    const x = place(span, at);
+    head.style.left = `${x * 100}%`;
+    const on = span.stops ? stopIndex(span.stops, at) : -1;
+    bars.forEach((bar, i) => {
+      bar.classList.toggle("is-on", i === on);
+      bar.classList.toggle("is-later", i > on);
+    });
+    const text = at == null ? "Now" : c.format(at, api);
+    label.textContent = text;
+    track.setAttribute("aria-valuetext", text);
+    track.setAttribute("aria-valuemin", "0");
+    track.setAttribute("aria-valuemax", String(span.stops ? span.stops.length - 1 : Math.round(span.max - span.min)));
+    track.setAttribute("aria-valuenow", String(span.stops ? on : Math.round((at ?? span.max) - span.min)));
+    track.setAttribute("aria-label", `${c.label}: drag, or use the arrow keys`);
+    // While dragging, the status would describe the map, which may be a frame behind: keep it quiet.
+    const said = dragging ? status.textContent : (c.status?.(api) ?? "");
+    status.textContent = said;
+    status.hidden = !said;
+    nowButton.disabled = at == null;
+    nowButton.classList.toggle("is-on", at == null);
+    playButton.textContent = playing ? "❚❚" : "▶";
+    playButton.title = playing ? "Stop" : span.stops ? "Play from the start" : "Back to now";
+    playButton.setAttribute("aria-label", playing ? "Stop" : "Play");
   };
 
   const render = () => {
@@ -148,100 +278,107 @@ export function mountTime(root: HTMLElement, api: Api): () => void {
       stopPlay();
       return;
     }
-    const [name, clock] = pick;
+    const [name] = pick;
     if (watched !== name) {
       stopWatch?.();
-      stopWatch = clock.watch?.(api, render) ?? null;
+      stopWatch = clocks.get(name)!.watch?.(api, () => (build(name), paint())) ?? null;
       watched = name;
     }
-    const span = clock.span(api);
-    const at = clock.at(api);
+    if (clockName !== name) {
+      clockName = name;
+      preview = undefined;
+    }
     const others = clocks.entries().filter(([, c]) => c.available(api));
-    const stops = span.stops;
-    const value = stops ? stopIndex(stops, at) : Math.round(at ?? span.max);
-    const most = Math.max(1, ...(span.activity ?? [0]));
-    const status = clock.status?.(api);
-
-    const parts: unknown[] = [
-      h(
-        "span",
-        { class: "time-group" },
-        others.length > 1 &&
-        h(
-          "div",
-          { class: "segmented", role: "group", "aria-label": "Which time" },
-          others.map(([n, c]) =>
-            h("button", { class: `ghost small${n === name ? " is-on" : ""}`, "aria-pressed": String(n === name), title: c.meaning, onclick: () => ((chosen = n), stopPlay(), render()) }, c.label),
-          ),
-        ),
+    switches.hidden = others.length < 2;
+    switches.replaceChildren(
+      ...others.map(([n, c]) =>
+        h("button", { class: `ghost small${n === name ? " is-on" : ""}`, "aria-pressed": String(n === name), title: c.meaning, onclick: () => ((chosen = n), stopPlay(), render()) }, c.label),
       ),
-      h("button", { class: "ghost small", title: playing ? "Stop" : stops ? "Play from the start" : "Back to now", "aria-label": playing ? "Stop" : "Play", onclick: () => (play(clock), render()) }, playing ? "❚❚" : "▶"),
-      h("button", { class: "ghost small", title: "One step back (,)", "aria-label": "Step back", onclick: () => step(clock, -1) }, "‹"),
-      h(
-        "div",
-        { class: "time-track" },
-        stops &&
-          h(
-            "div",
-            { class: "time-bars", "aria-hidden": "true" },
-            stops.map((t, i) => {
-              const n = span.activity?.[i] ?? 0;
-              const bar = h("button", {
-                class: `time-bar${i === value ? " is-on" : ""}${i > value ? " is-later" : ""}`,
-                title: `${clock.format(t, api)} · ${n.toLocaleString("en")} ${span.unit ?? ""}`.trim(),
-                tabindex: -1,
-                onclick: () => clock.go(api, i === stops.length - 1 ? null : t),
-              });
-              bar.style.height = `${12 + (88 * n) / most}%`;
-              return bar;
-            }),
-          ),
-        h("input", {
-          type: "range",
-          class: "time-slider",
-          min: String(stops ? 0 : span.min),
-          max: String(stops ? stops.length - 1 : span.max),
-          step: "1",
-          value: String(value),
-          "aria-label": clock.label,
-          oninput: (event) => {
-            const v = Number((event.target as HTMLInputElement).value);
-            if (stops) clock.go(api, v >= stops.length - 1 ? null : stops[v]!);
-            else label.textContent = clock.format(v, api);
-          },
-          onchange: (event) => {
-            const v = Number((event.target as HTMLInputElement).value);
-            if (!stops) clock.go(api, v >= span.max - 1 ? null : v);
-          },
-        }),
-      ),
-      h("button", { class: "ghost small", title: "One step forward (.)", "aria-label": "Step forward", onclick: () => step(clock, 1) }, "›"),
-      label,
-      status && h("span", { class: "hint time-status" }, status),
-      h("button", { class: `ghost small${at == null ? " is-on" : ""}`, title: "Back to the present", disabled: at == null, onclick: () => (stopPlay(), clock.go(api, null)) }, "Now"),
-      h("button", { class: "ghost small close", title: "Hide the timeline (stays at the date shown until you press Now)", "aria-label": "Hide the timeline", onclick: () => api.store.set({ show: new Set([...api.store.state.show].filter((s) => s !== "timeline")) }) }, "×"),
-    ];
-    strip.replaceChildren(...parts.filter((p): p is Node => p instanceof Node));
-    label.textContent = at == null ? "Now" : clock.format(at, api);
+    );
+    build(name);
+    paint();
   };
-  const label = h("strong", { class: "time-label" });
+
+  // -- the track ---------------------------------------------------------------
+  const fraction = (event: PointerEvent) => {
+    const box = track.getBoundingClientRect();
+    return box.width ? (event.clientX - box.left) / box.width : 1;
+  };
+  const showTip = (event: PointerEvent) => {
+    const x = Math.max(0, Math.min(1, fraction(event)));
+    const t = momentAt(span, x);
+    let text = t == null ? "Now" : clock().format(t, api);
+    if (span.stops) {
+      const i = Math.min(span.stops.length - 1, Math.floor(x * span.stops.length));
+      const n = span.activity?.[i];
+      if (n != null) text += ` · ${n.toLocaleString("en")} ${span.unit ?? ""}`.trimEnd();
+    }
+    tip.textContent = text;
+    tip.style.left = `${place(span, t) * 100}%`;
+    tip.hidden = false;
+  };
+  track.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    track.focus({ preventScroll: true });
+    track.classList.add("by-pointer"); // no focus ring for a click; the keys bring it back
+    track.setPointerCapture(event.pointerId);
+    stopPlay();
+    dragging = true;
+    track.classList.add("is-dragging");
+    seek(momentAt(span, fraction(event)));
+    showTip(event);
+  });
+  track.addEventListener("pointermove", (event) => {
+    showTip(event);
+    if (dragging) seek(momentAt(span, fraction(event)));
+  });
+  const release = () => {
+    if (!dragging) return;
+    dragging = false;
+    track.classList.remove("is-dragging");
+    flush();
+    preview = undefined;
+    paint();
+  };
+  track.addEventListener("pointerup", release);
+  track.addEventListener("pointercancel", release);
+  track.addEventListener("lostpointercapture", release);
+  track.addEventListener("pointerleave", () => !dragging && (tip.hidden = true));
+  track.addEventListener("blur", () => track.classList.remove("by-pointer"));
+  tip.hidden = true;
+  track.addEventListener("keydown", (event) => {
+    track.classList.remove("by-pointer");
+    const by = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -3, PageUp: 3 }[event.key];
+    if (by) step(by);
+    else if (event.key === "Home") seek(span.stops ? (span.stops.length > 1 ? span.stops[0]! : null) : span.min);
+    else if (event.key === "End") seek(null);
+    else return;
+    event.preventDefault();
+  });
+
+  playButton.addEventListener("click", () => (play(), paint()));
+  nowButton.addEventListener("click", () => (stopPlay(), seek(null)));
+  close.addEventListener("click", () => api.store.set({ show: new Set([...api.store.state.show].filter((s) => s !== "timeline")) }));
 
   const keys = (event: KeyboardEvent) => {
     const target = event.target as HTMLElement;
-    if (strip.hidden || /^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName) || event.metaKey || event.ctrlKey) return;
-    const pick = current();
-    if (!pick) return;
-    if (event.key === ",") step(pick[1], -1);
-    else if (event.key === ".") step(pick[1], 1);
+    if (strip.hidden || target === track || /^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName) || target.isContentEditable || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.key === ",") step(-1);
+    else if (event.key === ".") step(1);
   };
   window.addEventListener("keydown", keys);
   const stopStore = api.store.subscribe((_, changed) => {
-    if (changed.has("time") || changed.has("show") || changed.has("colorBy")) render();
+    if (changed.has("show")) render();
+    else if (changed.has("time") || changed.has("colorBy")) {
+      paint();
+    }
   });
   rerender = render;
   render();
   return () => {
     stopPlay();
+    if (frame) window.cancelAnimationFrame(frame);
     stopWatch?.();
     stopStore();
     window.removeEventListener("keydown", keys);

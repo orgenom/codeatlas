@@ -18,7 +18,7 @@ import { compose } from "../src/view/compose";
 import { facets } from "../src/view/facets";
 import { health, stronglyConnected } from "../src/view/health";
 import { layers } from "../src/view/layers";
-import { DEFAULT_SHOW, initialState } from "../src/view/state";
+import { DEFAULT_SHOW, HISTORY_ALL, initialState } from "../src/view/state";
 import { decodeView, encodeView } from "../src/view/url";
 import { openToLevel } from "../src/view/visible";
 import { atlas, ctx, tinyWorld } from "./helpers";
@@ -45,8 +45,11 @@ describe("time rising above the map", () => {
   });
 
   it("draws nothing until a flow is open, then one rung level per step, each higher than the last", () => {
-    expect(frameOf(world).extras.filter((e) => e.key.startsWith("rise"))).toEqual([]);
-    const frame = frameOf(world, { flow: { id: "add-todo", step: 2 } });
+    const rise = { show: new Set(["rise"]) };
+    expect(frameOf(world, rise).extras.filter((e) => e.key.startsWith("rise"))).toEqual([]);
+    // Off by default: the map opens with no layers.
+    expect(frameOf(world, { flow: { id: "add-todo", step: 2 } }).extras.filter((e) => e.ref.part === "rung")).toEqual([]);
+    const frame = frameOf(world, { ...rise, flow: { id: "add-todo", step: 2 } });
     // Each step is one rung: an arrow between two pillars, or a bead when it stays in one station.
     const rungs = frame.extras.filter((e) => e.ref.part === "rung");
     expect(rungs.length).toBe(flow("add-todo").steps.length);
@@ -180,8 +183,16 @@ describe("change history", () => {
     expect(facets.has("coupled")).toBe(true);
   });
 
+  it("draws only the selection's arcs by default, so the map stays quiet", () => {
+    const arcs = (patch: Parameters<typeof initialState>[0]) => frameOf(world, patch).extras.filter((e) => e.ref.type === "coupling");
+    expect(arcs({ show: new Set(["history"]) })).toEqual([]);
+    const picked = arcs({ show: new Set(["history"]), selection: { type: "entity", id: "todo/server/mailer" } });
+    // The selection's own arc, and those of what it links to, which are in focus with it.
+    expect(picked.some((a) => a.ref.id.includes("todo/server/mailer"))).toBe(true);
+  });
+
   it("draws an arc per pair in view, dashed where the code does not link them", () => {
-    const frame = frameOf(world, { show: new Set(["history"]) });
+    const frame = frameOf(world, { show: new Set(["history", HISTORY_ALL]) });
     const arcs = frame.extras.filter((e) => e.ref.type === "coupling");
     expect(arcs.length).toBe(2);
     expect(arcs.filter((a) => a.kind === "tube" && a.dash).length).toBe(1);

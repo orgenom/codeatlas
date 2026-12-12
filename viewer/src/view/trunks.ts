@@ -54,6 +54,13 @@ interface Piece {
 }
 
 /** Every trunk among the given routed links. */
+/** A short stand-in for a long string (FNV-1a, 32 bits). */
+function hash(text: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+  return (h >>> 0).toString(36);
+}
+
 export function findTrunks(links: TrunkInput[]): FrameTrunk[] {
   // 1. Straight flat stretches, by the line they lie on.
   const lines = new Map<string, { axis: 0 | 2; fixed: [number, number]; group: string; spans: { a: number; b: number; key: string }[] }>();
@@ -93,7 +100,13 @@ export function findTrunks(links: TrunkInput[]): FrameTrunk[] {
     piece.axis === 0 ? [end, piece.fixed[0], piece.fixed[1]] : [piece.fixed[0], piece.fixed[1], end];
   const at = (p: Vec3) => `${q(p[0])},${q(p[1])},${q(p[2])}`;
   const byEnd = new Map<string, Piece[]>();
-  const ridersKey = (piece: Piece) => `${piece.group}|${piece.riders.join(",")}`;
+  // Worked out once per piece: on a big map a piece has many riders and is asked many times.
+  const ridersKeys = new Map<Piece, string>();
+  const ridersKey = (piece: Piece): string => {
+    let key = ridersKeys.get(piece);
+    if (key === undefined) ridersKeys.set(piece, (key = `${piece.group}|${piece.riders.join(",")}`));
+    return key;
+  };
   for (const piece of pieces) {
     for (const end of [piece.a, piece.b]) {
       const k = `${ridersKey(piece)}@${at(point(piece, end))}`;
@@ -140,7 +153,8 @@ export function findTrunks(links: TrunkInput[]): FrameTrunk[] {
       return { at: p, split: start.riders.filter((r) => !through.includes(r)), through };
     };
     trunks.push({
-      key: `${start.group}|${start.riders.join(",")}|${at(points[0]!)}`,
+      // Short, whatever the number of riders: the scene keeps one entry per trunk under it.
+      key: `${start.group}|${start.riders.length}|${hash(key)}|${at(points[0]!)}`,
       group: start.group,
       points,
       edges: start.riders,

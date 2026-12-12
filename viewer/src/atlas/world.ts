@@ -60,6 +60,8 @@ export interface Coupling {
   degree: number;
   /** A relationship in the atlas already joins them. */
   linked: boolean;
+  /** Why changing together with no link is expected: one side is tests, tooling or generated. */
+  expected?: "tests" | "tooling" | "generated";
   /** When they had changed together often enough to count, as an ISO date. */
   since?: string;
 }
@@ -298,7 +300,7 @@ export class World {
       if (Number.isFinite(born)) this.born.set(id, born);
     }
     for (const c of overlay.couplings ?? []) {
-      if (this.entities.has(c.a) && this.entities.has(c.b)) this.couplings.push({ ...c, since: c.since ?? undefined });
+      if (this.entities.has(c.a) && this.entities.has(c.b)) this.couplings.push({ ...c, since: c.since ?? undefined, expected: c.expected ?? undefined });
     }
     this.overlays.push({ kind: overlay.kind ?? "overlay", generated_at: overlay.generated_at ?? null, entities });
     this.metricRanges = new Map();

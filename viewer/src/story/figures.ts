@@ -1,28 +1,30 @@
-// A little person for each story, standing where the story begins: just behind
-// the "Start" chevrons of the station its first flow starts at, as if about to
-// walk in. One figure per story; stories that begin at the same place stand
-// side by side. People who are the same actor share a colour.
+// A little person at every place reading starts. Where the scene used to put
+// a "Start" marker, a walker stands instead: the user who sets things off
+// there. It stands on a disc with one segment per flow that begins there, so
+// the disc says how many ways in there are and lights the one playing.
 //
-// A figure is data like everything else drawn: its DataRef is the story, so
-// hover tells what the story is, a click opens it in the Stories dock, and
-// right click lists the story and each flow it plays.
+// That is for an atlas that draws no people. One that does (entities of kind
+// `actor`, see people.ts) starts from them: compose leaves no start to stand at,
+// and each person answers for their stories and the flows they set off.
+//
+// It is data like everything else drawn. The walker's DataRef is the start, so
+// hover tells which stories and flows begin there and a click offers them (the
+// same as the old marker did). A disc segment's DataRef names its flow: hover
+// tells the flow, a click plays it.
 import type { World } from "../atlas/world";
-import type { Vec3 } from "../layout/types";
 import type { Action, Describer } from "../ui/describe";
 import type { Registry } from "../registry";
 import { layers, type FrameExtra, type LayerContext } from "../view/layers";
-import { nearestVisible } from "../view/visible";
 import { storyDock } from "./dock";
 import { flowsIn, storiesOf, walk, type Story } from "./model";
+import { isActor, peopleOf, unclaimedStories } from "./people";
 
 /** The shortest a figure stands, in scene units. On a map of tall stations it grows with them. */
 export const FIGURE_HEIGHT = 1.5;
 /** How tall a figure is next to the typical station on screen. */
 const TO_STATION = 0.8;
-/** How far behind the station's entry face a figure stands, past the chevrons, in figure heights. */
-const BEHIND = 0.95;
-/** Figures that share a start queue up away from it, this far apart, in figure heights. */
-const SPACING = 0.75;
+/** A start that is not one of the busiest few stands this much smaller, as its marker did. */
+const QUIET_SCALE = 0.65;
 
 /** A figure's height for this frame: never smaller than FIGURE_HEIGHT, and in scale with the stations. */
 export function figureHeight(ctx: LayerContext): number {
@@ -59,61 +61,47 @@ const ACTOR_TOKENS = [
   "accent-6",
 ];
 
-/** The figures for a frame. Exported for tests. */
-export function composeFigures(
-  ctx: LayerContext,
-  open: string | null,
-): FrameExtra[] {
+/** The ids of the flows that begin at a start, which may stand for starts inside a closed container. */
+function flowsAt(world: World, id: string): string[] {
+  return world.flows.filter((f) => f.steps[0] && (f.steps[0].at === id || world.isAncestor(id, f.steps[0].at))).map((f) => f.id);
+}
+
+/** The walkers for a frame: one at every start the scene would mark. Exported for tests. */
+export function composeFigures(ctx: LayerContext, open: Story | null): FrameExtra[] {
   const all = stories(ctx.world);
   const actors = [...new Set(all.map((s) => s.actor ?? ""))];
-  const byPlace = new Map<string, Story[]>();
-  for (const story of all) {
-    const start = storyStart(story);
-    const place = start ? nearestVisible(ctx.world, ctx.visible, start) : null;
-    if (!place || !ctx.boxes.has(place)) continue;
-    byPlace.set(place, [...(byPlace.get(place) ?? []), story]);
-  }
-  const extras: FrameExtra[] = [];
   const height = figureHeight(ctx);
-  for (const [place, here] of byPlace) {
-    const box = ctx.boxes.get(place)!;
-    here.forEach((story, i) => {
-      const feet: Vec3 = [
-        box.center[0] - box.size[0] / 2 - (BEHIND + i * SPACING) * height,
-        box.center[1] - box.size[1] / 2,
-        box.center[2] + (i % 2) * 0.3 * height, // a slight zigzag, so a queue does not hide behind its front
-      ];
-      const token =
-        ACTOR_TOKENS[actors.indexOf(story.actor ?? "") % ACTOR_TOKENS.length]!;
-      // While a story is open, its figure stays bright and the others step back.
-      const quiet = box.glass || (open !== null && open !== story.id);
-      extras.push({
-        kind: "figure",
-        key: `story|${story.id}`,
-        ref: { type: "story", id: story.id, part: "figure" },
-        feet,
-        height,
-        color: ctx.tokens[token] ?? "#ffb454",
-        opacity: quiet ? 0.25 : 1,
-        segments: segmentsOf(story, open === story.id ? (ctx.state.flow?.id ?? null) : null),
-      });
+  const playing = ctx.state.flow?.id ?? null;
+  const inOpen = open ? new Set(flowsIn(open).map((f) => f.id)) : null;
+  const extras: FrameExtra[] = [];
+  for (const start of ctx.starts ?? []) {
+    const box = ctx.boxes.get(start.id);
+    if (!box) continue;
+    const ids = flowsAt(ctx.world, start.id);
+    const begins = new Set(ids);
+    // The person takes the colour of the first story that begins here; a start no story uses is the start green.
+    const story = all.find((s) => flowsIn(s).some((f) => begins.has(f.id)));
+    const token = story ? ACTOR_TOKENS[actors.indexOf(story.actor ?? "") % ACTOR_TOKENS.length]! : "good";
+    const tall = height * (start.primary ? 1 : QUIET_SCALE);
+    const radius = tall * 0.26;
+    // While a story is open, only the starts it uses stay bright.
+    const quiet = start.glass || (inOpen !== null && !ids.some((f) => inOpen.has(f)));
+    extras.push({
+      kind: "figure",
+      key: `start|${start.id}`,
+      ref: { type: "start", id: start.id, part: "figure" },
+      // Where the marker stood: on the floor at the face work enters by.
+      feet: [box.center[0] - box.size[0] / 2 - radius - 0.1, box.center[1] - box.size[1] / 2, box.center[2]],
+      height: tall,
+      color: ctx.tokens[token] ?? "#4fd18b",
+      opacity: quiet ? 0.25 : 1,
+      segments: ids.map((flow, i) => ({
+        ref: { type: "start", id: start.id, part: "figure", flow, index: i + 1 },
+        lit: flow === playing ? "now" : null,
+      })),
     });
   }
   return extras;
-}
-
-/**
- * The disc under a story's figure: one segment per flow it plays, in order.
- * While the story is open, the flows already played light up and the one
- * playing now is brightest, so the disc says how far along the story is.
- */
-function segmentsOf(story: Story, playing: string | null): { ref: { type: "story"; id: string; part: "figure"; flow: string; index: number }; lit: "done" | "now" | null }[] {
-  const flows = flowsIn(story);
-  const now = playing ? flows.findIndex((f) => f.id === playing) : -1;
-  return flows.map((flow, i) => ({
-    ref: { type: "story", id: story.id, part: "figure", flow: flow.id, index: i + 1 },
-    lit: i === now ? "now" : now >= 0 && i < now ? "done" : null,
-  }));
 }
 
 const storyById = (world: World, id: string) =>
@@ -121,12 +109,12 @@ const storyById = (world: World, id: string) =>
 
 // Registered when this file loads, so the very first frame has its figures.
 layers.register("+story-figures", {
-  label: "Story figures",
-  meaning: "A little person where each story begins.",
-  available: (world) => stories(world).length > 0,
+  label: "Walkers",
+  meaning: "A little person wherever reading starts, standing on the flows that begin there.",
+  available: (world) => world.flows.length > 0,
   compose: (ctx) => {
     const open = storyDock()?.debug().story;
-    return { extras: composeFigures(ctx, open && !open.lone ? open.id : null) };
+    return { extras: composeFigures(ctx, open && !open.lone ? open : null) };
   },
 });
 
@@ -136,6 +124,82 @@ layers.register("+story-figures", {
  * the registry as an argument keeps that loop from mattering.
  */
 export function registerFigures(describers: Registry<Describer>): void {
+  // The walker at a start answers as the start does (which stories and flows begin here; click to choose).
+  // A segment of its disc answers for one flow.
+  describers.register("start.figure", {
+    card(ref, api) {
+      const flow = ref.flow ? api.world.flows.find((f) => f.id === ref.flow) : undefined;
+      if (!flow) return describers.get("start")?.card(ref, api) ?? null;
+      const here = stories(api.world).filter((s) => flowsIn(s).some((f) => f.id === flow.id));
+      return {
+        title: flow.raw.name,
+        kind: "flow that starts here",
+        text: flow.raw.trigger ?? undefined,
+        rows: [
+          { label: "Steps", value: String(flow.steps.length) },
+          ...(here.length ? [{ label: "In stories", value: here.map((s) => s.name).join(" · ") }] : []),
+        ],
+        hint: "Click to play this flow",
+      };
+    },
+    click(ref, api) {
+      if (ref.flow) api.startFlow(ref.flow);
+      else describers.get("start")?.click(ref, api);
+    },
+    open(ref, api) {
+      if (ref.flow) api.startFlow(ref.flow);
+      else describers.get("start")?.open?.(ref, api);
+    },
+    actions: (ref, api) => describers.get("start")?.actions?.(ref, api) ?? [],
+  });
+  // A person drawn on the map (an entity of kind `actor`) is where their user stories are reached from:
+  // hover says what they start, a click offers their stories and then the flows they set off.
+  const entity = describers.get("entity");
+  if (entity) {
+    const offers = (id: string, api: Parameters<Describer["click"]>[1]): Action[] => {
+      const person = peopleOf(api.world).get(id);
+      if (!person) return [];
+      const flows = person.flows.map((flow) => api.world.flows.find((f) => f.id === flow)!).filter(Boolean);
+      return [
+        ...person.stories.map((story): Action => ({ label: `◆ ${story.name}`, hint: story.summary ?? undefined, run: () => storyDock()?.open(story.id) })),
+        ...flows.map((flow): Action => ({ label: `▶ ${flow.raw.name}`, hint: flow.raw.trigger ?? undefined, run: () => api.startFlow(flow.id) })),
+      ];
+    };
+    /** The group that holds only people: it offers every story, also the ones matched to no single person. */
+    const board = (id: string, api: Parameters<Describer["click"]>[1]): Action[] => {
+      const node = api.world.entities.get(id);
+      if (!node || !node.children.length || !node.children.every((c) => isActor(api.world.entities.get(c)))) return [];
+      const seen = new Set<string>();
+      const all = [...node.children.flatMap((c) => peopleOf(api.world).get(c)?.stories ?? []), ...unclaimedStories(api.world)].filter((s) => !seen.has(s.id) && seen.add(s.id));
+      return all.map((story): Action => ({ label: `◆ ${story.name}`, hint: story.actor ?? story.summary ?? undefined, run: () => storyDock()?.open(story.id) }));
+    };
+    describers.register("entity", {
+      ...entity,
+      card(ref, api) {
+        const card = entity.card(ref, api);
+        if (!card) return card;
+        const person = peopleOf(api.world).get(ref.id);
+        if (person) {
+          const rows = [
+            ...(person.stories.length ? [{ label: "User stories", value: person.stories.map((s) => s.name).join(" · ") }] : []),
+            ...(person.flows.length ? [{ label: "Flows they start", value: String(person.flows.length) }] : []),
+          ];
+          const n = person.stories.length + person.flows.length;
+          return { ...card, kind: "person", rows: [...rows, ...(card.rows ?? [])], hint: n === 1 && person.stories.length ? "Click to walk through their story" : n ? "Click to choose a story or a flow" : card.hint };
+        }
+        const stories = board(ref.id, api);
+        return stories.length ? { ...card, rows: [{ label: "User stories", value: String(stories.length) }, ...(card.rows ?? [])], hint: "Right-click for the stories, or click a person" } : card;
+      },
+      click(ref, api) {
+        const actions = offers(ref.id, api);
+        if (!actions.length) return entity.click(ref, api);
+        const person = peopleOf(api.world).get(ref.id)!;
+        if (actions.length === 1 && person.stories.length) return actions[0]!.run();
+        api.menu([...actions, { label: `About ${person.name}`, hint: "Who they are and what they touch", run: () => api.select({ type: "entity", id: ref.id }) }]);
+      },
+      actions: (ref, api) => [...offers(ref.id, api), ...board(ref.id, api), ...(entity.actions?.(ref, api) ?? [])],
+    });
+  }
   describers.register("story", {
     card(ref, api) {
       const story = storyById(api.world, ref.id);

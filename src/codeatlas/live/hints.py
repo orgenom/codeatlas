@@ -10,7 +10,8 @@ anything ambiguous is left out. What it finds:
 
     loggers   Python getLogger(__name__) / getLogger("x"), .NET ILogger<T>,
               Serilog ForContext<T>, Go/JS named loggers
-    routes    FastAPI/Starlette/Flask decorators, Django path(), Express and
+    routes    FastAPI/Starlette/Flask decorators (joined with their router's
+              prefix and where it is mounted, see pyroutes), Django path(), Express and
               Koa routers, ASP.NET [Http*] and [Route] attributes, Go
               http.HandleFunc and chi/gin/echo, Spring @*Mapping
     spans     start_as_current_span / start_span / StartActivity / tracer.Start
@@ -24,6 +25,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from . import pyroutes
 from .resolve import Resolver, module_of
 
 CODE = {".py", ".cs", ".ts", ".js", ".mjs", ".go", ".java", ".kt", ".rb", ".php", ".rs"}
@@ -173,6 +175,13 @@ def scan_text(text: str, suffix: str, relative: str) -> list[tuple[str, str, int
     return found
 
 
+def _read(path: Path) -> str:
+    try:
+        return path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+
+
 def collect(atlas: dict[str, Any], roots: dict[str, Path]) -> dict[str, dict[str, Any]]:
     """Runtime hints for each entity, from the code under each source's root."""
     resolver = Resolver(atlas)
@@ -180,7 +189,11 @@ def collect(atlas: dict[str, Any], roots: dict[str, Path]) -> dict[str, dict[str
     evidence: dict[str, list[str]] = defaultdict(list)
     controller_prefix: dict[str, str] = {}
     for source, root in roots.items():
-        for path in files(root):
+        listed = files(root)
+        py_prefix = pyroutes.prefixes(
+            {p.relative_to(root).as_posix(): _read(p) for p in listed if p.suffix == ".py"}
+        )
+        for path in listed:
             relative = path.relative_to(root).as_posix()
             try:
                 text = path.read_text(encoding="utf-8", errors="replace")
@@ -189,7 +202,10 @@ def collect(atlas: dict[str, Any], roots: dict[str, Path]) -> dict[str, dict[str
             found = scan_text(text, path.suffix, relative)
             if not found:
                 continue
+            owners = pyroutes.decorated(text) if path.suffix == ".py" else {}
             for kind, value, line in found:
+                if kind == "route" and line in owners:
+                    value = pyroutes.full_route(value, py_prefix.get((relative, owners[line]), ""))
                 entity = resolver.by_path(f"{relative}", None, line)
                 if entity is None:
                     continue

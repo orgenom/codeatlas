@@ -1,0 +1,16 @@
+{
+  "id": "qa",
+  "name": "QA and test",
+  "summary": "What is tested, what a change reaches, how to run the tests.",
+  "labels": "code",
+  "colour": "tests",
+  "questions": [
+    "What uses \u2026?",
+    "How do I run it?",
+    "Who owns \u2026?"
+  ],
+  "panels": [
+    "run-it",
+    "team"
+  ]
+}

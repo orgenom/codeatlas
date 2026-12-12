@@ -3,9 +3,11 @@
 // test or when the page is opened in a way that does not allow workers; the
 // caller then routes on the page as before.
 import { builtinRouters, routers, type RouteRequest, type RouteScene } from "./routing";
+import type { FrameTrunk } from "../view/trunks";
 import type { Vec3 } from "./types";
 
-export type Routes = Map<string, Vec3[]> | null;
+/** The routes, and with them the shared stretches when the worker found those too. */
+export type Routes = (Map<string, Vec3[]> & { trunks?: FrameTrunk[] }) | null;
 
 export class RouteService {
   private worker: Worker | null = null;
@@ -16,10 +18,12 @@ export class RouteService {
     if (typeof Worker === "undefined") return;
     try {
       this.worker = new Worker(new URL("./routeWorker.ts", import.meta.url), { type: "module" });
-      this.worker.onmessage = (event: MessageEvent<{ id: number; routes: [string, Vec3[]][] | null }>) => {
+      this.worker.onmessage = (event: MessageEvent<{ id: number; routes: [string, Vec3[]][] | null; trunks?: FrameTrunk[] | null }>) => {
         const waiting = this.waiting.get(event.data.id);
         this.waiting.delete(event.data.id);
-        waiting?.done(event.data.routes ? new Map(event.data.routes) : null);
+        const routes: Routes = event.data.routes ? new Map(event.data.routes) : null;
+        if (routes && event.data.trunks) routes.trunks = event.data.trunks;
+        waiting?.done(routes);
       };
       this.worker.onerror = () => this.fail();
     } catch {

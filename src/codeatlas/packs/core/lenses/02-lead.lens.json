@@ -1,0 +1,22 @@
+{
+  "id": "lead",
+  "name": "Lead or architect",
+  "summary": "Health, history, decisions and team boundaries.",
+  "labels": "code",
+  "colour": "owner",
+  "show": [
+    "health",
+    "history",
+    "decisions"
+  ],
+  "questions": [
+    "Who owns \u2026?",
+    "What uses \u2026?",
+    "Where is \u2026?"
+  ],
+  "panels": [
+    "decisions",
+    "team",
+    "health"
+  ]
+}

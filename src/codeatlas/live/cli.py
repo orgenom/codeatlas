@@ -42,12 +42,37 @@ def _since(text: str) -> float:
     return float(text)
 
 
+def cmd_sim(args: argparse.Namespace) -> int:
+    from .sim import profile_from_atlas, save_profile, sim_path
+
+    path = Path(args.file)
+    atlas = json.loads(path.read_text(encoding="utf-8"))
+    profile = profile_from_atlas(atlas, load=args.load, hot_spots=not args.no_hot_spots)
+    out = Path(args.out) if args.out else sim_path(path)
+    if not args.write and not args.out:
+        print(json.dumps(profile.to_dict(), indent=2))
+        return 0
+    if out.exists() and not args.force:
+        print(f"{out} is already there (it may hold tuning). --force replaces it.")
+        return 0
+    save_profile(profile, out)
+    running = sum(1 for f in profile.flows.values() if f.get("share", 0) > 0)
+    print(
+        f"wrote {out}: {running} of {len(profile.flows)} flows run, "
+        f"{len(profile.stations)} stations, {len(profile.stores)} stores, "
+        f"{profile.load:g} requests a second. `codeatlas view {path}` now offers simulated traffic."
+    )
+    return 0
+
+
 def cmd_demo(args: argparse.Namespace) -> int:
-    from .demo import DemoTraffic
     from .otlp import encode
+    from .sim import Simulator, load_profile, sim_path
 
     atlas = json.loads(Path(args.file).read_text(encoding="utf-8"))
-    traffic = DemoTraffic(atlas, rate=args.rate, seed=args.seed)
+    profile_file = sim_path(Path(args.file))
+    profile = load_profile(profile_file) if profile_file.is_file() else None
+    traffic = Simulator(atlas, profile, rate=args.rate, seed=args.seed)
     base = args.send.rstrip("/")
     headers = {"Content-Type": "application/json"}
     if args.token_env:
@@ -247,7 +272,9 @@ def register(sub: Any) -> None:
     d.add_argument(
         "--send", default="http://127.0.0.1:4318", metavar="URL", help="Receiver base URL."
     )
-    d.add_argument("--rate", type=float, default=4.0, help="Requests a second.")
+    d.add_argument(
+        "--rate", type=float, help="Requests a second (default: the sim profile's, or 4)."
+    )
     d.add_argument(
         "--seconds", type=float, default=0, help="Stop after this long (default: run until Ctrl+C)."
     )
@@ -280,6 +307,20 @@ def register(sub: Any) -> None:
         if name == "snapshot":
             p.add_argument("--out")
         p.set_defaults(func=func)
+
+    s = commands.add_parser(
+        "sim",
+        help="Write a simulated environment (<name>.sim.json) from the atlas's flows and stories.",
+    )
+    s.add_argument("file", type=Path)
+    s.add_argument("--write", action="store_true", help="Write <name>.sim.json beside the atlas.")
+    s.add_argument("--out", help="Write it here instead.")
+    s.add_argument("--load", type=float, default=4.0, help="Requests a second (default 4).")
+    s.add_argument(
+        "--no-hot-spots", action="store_true", help="No slow or flaky station picked for show."
+    )
+    s.add_argument("--force", action="store_true", help="Replace a profile that is there.")
+    s.set_defaults(func=cmd_sim)
 
     h = commands.add_parser(
         "hints", help="Read logger, route and span names from the code into runtime hints."

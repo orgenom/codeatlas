@@ -5,7 +5,7 @@ Built-in adapters are listed here. Others are added through the
 
     otlp        receives OpenTelemetry (push)
     tail        follows log files (push)
-    demo        makes traffic along the atlas's own flows (push)
+    sim, demo   simulated traffic along the atlas's own flows, from a sim profile (push)
     tempo       Grafana Tempo trace search (poll)
     prometheus  PromQL queries, span metrics and service graphs (poll)
     loki        LogQL queries (poll)
@@ -22,6 +22,7 @@ from .base import Adapter, AdapterError, Emit
 _BUILTIN = {
     "otlp": ("codeatlas.live.adapters.otlp", "OtlpReceiver"),
     "tail": ("codeatlas.live.adapters.tail", "LogTail"),
+    "sim": ("codeatlas.live.adapters.demo", "Demo"),
     "demo": ("codeatlas.live.adapters.demo", "Demo"),
     "tempo": ("codeatlas.live.adapters.tempo", "Tempo"),
     "prometheus": ("codeatlas.live.adapters.prometheus", "Prometheus"),

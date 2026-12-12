@@ -27,6 +27,11 @@ Rules that hold everywhere:
 | `constraints` | no | Rules about what may depend on what, checked by `codeatlas health`. |
 | `teams` | no | Who looks after the code, and how to reach them. Read from CODEOWNERS and `.codeatlas/team.toml`; see [team knowledge](team.md). |
 | `owner_rules` | no | The ownership rules that were read, in order, with the file and line of each. Written by tools. |
+| `homes` | no | Where each kind of thing goes and how it is named, with measured `health`. See [team knowledge](team.md#homes-where-a-new-thing-goes). |
+| `terms` | no | The team's words: `term`, `means`, `aliases`, `maps` (entities or groups it names), `status`. |
+| `lenses` | no | Role views of the team's own, each `from` a pack lens. See Lens. |
+| `guides` | no | Tours and recipes: `id`, `kind` (`tour` or `recipe`), `name`, `for` (lens ids), `beats` (`stop` and `edit`, see Story), `status`. |
+| `decisions` | no | Decision records: `id`, `title`, `status`, `date`, `file`, `affects`, `superseded_by`. |
 | `metric_defs` | no | Label and unit for each metric name. |
 | `styles` | no | Rules that map facts to looks. |
 | `layout` | no | Scene-level layout hints. |
@@ -96,6 +101,7 @@ Used as `source` on entities and `evidence` on notes, relationships and flow ste
 | `runtime` | Names it goes by when running, so live data can find it: `service`, `routes`, `loggers`, `functions`, `spans` (globs), `attributes`. See [live.md](live.md#runtime-hints-in-the-atlas). |
 | `owners` | `team`, `share`, `origin`: who looks after it. Written by `codeatlas assemble` and `codeatlas team apply`, never by hand. |
 | `links` | `kind`, `url`, `label`: docs, design files, runbooks, dashboards. |
+| `stage` | `experimental`, `production` or `deprecated`. Sensitivity is tags: `secret`, `payment`, `pii`, `public-api`, `user-text`, `telemetry`. |
 
 ## Relationship
 
@@ -261,6 +267,8 @@ Every beat has a `kind` and may carry a `caption` (up to 120 characters) and `no
 | `repeat` | `label`, `beats`, `times` | The beats inside happen again and again. `label` names one pass, `times` is a typical count for playback. |
 | `choice` | `branches` (two or more, each `when` and `beats`) | Exactly one branch is taken. A branch may be empty. |
 | `together` | `tracks` (two or more, each `label` and `beats`) | Every track runs at the same time. |
+| `stop` | `at` (required), `caption`, `show` | Guides only: stand at an entity and read, optionally a source reference. |
+| `edit` | `caption` (required), `at`, `home`, `path`, `show` | Guides only: a change to make, where (an entity, a home or a path) and the line to look at. |
 
 ```json
 { "id": "todo/planning", "name": "A user plans their week", "actor": "a user",
@@ -272,6 +280,22 @@ Every beat has a `kind` and may carry a `caption` (up to 120 characters) and `no
     { "kind": "flow", "flow": "contract-change" }
   ] }
 ```
+
+## Lens
+
+A starting view for a role. Packs ship lenses in `lenses/*.lens.json`; an atlas adds its own.
+
+| Field | Meaning |
+|---|---|
+| `id`, `name` | Required. |
+| `from` | A pack lens this one starts from. Fields given here replace its. |
+| `summary` | Who it is for, one sentence. |
+| `labels` | `code` or `plain` (plain uses the team's terms where they map). |
+| `colour`, `height` | A facet: `owner`, `tests`, `sensitivity`, `notes`, `stage`... |
+| `show`, `hide` | Layers to turn on or off: `homes`, `health`, `history`, `decisions`, ... |
+| `filter`, `depth`, `start` | A filter (as in the filter bar), how many levels to open, and an entity to start at. |
+| `questions` | The questions this role asks first, in `ask` forms. |
+| `panels` | Panel sections to put first. |
 
 ## Visual and styles
 

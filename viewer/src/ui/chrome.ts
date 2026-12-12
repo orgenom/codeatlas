@@ -7,12 +7,14 @@ import type { ViewState } from "../view/state";
 import type { Api } from "./api";
 import { add, clear, h } from "./dom";
 import { describer, type Action } from "./describe";
+import { bar as barHooks, barTrays, claimed, findAnswers } from "./answers";
 import { settings } from "./settings";
 import { facet, facetNames, format, type Legend } from "../view/facets";
 import { unknownKeys } from "../view/filter";
 import { layers } from "../view/layers";
 import { levels, openLevel } from "../view/visible";
 import { storyDock } from "../story/dock";
+import { fillShow, hiddenCount } from "./show";
 import type { DataRef } from "../scene/dataref";
 
 export interface Chrome {
@@ -64,6 +66,18 @@ export function createChrome(host: HTMLElement): Chrome {
   window.addEventListener("pointerdown", (event) => !menu.contains(event.target as Node) && (menu.hidden = true), true);
   window.addEventListener("keydown", (event) => event.key === "Escape" && (menu.hidden = true), true);
   host.append(root);
+  barHooks.find = (text: string) => {
+    if (!lastApi) return;
+    findInput.value = text;
+    findInput.focus();
+    findInput.dispatchEvent(new Event("input"));
+  };
+  barHooks.openTray = (name: string) => {
+    const api = lastApi;
+    const item = barTrays.get(name);
+    if (!api || !item || trayKind === name) return;
+    toggleTray(name, bar.querySelector<HTMLElement>(`[data-tray="${name}"]`), () => item.fill(api, tray, closeTray));
+  };
 
   let toastTimer = 0;
   let lastApi: Api | null = null;
@@ -162,7 +176,9 @@ export function createChrome(host: HTMLElement): Chrome {
     const go = (id: string) => fly(api, id);
     const example = (term: string) =>
       h("button", { class: "chip", onclick: () => api.store.set({ filter: term, selection: null, trace: null }) }, term);
+    const answers = findAnswers.entries().filter(([, a]) => a.claims(query)).map(([, a]) => a.render(api, query, closeTray));
     add(tray,
+      answers,
       matches.length > 0 &&
         h(
           "ul",
@@ -179,7 +195,7 @@ export function createChrome(host: HTMLElement): Chrome {
             );
           }),
         ),
-      query && !matches.length && h("p", { class: "hint" }, "No names match. The filter still applies to kinds, tags and facts."),
+      query && !matches.length && !answers.some(Boolean) && h("p", { class: "hint" }, "No names match. The filter still applies to kinds, tags and facts."),
       h(
         "div",
         { class: "setting" },
@@ -229,7 +245,8 @@ export function createChrome(host: HTMLElement): Chrome {
     query = findInput.value;
     matches = findMatches(api, query);
     cursor = 0;
-    if (keep) api.store.set({ filter: query, selection: null, trace: null });
+    // A question is answered, not used as a filter: its words would hide everything.
+    if (keep) api.store.set({ filter: claimed(query) ? "" : query, selection: null, trace: null });
     if (trayKind !== "find") toggleTray("find", findInput, () => fillFind(api));
     else refillTray();
   });
@@ -240,8 +257,12 @@ export function createChrome(host: HTMLElement): Chrome {
     if (event.key === "Escape") {
       closeTray();
       findInput.blur();
-    } else if (event.key === "Enter" && matches[cursor]) {
+    } else if (event.key === "Enter" && matches[cursor] && !claimed(query)) {
       fly(api, matches[cursor]!);
+    } else if (event.key === "Enter" && claimed(query)?.enter) {
+      closeTray();
+      findInput.blur();
+      claimed(query)!.enter!(api, query);
     } else if ((event.key === "ArrowDown" || event.key === "ArrowUp") && matches.length) {
       cursor = (cursor + (event.key === "ArrowDown" ? 1 : -1) + matches.length) % matches.length;
       refillTray();
@@ -269,8 +290,7 @@ export function createChrome(host: HTMLElement): Chrome {
     const level = openLevel(world, state.open);
     const levelText = level === 0 ? "closed" : level === total ? "all parts" : `${level} of ${total}`;
     const colour = state.colorBy !== "atlas" ? facet(world, state.colorBy)?.label : null;
-    const overlays = layers.entries().filter(([name, layer]) => !name.startsWith("+") && !PANELS.some(([p]) => p === name) && layer.available(world));
-    const layersOn = state.lenses.size + overlays.filter(([name]) => state.show.has(name)).length;
+    const off = hiddenCount(state);
     const hasStories = root.classList.contains("has-stories");
     const storiesOpen = root.classList.contains("stories-open");
     if (document.activeElement !== findInput) findInput.value = state.filter;
@@ -299,8 +319,9 @@ export function createChrome(host: HTMLElement): Chrome {
       trayButton(api, "look", () => fillLook(api), [h("i", { class: "swatch", "aria-hidden": "true" }), colour ? `Colour: ${colour}` : "Colour"], {
         title: "What colour, height and base stand for, with the legend",
       }),
-      (overlays.length > 0 || world.groupKinds().length > 0) &&
-        trayButton(api, "layers", () => fillLayers(api), [layersOn ? `Layers · ${layersOn}` : "Layers"], { title: "Overlays, boundaries and names" }),
+      trayButton(api, "show", () => fillShow(api, tray, PANELS.map(([p]) => p), refillTray), [off ? `Show · ${off} off` : "Show"], {
+        title: "What is drawn: parts, links, marks, overlays, boundaries, names, and saved views",
+      }),
       hasStories &&
         h(
           "button",
@@ -319,6 +340,10 @@ export function createChrome(host: HTMLElement): Chrome {
           h("span", { class: "play-glyph", "aria-hidden": "true" }, "▶"),
           "Stories",
         ),
+      barTrays
+        .entries()
+        .filter(([, t]) => t.available(api))
+        .map(([name, t]) => trayButton(api, name, () => t.fill(api, tray, closeTray), [t.label(api)], { title: t.title })),
       h("span", { class: "spacer" }),
       h("button", { class: "ghost", "aria-pressed": String(state.outline), title: "Everything as a tree", onclick: () => api.store.set({ outline: !state.outline }) }, "Outline"),
       PANELS.filter(([name]) => layers.get(name)?.available(world)).map(([name, label, hint]) =>
@@ -378,7 +403,7 @@ export function createChrome(host: HTMLElement): Chrome {
     chips.hidden = !chips.children.length;
   }
 
-  // -- the Colour and Layers trays --------------------------------------------------
+  // -- the Colour tray (the Show tray is in ui/show.ts) --------------------------------------------------
 
   function fillLook(api: Api): void {
     add(tray,
@@ -391,36 +416,6 @@ export function createChrome(host: HTMLElement): Chrome {
     );
   }
 
-  function fillLayers(api: Api): void {
-    const { state } = api.store;
-    const world = api.world;
-    const overlays = layers.entries().filter(([name, layer]) => !name.startsWith("+") && !PANELS.some(([p]) => p === name) && layer.available(world));
-    const chip = (on: boolean, label: string, hint: string | undefined, run: () => void) =>
-      h("button", { class: "chip", title: hint, "aria-pressed": String(on), onclick: run }, label);
-    add(tray,
-      h(
-        "div",
-        { class: "tray-grid" },
-        overlays.length > 0 && [
-          h("span", { class: "bar-label" }, "Overlays"),
-          h("div", { class: "chips" }, overlays.map(([name, layer]) => chip(state.show.has(name), layer.label, layer.meaning, () => api.store.set({ show: set(state.show, name, !state.show.has(name)) })))),
-        ],
-        world.groupKinds().length > 0 && [
-          h("span", { class: "bar-label", title: "Draw the boundaries of one kind of group." }, "Boundaries"),
-          h("div", { class: "chips" }, world.groupKinds().map((kind) => chip(state.lenses.has(kind), kind, api.vocab.kind("groups", kind)?.meaning, () => api.store.set({ lenses: set(state.lenses, kind, !state.lenses.has(kind)) })))),
-        ],
-        h("span", { class: "bar-label" }, "Names"),
-        h(
-          "div",
-          { class: "chips" },
-          ([["off", "Off", "Only what you hover or select."], ["few", "Few", "Landmarks and whatever is in focus."], ["more", "More", "Most things, up to a limit."]] as const).map(([value, label, hint]) =>
-            chip(state.labels === value, label, hint, () => api.store.set({ labels: value })),
-          ),
-        ),
-      ),
-      h("p", { class: "hint" }, "Hold i to name everything at once."),
-    );
-  }
   // -- what the channels show, and the legend ---------------------------------------
 
   /** One chooser for what a visual channel stands for. */
@@ -488,7 +483,7 @@ export function createChrome(host: HTMLElement): Chrome {
     const { state } = api.store;
     add(tray, h("h3", {}, "Settings"));
     for (const [, setting] of settings.entries()) {
-      // Names live in the Layers tray, beside the other things drawn over the map.
+      // Names live in the Show tray, beside the other things drawn over the map.
       if (setting.key === "labels") continue;
       add(tray, 
         h(

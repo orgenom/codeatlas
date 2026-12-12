@@ -29,6 +29,8 @@ class Workspace:
     generator: dict[str, str] = field(default_factory=dict)
     #: The atlas of an earlier run, whose ids a new run should keep.
     previous: Path | None = None
+    #: Write a simulated environment (``<name>.sim.json``) beside the atlas on each assemble.
+    simulate: bool = True
 
     @property
     def fragments_dir(self) -> Path:
@@ -37,6 +39,13 @@ class Workspace:
     @property
     def survey_dir(self) -> Path:
         return self.path / "survey"
+
+    def proposed_file(self, source_id: str) -> Path:
+        """Where the Team phase writes proposals for a source. Never inside the source."""
+        return self.path / "team" / f"{source_id}.proposed.toml"
+
+    def proposed_files(self) -> dict[str, Path]:
+        return {sid: f for sid in self.roots if (f := self.proposed_file(sid)).is_file()}
 
     def fragment_files(self) -> list[Path]:
         return sorted(self.fragments_dir.glob("*.json"))
@@ -78,6 +87,7 @@ class Workspace:
             "roots": {k: str(v) for k, v in self.roots.items()},
             "generator": self.generator,
             "previous": str(self.previous) if self.previous else None,
+            "simulate": self.simulate,
         }
         (self.path / FILE).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
@@ -94,4 +104,5 @@ class Workspace:
             roots={k: Path(v) for k, v in data.get("roots", {}).items()},
             generator=dict(data.get("generator", {})),
             previous=Path(data["previous"]) if data.get("previous") else None,
+            simulate=bool(data.get("simulate", True)),
         )

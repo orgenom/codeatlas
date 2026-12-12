@@ -7,17 +7,19 @@ import { bounds, strategies, type Placement, type Strategy, type Vec3 } from "..
 import { shapes, type EnclosureShape } from "../shapes";
 import type { EntityLook, Look } from "../style/looks";
 import { skins } from "../style/skins";
-import { bundleEdges, bundleScale, type Bundle } from "./edges";
+import { bundleEdges, bundleScale, detailEdges, withinBudget, type Bundle } from "./edges";
 import { encode, type Encoding } from "./facets";
 import { matchFilter, runTrace } from "./filter";
 import { composeMarks, type FrameMark } from "./marks";
 import { buildLayoutInput, shapeSize } from "./layoutInput";
 import { composeLayers, type FrameExtra } from "./layers";
 import { findStarts } from "./starts";
+import { hasPeople } from "../story/people";
 import { findTrunks, type FrameTrunk } from "./trunks";
 import { feed } from "./feeds";
 import type { ViewState } from "./state";
 import { computeVisible, nearestVisible, type Visible } from "./visible";
+import { applyVisibility, hiddenEntities, type Inventory } from "./visibility";
 
 export interface FrameNode {
   id: string;
@@ -74,6 +76,8 @@ export interface FrameEdge {
   inferred: boolean;
   /** The route the layout worked out, or null to draw the link straight between its ends. */
   path: Vec3[] | null;
+  /** One of the picked thing's own links, drawn on top of merged ones. */
+  detail?: boolean;
 }
 
 /** A starting point as drawn: where to begin reading the scene. */
@@ -103,6 +107,8 @@ export interface FlowMarker {
   at: string;
   /** True when `at` stands in for something inside it that is not shown. */
   inside: boolean;
+  /** The marker's caption in the scene: the step's number, and the real place it happens when that is inside `at` and so not on show. */
+  label?: string;
 }
 
 export interface Frame {
@@ -145,6 +151,8 @@ export interface Frame {
   matched: number | null;
   /** Info mode: every mark is drawn whatever the distance. */
   info: boolean;
+  /** What the frame had before the reader's Show choices left things out. See view/visibility.ts. */
+  inventory?: Inventory;
 }
 
 export interface ComposeOptions {
@@ -165,13 +173,15 @@ export interface ComposeOptions {
    */
   later?: {
     can(routing: string): boolean;
-    route(routing: string, requests: RouteRequest[], scene: RouteScene): Promise<Map<string, Vec3[]> | null>;
+    route(routing: string, requests: RouteRequest[], scene: RouteScene): Promise<(Map<string, Vec3[]> & { trunks?: FrameTrunk[] }) | null>;
     done(): void;
   };
 }
 
 /** Fewer links than this are routed on the page: quick enough, and no belts appearing a moment late. */
 export const ROUTE_LATER_FROM = 300;
+/** Most of one picked thing's own links drawn on top of merged ones. */
+export const DETAIL_LINKS = 400;
 
 export interface LayoutCache {
   key?: string;
@@ -185,18 +195,43 @@ export interface LayoutCache {
    * slider back to a level already seen costs nothing. The version is part of
    * every key, so bumping it leaves the old entries unused until they age out.
    */
-  recent?: Map<string, Placement | Map<string, Vec3[]> | FrameTrunk[] | null>;
+  recent?: Map<string, Placement | Map<string, Vec3[]> | FrameTrunk[] | Bundle[] | null>;
   /** Route keys already sent off to be routed elsewhere. */
   pending?: Set<string>;
+  /** What was on screen last time, and for which open set, so a click does not walk the tree again. */
+  seen?: { world: World; open: ReadonlySet<string>; cap: number | null; size: number; revision: number; visible: Visible; signature: string };
 }
 
 /** How many layouts and route sets are kept: enough for every explode level of a deep atlas and back. */
-const KEEP = 32;
+const KEEP = 48;
 
 /** Which links may share a trunk: those that would be drawn alike. */
+const NO_TRUNKS: FrameTrunk[] = [];
 const groupOf = (e: FrameEdge) => `${e.look.shape}|${String(e.look.params.color ?? "")}|${e.inferred ? "dash" : ""}`;
 
-function recall<T extends Placement | Map<string, Vec3[]> | FrameTrunk[] | null>(cache: LayoutCache | undefined, key: string, make: () => T): T {
+/**
+ * What a skin made of each look, kept while nothing it reads has changed. A
+ * skin is a pure function of the look, the thing and the world, so the answer
+ * for the same look object is the same object.
+ */
+interface Worn {
+  stamp: string;
+  theme: unknown;
+  entity: Map<string, { from: EntityLook; to: EntityLook }>;
+  edge: Map<string, { from: Look; rels: number; to: Look }>;
+}
+const wornByWorld = new WeakMap<World, Worn>();
+function wornLooks(world: World, skin: string): Worn {
+  const stamp = `${skin}|${world.revision}|${world.time}|${world.entities.size}|${world.relationships.length}|${world.docs.length}`;
+  let worn = wornByWorld.get(world);
+  if (!worn || worn.stamp !== stamp || worn.theme !== world.theme) {
+    worn = { stamp, theme: world.theme, entity: new Map(), edge: new Map() };
+    wornByWorld.set(world, worn);
+  }
+  return worn;
+}
+
+function recall<T extends Placement | Map<string, Vec3[]> | FrameTrunk[] | Bundle[] | null>(cache: LayoutCache | undefined, key: string, make: () => T): T {
   const recent = cache ? (cache.recent ??= new Map()) : null;
   if (recent?.has(key)) {
     const value = recent.get(key) as T;
@@ -245,7 +280,7 @@ function focusOf(
       }
       return {
         focus,
-        marker: { flow: flow.id, step: Math.min(flow.steps.length, state.flow!.step), edge: edge?.key ?? null, reversed: edge ? edge.a === at : false, at, inside: at !== step.at },
+        marker: { flow: flow.id, step: Math.min(flow.steps.length, state.flow!.step), edge: edge?.key ?? null, reversed: edge ? edge.a === at : false, at, inside: at !== step.at, label: at !== step.at ? `${Math.min(flow.steps.length, state.flow!.step)} · ${world.entities.get(step.at)?.raw.name ?? step.at}` : String(Math.min(flow.steps.length, state.flow!.step)) },
         why: "flow",
       };
     }
@@ -318,14 +353,40 @@ function inside(point: Vec3, box: { center: Vec3; size: Vec3 }): boolean {
   return [0, 1, 2].every((i) => Math.abs(point[i]! - box.center[i]!) <= box.size[i]! / 2);
 }
 
+/**
+ * Other words for a thing's name in the scene, such as the team's own word for it
+ * when a role lens asks for plain labels. The first that gives one wins.
+ */
+export const sceneNames: ((world: World, id: string, state: ViewState) => string | null)[] = [];
+
+function sceneName(world: World, id: string, state: ViewState): string {
+  for (const name of sceneNames) {
+    const found = name(world, id, state);
+    if (found) return found;
+  }
+  return world.entities.get(id)!.raw.name;
+}
+
 export function compose(world: World, state: ViewState, options: ComposeOptions): Frame {
-  const strategy = strategies.getOr(state.strategy, "factory");
-  const visible = computeVisible(world, state.open, state.tierCap);
+  const strategy = strategies.getOr(state.strategy, "circuit");
   const cache = options.cache;
+  // What is on screen changes only when something is opened or closed, so it and its signature are kept across clicks.
+  const kept = cache?.seen;
+  const seen =
+    kept && kept.world === world && kept.open === state.open && kept.cap === state.tierCap && kept.size === world.entities.size && kept.revision === world.revision
+      ? kept
+      : (() => {
+          const visible = computeVisible(world, state.open, state.tierCap);
+          const signature = [...visible.values()].map((v) => `${v.id}${v.expanded ? "+" : ""}`).join(",");
+          return { world, open: state.open, cap: state.tierCap, size: world.entities.size, revision: world.revision, visible, signature };
+        })();
+  if (cache) cache.seen = seen;
+  const visible = seen.visible;
   const encoding = encode(world, state);
   // A layout may redraw things in its own idiom. The skin runs last, on looks
   // the atlas and the facets have already decided, once per entity per frame.
   const skin = skins.get(strategy.skin);
+  const worn = wornLooks(world, strategy.skin ?? "");
   const dressed = new Map<string, EntityLook>();
   // Then look feeds (view/feeds.ts) set params from data that moves, such as live traffic.
   const lookOf = (id: string): EntityLook => {
@@ -333,7 +394,16 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
     if (look) return look;
     const entity = world.entities.get(id)!;
     look = encoding.looks.get(id) ?? entity.look;
-    if (skin?.entity) look = skin.entity(look, entity, world);
+    if (skin?.entity) {
+      // The same look in gives the same look out, as one object, so the scene can tell at a glance nothing changed.
+      const kept = worn.entity.get(id);
+      if (kept && kept.from === look) look = kept.to;
+      else {
+        const to = skin.entity(look, entity, world);
+        worn.entity.set(id, { from: look, to });
+        look = to;
+      }
+    }
     look = feed(look, entity, world, state);
     dressed.set(id, look);
     return look;
@@ -342,11 +412,23 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
     const group = world.groups.get(id)!;
     return skin?.group ? skin.group(group.look, group, world) : group.look;
   };
-  const key = [state.strategy, options.seed, cache?.version, encoding.layoutKey, world.entities.size, [...visible.values()].map((v) => `${v.id}${v.expanded ? "+" : ""}`).join(",")].join("|");
+  const key = [state.strategy, options.seed, cache?.version, encoding.layoutKey, world.entities.size, seen.signature].join("|");
   const laidOut = recall(cache, `layout|${key}`, () => strategy.layout(buildLayoutInput(world, visible, { ...options, lookOf })));
   if (cache) Object.assign(cache, { key, layout: laidOut });
   const placement = laidOut;
-  const bundles = bundleEdges(world, visible);
+  // Which links are drawn depends only on what is open, so they are kept with the layout.
+  const linksKey = `${key}|${world.revision}|${world.time}|${world.relationships.length}`;
+  // Past the link budget, links are merged upward so their number stays bounded however far the map is opened.
+  const base = recall(cache, `bundles|${linksKey}`, () => withinBudget(world, visible, bundleEdges(world, visible)));
+  // What the reader picked gets its own links back, one by one, on top of the merged ones.
+  const picked = state.selection?.type === "entity" && visible.has(state.selection.id) ? state.selection.id : null;
+  const bundles =
+    picked && base.some((b) => b.merged)
+      ? recall(cache, `detail|${linksKey}|${picked}`, () => {
+          const own = detailEdges(world, visible, picked, new Set(base.map((b) => b.key))).slice(0, DETAIL_LINKS);
+          return own.length ? [...base, ...own] : base;
+        })
+      : base;
   const { focus, marker, why, matched } = focusOf(world, state, visible, bundles);
 
   // A focused container keeps everything inside it solid.
@@ -437,6 +519,9 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
 
   const selectedId = state.selection?.type === "entity" ? state.selection.id : null;
   const nodes: FrameNode[] = [];
+  // Every container that holds something solid, found once, not asked per container.
+  const holdsSolid = new Set<string>();
+  if (focus) for (const id of solid) for (let at = world.entities.get(id)?.parent; at && !holdsSolid.has(at); at = world.entities.get(at)?.parent) holdsSolid.add(at);
   for (const v of visible.values()) {
     const entity = world.entities.get(v.id)!;
     const placed = placement.get(v.id)!;
@@ -449,12 +534,12 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
         key: `entity:${v.id}`,
         type: "entity",
         id: v.id,
-        name: entity.raw.name,
+        name: sceneName(world, entity.id, state),
         look: lookOf(v.id).expanded,
         center: lifted(v.id, placed.center),
         size: placed.size,
         depth: world.ancestors(v.id).length + 1,
-        glass: focus ? !solid.has(v.id) && ![...solid].some((s) => world.isAncestor(v.id, s)) : false,
+        glass: focus ? !solid.has(v.id) && !holdsSolid.has(v.id) : false,
         label: false, // Decided below, with a budget.
         selected: selectedId === v.id,
         lit: marker?.at === v.id,
@@ -474,7 +559,7 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
     }
     nodes.push({
       id: v.id,
-      name: entity.raw.name,
+      name: sceneName(world, entity.id, state),
       look: lookOf(v.id),
       center,
       size,
@@ -493,8 +578,10 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
   // Info mode names everything at once, for as long as the key is held.
   const budget = state.info ? Infinity : (options.labelBudget ?? (state.labels === "more" ? 48 : 12));
   const importance = (id: string) => Number(world.entities.get(id)?.raw.layout?.importance ?? 0.5);
+  const hidden = hiddenEntities(world, state);
   if (state.labels !== "off" || state.info) {
     const wants = (n: FrameNode): number => {
+      if (hidden?.(n.id)) return -1;
       if (n.selected || n.lit) return 3;
       if (focus?.entities.has(n.id)) return 2;
       if (n.look.params.label === "never" && !state.info) return -1;
@@ -519,6 +606,13 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
   }
 
   const selectedEdge = state.selection?.type === "edge" ? state.selection.key : null;
+  const edgeLook = (bundle: Bundle): Look => {
+    const kept = worn.edge.get(bundle.key);
+    if (kept && kept.from === bundle.look && kept.rels === bundle.rels.length) return kept.to;
+    const to = skin!.edge!(bundle.look, bundle, world);
+    worn.edge.set(bundle.key, { from: bundle.look, rels: bundle.rels.length, to });
+    return to;
+  };
   const edges: FrameEdge[] = [];
   for (const bundle of bundles) {
     const inFocus = focus?.edges.has(bundle.key) ?? false;
@@ -527,7 +621,7 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
       key: bundle.key,
       a: bundle.a,
       b: bundle.b,
-      look: skin?.edge ? skin.edge(bundle.look, bundle, world) : bundle.look,
+      look: skin?.edge ? edgeLook(bundle) : bundle.look,
       directed: bundle.directed,
       bundle: bundleScale(bundle.rels.length),
       glass: Boolean(focus) && !inFocus,
@@ -535,7 +629,18 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
       selected: selectedEdge === bundle.key,
       inferred: bundle.rels.every((i) => !world.relationships[i]!.raw.evidence?.length),
       path: null,
+      detail: bundle.detail,
     });
+  }
+
+  // A lighthouse's beam points down the first belt it feeds (shape review round 8).
+  for (const node of nodes) {
+    if (node.look.shape !== "beacon" || node.look.params.heading != null) continue;
+    const feeds = edges.find((e) => e.a === node.id && e.b !== node.id);
+    const to = feeds && placement.get(feeds.b)?.center;
+    if (!to) continue;
+    const heading = +Math.atan2(to[2] - node.center[2], to[0] - node.center[0]).toFixed(2);
+    node.look = { ...node.look, params: { ...node.look.params, heading } };
   }
 
   // Info mode puts the measured value beside each name, so the numbers can be read off the scene.
@@ -548,45 +653,60 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
 
   // Routes. Like the layout they depend only on where things are, so they are
   // worked out again only when something moved or a link appeared.
-  const routeKey = [key, state.lenses.size, [...terraces.values()].join(","), edges.map((e) => e.key).join(",")].join("#");
+  // A picked thing's own links are routed apart from the rest, so a click never sends the whole map back to the router.
   const routing = strategy.routing ?? "direct";
-  const job = (): [RouteRequest[], RouteScene] => {
-    const box = (b: { id: string; center: Vec3; size: Vec3 }) => ({ id: b.id, center: b.center, size: b.size });
-    return [
-      // Links that look alike may share a trunk.
-      edges.map((e) => ({ key: e.key, a: e.a, b: e.b, group: groupOf(e) })),
-      {
-        stations: nodes.map(box),
-        floors: enclosures
-          .filter((e) => e.type === "entity")
-          .map((e) => ({ ...box(e), plate: typeof e.look.params.thickness === "number" ? e.look.params.thickness : undefined })),
-      },
-    ];
-  };
   const later = options.later;
-  const known = cache?.recent?.has(`routes|${routeKey}`);
   let routesPending = false;
-  let routes: Map<string, Vec3[]> | null;
-  if (!known && cache && later && routing !== "direct" && edges.length >= ROUTE_LATER_FROM && later.can(routing)) {
-    // Big scene, router can run elsewhere: draw this frame without belts, and ask.
-    routesPending = true;
-    routes = null;
-    const pending = (cache.pending ??= new Set());
-    if (!pending.has(routeKey)) {
-      pending.add(routeKey);
-      void later.route(routing, ...job()).then((found) => {
-        pending.delete(routeKey);
-        recall(cache, `routes|${routeKey}`, () => found);
-        later.done();
-      });
+  const routeSet = (list: FrameEdge[], share: boolean): FrameTrunk[] => {
+    if (!list.length) return NO_TRUNKS;
+    const routeKey = [key, state.lenses.size, [...terraces.values()].join(","), list.map((e) => e.key).join(",")].join("#");
+    const job = (): [RouteRequest[], RouteScene] => {
+      const box = (b: { id: string; center: Vec3; size: Vec3 }) => ({ id: b.id, center: b.center, size: b.size });
+      return [
+        // Links that look alike may share a trunk.
+        list.map((e) => ({ key: e.key, a: e.a, b: e.b, group: groupOf(e) })),
+        {
+          stations: nodes.map(box),
+          floors: enclosures
+            .filter((e) => e.type === "entity")
+            .map((e) => ({ ...box(e), plate: typeof e.look.params.thickness === "number" ? e.look.params.thickness : undefined })),
+        },
+      ];
+    };
+    const known = cache?.recent?.has(`routes|${routeKey}`);
+    let routes: Map<string, Vec3[]> | null;
+    // A few links on a big map still go to the worker: building the router's grid is what costs.
+    const big = list.length >= ROUTE_LATER_FROM || (!share && nodes.length >= ROUTE_LATER_FROM);
+    if (!known && cache && later && routing !== "direct" && big && later.can(routing)) {
+      // Big scene, router can run elsewhere: draw this frame without belts, and ask.
+      routesPending = true;
+      routes = null;
+      const pending = (cache.pending ??= new Set());
+      if (!pending.has(routeKey)) {
+        pending.add(routeKey);
+        void later.route(routing, ...job()).then((found) => {
+          pending.delete(routeKey);
+          recall(cache, `routes|${routeKey}`, () => found);
+          // The worker found the shared stretches as well, so the page does not have to.
+          if (found?.trunks) recall(cache, `trunks|${routeKey}`, () => found.trunks!);
+          later.done();
+        });
+      }
+    } else {
+      routes = recall(cache, `routes|${routeKey}`, () => routers.getOr(routing, "direct")(...job()));
+      if (cache && share) Object.assign(cache, { routeKey, routes });
     }
-  } else {
-    routes = recall(cache, `routes|${routeKey}`, () => routers.getOr(routing, "direct")(...job()));
-    if (cache) Object.assign(cache, { routeKey, routes });
-  }
-  // Trunks depend only on the routes, so they are kept with them.
-  const trunks = routes ? recall(cache, `trunks|${routeKey}`, () => findTrunks(edges.map((e) => ({ key: e.key, group: groupOf(e), path: routes.get(e.key) ?? null })))) : [];
-  if (routes) for (const edge of edges) edge.path = routes.get(edge.key) ?? null;
+    if (!routes) return NO_TRUNKS;
+    const found = routes;
+    for (const edge of list) edge.path = found.get(edge.key) ?? null;
+    // Trunks depend only on the routes, so they are kept with them.
+    return share ? recall(cache, `trunks|${routeKey}`, () => findTrunks(list.map((e) => ({ key: e.key, group: groupOf(e), path: found.get(e.key) ?? null })))) : NO_TRUNKS;
+  };
+  // Routes. Like the layout they depend only on where things are, so they are
+  // worked out again only when something moved or a link appeared.
+  const own = edges.filter((e) => e.detail);
+  const trunks = routeSet(own.length ? edges.filter((e) => !e.detail) : edges, true);
+  routeSet(own, false);
 
   // Starting points, lifted to what is visible. Two flows that begin inside the same closed container share one marker.
   const starts = new Map<string, FrameStart>();
@@ -608,6 +728,8 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
       .slice(0, PRIMARY_STARTS)
       .forEach((start) => (start.primary = true));
   }
+  // Where the atlas draws its users, they are the one place reading starts: no marker is scattered over the map.
+  if (hasPeople(world)) starts.clear();
   // A start is a landmark, so it is always named.
   if (state.labels !== "off") for (const node of nodes) if (starts.get(node.id)?.primary) node.label = true;
 
@@ -624,7 +746,9 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
   const boxes = new Map<string, { center: Vec3; size: Vec3; glass: boolean; station: boolean }>();
   for (const e of enclosures) if (e.type === "entity") boxes.set(e.id, { center: e.center, size: e.size, glass: e.glass, station: false });
   for (const n of nodes) boxes.set(n.id, { center: n.center, size: n.size, glass: n.glass, station: true });
-  const layered = composeLayers({ world, state, visible, placement, bundles, boxes, solid: focus ? solid : null, tokens: world.theme.tokens, lookOf });
+  const layered = composeLayers({ world, state, visible, placement, bundles, boxes, solid: focus ? solid : null, tokens: world.theme.tokens, lookOf, starts: [...starts.values()] });
+  // A layer that draws a start itself (the story walker) takes it over, so the scene draws no marker there.
+  for (const extra of layered.extras) if (extra.ref.type === "start" && !extra.ref.flow) starts.delete(extra.ref.id);
   marks.push(...layered.marks);
   // A layer's belt colour (health) goes on the rails only, where a belt has
   // them, so the belt, its loads and its crates keep the kind's colour and
@@ -634,16 +758,21 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
     if (rail) edge.look = { ...edge.look, params: { ...edge.look.params, rail } };
   }
 
-  return { routesPending, trunks, extras: layered.extras, marks, encoding, info: state.info, focus: focus ? (why ?? null) : null, matched: matched ?? null, mode: strategy.mode, starts: [...starts.values()], routing: strategy.routing ?? "direct", floor: Boolean(strategy.floor), viewFrom: strategy.viewFrom, nodes, enclosures, edges, marker, visible, placement, layout: laidOut, bundles };
+  return applyVisibility(world, state, { routesPending, trunks, extras: layered.extras, marks, encoding, info: state.info, focus: focus ? (why ?? null) : null, matched: matched ?? null, mode: strategy.mode, starts: [...starts.values()], routing: strategy.routing ?? "direct", floor: Boolean(strategy.floor), viewFrom: strategy.viewFrom, nodes, enclosures, edges, marker, visible, placement, layout: laidOut, bundles });
 }
 
 /** How long a routed belt is, or undefined for a link drawn straight between its ends. */
 function pathLength(path: Vec3[] | null): number | undefined {
   if (!path) return undefined;
+  const known = lengths.get(path);
+  if (known !== undefined) return known;
   let total = 0;
   for (let i = 1; i < path.length; i++) total += Math.hypot(path[i]![0] - path[i - 1]![0], path[i]![1] - path[i - 1]![1], path[i]![2] - path[i - 1]![2]);
+  lengths.set(path, total);
   return total;
 }
+/** Routes are kept between frames, so their lengths are too. */
+const lengths = new WeakMap<Vec3[], number>();
 
 /** Raised floor per step of a terrace, and the lowest terrace's own height. */
 export const TERRACE = { base: 0.1, step: 0.22 };

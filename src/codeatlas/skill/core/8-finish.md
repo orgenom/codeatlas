@@ -28,6 +28,7 @@ Goal: an atlas that passes the checker, with nothing edited by hand in the atlas
 | `joined` | With several codebases, one has no link to anything outside itself. | Phase 7 is unfinished. Find what it talks to, or what talks to it. |
 | `health` | A link breaks one of the atlas's own `constraints`. | Open the link's evidence. If the link is wrong, fix it. If the constraint is wrong or wider than the rule it came from, correct it. If the rule's own source names this link as allowed, add it to the constraint's `except` with a `why` and that evidence. If the code really breaks the rule, keep the link and add a `risk` note to it citing the line: never delete a true link to close this gate. |
 | `behaviour` | Never open. It warns when the code suggests phase 6b has more to record: test files but no `verifies` link, table names but no `table`, flows starting at an interface but no `actor`, lines that look like named states but no `lifecycle`. | Open what the warning names. Add the missing part if the code has it; if it does not, leave it and say so in your report. |
+| `team` | A source has no CODEOWNERS, no `.codeatlas/team.toml` and no proposal, or a proposal file does not parse. | Phase 6c is unfinished. Run it, or fix the TOML the message names. |
 
 `health` also prints lines starting with `!`. They do not keep the gate open, but read each one:
 
@@ -44,7 +45,9 @@ Then read the warnings, which do not block but usually point at something real:
 
 ## Owners and team knowledge
 
-`assemble` reads each source's CODEOWNERS and `.codeatlas/team.toml`, writes `teams` and each entity's `owners`, and prints a `team:` line per source saying how many files have an owner. You do not write owners. Never create or edit `.codeatlas/team.toml`: the team owns it. If a source has neither file, say so in your report; do not guess owners from commit authors.
+`assemble` reads each source's CODEOWNERS, `.codeatlas/team.toml` and your proposal in `<work>/team/<source>.proposed.toml`, writes `teams`, owners, homes, terms, guides and decisions, and prints a `team:` line per source. Things from your proposal stay marked `proposed` until a person copies them into `team.toml`. Never create or edit `.codeatlas/team.toml`: the team owns it. If a source has neither file, say so in your report; do not guess owners from commit authors.
+
+`{{cli}} homes check <atlas file>` lists files that sit outside the home a team agreed for them. Report them; do not move them.
 
 Stop when `check` prints `DONE`. If three rounds in a row close no gate, stop and say which gates are open and why.
 
@@ -59,7 +62,7 @@ Then run these once. They write nothing into the atlas: history goes into an ove
 
 `history` reads `git log` for each source and writes `<name>.overlay.json` next to the atlas. A source that is not in a git repository is skipped with a message; that is fine, and the atlas is still finished. A shallow clone has little history, so few numbers.
 
-If `history` reports couplings with no link in the code, open the overlay and look at the `couplings` whose `linked` is `false`: two things that keep changing in the same commits with no relationship between them or anything they hold. A pair where one holds the other, by parent or because its files lie in the other's folder, is never listed. What is left is often a link you missed, or tooling that changes with the code it builds. Add one only if you find the line that proves it, then assemble and check again. Otherwise leave it: the viewer shows these couplings on their own.
+If `history` reports couplings to look at, open the overlay and look at the `couplings` whose `linked` is `false` and that have no `expected`. (`expected` says the atlas already explains the pair: one side is tests, build or CI tooling, or a file generated or published from code, such as a committed API contract.) Those are two things that keep changing in the same commits with no relationship between them or anything they hold. A pair where one holds the other, by parent or because its files lie in the other's folder, is never listed. Such a pair is often a link you missed, or a feature that is built across layers at once. Add one only if you find the line that proves it, then assemble and check again. Otherwise leave it: the viewer shows these couplings on their own.
 
 `health` prints every loop, link against the layers and breach in full, where `check` cuts the list short. Put the counts in your report.
 
@@ -73,6 +76,10 @@ So that live data can find each thing on the map later, once the atlas has assem
 
 It reads logger names, routes and span names from the code and writes them as a fragment, under each entity's `runtime`. Run `assemble` again after it. Then add what the code cannot say, in a fragment of your own: `runtime.service` on each thing that runs as its own process, set to the name it reports as (`OTEL_SERVICE_NAME`, a compose service, a deployment name), when you found that name in the repository. Do not guess one.
 
+## Simulated traffic
+
+Unless the work folder was made with `init --no-sim`, `assemble` also writes `<name>.sim.json` beside the atlas: a simulated environment, so the map shows made-up live traffic along the flows before anything is connected. It is a first guess from the flows and stories. When the repository says something about real traffic (a load test, an SLO, a rate limit, a note on which calls are slow), put it in that file: `load`, a flow's `share`, a station's `ms` or `error_rate`. Leave the rest as it is.
+
 ## Before you report
 
 Run `{{cli}} outline <atlas file>` and read it as a newcomer would. Could you draw the system from it? Does each flow read as a story from a trigger to an outcome? Fix what is wrong at its phase.
@@ -85,6 +92,7 @@ Tell the person, briefly:
 - the result of each gate, and what `health` and `history` found (or that history was skipped because a source has no git);
 - what you inferred without evidence and what you left out on purpose;
 - the `team:` lines `assemble` printed: who owns what, and what has no owner;
-- how to open it: `{{cli}} view <atlas file> --work <work>`.
+- what you proposed in phase 6c, and that `{{cli}} team diff <source folder> --work <work>` shows the team what to copy into `team.toml`;
+- how to open it: `{{cli}} view <atlas file> --work <work>`, and that the traffic it shows is simulated until monitoring is connected (docs/live.md).
 
 The work folder holds local paths. It is not meant to be shared or committed.

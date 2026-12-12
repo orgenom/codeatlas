@@ -26,6 +26,7 @@ class SourceReport:
     source: str
     codeowners: str | None = None
     team_file: str | None = None
+    proposed: str | None = None
     skipped: list[str] = field(default_factory=list)
     files: int = 0
     owned: int = 0
@@ -41,18 +42,21 @@ class TeamReport:
     problems: list[str] = field(default_factory=list)
     #: Teams made from a CODEOWNERS handle no team file names.
     made_from_handles: list[str] = field(default_factory=list)
+    #: One line per knowledge section: what was read and what is waiting for a person.
+    notes: list[str] = field(default_factory=list)
 
     def lines(self) -> list[str]:
         out: list[str] = []
         for s in self.sources:
             where = (
-                ", ".join(x for x in (s.codeowners, s.team_file) if x)
+                ", ".join(x for x in (s.codeowners, s.team_file, s.proposed) if x)
                 or "no CODEOWNERS or team file"
             )
             out.append(f"{s.source}: {s.owned}/{s.files} files owned ({s.share:.0%}) from {where}")
             out += [f"  skipped {line}" for line in s.skipped]
         if self.made_from_handles:
             out.append("teams made from CODEOWNERS handles: " + ", ".join(self.made_from_handles))
+        out += self.notes
         out += [f"problem: {p}" for p in self.problems]
         return out
 
@@ -158,20 +162,30 @@ def _deepest_entity(entities: list[dict[str, Any]], source: str, path: str) -> s
     return best[1] if best else None
 
 
-def apply(doc: dict[str, Any], roots: dict[str, Path], files: dict[str, list[str]]) -> TeamReport:
-    """Read each source's CODEOWNERS and team file and write teams and owners into ``doc``.
+def apply(
+    doc: dict[str, Any],
+    roots: dict[str, Path],
+    files: dict[str, list[str]],
+    proposed: dict[str, Path] | None = None,
+) -> TeamReport:
+    """Read each source's CODEOWNERS and team files and write team knowledge into ``doc``.
 
-    ``files`` lists each source's files (POSIX, relative to its root). Rules the atlas
-    already holds with origin ``proposed`` (written by the skill) are kept, at the lowest rank.
+    ``files`` lists each source's files (POSIX, relative to its root). Proposals are read
+    from ``proposed[source]`` when given (the skill keeps them in its work folder, since it
+    never writes into the code it maps), else from ``.codeatlas/team.proposed.toml``.
+    Rules the atlas already holds with origin ``proposed`` and no file are kept, at the
+    lowest rank.
     """
+    proposed = proposed or {}
     report = TeamReport()
     teams = _Teams(doc.get("teams", []))
     rules: list[_Rule] = [
         _Rule(**{k: v for k, v in r.items() if k in _Rule.__dataclass_fields__})
         for r in doc.get("owner_rules", [])
-        if r.get("origin") == "proposed"
+        if r.get("origin") == "proposed" and not r.get("file")
     ]
     owners_files: dict[str, CodeOwners] = {}
+    loaded: list[tuple[str, teamfile.TeamFile, str]] = []
     entities = doc.get("entities", [])
     groups = {g["id"]: g for g in doc.get("groups", [])}
     entity_ids = {e["id"] for e in entities}
@@ -183,30 +197,39 @@ def apply(doc: dict[str, Any], roots: dict[str, Path], files: dict[str, list[str
         report.sources.append(sr)
         if root is None:
             continue
-        try:
-            tf = teamfile.read(root)
-        except teamfile.TeamFileError as exc:
-            report.problems.append(f"{sid}: {exc}")
-            tf = None
-        if tf is not None:
-            sr.team_file = teamfile.PATH
+        elsewhere = proposed.get(sid)
+        for name, origin in ((teamfile.PATH, "team-file"), (teamfile.PROPOSED, "proposed")):
+            path = elsewhere if origin == "proposed" and elsewhere else root / name
+            name = path.name if origin == "proposed" and elsewhere else name
+            try:
+                tf = teamfile.read_file(path, name, roots)
+            except teamfile.TeamFileError as exc:
+                report.problems.append(f"{sid}: {exc}")
+                tf = None
+            if tf is None:
+                continue
+            loaded.append((sid, tf, name))
+            if origin == "team-file":
+                sr.team_file = name
+            else:
+                sr.proposed = name
             for team in tf.team:
                 teams.add(
                     team.model_dump(exclude_none=True, exclude_defaults=True)
                     | {"id": team.id, "name": team.name},
-                    f"{sid}/{teamfile.PATH}",
+                    f"{sid}/{name}",
                 )
             for entry in tf.owner:
                 rules.append(
                     _Rule(
-                        "team-file",
+                        origin,
                         sid,
                         list(entry.teams),
                         entry.path,
                         entry.entity,
                         entry.group,
                         entry.tag,
-                        teamfile.PATH,
+                        name,
                     )
                 )
             for link in tf.link:
@@ -218,13 +241,13 @@ def apply(doc: dict[str, Any], roots: dict[str, Path], files: dict[str, list[str
                     holder = groups[target]
                 else:
                     report.problems.append(
-                        f"{sid}/{teamfile.PATH}: link to {link.url} has no place: "
+                        f"{sid}/{name}: link to {link.url} has no place: "
                         f"'{link.on or link.path}' matches no entity or group"
                     )
                     continue
                 if all(x.get("url") != item["url"] for x in holder.get("links", [])):
                     holder.setdefault("links", []).append(item)
-            if tf.command:
+            if tf.command and (origin == "team-file" or not source.get("commands")):
                 mine = [c.model_dump(exclude_none=True) for c in tf.command]
                 verbs = {c["does"] for c in mine}
                 source["commands"] = mine + [
@@ -292,18 +315,18 @@ def apply(doc: dict[str, Any], roots: dict[str, Path], files: dict[str, list[str
         entity.pop("owners", None)
         hits = _entity_files(entity, files)
         count: Counter[str] = Counter()
-        origin: dict[str, str] = {}
+        won: dict[str, str] = {}
         for key in hits:
             got = cache.get(key) if key in cache else file_owner(*key)
             if got:
                 for tid in got[0]:
                     count[tid] += 1
-                    if ORIGIN_RANK[got[1]] < ORIGIN_RANK.get(origin.get(tid, "proposed"), 9):
-                        origin[tid] = got[1]
-                    origin.setdefault(tid, got[1])
+                    if ORIGIN_RANK[got[1]] < ORIGIN_RANK.get(won.get(tid, "proposed"), 9):
+                        won[tid] = got[1]
+                    won.setdefault(tid, got[1])
         if count:
             entity["owners"] = [
-                {"team": t, "share": round(n / len(hits), 4), "origin": origin[t]}
+                {"team": t, "share": round(n / len(hits), 4), "origin": won[t]}
                 for t, n in sorted(count.items(), key=lambda kv: (-kv[1], kv[0]))
             ]
             continue
@@ -327,6 +350,10 @@ def apply(doc: dict[str, Any], roots: dict[str, Path], files: dict[str, list[str
         doc["teams"] = list(teams.by_id.values())
     if rules:
         doc["owner_rules"] = [r.to_dict() for r in rules]
+    # Homes, terms, lenses, guides, decisions and entity facts: one section each.
+    from .knowledge import Loaded, run_sections
+
+    run_sections(Loaded(doc, roots, files, loaded, report))
     return report
 
 

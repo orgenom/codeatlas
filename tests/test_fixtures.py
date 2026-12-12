@@ -23,6 +23,8 @@ ELSEWHERE = {
     "W701": "tests/test_overlay.py",
     "W702": "tests/test_overlay.py",
     "I701": "tests/test_overlay.py",
+    # The viewer's own finding when the check is still running.
+    "I900": "tests/test_viewer.py",
 }
 
 

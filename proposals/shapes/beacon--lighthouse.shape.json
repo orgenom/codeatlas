@@ -19,8 +19,8 @@
     },
     "pulse_rate": {
       "type": "number",
-      "default": 1,
-      "min": 0.1,
+      "default": 0,
+      "min": 0,
       "max": 5,
       "bindable": false,
       "description": "Pulses per second at normal speed."

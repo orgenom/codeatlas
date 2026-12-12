@@ -6,7 +6,7 @@ import { World } from "../src/atlas/world";
 import { FloorGrid, gridStats, type GridRules } from "../src/layout/grid";
 import { routers, type RouteBox, type RouteScene } from "../src/layout/routing";
 import "../src/layout/strategies";
-import { Batch } from "../src/scene/batch";
+import { InstanceStore, partsOf } from "../src/scene/instances";
 import { tag } from "../src/scene/dataref";
 import { compose, type LayoutCache } from "../src/view/compose";
 import { initialState } from "../src/view/state";
@@ -112,28 +112,75 @@ describe("explode steps on a big atlas", () => {
   });
 });
 
-describe("the edge batch", () => {
+describe("the instance store", () => {
+  const link = (key: string, geometry: THREE.BufferGeometry, material: THREE.Material) => {
+    const object = tag(new THREE.Group(), { type: "edge", id: key });
+    const body = new THREE.InstancedMesh(geometry, material, 4);
+    body.count = 2;
+    body.setMatrixAt(0, new THREE.Matrix4().makeTranslation(1, 0, 0));
+    body.setMatrixAt(1, new THREE.Matrix4().makeTranslation(2, 0, 0));
+    object.add(body);
+    return object;
+  };
+
   it("draws links that share a look in one call and keeps each one pickable", () => {
-    const layer = new THREE.Group();
     const geometry = new THREE.BoxGeometry(1, 1, 1);
     const material = new THREE.MeshBasicMaterial();
-    for (const key of ["a>b", "b>c", "c>d"]) {
-      const link = tag(new THREE.Group(), { type: "edge", id: key });
-      const body = new THREE.InstancedMesh(geometry, material, 4);
-      body.count = 2;
-      link.add(body);
-      layer.add(link);
-    }
-    const batch = new Batch(layer);
-    batch.sync();
-    const merged = batch.object.children as THREE.InstancedMesh[];
+    const store = new InstanceStore();
+    for (const key of ["a>b", "b>c", "c>d"]) store.put(key, partsOf(link(key, geometry, material))!, { type: "edge", id: key }, false);
+    store.sync();
+    const merged = store.object.children as THREE.InstancedMesh[];
     expect(merged).toHaveLength(1);
     expect(merged[0]!.count).toBe(6);
     expect((merged[0]!.userData.refs as { id: string }[]).map((r) => r.id)).toEqual(["a>b", "a>b", "b>c", "b>c", "c>d", "c>d"]);
-    // The originals are hidden while the batch stands in for them, and shown again when it goes.
-    expect(layer.children.every((link) => !link.children[0]!.visible)).toBe(true);
-    batch.dispose();
-    expect(layer.children.every((link) => link.children[0]!.visible)).toBe(true);
+    // Dropping one in the middle keeps the rest packed and still named.
+    store.drop("a>b");
+    store.sync();
+    expect(merged[0]!.count).toBe(4);
+    expect((merged[0]!.userData.refs as { id: string }[]).map((r) => r.id).sort()).toEqual(["b>c", "b>c", "c>d", "c>d"]);
+    expect(store.copies).toBe(4);
+  });
+
+  it("moves an owner and turns it to glass without rebuilding anything", () => {
+    const geometry = new THREE.BoxGeometry(1, 1, 1);
+    const solid = new THREE.MeshBasicMaterial();
+    const glass = { fill: new THREE.MeshBasicMaterial(), edge: new THREE.LineBasicMaterial() };
+    const store = new InstanceStore();
+    store.setGlass(glass);
+    const body = new THREE.Mesh(geometry, solid);
+    body.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry), new THREE.LineBasicMaterial()));
+    const halo = new THREE.Mesh(geometry, solid);
+    halo.userData.decoration = true;
+    const parts = partsOf(new THREE.Group().add(body, halo))!;
+    expect(parts.count).toBe(3);
+    store.put("n:a", parts, { type: "entity", id: "a" }, false, 1, 2, 3);
+    store.put("n:b", parts, { type: "entity", id: "b" }, false);
+    store.sync();
+    expect(store.draws).toBe(2); // One for the meshes, one for the outlines.
+    const mesh = store.object.children.find((c) => (c as THREE.Mesh).isMesh) as THREE.InstancedMesh;
+    const m = new THREE.Matrix4();
+    mesh.getMatrixAt(0, m);
+    expect(new THREE.Vector3().setFromMatrixPosition(m).toArray()).toEqual([1, 2, 3]);
+    store.place("n:a", 5, 0, 0);
+    mesh.getMatrixAt(0, m);
+    expect(new THREE.Vector3().setFromMatrixPosition(m).toArray()).toEqual([5, 0, 0]);
+    // Glass: the body and outline move to the glass draws, the halo is not drawn.
+    store.glass("n:a", true);
+    store.sync();
+    expect(store.copies).toBe(5);
+    const drawn = store.object.children.filter((c) => c.visible) as THREE.InstancedMesh[];
+    expect(drawn.map((c) => c.material).includes(glass.fill)).toBe(true);
+    expect(drawn.map((c) => c.material).includes(glass.edge)).toBe(true);
+    store.glass("n:a", false);
+    store.sync();
+    store.prune();
+    expect(store.draws).toBe(2);
+    expect(store.copies).toBe(6);
+  });
+
+  it("says when a shape cannot be drawn as copies", () => {
+    expect(partsOf(new THREE.Group().add(new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial())))).toBeNull();
+    expect(partsOf(new THREE.Mesh(new THREE.BoxGeometry(), [new THREE.MeshBasicMaterial()]))).toBeNull();
   });
 });
 

@@ -225,7 +225,9 @@ extend("edge", (ref, api) => edgeRows(api, ref.id));
 
 // -- the panel ----------------------------------------------------------------------------
 
-const titled = (title: string, ...children: (Node | string | null | false)[]) => h("section", { class: "panel-section live-section" }, h("h3", {}, title), children);
+// Made-up numbers say so where they are read, not only in the bar.
+const titled = (title: string, ...children: (Node | string | null | false)[]) =>
+  h("section", { class: "panel-section live-section" }, h("h3", {}, live.simulated && title === "Live" ? "Live · simulated" : title), children);
 
 function numbersTable(api: Api, id: string): HTMLElement | null {
   const state = live.shown!;

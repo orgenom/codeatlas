@@ -7,7 +7,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && vite build -c vite.one.config.ts",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -17,7 +17,8 @@
     "docs:check": "node scripts/docs.mjs --check",
     "shots": "node scripts/screenshots.mjs",
     "bench": "rolldown bench/compose.bench.ts -p node -f esm -o node_modules/.bench/compose.mjs --logLevel silent && node node_modules/.bench/compose.mjs",
-    "bench:atlas": "rolldown bench/write-atlas.ts -p node -f esm -o node_modules/.bench/write-atlas.mjs --logLevel silent && node node_modules/.bench/write-atlas.mjs"
+    "bench:atlas": "rolldown bench/write-atlas.ts -p node -f esm -o node_modules/.bench/write-atlas.mjs --logLevel silent && node node_modules/.bench/write-atlas.mjs",
+    "build:one": "vite build -c vite.one.config.ts"
   },
   "dependencies": {
     "ajv": "^8.20.0",

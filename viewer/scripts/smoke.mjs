@@ -56,9 +56,16 @@ try {
   });
   check("the atlas renders", counts.nodes > 5 && counts.edges > 3, JSON.stringify(counts));
 
-  const starts = await page.evaluate(() => window.codeatlas.debug().frame().starts.filter((s) => s.primary).map((s) => s.id));
+  // Where reading starts: the people the atlas draws answer for their stories and flows (story/people.ts),
+  // and no start is scattered over the map. An atlas that draws no people gets a walker at each start instead.
+  const starts = await page.evaluate(() => {
+    const d = window.codeatlas.debug();
+    const people = [...d.world.entities.values()].filter((e) => e.raw.kind === "actor").map((e) => e.id);
+    const walkers = d.frame().extras.filter((e) => e.kind === "figure" && e.ref.type === "start").map((e) => e.ref.id);
+    return { people, walkers, shown: d.frame().nodes.filter((n) => people.includes(n.id)).length };
+  });
   await settle(600);
-  check("the starting point is marked and labelled", starts.length > 0 && (await page.locator(".pin-start").count()) === starts.length, JSON.stringify(starts));
+  check("reading starts from the people on the map, or from a walker where there are none", starts.people.length ? starts.shown > 0 && starts.walkers.length === 0 : starts.walkers.length > 0, JSON.stringify(starts));
 
   // Child atlas: opening mailer.py fetches and merges mailer.atlas.json.
   const before = await page.evaluate(() => window.codeatlas.debug().world.entities.size);
@@ -342,6 +349,34 @@ try {
   await page.evaluate(() => window.codeatlas.debug().store.set({ colorBy: "atlas", filter: "", info: false, motion: true }));
   await settle();
 
+  // -- the Show tray: what is drawn -----------------------------------------------------
+  await page.locator('[data-tray="show"]').dispatchEvent("click");
+  await settle(300);
+  check("the Show tray opens from the bar", await page.locator('.tray[data-kind="show"]').isVisible());
+  const edgesNow = () => page.evaluate(() => { const f = window.codeatlas.debug().frame(); return { edges: f.edges.length, kinds: [...f.inventory.edgeKinds.keys()], nodes: f.nodes.length }; });
+  const shown = await edgesNow();
+  const linkChip = page.locator('.tray[data-kind="show"] .chip', { hasText: shown.kinds[0] }).first();
+  await linkChip.dispatchEvent("click");
+  await settle(500);
+  const without = await page.evaluate(() => { const f = window.codeatlas.debug().frame(); return { edges: f.edges.map((e) => e.key.split("|").pop()), bar: document.querySelector('[data-tray="show"]')?.textContent }; });
+  check("a link kind switched off leaves the scene", !without.edges.includes(shown.kinds[0]) && /1 off/.test(without.bar ?? ""), JSON.stringify({ shown, without }));
+  await page.locator('.tray[data-kind="show"] [data-view="structure"]').dispatchEvent("click");
+  await settle(500);
+  check("the Structure view draws no links", (await edgesNow()).edges === 0);
+  await page.locator('.tray[data-kind="show"] [data-view="default"]').dispatchEvent("click");
+  await settle(500);
+  check("the Default view brings everything back", (await edgesNow()).edges === shown.edges);
+  const only = page.locator('.tray[data-kind="show"] .chip-pair button[aria-label^="Only "]').first();
+  if (await only.count()) {
+    await only.dispatchEvent("click");
+    await settle(800);
+    const iso = await page.evaluate(() => { const d = window.codeatlas.debug(); const id = d.store.state.isolate; return { id, outside: d.frame().nodes.filter((n) => n.id !== id && !d.world.ancestors(n.id).includes(id)).length }; });
+    check("showing only one part leaves the others out", iso.id && iso.outside === 0, JSON.stringify(iso));
+    await page.evaluate(() => window.codeatlas.debug().store.set({ isolate: null }));
+  }
+  await page.keyboard.press("Escape");
+  await settle();
+
   // -- explode ---------------------------------------------------------------------------
   const levelsOf = () => page.evaluate(() => { const d = window.codeatlas.debug(); const f = d.frame(); return { shown: f.visible.size, all: d.world.entities.size, loose: f.edges.filter((e) => !e.path || e.path.length < 2).length, edges: f.edges.length }; });
   await page.evaluate(() => window.codeatlas.debug().api.explodeTo(0));
@@ -371,7 +406,7 @@ try {
   check("the panel names the owning team and how to reach it", card.owner === "Notifications" && card.contact === "#todo-notify", JSON.stringify(card));
   check("the team comes first, right after the header", card.sections[0] === "Who looks after it", JSON.stringify(card.sections));
   check("links open from the panel", card.links >= 1);
-  await page.screenshot({ path: resolve(repo, "examples/private/team-card.png") }).catch(() => {});
+  await page.screenshot({ path: resolve(repo, "viewer/shots/team-card.png") }).catch(() => {});
   await page.locator(".team-section .owner-name").first().click();
   await settle(300);
   check("clicking the team filters to what it owns", (await page.evaluate(() => window.codeatlas.debug().store.state.filter)) === "owner=Notifications");
@@ -379,6 +414,67 @@ try {
   await page.evaluate(() => window.codeatlas.debug().api.select({ type: "entity", id: "todo/server" }));
   await settle(500);
   check("a repository shows its run-it card", (await page.locator(".run-it .command code").count()) === 3);
+
+  // -- team knowledge: questions, homes, decisions, roles, guides ----------------------
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => window.codeatlas.debug().store.set({ selection: null, filter: "" }));
+  await settle(300);
+  const find = page.locator(".bar input.find");
+  await find.click();
+  await find.fill("Where does a new icon go?");
+  await settle(400);
+  const answerText = await page.locator(".tray .answer").first().textContent().catch(() => "");
+  check("a question typed into Find is answered with a place, a name and who to ask", /app\/static\/icons\//.test(answerText ?? "") && /icon_\{name\}\.svg/.test(answerText ?? "") && /Core/.test(answerText ?? ""), answerText ?? "");
+  check("a question does not filter the scene", (await page.evaluate(() => window.codeatlas.debug().store.state.filter)) === "");
+  await page.screenshot({ path: resolve(repo, "viewer/shots/team-ask.png") }).catch(() => {});
+  await find.press("Enter");
+  await settle(700);
+  const home = await page.evaluate(() => ({
+    selected: window.codeatlas.debug().store.state.selection,
+    sections: [...document.querySelectorAll(".panel h3")].map((e) => e.textContent),
+  }));
+  check("Enter goes to where it goes, with the answer in the panel", home.selected?.id === "todo/server/icons" && home.sections.includes("Where things go"), JSON.stringify(home));
+  await page.screenshot({ path: resolve(repo, "viewer/shots/team-home.png") }).catch(() => {});
+
+  await page.evaluate(() => {
+    const { store } = window.codeatlas.debug();
+    store.set({ show: new Set([...store.state.show, "homes", "decisions"]), selection: null, open: new Set([...store.state.open, "todo", "todo/server", "todo/db"]) });
+  });
+  await settle(800);
+  const extras = await page.evaluate(() => window.codeatlas.debug().frame().extras.map((e) => `${e.ref.type}.${e.ref.part ?? ""}`));
+  check("homes and decisions are drawn as slots and flags that answer for themselves", extras.includes("home.slot") && extras.includes("decision.flag"), [...new Set(extras)].join(" "));
+  await page.screenshot({ path: resolve(repo, "viewer/shots/team-layers.png") }).catch(() => {});
+
+  await page.locator('.bar [data-tray="role"]').click();
+  await settle(300);
+  const roles = await page.locator(".tray .role").count();
+  check("the role tray offers the role lenses", roles >= 13, String(roles));
+  await page.locator(".tray .role", { hasText: "UI or product designer" }).click();
+  await settle(700);
+  const role = await page.evaluate(() => {
+    const s = window.codeatlas.debug().store.state;
+    return { role: s.role, homes: s.show.has("homes"), hash: location.hash };
+  });
+  check("picking a role sets its view and goes in the link", role.role === "designer" && role.homes && /role=designer/.test(role.hash), JSON.stringify(role));
+  await page.locator('.bar [data-tray="role"]').click();
+  await settle(300);
+  const asks = await page.locator(".tray .role-questions .chip").allTextContents();
+  check("a role brings the questions it asks first, filled in from this atlas", asks.includes("Where does icon go?"), asks.join(" | "));
+  await page.screenshot({ path: resolve(repo, "viewer/shots/team-roles.png") }).catch(() => {});
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => window.codeatlas.debug().store.set({ role: null }));
+
+  // The Stories button toggles the dock: press it until the list of stories and guides shows.
+  for (let i = 0; i < 2 && !(await page.locator(".guide-card").first().isVisible()); i++) {
+    await page.locator(".bar button", { hasText: "Stories" }).click();
+    await settle(400);
+  }
+  await page.locator(".guide-card", { hasText: "Add an icon" }).click();
+  await settle(600);
+  await page.locator(".stories-foot").waitFor({ timeout: 3000 }).catch(() => {});
+  const foot = await page.evaluate(() => document.querySelector(".stories")?.textContent ?? "");
+  check("a recipe opens in the Stories dock as steps to take", /Add an icon/.test(foot), foot.slice(0, 160));
+  await page.screenshot({ path: resolve(repo, "viewer/shots/team-recipe.png") }).catch(() => {});
 
   await page.evaluate(() => window.codeatlas.open({ text: '{"atlas_version":"0.1.0","meta":{"title":"x"},"entities":[{"id":"a","kind":"module","nam":"a"}]}', url: null, name: "broken.atlas.json" }));
   await settle();
@@ -414,10 +510,10 @@ try {
     return { beams: d.frame().extras.filter((e) => e.ref.type === "neon:beam").map((b) => b.ref.id), height: d.frame().encoding.channels("renderer").map((c) => c.label) };
   });
   check("a plugin's layer draws parts that carry data, and its facet drives height", glow.beams.length > 0 && glow.height.includes("Shaders"), JSON.stringify(glow));
-  // Layer switches sit in the Layers tray on the bottom bar.
-  await page.locator('[data-tray="layers"]').dispatchEvent("click");
+  // Layer switches sit in the Show tray on the bottom bar.
+  await page.locator('[data-tray="show"]').dispatchEvent("click");
   await settle(300);
-  const switches = await page.evaluate(() => [...document.querySelectorAll('.tray[data-kind="layers"] [aria-pressed]')].filter((el) => el.textContent?.trim() === "Glow").length);
+  const switches = await page.evaluate(() => [...document.querySelectorAll('.tray[data-kind="show"] [aria-pressed]')].filter((el) => el.textContent?.trim() === "Glow").length);
   check("a plugin's layer gets a Show switch", switches > 0);
   check("no console errors with a plugin", errors.length === 0, errors.join(" | "));
 } finally {

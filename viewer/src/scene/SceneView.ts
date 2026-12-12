@@ -2,7 +2,8 @@
 // (see view/compose.ts) and keeps three.js objects in step with them, building
 // only what changed and easing everything else into place.
 import * as THREE from "three";
-import { CSS2DObject, CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js";
+import { CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js";
+import { pace } from "../story/pace";
 import type { Vec3 } from "../layout/types";
 import {
   animations,
@@ -24,7 +25,10 @@ import { cameras, type CameraRig } from "./cameras";
 import { audit, exempt, refKey, tag, type DataRef } from "./dataref";
 import { ExtrasLayer } from "./extrasLayer";
 import { MarksLayer, type MarkAnchors } from "./marksLayer";
-import { Batch } from "./batch";
+import { InstanceStore, joinParts, partsOf, stillParts, type Parts } from "./instances";
+import { FloorGrid } from "./floorGrid";
+import { PathLine } from "./pathline";
+import { PinLayer, type Pin } from "./pins";
 import { crossings } from "./crossings";
 import { IdPicker } from "./picker";
 
@@ -63,20 +67,65 @@ export type Quality = "auto" | "sharp" | "fast";
 export interface SceneStats {
   /** Frames drawn in the last second. Zero when nothing is changing, which is the point. */
   fps: number;
-  /** Milliseconds of script per drawn frame, averaged over the last second. */
+  /** Milliseconds per drawn frame, averaged over the last second: the viewer's own work and handing the draws to the graphics card. */
   frameMs: number;
+  /** The viewer's own work in that: placing, level of detail, pins. What grows if something starts walking the whole map every frame. */
+  scriptMs: number;
   drawCalls: number;
   triangles: number;
   /** Canvas pixels per screen pixel. */
   pixelRatio: number;
   /** Frames drawn since the scene was made. */
   renders: number;
+  /** Objects the renderer walks each frame. Small however much is drawn: that is the design. */
+  objects: number;
+  /** Copies drawn through shared draws (scene/instances.ts). */
+  copies: number;
+  /** Things drawn the old way, one object each, because they cannot be copies. */
+  loose: number;
 }
 
+/**
+ * What a record was last checked against. A thing whose look is the same
+ * object and whose few numbers are the same has not changed, which is told
+ * without building its signature (a long string) at all.
+ */
+interface Seen {
+  look: object | null;
+  x: number;
+  y: number;
+  s: string;
+}
+const unseen = (): Seen => ({ look: null, x: NaN, y: NaN, s: "" });
+function sameAs(seen: Seen, look: object, x: number, y: number, s: string): boolean {
+  if (seen.look === look && seen.x === x && seen.y === y && seen.s === s) return true;
+  seen.look = look;
+  seen.x = x;
+  seen.y = y;
+  seen.s = s;
+  return false;
+}
+
+/** One thing whose level of detail follows the camera. `pass` keeps it from being looked at twice in one go. */
+type DetailItem =
+  | { kind: 0; key: string; edge: EdgeRecord; pass: number }
+  | { kind: 1; key: string; trunk: TrunkRecord; pass: number }
+  | { kind: 2; key: string; node: NodeRecord; pass: number };
+
 interface NodeRecord {
-  root: THREE.Group;
-  /** The part animations move, so they never fight the layout. */
-  inner: THREE.Group;
+  seen: Seen;
+  /** Its name in the instance store. */
+  key: string;
+  /** Where it is drawn right now. Eases towards `target`. */
+  position: THREE.Vector3;
+  /** Its own objects in the scene, only for a shape that cannot be drawn as copies. */
+  root: THREE.Group | null;
+  /** What it is drawn from up close, and from far away (one plain box). Null when it has objects of its own. */
+  parts: Parts | null;
+  far: Parts | null;
+  near: boolean;
+  /** The part animations move, so they never fight the layout. Null for a still shape drawn as copies. */
+  inner: THREE.Object3D | null;
   signature: string;
   target: THREE.Vector3;
   size: Vec3;
@@ -86,13 +135,20 @@ interface NodeRecord {
   animated: boolean;
   speed: number;
   tick?: (t: number) => void;
+  /** True when a self-moving shape's still pieces are drawn as copies beside its own objects. */
+  still?: boolean;
   pin: Pin;
   name: string;
   label: boolean;
 }
 
 interface EnclosureRecord {
-  root: THREE.Group;
+  key: string;
+  position: THREE.Vector3;
+  /** Its own objects in the scene, only when it cannot be drawn as copies. */
+  root: THREE.Group | null;
+  /** What the builder returned, kept so its geometry can be freed. */
+  source: THREE.Object3D;
   signature: string;
   target: THREE.Vector3;
   size: Vec3;
@@ -101,11 +157,29 @@ interface EnclosureRecord {
 }
 
 interface EdgeRecord {
-  connector: Connector;
+  seen: Seen;
+  /** Whether this frame asks for it faint. `faint` is what it was built with. */
+  asked: boolean;
+  /** The link's full shape. Built only while the link is near enough to see it as more than a line. */
+  connector: Connector | null;
+  /** Where the link runs, kept whether or not the shape is built. Far away, this line is all that is drawn. */
+  line: PathLine;
+  /** Drawn in full. False: drawn as its line. */
+  near: boolean;
+  /** How close the camera must come for the full shape, in scene units. */
+  reach: number;
+  /** The frame's description of it, kept for building the shape later. */
+  edge: FrameEdge;
   signature: string;
   a: string;
   b: string;
   glass: boolean;
+  /** Built quieter (a structural link while nothing is focused). */
+  faint: boolean;
+  /** False while its route is being worked out elsewhere. */
+  visible: boolean;
+  /** In the scene as its own objects, because it cannot be drawn as copies. */
+  loose: boolean;
   from: THREE.Vector3;
   to: THREE.Vector3;
   /** The route the layout gave this link, or null when it is drawn straight between its ends. */
@@ -114,7 +188,17 @@ interface EdgeRecord {
 
 /** The shared stretch of a trunk (view/trunks.ts), drawn once over the belts that ride it. */
 interface TrunkRecord {
-  connector: Connector;
+  seen: Seen;
+  connector: Connector | null;
+  line: PathLine;
+  near: boolean;
+  reach: number;
+  edge: FrameEdge;
+  riders: number;
+  glass: boolean;
+  faint: boolean;
+  visible: boolean;
+  loose: boolean;
   signature: string;
   points: Vec3[];
 }
@@ -144,14 +228,58 @@ const CHEVRON = (() => {
   return geometry;
 })();
 
-interface Pin {
-  object: CSS2DObject;
-  element: HTMLElement;
+/** Seconds a framing move of the camera takes. */
+const CAMERA_SECONDS = 0.8;
+/** Seconds the camera takes to come down from the wide shot into riding with the marker. */
+const RIDE_BLEND_SECONDS = 0.7;
+
+/** A viewing direction (from the subject toward the camera) lifted by some degrees, never past nearly overhead. */
+function raised(direction: THREE.Vector3, degrees: number): THREE.Vector3 {
+  const flat = new THREE.Vector3(direction.x, 0, direction.z);
+  if (flat.lengthSq() < 1e-8) return direction.clone();
+  const elevation = Math.min((80 * Math.PI) / 180, Math.asin(Math.max(-1, Math.min(1, direction.y))) + (degrees * Math.PI) / 180);
+  return flat.normalize().multiplyScalar(Math.cos(elevation)).setY(Math.sin(elevation));
 }
+
+/** A look as a string, worked out once per look object: frames mostly hand the same looks back. */
+const lookKeys = new WeakMap<object, string>();
+function lookKey(look: { shape: string; params: Params }): string {
+  let key = lookKeys.get(look);
+  if (key === undefined) lookKeys.set(look, (key = `${look.shape}${JSON.stringify(look.params)}`));
+  return key;
+}
+
+// -- level of detail ----------------------------------------------------------------
+//
+// A big map is mostly far away. A belt 60 units off is a pixel or two wide, and a
+// module 300 units off is a few pixels square, so drawing their rails, dashes,
+// floors and outlines is work nobody can see. Past a size, the scene draws each
+// link as its bare line and each shape as one plain box until the camera comes
+// near, and only then builds the full thing. Small maps are never touched by
+// this: everything in them is always drawn in full.
+
+/** The haze never gets thicker than this at the point the camera looks at (density times distance). */
+const HAZE_AT_TARGET = 0.45;
+/** Scenes with more links than this draw far links as lines. */
+const LOD_LINKS = 1200;
+/** Scenes with more shapes than this draw far shapes as plain boxes. */
+const LOD_NODES = 2500;
+/** How near the camera must be for a link's full shape, by connector, at width 1 and one link in the bundle. */
+const LINK_REACH: Record<string, number> = { line: 45, arc: 60, pipe: 110 };
+/** A shape is drawn in full within this many times its own size. */
+const NODE_REACH = 220;
+/** Once near, a thing stays near until this much further away, so it does not flicker at the edge. */
+const HOLD = 1.25;
+/** Most full link shapes built in one frame. The rest wait a frame, as lines, so a fast zoom never stalls. */
+const BUILDS_PER_FRAME = 250;
+/** The camera must move this share of its distance to what it looks at before detail is looked at again. */
+const DETAIL_STEP = 0.04;
 
 /** How solid a link nobody cited a source for is drawn: a ghost of its own shape. */
 const INFERRED_OPACITY = 0.4;
 const v3 = (v: Vec3) => new THREE.Vector3(v[0], v[1], v[2]);
+/** A frame costing more than this is not cheap: looping animations then run at a reduced rate. */
+const CHEAP_FRAME_MS = 4;
 const UNIT_BOX = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1));
 /** The ring on a closed container. One geometry for all of them. */
 const BADGE = new THREE.TorusGeometry(0.14, 0.028, 8, 24);
@@ -208,10 +336,35 @@ export class SceneView {
   private readonly scene = new THREE.Scene();
   private readonly nodeLayer = new THREE.Group();
   private readonly edgeLayer = new THREE.Group();
-  /** The links as drawn: their meshes merged into a few instanced draws. See scene/batch.ts. */
-  private readonly edgeBatch = new Batch(this.edgeLayer);
-  /** Node bodies by look, copied for every node that has that look. See `nodeBody`. */
-  private nodeTemplates = new Map<string, THREE.Object3D>();
+  /**
+   * Everything that can be drawn as copies: nodes, links, trunks. See scene/instances.ts.
+   * The layers above only hold the few things that cannot.
+   */
+  private readonly store = new InstanceStore();
+  /** Goes up whenever a link's record is made or dropped, so what was looked up from the records is looked up again. */
+  private edgeEpoch = 0;
+  /** A link runs somewhere new, so the marks on links must be placed again. */
+  private anchorsMoved = false;
+  /** Links, trunks and shapes by where they are, for deciding what is near the camera (`updateDetail`). */
+  private readonly detailGrid = new FloorGrid<DetailItem>();
+  /** What is drawn in full now. */
+  private detailNear: DetailItem[] = [];
+  private detailPass = 0;
+  /** The last full pass over the trunks, so the next one over the same trunks is a walk down a list. */
+  private trunkPass: { of: Frame["trunks"]; epoch: number; routing: string; items: { trunk: Frame["trunks"][number]; record: TrunkRecord; list: EdgeRecord[] }[] } | null = null;
+  /** Enclosures drawn as copies. Their own store, because picking draws enclosures behind everything else. */
+  private readonly floorStore = new InstanceStore();
+  private readonly backLayer = new THREE.Group();
+  /** Node bodies by look, flattened once and drawn for every node that has that look. See `template`. */
+  private nodeTemplates = new Map<string, { source: THREE.Object3D; parts: Parts | null; far: Parts | null }>();
+  /** Links whose drawing changed since the last frame: moved, routed, shown or hidden. */
+  private readonly staleEdges = new Set<string>();
+  private readonly staleTrunks = new Set<string>();
+  /** Nodes and enclosures not yet where the layout put them, and nodes with a motion of their own. */
+  private readonly unsettled = new Set<NodeRecord | EnclosureRecord>();
+  private readonly lively = new Set<NodeRecord>();
+  private selected: string | null = null;
+  private pins!: PinLayer;
   private badge: THREE.MeshBasicMaterial | null = null;
   /** Materials links share, by finish. Shared so links of one look can be drawn together. */
   private edgeFinishes = new Map<string, Finish>();
@@ -239,10 +392,35 @@ export class SceneView {
   private mode: "space" | "ground" = "space";
   private glass!: Finish;
   private frame: Frame | null = null;
+  /** How thick the haze is up close. From far back it thins: see `reachFar`. */
+  private haze = 0.004;
   /** The direction the scene is framed from. A layout strategy sets it. */
   viewFrom: Vec3 = [0.55, 0.35, 1];
   private motion = true;
-  private markerState: { edge: string | null; reversed: boolean; at: string; started: number } | null = null;
+  /** `started` may lie a moment ahead, while the camera gets to where the trip begins. `seconds` is how long the trip takes, known once the belt is. */
+  private markerState: { edge: string | null; reversed: boolean; at: string; started: number; seconds?: number } | null = null;
+  /** The marker's caption: which step, and where it really happens. */
+  private markerLabel: string | null = null;
+  private markerPin!: Pin;
+  /** While set, the camera rides along with the flow marker at this distance, from this side. */
+  private chase: {
+    distance: number;
+    direction: THREE.Vector3;
+    /** Where the camera was when the ride began, so it eases out of the wide shot. */
+    blend: { position: THREE.Vector3; target: THREE.Vector3; started: number } | null;
+    /** Where the step lands and how close the camera ends up. */
+    dest: THREE.Vector3;
+    settle: number;
+  } | null = null;
+  /** The route about to be travelled, drawn in during the wide shot that opens a step. */
+  private readonly routeLine = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.95, depthTest: false, side: THREE.DoubleSide }));
+  private readonly routeHead = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.3, 14), this.routeLine.material);
+  private route: { points: THREE.Vector3[]; started: number; until: number } | null = null;
+  /** The direction the reader looks from while a story is followed. The wide shot looks from higher; this is what it returns to. */
+  private followDirection: THREE.Vector3 | null = null;
+  private establishing = false;
+  /** Pixels at the bottom of the view that a panel covers. Framing keeps its subject clear of them. */
+  private insetBottom = 0;
   private cameraMove: { from: THREE.Vector3; to: THREE.Vector3; targetFrom: THREE.Vector3; targetTo: THREE.Vector3; started: number } | null = null;
   private pointer = { x: 0, y: 0, moved: false, down: false, downX: 0, downY: 0 };
   private drag: { id: string; plane: THREE.Plane; offset: THREE.Vector3; start: THREE.Vector3 } | null = null;
@@ -260,7 +438,7 @@ export class SceneView {
   private pixelRatio = 1;
   private slowFrames = 0;
   private lastFrameAt = 0;
-  private counters = { renders: 0, window: 0, windowMs: 0, since: 0, fps: 0, frameMs: 0 };
+  private counters = { renders: 0, window: 0, windowMs: 0, drawMs: 0, since: 0, fps: 0, frameMs: 0, scriptMs: 0 };
 
   constructor(
     private readonly host: HTMLElement,
@@ -276,14 +454,19 @@ export class SceneView {
     host.append(this.renderer.domElement);
     this.labels.domElement.className = "pin-layer";
     host.append(this.labels.domElement);
+    this.pins = new PinLayer(this.labels.domElement);
+    this.markerPin = this.pins.make(this.marker.position, "pin-marker", () => {}, () => {});
+    this.backLayer.add(this.enclosureLayer, this.floorStore.object);
 
     this.setCamera(options.camera ?? "free");
 
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0x334466, 1.15));
     const sun = new THREE.DirectionalLight(0xffffff, 1.5);
     sun.position.set(6, 12, 8);
-    this.scene.add(sun, this.enclosureLayer, this.edgeLayer, this.edgeBatch.object, this.nodeLayer, this.startLayer, this.marks.object, this.extras.object, this.selectionBox, this.hoverBox, this.litBox, this.marker);
-    this.selectionBox.visible = this.hoverBox.visible = this.litBox.visible = this.marker.visible = false;
+    this.scene.add(sun, this.backLayer, this.edgeLayer, this.store.object, this.nodeLayer, this.startLayer, this.marks.object, this.extras.object, this.selectionBox, this.hoverBox, this.litBox, this.routeLine, this.routeHead, this.marker);
+    this.selectionBox.visible = this.hoverBox.visible = this.litBox.visible = this.marker.visible = this.routeLine.visible = this.routeHead.visible = false;
+    this.routeLine.renderOrder = this.routeHead.renderOrder = 8;
+    this.routeLine.frustumCulled = false;
     this.marker.add(
       new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffffff })),
       new THREE.Mesh(
@@ -340,7 +523,13 @@ export class SceneView {
     this.scheme = name;
     this.controls = scheme.create(this.camera, this.renderer.domElement, {
       pointUnder: (x, y) => this.pointUnder(x, y),
-      onGrab: () => (this.cameraMove = null),
+      onGrab: () => {
+        // The reader took the camera: stop moving it for them.
+        this.cameraMove = null;
+        this.chase = null;
+        this.followDirection = null;
+        this.establishing = false;
+      },
     });
     this.controls.setView(this.camera.position.clone(), target);
     this.invalidate();
@@ -384,21 +573,35 @@ export class SceneView {
     return {
       fps: this.counters.fps,
       frameMs: this.counters.frameMs,
+      scriptMs: this.counters.scriptMs,
       drawCalls: info.calls,
       triangles: info.triangles,
       pixelRatio: Math.round(this.pixelRatio * 100) / 100,
       renders: this.counters.renders,
+      objects: this.countObjects(),
+      copies: this.store.copies + this.floorStore.copies,
+      loose: this.nodeLayer.children.length + this.edgeLayer.children.length + this.enclosureLayer.children.length,
     };
+  }
+
+  private countObjects(): number {
+    let n = 0;
+    this.scene.traverseVisible(() => n++);
+    return n;
   }
 
   private applyTheme(): void {
     const { theme } = this;
     this.scene.background = new THREE.Color(theme.background);
-    this.scene.fog = new THREE.FogExp2(theme.background, this.mode === "space" ? 0.009 : 0.004);
+    this.haze = this.mode === "space" ? 0.009 : 0.004;
+    this.scene.fog = new THREE.FogExp2(theme.background, this.haze);
     this.glass = buildContext(theme, this.mode).finish("glass", theme.glass, 1);
+    this.store.setGlass(this.glass);
+    this.floorStore.setGlass(this.glass);
     (this.selectionBox.material as THREE.LineBasicMaterial).color.set(theme.tokens.ink ?? "#ffffff");
     (this.hoverBox.material as THREE.LineBasicMaterial).color.set(theme.tokens.ink ?? "#ffffff");
     (this.litBox.material as THREE.LineBasicMaterial).color.set(theme.tokens.warn ?? "#ffc857");
+    (this.routeLine.material as THREE.MeshBasicMaterial).color.set(theme.tokens.warn ?? "#ffc857");
     for (const child of this.marker.children) {
       ((child as THREE.Mesh).material as THREE.MeshBasicMaterial).color.set(theme.tokens.warn ?? "#ffc857");
     }
@@ -446,10 +649,15 @@ export class SceneView {
     for (const record of this.enclosures.values()) record.signature = "";
     for (const record of this.edges.values()) record.signature = "";
     for (const record of this.trunks.values()) record.signature = "";
+    // Nothing may pass as unchanged on the strength of what it was last checked against.
+    for (const record of this.nodes.values()) record.seen.look = null;
+    for (const record of this.edges.values()) record.seen.look = null;
+    for (const record of this.trunks.values()) record.seen.look = null;
+    this.trunkPass = null;
     for (const id of [...this.starts.keys()]) this.removeStart(id);
     if (this.frame) this.update(this.frame);
     // Every node was built again from new templates, so nothing draws with the old ones any more.
-    for (const template of templates.values()) disposeShared(template);
+    for (const template of templates.values()) disposeShared(template.source);
   }
 
   // -- frames -----------------------------------------------------------------------
@@ -469,97 +677,135 @@ export class SceneView {
     this.routesStale = true;
     const ctx = buildContext(this.theme, this.mode);
     const snap = first || !this.motion;
+    this.lodLinks = frame.edges.length > LOD_LINKS;
+    this.lodNodes = frame.nodes.length > LOD_NODES;
+    this.detailStale = true;
 
     // Nodes.
     const seen = new Set<string>();
+    this.selected = null;
     for (const node of frame.nodes) {
       seen.add(node.id);
-      const signature = JSON.stringify([node.look.shape, node.look.params, node.tint, node.more]);
+      if (node.selected) this.selected = node.id;
       let record = this.nodes.get(node.id);
+      const signature =
+        record && sameAs(record.seen, node.look, node.more ? node.size[1] : -1, node.tint ? node.tint.strength : -1, node.tint ? node.tint.color : "")
+          ? record.signature
+          : `${lookKey(node.look)}|${node.tint ? `${node.tint.color}${node.tint.strength}` : ""}|${node.more ? node.size[1] : ""}`;
       if (!record || record.signature !== signature) {
         const previous = record;
-        record = this.buildNode(node, ctx, signature);
         // A node that just appeared starts where its container was, so it grows out of it.
-        const origin = previous?.root.position ?? this.originFor(node.id, frame) ?? v3(node.center);
-        record.root.position.copy(snap ? v3(node.center) : origin);
+        const origin = snap ? v3(node.center) : (previous?.position.clone() ?? this.originFor(node.id, frame) ?? v3(node.center));
         if (previous) this.removeNode(node.id);
+        record = this.buildNode(node, ctx, signature, origin);
+        sameAs(record.seen, node.look, node.more ? node.size[1] : -1, node.tint ? node.tint.strength : -1, node.tint ? node.tint.color : "");
         this.nodes.set(node.id, record);
-        this.nodeLayer.add(record.root);
       }
-      record.target.copy(v3(node.center));
+      record.target.set(node.center[0], node.center[1], node.center[2]);
       record.size = node.size;
-      if (snap) record.root.position.copy(record.target);
+      record.pin.dy = node.size[1] / 2 + 0.25;
+      if (snap) record.position.copy(record.target);
+      this.placeNode(record);
+      if (record.position.distanceToSquared(record.target) > 0) this.unsettled.add(record);
       if (record.glass !== node.glass) {
-        setGlass(record.inner, node.glass, this.glass);
+        if (record.root) setGlass(record.inner!, node.glass, this.glass);
+        if (!record.root || record.still) this.store.glass(record.key, node.glass);
         record.glass = node.glass;
       }
       record.name = node.name;
       record.label = node.label;
-      this.updatePin(record.pin, node.name, node.label || node.id === this.hoverPinned, node.glass, node.selected);
+      this.pins.set(record.pin, node.name, node.label || node.id === this.hoverPinned, node.glass, node.selected);
     }
-    for (const id of [...this.nodes.keys()]) if (!seen.has(id)) this.removeNode(id);
+    if (this.nodes.size > seen.size) for (const id of [...this.nodes.keys()]) if (!seen.has(id)) this.removeNode(id);
 
     // Enclosures.
     const seenEnclosures = new Set<string>();
     for (const enclosure of frame.enclosures) {
       seenEnclosures.add(enclosure.key);
+      if (enclosure.selected && enclosure.type === "entity") this.selected ??= enclosure.id;
       const rounded = enclosure.size.map((s) => Math.round(s * 50) / 50);
-      const signature = JSON.stringify([enclosure.look.shape, enclosure.look.params, rounded, enclosure.depth, enclosure.terrace]);
+      const signature = `${lookKey(enclosure.look)}|${rounded.join()}|${enclosure.depth}|${enclosure.terrace}`;
       let record = this.enclosures.get(enclosure.key);
       if (!record || record.signature !== signature) {
-        const position = record?.root.position.clone();
+        const position = record && !snap ? record.position.clone() : v3(enclosure.center);
         if (record) this.removeEnclosure(enclosure.key);
-        record = this.buildEnclosure(enclosure, ctx, signature);
-        record.root.position.copy(position && !snap ? position : v3(enclosure.center));
+        record = this.buildEnclosure(enclosure, ctx, signature, position);
         this.enclosures.set(enclosure.key, record);
-        this.enclosureLayer.add(record.root);
       }
-      record.target.copy(v3(enclosure.center));
+      record.target.set(enclosure.center[0], enclosure.center[1], enclosure.center[2]);
       record.size = enclosure.size;
-      if (snap) record.root.position.copy(record.target);
+      if (snap) record.position.copy(record.target);
+      this.placeEnclosure(record);
+      if (record.position.distanceToSquared(record.target) > 0) this.unsettled.add(record);
       if (record.glass !== enclosure.glass) {
-        setGlass(record.root, enclosure.glass, this.glass);
+        if (record.root) setGlass(record.root, enclosure.glass, this.glass);
+        else this.floorStore.glass(record.key, enclosure.glass);
         record.glass = enclosure.glass;
       }
-      record.pin.object.position.set(0, enclosure.size[1] / 2, 0);
-      this.updatePin(record.pin, enclosure.name, enclosure.label, enclosure.glass, enclosure.selected);
+      record.pin.dy = enclosure.size[1] / 2;
+      this.pins.set(record.pin, enclosure.name, enclosure.label, enclosure.glass, enclosure.selected);
     }
-    for (const key of [...this.enclosures.keys()]) if (!seenEnclosures.has(key)) this.removeEnclosure(key);
+    if (this.enclosures.size > seenEnclosures.size) for (const key of [...this.enclosures.keys()]) if (!seenEnclosures.has(key)) this.removeEnclosure(key);
 
     // Edges.
     const seenEdges = new Set<string>();
     for (const edge of frame.edges) {
       seenEdges.add(edge.key);
-      const signature = JSON.stringify([edge.look.shape, edge.look.params, edge.bundle, edge.directed, edge.faint, edge.selected, edge.inferred, frame.routing]);
       let record = this.edges.get(edge.key);
+      // "Faint" only shows on a link that is not glass. A glass link keeps what it was built with,
+      // so putting a focus on the scene does not rebuild every link in it.
+      const faint = edge.glass && record ? record.faint : edge.faint;
+      const flags = (edge.directed ? 1 : 0) | (faint ? 2 : 0) | (edge.selected ? 4 : 0) | (edge.inferred ? 8 : 0);
+      const signature =
+        record && sameAs(record.seen, edge.look, edge.bundle, flags, frame.routing)
+          ? record.signature
+          : `${lookKey(edge.look)}|${edge.bundle}|${edge.directed ? 1 : 0}${faint ? 1 : 0}${edge.selected ? 1 : 0}${edge.inferred ? 1 : 0}|${frame.routing}`;
       if (!record || record.signature !== signature) {
-        if (record) this.removeEdge(edge.key);
-        record = this.buildEdge(edge, { ...ctx, finish: this.edgeFinish }, signature);
-        this.edges.set(edge.key, record);
-        this.edgeLayer.add(record.connector.object);
+        const previous = record;
+        record = this.buildEdge(faint === edge.faint ? edge : { ...edge, faint }, signature);
+        sameAs(record.seen, edge.look, edge.bundle, flags, frame.routing);
+        if (previous) {
+          // The same link with a new look: keep where it runs, build its shape again when needed.
+          this.dropConnector(previous);
+          record.line = previous.line;
+          record.path = previous.path;
+          record.from.copy(previous.from);
+          record.to.copy(previous.to);
+          record.glass = previous.glass;
+          record.visible = previous.visible;
+          // It stays the same record, so what points at it (a trunk's riders) still does.
+          record = Object.assign(previous, record);
+        } else {
+          this.edges.set(edge.key, record);
+          this.edgeEpoch++;
+        }
+        this.staleEdges.add(edge.key);
       }
+      record.asked = edge.faint;
       if (record.glass !== edge.glass) {
-        setGlass(record.connector.object, edge.glass, this.glass);
         record.glass = edge.glass;
+        // Copies only change draws. A link drawn as its own objects swaps its materials.
+        if (record.loose) setGlass(record.connector!.object, edge.glass, this.glass);
+        else this.store.glass(`l:${edge.key}`, edge.glass);
       }
       if (edge.path !== record.path) {
         record.path = edge.path;
-        if (edge.path && record.connector.setPath) record.connector.setPath(edge.path.map(v3));
-        else if (edge.path) record.connector.setEnds(v3(edge.path[0]!), v3(edge.path[edge.path.length - 1]!));
+        if (edge.path) record.line.set(edge.path.map(v3));
+        this.anchorsMoved = true;
         // Back to a straight link: forget the old ends so the next frame places it.
         record.from.set(Infinity, 0, 0);
-        // A routed link that marks where it crosses a boundary (an arc's portals).
-        if (record.connector.setCrossings) {
-          const walls = edge.path && frame.routing === "conveyor" ? this.wallsOf(frame) : [];
-          record.connector.setCrossings(edge.path ? crossings(edge.path, walls).map((c) => ({ at: v3(c.at), color: c.color })) : []);
-        }
+        if (record.connector) this.layConnector(record);
+        this.staleEdges.add(edge.key);
       }
       // While its route is being worked out elsewhere a link is not drawn, rather than drawn straight through things.
-      record.connector.object.visible = !(frame.routesPending && !edge.path);
+      const visible = !(frame.routesPending && !edge.path);
+      if (visible !== record.visible) {
+        record.visible = visible;
+        this.staleEdges.add(edge.key);
+      }
     }
-    for (const key of [...this.edges.keys()]) if (!seenEdges.has(key)) this.removeEdge(key);
-    this.syncTrunks(frame, ctx);
-    this.edgeBatch.dirty = true;
+    if (this.edges.size > seenEdges.size) for (const key of [...this.edges.keys()]) if (!seenEdges.has(key)) this.removeEdge(key);
+    this.syncTrunks(frame);
 
     // Starting points.
     const seenStarts = new Set<string>();
@@ -574,28 +820,33 @@ export class SceneView {
       record.glass = start.glass;
       record.primary = start.primary;
       record.root.scale.setScalar(start.primary ? 1 : 0.6);
-      record.pin.element.title = start.flows.length ? `Starts: ${start.flows.join(", ")}` : "Nothing feeds this, so reading starts here";
-      this.updatePin(record.pin, "Start", start.primary && !start.glass, false, false);
+      record.pin.title = start.flows.length ? `Starts: ${start.flows.join(", ")}` : "Nothing feeds this, so reading starts here";
+      this.pins.set(record.pin, "Start", start.primary && !start.glass, false, false);
     }
     for (const id of [...this.starts.keys()]) if (!seenStarts.has(id)) this.removeStart(id);
 
     // Flow marker.
     const marker = frame.marker;
+    this.markerLabel = marker?.label ?? null;
     if (!marker) {
       this.markerState = null;
+      this.chase = null;
+      this.clearRoute();
     } else if (!this.markerState || this.markerState.at !== marker.at || this.markerState.edge !== marker.edge) {
       this.markerState = { ...marker, started: this.clock.getElapsedTime() };
     }
-    if (marker) tag(this.marker, { type: "step", id: marker.flow, part: "marker", index: marker.step, flow: marker.flow });
+    if (marker) for (const part of [this.marker, this.routeLine, this.routeHead]) tag(part, { type: "step", id: marker.flow, part: "marker", index: marker.step, flow: marker.flow });
 
     this.viewFrom = frame.viewFrom;
+    this.store.prune();
+    this.floorStore.prune();
     if (first) this.fit(false);
   }
 
   private originFor(id: string, frame: Frame): THREE.Vector3 | null {
     const parent = frame.visible.get(id)?.parent;
     const record = parent ? (this.nodes.get(parent) ?? this.enclosures.get(`entity:${parent}`)) : null;
-    return record ? record.root.position.clone() : null;
+    return record ? record.position.clone() : null;
   }
 
   /**
@@ -617,33 +868,44 @@ export class SceneView {
   private readonly reported = new Set<string>();
 
   /**
-   * A node's body, from a template when another node already has the same look.
-   * A scene of hundreds of modules has far fewer distinct looks, and building a
-   * shape (its geometry, outline and materials) was most of what an explode step
-   * cost after layout. A copy shares the template's geometry and materials, which
-   * are marked shared so removing one node never disposes them. Shapes that move
-   * themselves (`userData.tick`) are built fresh each time, because a copy would
-   * not move.
+   * A node's body by look, built once and flattened into parts that every node
+   * with that look is drawn from. A scene of hundreds of modules has far fewer
+   * distinct looks, so a node costs a few copies and no objects of its own.
+   * `parts` is null when the shape cannot be drawn as copies; then each node
+   * gets a clone of the source. Shapes that move themselves (`userData.tick`)
+   * are not kept here at all: each is built fresh, because a copy would not move.
    */
-  private nodeBody(shape: string, params: Params, ctx: BuildContext, build: () => THREE.Object3D): THREE.Object3D {
+  private template(shape: string, params: Params, ctx: BuildContext, bounds: Vec3, build: (ctx: BuildContext) => THREE.Object3D): { source: THREE.Object3D; parts: Parts | null; far: Parts | null; fresh: boolean } {
     const key = `${this.mode}|${shape}|${JSON.stringify(params)}`;
     const template = this.nodeTemplates.get(key);
-    if (template) return template.clone();
-    const built = build();
-    if (built.userData.tick) return built;
-    try {
-      const copy = built.clone();
-      built.traverse((child) => {
-        const mesh = child as THREE.Mesh;
-        if (mesh.geometry) mesh.geometry.userData.shared = true;
-        const material = mesh.material as THREE.Material | THREE.Material[] | undefined;
-        for (const m of Array.isArray(material) ? material : material ? [material] : []) m.userData.shared = true;
-      });
-      this.nodeTemplates.set(key, built);
-      return copy;
-    } catch {
-      return built; // Something in it cannot be copied. Use it as it is.
+    if (template) return { ...template, fresh: false };
+    // Materials come from the shared finishes, so shapes of one colour are one draw whatever their sizes.
+    let built = build({ ...ctx, finish: this.edgeFinish });
+    if (built.userData.tick) {
+      // A shape that moves itself may also change its materials, so it gets its own.
+      dispose(built);
+      built = build(ctx);
+      return { source: built, parts: null, far: null, fresh: true };
     }
+    built.traverse((child) => {
+      const mesh = child as THREE.Mesh;
+      if (mesh.geometry) mesh.geometry.userData.shared = true;
+      const material = mesh.material as THREE.Material | THREE.Material[] | undefined;
+      for (const m of Array.isArray(material) ? material : material ? [material] : []) m.userData.shared = true;
+    });
+    const parts = partsOf(built);
+    // From far away: one plain box the size of the shape, in its colour.
+    const fill = this.edgeFinish(String(params.surface ?? "solid"), String(params.color ?? "#888888"), Number(params.opacity ?? 1), Number(params.emphasis ?? 0)).fill;
+    const far = parts ? partsOf(new THREE.Mesh(new THREE.BoxGeometry(bounds[0], bounds[1], bounds[2]), fill)) : null;
+    const made = { source: built, parts, far };
+    this.nodeTemplates.set(key, made);
+    return { ...made, fresh: false };
+  }
+
+  /** The ring on a closed container, as one part that answers for the badge. */
+  private badgeParts(id: string, height: number): Parts {
+    const local = new THREE.Matrix4().compose(new THREE.Vector3(0, height / 2 + 0.16, 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)), new THREE.Vector3(1, 1, 1));
+    return { count: 1, geometry: [BADGE], material: [this.badgeMaterial()], lines: [false], decoration: [true], ref: [{ type: "entity", id, part: "badge" }], local: new Float32Array(local.elements) };
   }
 
   private badgeMaterial(): THREE.Material {
@@ -656,97 +918,138 @@ export class SceneView {
     return this.badge;
   }
 
-  private makePin(pick: Pick, className: string): Pin {
-    const element = document.createElement("div");
-    element.className = `pin ${className}`;
-    element.addEventListener("click", (event) => {
-      event.stopPropagation();
-      this.callbacks.onSelect(pick);
-    });
-    element.addEventListener("dblclick", (event) => {
-      event.stopPropagation();
-      this.callbacks.onOpen(pick);
-    });
-    const object = new CSS2DObject(element);
-    object.center.set(0.5, 1);
-    object.visible = false;
-    return { object, element };
+  private makePin(pick: Pick, className: string, at: THREE.Vector3): Pin {
+    return this.pins.make(at, className, () => this.callbacks.onSelect(pick), () => this.callbacks.onOpen(pick));
   }
 
-  private updatePin(pin: Pin, name: string, visible: boolean, glass: boolean, selected: boolean): void {
-    pin.object.visible = visible;
-    if (!visible) return;
-    if (pin.element.textContent !== name) pin.element.textContent = name; // Text only, never HTML.
-    pin.element.classList.toggle("is-glass", glass);
-    pin.element.classList.toggle("is-selected", selected);
-  }
-
-  private buildNode(node: FrameNode, ctx: ReturnType<typeof buildContext>, signature: string): NodeRecord {
+  private buildNode(node: FrameNode, ctx: ReturnType<typeof buildContext>, signature: string, position: THREE.Vector3): NodeRecord {
     const shape = shapes.getOr(node.look.shape, "block") as NodeShape;
     let params = node.look.params;
     if (node.tint) {
       params = { ...params, color: mixHex(String(params.color), node.tint.color, node.tint.strength) };
     }
-    const built = this.nodeBody(node.look.shape, params, ctx, () =>
+    const template = this.template(node.look.shape, params, ctx, shape.bounds(params), (context) =>
       this.safely(
         node.look.shape,
-        () => shape.build(params, ctx),
-        () => (shapes.getOr("block", "block") as NodeShape).build(params, ctx),
+        () => shape.build(params, context),
+        () => (shapes.getOr("block", "block") as NodeShape).build(params, context),
       ),
     );
-    const inner = new THREE.Group();
-    inner.add(built);
-    const root = new THREE.Group();
-    root.add(inner);
-    root.userData.entity = node.id;
-    tag(root, { type: "entity", id: node.id, part: "body" });
-    if (node.more) {
-      // A ring on top is the badge for what is inside. Hovering it says how many, and a click opens the container.
-      const ring = new THREE.Mesh(BADGE, this.badgeMaterial());
-      ring.rotation.x = Math.PI / 2;
-      ring.position.y = node.size[1] / 2 + 0.16;
-      ring.userData.decoration = true;
-      tag(ring, { type: "entity", id: node.id, part: "badge" });
-      root.add(ring);
-    }
-    const pin = this.makePin({ type: "entity", id: node.id }, "pin-node");
-    pin.object.position.set(0, node.size[1] / 2 + 0.25, 0);
-    root.add(pin.object);
+    const key = `n:${node.id}`;
+    const ref: Pick = { type: "entity", id: node.id, part: "body" };
     const animation = String(params.animation ?? "none");
-    const tick = built.userData.tick as ((t: number) => void) | undefined;
-    return {
+    const tick = template.fresh ? (template.source.userData.tick as ((t: number) => void) | undefined) : undefined;
+    const animated = (animation !== "none" && animations.has(animation)) || Boolean(tick);
+    let root: THREE.Group | null = null;
+    let inner: THREE.Object3D | null = null;
+    let parts: Parts | null = null;
+    let far: Parts | null = null;
+    let still = false;
+    // A big scene starts with plain boxes; `updateDetail` draws what is near in full.
+    const near = !this.lodNodes || animated;
+    if (template.parts) {
+      // Drawn as copies: nothing of its own in the scene.
+      const badge = node.more ? this.badgeParts(node.id, node.size[1]) : null;
+      parts = badge ? joinParts(template.parts, badge) : template.parts;
+      far = template.far && badge ? joinParts(template.far, badge) : template.far;
+      this.store.put(key, near || !far ? parts : far, ref, false, position.x, position.y, position.z);
+      if (animated) inner = new THREE.Object3D();
+    } else {
+      inner = new THREE.Group();
+      inner.add(template.fresh ? template.source : template.source.clone());
+      root = new THREE.Group();
+      root.add(inner);
+      tag(root, ref);
+      if (node.more) {
+        // A ring on top is the badge for what is inside. Hovering it says how many, and a click opens the container.
+        const ring = new THREE.Mesh(BADGE, this.badgeMaterial());
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = node.size[1] / 2 + 0.16;
+        ring.userData.decoration = true;
+        tag(ring, { type: "entity", id: node.id, part: "badge" });
+        root.add(ring);
+      }
+      root.position.copy(position);
+      this.nodeLayer.add(root);
+      // Most of a self-moving shape stands still: only what its tick touches keeps objects of its own.
+      const rest = tick ? stillParts(template.source, tick) : null;
+      if (rest) {
+        this.store.put(key, rest, ref, false, position.x, position.y, position.z);
+        still = true;
+      }
+    }
+    const record: NodeRecord = {
+      seen: unseen(),
+      key,
+      position,
       root,
+      parts,
+      far,
+      near: near || !far,
       inner,
       signature,
       target: new THREE.Vector3(),
       size: node.size,
       glass: false,
       animate: animations.getOr(animation, "none"),
-      animated: (animation !== "none" && animations.has(animation)) || Boolean(tick),
+      animated,
       speed: Number(params.animation_speed ?? 1),
       tick,
-      pin,
+      still,
+      pin: this.makePin({ type: "entity", id: node.id }, "pin-node", position),
       name: node.name,
       label: node.label,
     };
+    if (animated) this.lively.add(record);
+    return record;
   }
 
-  private buildEnclosure(enclosure: FrameEnclosure, ctx: ReturnType<typeof buildContext>, signature: string): EnclosureRecord {
+  /** Draw a node where its record says it is. */
+  private placeNode(record: NodeRecord): void {
+    const p = record.position;
+    if (record.root) {
+      record.root.position.copy(p);
+      if (record.still) {
+        record.inner!.updateMatrix();
+        this.store.transform(record.key, this.scratchM.makeTranslation(p.x, p.y, p.z).multiply(record.inner!.matrix));
+      }
+    } else if (record.inner) {
+      record.inner.updateMatrix();
+      this.store.transform(record.key, this.scratchM.makeTranslation(p.x, p.y, p.z).multiply(record.inner.matrix));
+    } else this.store.place(record.key, p.x, p.y, p.z);
+  }
+
+  private placeEnclosure(record: EnclosureRecord): void {
+    const p = record.position;
+    if (record.root) record.root.position.copy(p);
+    else this.floorStore.place(record.key, p.x, p.y, p.z);
+  }
+
+  private readonly scratchM = new THREE.Matrix4();
+
+  private buildEnclosure(enclosure: FrameEnclosure, ctx: ReturnType<typeof buildContext>, signature: string, position: THREE.Vector3): EnclosureRecord {
     const shape = shapes.getOr(enclosure.look.shape, "plate") as EnclosureShape;
-    const root = new THREE.Group();
     const context = { ...ctx, size: enclosure.size, depth: enclosure.depth, terrace: enclosure.terrace };
-    root.add(
-      this.safely(
-        enclosure.look.shape,
-        () => shape.build(enclosure.look.params, context),
-        () => (shapes.getOr("plate", "plate") as EnclosureShape).build(enclosure.look.params, context),
-      ),
+    const source = this.safely(
+      enclosure.look.shape,
+      () => shape.build(enclosure.look.params, context),
+      () => (shapes.getOr("plate", "plate") as EnclosureShape).build(enclosure.look.params, context),
     );
     // The whole enclosure answers for its owner: the floor, the walls and the corner marks.
-    tag(root, { type: enclosure.type, id: enclosure.id, part: "floor" });
-    const pin = this.makePin({ type: enclosure.type, id: enclosure.id }, `pin-enclosure pin-${enclosure.type}`);
-    root.add(pin.object);
-    return { root, signature, target: new THREE.Vector3(), size: enclosure.size, glass: false, pin };
+    const ref: Pick = { type: enclosure.type, id: enclosure.id, part: "floor" };
+    const key = `e:${enclosure.key}`;
+    const parts = partsOf(source);
+    let root: THREE.Group | null = null;
+    if (parts) this.floorStore.put(key, parts, ref, false, position.x, position.y, position.z);
+    else {
+      root = new THREE.Group();
+      root.add(source);
+      tag(root, ref);
+      root.position.copy(position);
+      this.enclosureLayer.add(root);
+    }
+    const pin = this.makePin({ type: enclosure.type, id: enclosure.id }, `pin-enclosure pin-${enclosure.type}`, position);
+    return { key, position, root, source, signature, target: new THREE.Vector3(), size: enclosure.size, glass: false, pin };
   }
 
   /**
@@ -757,7 +1060,8 @@ export class SceneView {
    */
   private edgeParams(edge: FrameEdge, selected = edge.selected): Record<string, string | number | boolean> {
     let params = edge.look.params;
-    const opacity = Number(params.opacity ?? 1) * (edge.inferred ? INFERRED_OPACITY : 1) * (edge.faint ? 0.45 : 1);
+    const ghost = edge.inferred && !(shapes.get(edge.look.shape) as ConnectorShape | undefined)?.drawsInferred;
+    const opacity = Number(params.opacity ?? 1) * (ghost ? INFERRED_OPACITY : 1) * (edge.faint ? 0.45 : 1);
     if (opacity !== Number(params.opacity ?? 1)) params = { ...params, opacity: +opacity.toFixed(3) };
     if (selected) params = { ...params, color: this.theme.tokens.ink ?? "#ffffff" };
     return params;
@@ -772,38 +1076,259 @@ export class SceneView {
     );
   }
 
-  private buildEdge(edge: FrameEdge, ctx: ReturnType<typeof buildContext>, signature: string): EdgeRecord {
-    const context = { ...ctx, directed: edge.directed, bundle: edge.bundle, routing: this.frame?.routing ?? "direct" };
-    const connector = this.buildConnector(edge, this.edgeParams(edge), context);
-    tag(connector.object, { type: "edge", id: edge.key });
+  private buildEdge(edge: FrameEdge, signature: string): EdgeRecord {
     return {
-      connector,
+      seen: unseen(),
+      asked: edge.faint,
+      connector: null,
+      line: new PathLine(),
+      near: false,
+      reach: (LINK_REACH[edge.look.shape] ?? 60) * edge.bundle * Math.max(0.5, Number(edge.look.params.width ?? 1)),
+      edge,
       signature,
       a: edge.a,
       b: edge.b,
       glass: false,
-      // Infinity, so the first frame always counts as a move and places the connector.
+      faint: edge.faint,
+      visible: true,
+      loose: false,
+      // Infinity, so the first frame always counts as a move and places the link.
       from: new THREE.Vector3(Infinity, 0, 0),
       to: new THREE.Vector3(Infinity, 0, 0),
       path: null,
     };
   }
 
+  /** Build a link's (or a trunk's) full shape and lay it along its path. */
+  private raiseConnector(record: EdgeRecord | TrunkRecord, key: string): Connector {
+    const ctx = buildContext(this.theme, this.mode);
+    const edge = record.edge;
+    const routing = this.frame?.routing ?? "direct";
+    const trunk = "riders" in record;
+    const context = trunk
+      ? { ...ctx, finish: this.edgeFinish, directed: false, bundle: edge.bundle, routing, trunk: record.riders }
+      : { ...ctx, finish: this.edgeFinish, directed: edge.directed, bundle: edge.bundle, routing, inferred: edge.inferred };
+    const connector = this.buildConnector(edge, this.edgeParams(edge, trunk ? false : edge.selected), context);
+    tag(connector.object, trunk ? { type: "edge", id: key, part: "trunk" } : { type: "edge", id: key });
+    record.connector = connector;
+    this.layConnector(record);
+    return connector;
+  }
+
+  /** Put a built shape where its link runs now. */
+  private layConnector(record: EdgeRecord | TrunkRecord): void {
+    const connector = record.connector;
+    if (!connector) return;
+    const points = record.line.points;
+    const routed = "riders" in record || record.path !== null;
+    if (routed && connector.setPath) connector.setPath(points);
+    else if (Number.isFinite(points[0]!.x)) connector.setEnds(points[0]!, points[points.length - 1]!);
+    // A routed link that marks where it crosses a boundary (an arc's portals).
+    if (connector.setCrossings && !("riders" in record) && this.frame) {
+      const path = record.path;
+      const walls = path && this.frame.routing === "conveyor" ? this.wallsOf(this.frame) : [];
+      connector.setCrossings(path ? crossings(path, walls).map((c) => ({ at: v3(c.at), color: c.color })) : []);
+    }
+  }
+
+  private dropConnector(record: EdgeRecord | TrunkRecord): void {
+    if (!record.connector) return;
+    if (record.loose) this.edgeLayer.remove(record.connector.object);
+    dispose(record.connector.object);
+    record.connector = null;
+    record.loose = false;
+  }
+
+  /** A place along a link, from its full shape when that is built (an arc bows), else from its line. */
+  private pointOn(record: EdgeRecord, t: number, target: THREE.Vector3): THREE.Vector3 {
+    return record.connector ? record.connector.pointAt(t, target) : record.line.pointAt(t, target);
+  }
+
+  /** The material a far link's line is drawn with: the link's own colour, as solid as the link. */
+  private farLine(edge: FrameEdge): THREE.Material {
+    const params = this.edgeParams(edge);
+    const color = String(params.rail || params.color || "#888888");
+    const opacity = Number(params.opacity ?? 1);
+    const key = `${color}|${opacity}`;
+    let material = this.farLines.get(key);
+    if (!material) {
+      material = new THREE.LineBasicMaterial({ color, transparent: opacity < 1, opacity });
+      material.userData.shared = true;
+      this.farLines.set(key, material);
+    }
+    return material;
+  }
+  private farLines = new Map<string, THREE.Material>();
+
+  /**
+   * Draw a link (or a trunk) as it is now: in full when near, as its line when
+   * far. Its objects are never in the scene: they are flattened into copies
+   * each time the link changes. One that cannot be copies goes into the scene
+   * as it is. Returns true when a full shape had to be built.
+   */
+  private drawLink(key: string, id: string, record: EdgeRecord | TrunkRecord, ref: Pick): boolean {
+    if (!record.visible || !Number.isFinite(record.line.points[0]!.x)) {
+      this.store.drop(key);
+      if (record.loose) record.connector!.object.visible = false;
+      return false;
+    }
+    if (!record.near) {
+      // Its marks sit on the full shape while there is one, so they are put on the line again.
+      if (record.connector && !("riders" in record)) this.marks.refresh(id);
+      this.dropConnector(record);
+      // A trunk only gathers belts that are drawn in full. Far away the belts' own lines are enough.
+      if ("riders" in record) this.store.drop(key);
+      else this.store.put(key, record.line.parts(this.farLine(record.edge), 0.01), ref, record.glass);
+      return false;
+    }
+    if (record.loose) {
+      record.connector!.object.visible = true;
+      return false;
+    }
+    const built = !record.connector;
+    const connector = record.connector ?? this.raiseConnector(record, id);
+    if (built && !("riders" in record)) this.marks.refresh(id);
+    const parts = partsOf(connector.object);
+    if (parts) {
+      this.store.put(key, parts, ref, record.glass);
+      return built;
+    }
+    this.store.drop(key);
+    record.loose = true;
+    if (record.glass) setGlass(connector.object, true, this.glass);
+    this.edgeLayer.add(connector.object);
+    return built;
+  }
+
+  /**
+   * Bring the drawn links up to date with what changed since the last frame.
+   * Building full shapes is the one costly step, so only so many are built per
+   * frame. The rest stay as they are and are done on the next frames.
+   */
+  private syncLinks(): void {
+    let builds = 0;
+    for (const key of this.staleEdges) {
+      const record = this.edges.get(key);
+      this.staleEdges.delete(key);
+      if (record && this.drawLink(`l:${key}`, key, record, { type: "edge", id: key })) builds++;
+      if (builds >= BUILDS_PER_FRAME) break;
+    }
+    for (const key of this.staleTrunks) {
+      if (builds >= BUILDS_PER_FRAME) break;
+      const record = this.trunks.get(key);
+      this.staleTrunks.delete(key);
+      if (record && this.drawLink(`t:${key}`, key, record, { type: "edge", id: key, part: "trunk" })) builds++;
+    }
+    if (this.staleEdges.size || this.staleTrunks.size) this.invalidate();
+  }
+
+  // -- level of detail --------------------------------------------------------------
+
+  private lodLinks = false;
+  private lodNodes = false;
+  private detailStale = true;
+  private readonly detailAt = new THREE.Vector3(Infinity, 0, 0);
+
+  /**
+   * Decide, for every link and shape, whether the camera is near enough for the
+   * full thing. Only arithmetic, and only when the camera has moved a little or
+   * the frame changed. What flips is redrawn by `syncLinks` and here.
+   */
+  private updateDetail(): void {
+    const eye = this.camera.position;
+    // A small scene is drawn in full wherever the camera is, so only a new frame can change anything.
+    if (!this.detailStale && !this.lodLinks && !this.lodNodes) return;
+    const step = eye.distanceTo(this.controls.target) * DETAIL_STEP;
+    if (!this.detailStale && eye.distanceToSquared(this.detailAt) < step * step) return;
+    this.detailAt.copy(eye);
+    const focus = Boolean(this.frame?.focus);
+    const grid = this.detailGrid;
+    if (this.detailStale) {
+      // A new frame: look at everything once, and sort it by where it is for the camera moves that follow.
+      this.detailStale = false;
+      grid.clear();
+      this.detailNear = [];
+      const sorted = this.lodLinks || this.lodNodes;
+      const consider = (item: DetailItem, x: number, z: number, reach: number): void => {
+        this.detail(item, eye, focus);
+        if (!sorted) return;
+        if (this.isNear(item)) this.detailNear.push(item);
+        grid.add(item, x, z, reach);
+      };
+      for (const [key, record] of this.edges) consider({ kind: 0, key, edge: record, pass: 0 }, record.line.center.x, record.line.center.z, record.reach * HOLD + record.line.radius);
+      for (const [key, record] of this.trunks) consider({ kind: 1, key, trunk: record, pass: 0 }, record.line.center.x, record.line.center.z, record.reach * HOLD + record.line.radius);
+      for (const [id, record] of this.nodes) {
+        if (!record.parts) continue;
+        consider({ kind: 2, key: id, node: record, pass: 0 }, record.target.x, record.target.z, Math.max(record.size[0], record.size[1], record.size[2]) * NODE_REACH * HOLD);
+      }
+      return;
+    }
+    // The camera moved: only what is in full now (it may have to go) and what is near enough that it may have to come.
+    const pass = ++this.detailPass;
+    const next: DetailItem[] = [];
+    const visit = (item: DetailItem): void => {
+      if (item.pass === pass) return;
+      item.pass = pass;
+      this.detail(item, eye, focus);
+      if (this.isNear(item)) next.push(item);
+    };
+    for (const item of this.detailNear) visit(item);
+    grid.near(eye.x, eye.z, visit);
+    this.detailNear = next;
+  }
+
+  private isNear(item: DetailItem): boolean {
+    return item.kind === 0 ? item.edge.near : item.kind === 1 ? item.trunk.near : item.node.near;
+  }
+
+  /** Decide whether one thing is drawn in full or as its far stand-in, and switch it if that changed. */
+  private detail(item: DetailItem, eye: THREE.Vector3, focus: boolean): void {
+    if (item.kind === 0) {
+      const record = item.edge;
+      // What is selected or in focus is what the reader is looking at: always in full.
+      const near = !this.lodLinks || record.loose || record.edge.selected || (focus && !record.glass) || record.line.distanceTo(eye) < record.reach * (record.near ? HOLD : 1);
+      if (near === record.near) return;
+      record.near = near;
+      this.staleEdges.add(item.key);
+    } else if (item.kind === 1) {
+      const record = item.trunk;
+      const near = !this.lodLinks || record.loose || (focus && !record.glass) || record.line.distanceTo(eye) < record.reach * (record.near ? HOLD : 1);
+      if (near === record.near) return;
+      record.near = near;
+      this.staleTrunks.add(item.key);
+    } else {
+      const record = item.node;
+      const reach = Math.max(record.size[0], record.size[1], record.size[2]) * NODE_REACH * (record.near ? HOLD : 1);
+      const near = !this.lodNodes || !record.far || record.animated || item.key === this.selected || (focus && !record.glass) || eye.distanceToSquared(record.position) < reach * reach;
+      if (near === record.near) return;
+      record.near = near;
+      this.store.put(record.key, near ? record.parts! : record.far!, { type: "entity", id: item.key, part: "body" }, record.glass);
+      this.placeNode(record);
+    }
+  }
+
   private removeNode(id: string): void {
     const record = this.nodes.get(id);
     if (!record) return;
-    this.nodeLayer.remove(record.root);
-    record.pin.element.remove();
-    dispose(record.root);
+    this.store.drop(record.key);
+    if (record.root) {
+      this.nodeLayer.remove(record.root);
+      dispose(record.root);
+    }
+    this.pins.remove(record.pin);
+    this.unsettled.delete(record);
+    this.lively.delete(record);
     this.nodes.delete(id);
   }
 
   private removeEnclosure(key: string): void {
     const record = this.enclosures.get(key);
     if (!record) return;
-    this.enclosureLayer.remove(record.root);
-    record.pin.element.remove();
-    dispose(record.root);
+    this.floorStore.drop(record.key);
+    if (record.root) this.enclosureLayer.remove(record.root);
+    dispose(record.source);
+    this.pins.remove(record.pin);
+    this.unsettled.delete(record);
     this.enclosures.delete(key);
   }
 
@@ -821,9 +1346,9 @@ export class SceneView {
       return mesh;
     });
     tag(root, { type: "start", id });
-    const pin = this.makePin({ type: "start", id }, "pin-start");
-    pin.object.position.set(-0.5, 0.12, 0); // Low, by the chevrons, so it does not cover the name above.
-    root.add(pin.object);
+    const pin = this.makePin({ type: "start", id }, "pin-start", root.position);
+    pin.dx = -0.5;
+    pin.dy = 0.12; // Low, by the chevrons, so it does not cover the name above.
     return { root, chevrons, pin, glass: false, primary: true };
   }
 
@@ -831,7 +1356,7 @@ export class SceneView {
     const record = this.starts.get(id);
     if (!record) return;
     this.startLayer.remove(record.root);
-    record.pin.element.remove();
+    this.pins.remove(record.pin);
     dispose(record.root);
     this.starts.delete(id);
   }
@@ -873,6 +1398,8 @@ export class SceneView {
       finish.edge?.dispose();
     }
     this.edgeFinishes = new Map();
+    for (const material of this.farLines.values()) material.dispose();
+    this.farLines = new Map();
   }
 
   /** The boxes a belt can pass through on the floor: open containers and drawn groups, in their own colours. */
@@ -891,62 +1418,104 @@ export class SceneView {
    * stretch is drawn once, wider by how many ride it, over their own belts. So
    * links travel as one trunk and split where they join or leave.
    */
-  private syncTrunks(frame: Frame, ctx: ReturnType<typeof buildContext>): void {
-    const seen = new Set<string>();
-    const byKey = new Map(frame.edges.map((e) => [e.key, e]));
-    for (const trunk of frame.trunks) {
-      const riders = trunk.edges.map((k) => byKey.get(k)).filter((e): e is FrameEdge => Boolean(e));
-      const first = riders[0];
-      if (!first || riders.length < 2) continue;
-      seen.add(trunk.key);
-      const bundle = Math.max(...riders.map((e) => e.bundle));
-      const faint = riders.every((e) => e.faint);
-      const glass = riders.every((e) => e.glass);
-      const edge = { ...first, faint, bundle };
-      const params = this.edgeParams(edge, false);
-      const signature = JSON.stringify([edge.look.shape, params, bundle, riders.length, frame.routing]);
-      let record = this.trunks.get(trunk.key);
-      if (!record || record.signature !== signature) {
-        if (record) this.removeTrunk(trunk.key);
-        const context = { ...ctx, finish: this.edgeFinish, directed: false, bundle, routing: frame.routing, trunk: riders.length };
-        const connector = this.buildConnector(edge, params, context);
-        tag(connector.object, { type: "edge", id: trunk.key, part: "trunk" });
-        record = { connector, signature, points: [] };
-        this.trunks.set(trunk.key, record);
-        this.edgeLayer.add(connector.object);
-      }
-      if (record.points !== trunk.points) {
-        record.points = trunk.points;
-        if (record.connector.setPath) record.connector.setPath(trunk.points.map(v3));
-        else record.connector.setEnds(v3(trunk.points[0]!), v3(trunk.points[trunk.points.length - 1]!));
-      }
-      setGlass(record.connector.object, glass, this.glass);
-      record.connector.object.visible = !frame.routesPending;
+  private syncTrunks(frame: Frame): void {
+    if (!frame.trunks.length) {
+      for (const key of [...this.trunks.keys()]) this.removeTrunk(key);
+      this.trunkPass = null;
+      return;
     }
-    for (const key of [...this.trunks.keys()]) if (!seen.has(key)) this.removeTrunk(key);
+    const shown = !frame.routesPending;
+    // The same trunks over the same links as last time: only what is in focus can have
+    // changed, which is read straight off the records with nothing looked up by name.
+    const pass = this.trunkPass;
+    if (pass && pass.of === frame.trunks && pass.epoch === this.edgeEpoch && pass.routing === frame.routing) {
+      for (const item of pass.items) item.record = this.syncTrunk(item.trunk, item.list, item.record, frame.routing, shown);
+      return;
+    }
+    const seen = new Set<string>();
+    const items: { trunk: Frame["trunks"][number]; record: TrunkRecord; list: EdgeRecord[] }[] = [];
+    for (const trunk of frame.trunks) {
+      const list: EdgeRecord[] = [];
+      for (const k of trunk.edges) {
+        const e = this.edges.get(k);
+        if (e) list.push(e);
+      }
+      if (list.length < 2) continue;
+      seen.add(trunk.key);
+      items.push({ trunk, list, record: this.syncTrunk(trunk, list, this.trunks.get(trunk.key), frame.routing, shown) });
+    }
+    this.trunkPass = { of: frame.trunks, epoch: this.edgeEpoch, routing: frame.routing, items };
+    if (this.trunks.size > seen.size) for (const key of [...this.trunks.keys()]) if (!seen.has(key)) this.removeTrunk(key);
   }
+
+  /** Bring one trunk's record up to date with the links that ride it, building it when it is new or looks different. */
+  private syncTrunk(trunk: Frame["trunks"][number], list: EdgeRecord[], record: TrunkRecord | undefined, routing: string, shown: boolean): TrunkRecord {
+    const riders = list.length;
+    const first = list[0]!.edge;
+    let bundle = 0;
+    let faint = true;
+    let glass = true;
+    for (let i = 0; i < riders; i++) {
+      const e = list[i]!;
+      if (e.edge.bundle > bundle) bundle = e.edge.bundle;
+      faint &&= e.asked;
+      glass &&= e.glass;
+    }
+    if (glass && record) faint = record.faint; // As for links: faint does not show on glass.
+    const signature =
+      record && sameAs(record.seen, first.look, bundle, riders * 2 + (faint ? 1 : 0), routing)
+        ? record.signature
+        : `${lookKey(first.look)}|${faint ? 1 : 0}|${bundle}|${riders}|${routing}`;
+    if (!record || record.signature !== signature) {
+      if (record) this.removeTrunk(trunk.key);
+      const edge = { ...first, faint, bundle };
+      record = { connector: null, line: new PathLine(), near: false, reach: (LINK_REACH[first.look.shape] ?? 60) * bundle * 1.5, edge, riders, signature, points: [], glass: false, faint, visible: true, loose: false, seen: unseen() };
+      sameAs(record.seen, first.look, bundle, riders * 2 + (faint ? 1 : 0), routing);
+      this.trunks.set(trunk.key, record);
+      this.staleTrunks.add(trunk.key);
+    }
+    if (record.points !== trunk.points) {
+      record.points = trunk.points;
+      record.line.set(trunk.points.map(v3));
+      if (record.connector) this.layConnector(record);
+      this.staleTrunks.add(trunk.key);
+    }
+    if (record.glass !== glass) {
+      record.glass = glass;
+      if (record.loose) setGlass(record.connector!.object, glass, this.glass);
+      else this.store.glass(`t:${trunk.key}`, glass);
+    }
+    if (shown !== record.visible) {
+      record.visible = shown;
+      this.staleTrunks.add(trunk.key);
+    }
+    return record;
+  }
+
 
   private removeTrunk(key: string): void {
     const record = this.trunks.get(key);
     if (!record) return;
-    this.edgeLayer.remove(record.connector.object);
-    dispose(record.connector.object);
+    this.store.drop(`t:${key}`);
+    this.dropConnector(record);
     this.trunks.delete(key);
   }
 
   private removeEdge(key: string): void {
     const record = this.edges.get(key);
     if (!record) return;
-    this.edgeLayer.remove(record.connector.object);
-    dispose(record.connector.object);
+    this.store.drop(`l:${key}`);
+    this.dropConnector(record);
+    this.staleEdges.delete(key);
     this.edges.delete(key);
+    this.edgeEpoch++;
   }
 
   // -- camera -----------------------------------------------------------------------
 
   private boxOf(id: string): { position: THREE.Vector3; size: Vec3 } | null {
     const record = this.nodes.get(id) ?? this.enclosures.get(`entity:${id}`);
-    return record ? { position: record.root.position, size: record.size } : null;
+    return record ? { position: record.position, size: record.size } : null;
   }
 
   private moveCamera(position: THREE.Vector3, target: THREE.Vector3, animate: boolean): void {
@@ -979,7 +1548,8 @@ export class SceneView {
     // A grounded scene is flat, so the sphere around it overstates what has to fit.
     const snug = this.mode === "ground" ? 0.82 : 1.05;
     const distance = (sphere.radius / Math.sin((this.camera.fov * Math.PI) / 360)) * (snug / aspect);
-    this.moveCamera(sphere.center.clone().addScaledVector(from.normalize(), distance), sphere.center, animate);
+    const view = this.aim(sphere.center, from.normalize(), distance);
+    this.moveCamera(view.position, view.target, animate);
   }
 
   /** Bring one thing to the middle of the view, keeping the viewing direction. */
@@ -990,7 +1560,8 @@ export class SceneView {
     const radius = Math.max(2.5, Math.hypot(...record.size) * 2.2);
     const current = this.camera.position.distanceTo(this.controls.target);
     const distance = Math.min(current, Math.max(radius * 2.4, 9));
-    this.moveCamera(record.target.clone().addScaledVector(direction, distance), record.target.clone(), true);
+    const view = this.aim(record.target, direction, distance);
+    this.moveCamera(view.position, view.target, true);
   }
 
   /** Frame a box in space, keeping the viewing direction. Used for things that are not stations, such as an X-ray's floors. */
@@ -1000,7 +1571,8 @@ export class SceneView {
     const sphere = box.getBoundingSphere(new THREE.Sphere());
     const direction = this.camera.position.clone().sub(this.controls.target).normalize();
     const distance = (Math.max(3, sphere.radius) / Math.sin((this.camera.fov * Math.PI) / 360)) * room;
-    this.moveCamera(sphere.center.clone().addScaledVector(direction, distance), sphere.center, true);
+    const view = this.aim(sphere.center, direction, distance);
+    this.moveCamera(view.position, view.target, true);
   }
 
   /** Frame a few things together, keeping the viewing direction. Used to follow a flow. */
@@ -1017,7 +1589,162 @@ export class SceneView {
     const direction = this.camera.position.clone().sub(this.controls.target).normalize();
     // Leave room around the subject so its surroundings stay in the picture.
     const distance = (Math.max(4, sphere.radius) / Math.sin((this.camera.fov * Math.PI) / 360)) * room;
-    this.moveCamera(sphere.center.clone().addScaledVector(direction, distance), sphere.center, true);
+    const view = this.aim(sphere.center, direction, distance);
+    this.moveCamera(view.position, view.target, true);
+  }
+
+  /** Say how much of the bottom of the view a panel covers. Framing then centres things in what is left. */
+  setInsets(bottom: number): void {
+    this.insetBottom = Math.max(0, bottom);
+  }
+
+  /**
+   * Where the camera goes to see `center` from `direction` at `distance`. With
+   * a panel over the bottom of the view the camera steps back a little and
+   * looks below the subject, so the subject sits in the middle of the free part.
+   */
+  private aim(center: THREE.Vector3, direction: THREE.Vector3, distance: number): { position: THREE.Vector3; target: THREE.Vector3 } {
+    const share = Math.min(0.6, this.insetBottom / Math.max(1, this.host.clientHeight));
+    const far = distance / (1 - share * 0.8);
+    const right = new THREE.Vector3(0, 1, 0).cross(direction);
+    if (right.lengthSq() < 1e-6) right.set(1, 0, 0);
+    const up = direction.clone().cross(right.normalize());
+    const target = center.clone().addScaledVector(up, -share * far * Math.tan((this.camera.fov * Math.PI) / 360));
+    return { position: target.clone().addScaledVector(direction, far), target };
+  }
+
+  /**
+   * Follow a flow step in three beats, so a step is read before it is watched:
+   *
+   *   establish  a wide shot from higher up that holds both ends, while the
+   *              route about to be travelled draws itself from one to the other
+   *   ride       the camera comes down and travels with the marker
+   *   settle     it ends close on the place the step happens
+   *
+   * A step with no link to travel (the first one, or two steps in one place)
+   * is framed where it happens. So is every step when motion is off.
+   */
+  followStep(at: string, edgeKey: string | null, ends: string[]): void {
+    const dest = this.nodes.get(at) ?? this.enclosures.get(`entity:${at}`);
+    if (!dest) return;
+    const state = this.markerState;
+    const edge = edgeKey ? this.edges.get(edgeKey) : null;
+    this.chase = null;
+    this.clearRoute();
+    if (!edge || !state || state.at !== at || !this.motion) {
+      this.establishing = false;
+      this.frameThings(edge ? [at, ...ends] : [at], edge ? 2 : 1.7);
+      return;
+    }
+    const now = this.clock.getElapsedTime();
+    // The reader's own viewing direction, unless the camera is still up in the last wide shot.
+    if (!this.followDirection || !this.establishing) this.followDirection = this.camera.position.clone().sub(this.controls.target).normalize();
+    const direction = this.followDirection.clone();
+    const sin = Math.sin((this.camera.fov * Math.PI) / 360);
+    const near = Math.max(4, Math.hypot(...dest.size) / 2);
+
+    // The route as points, in the order travelled.
+    const points: THREE.Vector3[] = [];
+    let length = 0;
+    const count = 48;
+    for (let i = 0; i <= count; i++) {
+      const u = i / count;
+      points.push(this.pointOn(edge, state.reversed ? 1 - u : u, new THREE.Vector3()));
+      if (i) length += points[i]!.distanceTo(points[i - 1]!);
+    }
+    state.seconds = pace.travel(length);
+    const hold = Math.max(pace.establish(), CAMERA_SECONDS + 0.15);
+    // The marker waits where it sets off until the wide shot has been read.
+    state.started = now + hold;
+
+    // Establish: both ends and the whole route, from higher up so it reads like a map.
+    const sphere = new THREE.Box3().setFromPoints(points).getBoundingSphere(new THREE.Sphere());
+    const wide = (Math.max(near, sphere.radius + near * 0.6) / sin) * 1.25;
+    const view = this.aim(sphere.center, raised(direction, 16), wide);
+    this.establishing = true;
+    this.moveCamera(view.position, view.target, true);
+    this.buildRoute(points, length, wide * 0.011);
+    this.route = { points, started: now + CAMERA_SECONDS * 0.45, until: now + hold };
+
+    // Ride, then settle: set up here, played by the render loop.
+    this.chase = { distance: (near / sin) * 1.9, direction, blend: null, dest: dest.target.clone(), settle: (near / sin) * 1.5 };
+  }
+
+  /** Seconds until the flow marker reaches the step it is travelling to. Zero when it is resting. */
+  arrival(): number {
+    const state = this.markerState;
+    if (!state || !state.edge || !this.motion) return 0;
+    return Math.max(0, state.started + (state.seconds ?? pace.travel(0)) - this.clock.getElapsedTime());
+  }
+
+  /** A flat ribbon along the route, a little above it, built in travel order so it can be revealed from its start. */
+  private buildRoute(points: THREE.Vector3[], length: number, width: number): void {
+    // Even spacing, so the reveal moves at a steady pace whatever the path's own points are.
+    const steps = Math.min(600, Math.max(24, Math.ceil(length / 0.35)));
+    const even: THREE.Vector3[] = [];
+    let seg = 1;
+    let walked = 0;
+    for (let i = 0; i <= steps; i++) {
+      const want = (i / steps) * length;
+      while (seg < points.length - 1 && walked + points[seg]!.distanceTo(points[seg - 1]!) < want) walked += points[seg]!.distanceTo(points[seg - 1]!), seg++;
+      const span = points[seg]!.distanceTo(points[seg - 1]!);
+      even.push(new THREE.Vector3().lerpVectors(points[seg - 1]!, points[seg]!, span > 1e-9 ? Math.min(1, (want - walked) / span) : 0));
+    }
+    const half = Math.max(0.09, width) / 2;
+    const position = new Float32Array((steps + 1) * 6);
+    const index: number[] = [];
+    const up = new THREE.Vector3(0, 1, 0);
+    const side = new THREE.Vector3(1, 0, 0);
+    const along = new THREE.Vector3();
+    for (let i = 0; i <= steps; i++) {
+      along.subVectors(even[Math.min(steps, i + 1)]!, even[Math.max(0, i - 1)]!);
+      const flat = new THREE.Vector3().crossVectors(along, up);
+      // Going straight up or down there is no sideways: keep the last one.
+      if (flat.lengthSq() > 1e-8) side.copy(flat.normalize());
+      const p = even[i]!;
+      position.set([p.x - side.x * half, p.y + 0.14, p.z - side.z * half, p.x + side.x * half, p.y + 0.14, p.z + side.z * half], i * 6);
+      if (i) index.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2 - 1, i * 2 + 1, i * 2);
+    }
+    this.routeLine.geometry.dispose();
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.BufferAttribute(position, 3));
+    geometry.setIndex(index);
+    geometry.setDrawRange(0, 0);
+    this.routeLine.geometry = geometry;
+    this.routeHead.scale.setScalar(Math.max(0.5, half * 5));
+    if (this.route) this.route.points = even;
+    this.routePoints = even;
+  }
+  private routePoints: THREE.Vector3[] = [];
+
+  private clearRoute(): void {
+    if (this.route || this.routeLine.visible) this.invalidate();
+    this.route = null;
+    this.routeLine.visible = this.routeHead.visible = false;
+  }
+
+  /** Draw the route in over the wide shot, keep it while the marker rides it, drop it on arrival. */
+  private placeRoute(t: number): void {
+    const route = this.route;
+    const state = this.markerState;
+    if (!route || !state) return;
+    if (t >= state.started + (state.seconds ?? 0)) return this.clearRoute();
+    const points = this.routePoints;
+    const k = Math.min(1, Math.max(0, (t - route.started) / Math.max(0.05, route.until - route.started - 0.25)));
+    const eased = k * k * (3 - 2 * k);
+    const at = Math.min(points.length - 1, Math.floor(eased * (points.length - 1)));
+    this.routeLine.geometry.setDrawRange(0, at * 6);
+    this.routeLine.visible = at > 0;
+    // The arrowhead leads the line, and is gone once the marker sets off along it.
+    const head = at > 0 && t < state.started;
+    this.routeHead.visible = head;
+    if (head) {
+      const tip = points[at]!;
+      const from = points[Math.max(0, at - 1)]!;
+      this.routeHead.position.set(tip.x, tip.y + 0.14, tip.z);
+      const way = this.scratchA.subVectors(tip, from);
+      if (way.lengthSq() > 1e-10) this.routeHead.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), way.normalize());
+    }
   }
 
   /** Is this thing comfortably on screen? Used to decide whether to move the camera. */
@@ -1048,15 +1775,27 @@ export class SceneView {
     );
   }
 
-  /** The first shape the ray set by `setRay` hits, with where it hit. */
+  /**
+   * The first shape the ray set by `setRay` hits, with where it hit. Worked
+   * out from the shapes' boxes, since most shapes have no objects of their own.
+   */
   private hitNode(): { id: string; point: THREE.Vector3 } | null {
-    for (const hit of this.raycaster.intersectObjects(this.nodeLayer.children, true)) {
-      if (hit.object.userData.decoration || !(hit.object as THREE.Mesh).isMesh) continue;
-      for (let at: THREE.Object3D | null = hit.object; at; at = at.parent) {
-        if (at.userData.entity) return { id: at.userData.entity as string, point: hit.point };
+    const ray = this.raycaster.ray;
+    let best: { id: string; point: THREE.Vector3 } | null = null;
+    let nearest = Infinity;
+    const box = new THREE.Box3();
+    const size = new THREE.Vector3();
+    const point = new THREE.Vector3();
+    for (const [id, record] of this.nodes) {
+      box.setFromCenterAndSize(record.position, size.set(record.size[0], record.size[1], record.size[2]));
+      if (!ray.intersectBox(box, point)) continue;
+      const distance = point.distanceToSquared(ray.origin);
+      if (distance < nearest) {
+        nearest = distance;
+        best = { id, point: point.clone() };
       }
     }
-    return null;
+    return best;
   }
 
   private pickNode(event: PointerEvent | MouseEvent): string | null {
@@ -1085,8 +1824,8 @@ export class SceneView {
   /** What is drawn under the pointer, to the pixel. See picker.ts. */
   private pick(event: PointerEvent | MouseEvent): Pick | null {
     const rect = this.renderer.domElement.getBoundingClientRect();
-    this.edgeBatch.sync();
-    return this.picker.pick(this.renderer, this.scene, this.camera, event.clientX - rect.left, event.clientY - rect.top, this.enclosureLayer);
+    this.syncDraws();
+    return this.picker.pick(this.renderer, this.scene, this.camera, event.clientX - rect.left, event.clientY - rect.top, this.backLayer);
   }
 
   /** How many drawn things stand for nothing. The rule is that this is zero. */
@@ -1123,7 +1862,7 @@ export class SceneView {
     if (entity === this.hoverPinned) return;
     for (const id of [this.hoverPinned, entity]) {
       const record = id ? this.nodes.get(id) : null;
-      if (record) this.updatePin(record.pin, record.name, record.label || id === entity, record.glass, record.pin.element.classList.contains("is-selected"));
+      if (record) this.pins.set(record.pin, record.name, record.label || id === entity, record.glass, record.pin.selected);
     }
     this.hoverPinned = entity;
     this.invalidate();
@@ -1142,10 +1881,10 @@ export class SceneView {
       if (!id || !record) return;
       const normal =
         this.mode === "ground" ? new THREE.Vector3(0, 1, 0) : this.camera.getWorldDirection(new THREE.Vector3()).negate();
-      const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(normal, record.root.position);
+      const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(normal, record.position);
       const hit = this.raycaster.ray.intersectPlane(plane, new THREE.Vector3());
       if (!hit) return;
-      this.drag = { id, plane, offset: record.root.position.clone().sub(hit), start: record.root.position.clone() };
+      this.drag = { id, plane, offset: record.position.clone().sub(hit), start: record.position.clone() };
       this.controls.enabled = false;
       dom.setPointerCapture(event.pointerId);
     });
@@ -1156,7 +1895,8 @@ export class SceneView {
         const record = this.nodes.get(this.drag.id);
         if (hit && record) {
           record.target.copy(hit.add(this.drag.offset));
-          record.root.position.copy(record.target);
+          record.position.copy(record.target);
+          this.placeNode(record);
           this.routesStale = true;
           this.invalidate();
         }
@@ -1169,7 +1909,7 @@ export class SceneView {
       this.pointer.down = false;
       if (this.drag) {
         const record = this.nodes.get(this.drag.id);
-        const delta = record ? record.root.position.clone().sub(this.drag.start) : new THREE.Vector3();
+        const delta = record ? record.position.clone().sub(this.drag.start) : new THREE.Vector3();
         const id = this.drag.id;
         this.drag = null;
         this.controls.enabled = true;
@@ -1189,7 +1929,7 @@ export class SceneView {
       this.hovered = null;
       this.hoverRef = null;
       const record = this.hoverPinned ? this.nodes.get(this.hoverPinned) : null;
-      if (record) this.updatePin(record.pin, record.name, record.label, record.glass, record.pin.element.classList.contains("is-selected"));
+      if (record) this.pins.set(record.pin, record.name, record.label, record.glass, record.pin.selected);
       this.hoverPinned = null;
       this.callbacks.onHover(null, 0, 0);
       this.invalidate();
@@ -1208,8 +1948,7 @@ export class SceneView {
    * arrives, and is not touched here.
    */
   private updateLinks(): void {
-    let moved = false;
-    for (const record of this.edges.values()) {
+    for (const [key, record] of this.edges) {
       if (record.path) continue;
       const a = this.boxOf(record.a);
       const b = this.boxOf(record.b);
@@ -1219,10 +1958,19 @@ export class SceneView {
       if (from.distanceToSquared(record.from) < 1e-8 && to.distanceToSquared(record.to) < 1e-8) continue;
       record.from.copy(from);
       record.to.copy(to);
-      record.connector.setEnds(from, to);
-      moved = true;
+      record.line.set([from.clone(), to.clone()]);
+      this.anchorsMoved = true;
+      if (record.connector) this.layConnector(record);
+      this.staleEdges.add(key);
     }
-    if (moved) this.edgeBatch.dirty = true;
+  }
+
+  /** Everything drawn as copies, brought up to date and handed to the graphics card. */
+  private syncDraws(): void {
+    this.updateDetail();
+    this.syncLinks();
+    this.store.sync();
+    this.floorStore.sync();
   }
 
   // -- the loop ---------------------------------------------------------------------
@@ -1248,22 +1996,24 @@ export class SceneView {
     // Ease things towards where the layout put them.
     let moving = Boolean(this.drag);
     let animated = this.motion && (Boolean(this.markerState) || this.marks.moving || this.overlays.some((o) => o.active) || [...this.starts.values()].some((s) => s.primary && !s.glass));
-    const settle = (record: { root: THREE.Group; target: THREE.Vector3 }) => {
-      const far = record.root.position.distanceToSquared(record.target);
-      if (far === 0) return;
-      if (far < 1e-7) record.root.position.copy(record.target);
-      else record.root.position.lerp(record.target, ease);
-      moving = true;
-    };
-    for (const record of this.nodes.values()) {
-      if (!this.drag) settle(record);
-      if (record.animated && !record.glass) animated ||= this.motion;
+    // Only what is still on its way is visited, however much the scene holds.
+    if (!this.drag) {
+      for (const record of this.unsettled) {
+        const far = record.position.distanceToSquared(record.target);
+        if (far < 1e-7) {
+          record.position.copy(record.target);
+          this.unsettled.delete(record);
+        } else record.position.lerp(record.target, ease);
+        if ("name" in record) this.placeNode(record);
+        else this.placeEnclosure(record);
+        moving = true;
+      }
     }
-    for (const record of this.enclosures.values()) settle(record);
+    if (this.motion && !animated) for (const record of this.lively) if (!record.glass) { animated = true; break; }
 
     let cameraMoved = false;
     if (this.cameraMove) {
-      const k = Math.min(1, (t - this.cameraMove.started) / 0.7);
+      const k = Math.min(1, (t - this.cameraMove.started) / CAMERA_SECONDS);
       const s = k * k * (3 - 2 * k);
       this.controls.setView(
         this.scratchA.lerpVectors(this.cameraMove.from, this.cameraMove.to, s).clone(),
@@ -1272,11 +2022,35 @@ export class SceneView {
       if (k >= 1) this.cameraMove = null;
       cameraMoved = true;
     }
+    // Riding along with the flow marker, once the camera has reached where the trip begins.
+    if (this.chase && !this.cameraMove) {
+      const state = this.markerState;
+      const chase = this.chase;
+      if (!state) this.chase = null;
+      else if (t >= state.started) {
+        this.establishing = false;
+        // Ease out of the wide shot into the ride, so the camera never jumps.
+        chase.blend ??= { position: this.camera.position.clone(), target: this.controls.target.clone(), started: t };
+        const k = Math.min(1, (t - chase.blend.started) / RIDE_BLEND_SECONDS);
+        const s = k * k * (3 - 2 * k);
+        const view = this.aim(this.marker.position, chase.direction, chase.distance);
+        this.controls.setView(view.position.lerpVectors(chase.blend.position, view.position.clone(), s), view.target.lerpVectors(chase.blend.target, view.target.clone(), s));
+        cameraMoved = true;
+        if (t - state.started >= (state.seconds ?? 0) + 0.1) {
+          // Settle: end close on the place the step happens.
+          this.chase = null;
+          const rest = this.aim(chase.dest, chase.direction, chase.settle);
+          this.moveCamera(rest.position, rest.target, true);
+        }
+      }
+    }
     cameraMoved = this.controls.update(dt) || cameraMoved;
 
     const changed = this.dirty || moving || cameraMoved;
     let draw = changed;
-    if (!draw && animated && started - this.lastAnimated >= 32) draw = true;
+    // Looping animations run at the screen's own rate while a frame is cheap, so they are as smooth as
+    // turning the camera. On a map heavy enough that a frame costs real time they drop to about 30 a second.
+    if (!draw && animated && started - this.lastAnimated >= (this.counters.frameMs > CHEAP_FRAME_MS ? 32 : 0)) draw = true;
     if (!draw && this.pinsDue) draw = true; // One last pass so name pins settle after motion stops.
     if (!draw) {
       this.lastFrameAt = 0;
@@ -1287,29 +2061,41 @@ export class SceneView {
     this.lastAnimated = started;
 
     if (animated) {
-      for (const record of this.nodes.values()) {
-        if (!record.animated || record.glass) continue;
-        record.animate(record.inner, t * record.speed);
+      for (const record of this.lively) {
+        if (record.glass) continue;
+        record.animate(record.inner!, t * record.speed);
         record.tick?.(t);
+        if (!record.root || record.still) this.placeNode(record);
       }
     }
     if (moving || this.routesStale) {
       this.routesStale = false;
       this.updateLinks();
     }
+    // Marks sit on stations and belts, so they are placed again when either moved.
+    if (moving || this.anchorsMoved) this.marks.invalidate();
+    this.anchorsMoved = false;
     this.marks.place(t, this.camera.position, this.anchors, { motion: this.motion, all: this.info });
     for (const overlay of this.overlays) overlay.place(t, this.anchors, this.camera.position, this.motion);
 
-    this.placeHighlight(this.selectionBox, this.selectedId(), 1.12, 0);
+    this.placeHighlight(this.selectionBox, this.selected, 1.12, 0);
     const hovered = this.hoverRef?.type === "entity" || this.hoverRef?.type === "start" ? this.hoverRef.id : null;
-    this.placeHighlight(this.hoverBox, hovered !== this.selectedId() ? hovered : null, 1.06, 0);
+    this.placeHighlight(this.hoverBox, hovered !== this.selected ? hovered : null, 1.06, 0);
     this.placeHighlight(this.litBox, this.frame?.marker?.at ?? null, 1.2, t);
     this.placeMarker(t);
+    this.placeRoute(t);
     this.placeStarts(t);
 
-    this.edgeBatch.sync();
+    this.reachFar();
+    this.store.face(this.camera.position);
+    this.extras.place(this.camera.position);
+    this.syncDraws();
+    const drawing = performance.now();
     this.renderer.render(this.scene, this.camera);
-    this.labels.render(this.scene, this.camera);
+    this.counters.drawMs += performance.now() - drawing;
+    // Only the labels layers add are walked for (extras). Name pins place themselves.
+    this.labels.render(this.extras.object as unknown as THREE.Scene, this.camera);
+    this.pins.render(this.camera, this.host.clientWidth, this.host.clientHeight);
     // Decluttering reads layout from the page, so it runs a few times a second and once at rest.
     if (!changed || this.tickCount++ % 8 === 0) {
       this.declutterPins();
@@ -1337,16 +2123,27 @@ export class SceneView {
     if (now - c.since < 1000) return;
     c.fps = Math.round((c.window * 1000) / (now - c.since));
     c.frameMs = c.window ? Math.round((c.windowMs / c.window) * 10) / 10 : 0;
+    c.scriptMs = c.window ? Math.round(((c.windowMs - c.drawMs) / c.window) * 10) / 10 : 0;
     c.window = 0;
     c.windowMs = 0;
+    c.drawMs = 0;
     c.since = now;
   }
 
   private tickCount = 0;
 
   private readonly anchors = {
-    node: (id: string) => this.nodes.get(id)?.root.position ?? null,
-    along: (edge: string, t: number, target: THREE.Vector3) => this.edges.get(edge)?.connector.pointAt(t, target) ?? null,
+    node: (id: string) => this.nodes.get(id)?.position ?? null,
+    along: (edge: string, t: number, target: THREE.Vector3) => {
+      const record = this.edges.get(edge);
+      return record ? this.pointOn(record, t, target) : null;
+    },
+    bounds: (edge: string, target: THREE.Vector3) => {
+      const record = this.edges.get(edge);
+      if (!record) return -1;
+      target.copy(record.line.center);
+      return record.line.radius;
+    },
   };
 
   /**
@@ -1356,11 +2153,10 @@ export class SceneView {
   private declutterPins(): void {
     const rank = (el: HTMLElement) =>
       el.classList.contains("is-selected") || el.classList.contains("pin-start") ? 0 : el.classList.contains("pin-enclosure") ? 2 : 1;
-    const pins = [...this.nodes.values(), ...this.enclosures.values()]
-      .map((r) => r.pin)
-      .filter((pin) => pin.object.visible && pin.element.isConnected)
-      .concat([...this.starts.values()].map((r) => r.pin).filter((pin) => pin.object.visible && pin.element.isConnected))
-      .map((pin) => ({ el: pin.element, rect: pin.element.getBoundingClientRect() }))
+    const pins = this.pins
+      .visible()
+      .filter((pin) => pin.element?.isConnected && pin.element.style.display !== "none")
+      .map((pin) => ({ el: pin.element!, rect: pin.element!.getBoundingClientRect() }))
       .sort((a, b) => rank(a.el) - rank(b.el));
     const kept: DOMRect[] = [];
     for (const { el, rect } of pins) {
@@ -1370,12 +2166,6 @@ export class SceneView {
       el.classList.toggle("is-crowded", clash);
       if (!clash) kept.push(rect);
     }
-  }
-
-  private selectedId(): string | null {
-    const frame = this.frame;
-    if (!frame) return null;
-    return frame.nodes.find((n) => n.selected)?.id ?? frame.enclosures.find((e) => e.selected && e.type === "entity")?.id ?? null;
   }
 
   private placeHighlight(box: THREE.LineSegments, id: string | null, grow: number, t: number): void {
@@ -1392,23 +2182,62 @@ export class SceneView {
     const state = this.markerState;
     const at = state ? this.boxOf(state.at) : null;
     this.marker.visible = Boolean(state && at);
+    if (!state || !at || !this.markerLabel) this.pins.set(this.markerPin, "", false, false, false);
     if (!state || !at) return;
     const rest = this.scratchA.copy(at.position);
     rest.y += at.size[1] / 2 + 0.45;
     const edge = state.edge ? this.edges.get(state.edge) : null;
-    const progress = this.motion ? Math.min(1, (t - state.started) / 1.4) : 1;
+    if (state.seconds === undefined) {
+      // How long the trip is, so a long one is given the time to be followed.
+      let length = 0;
+      if (edge) {
+        const from = this.pointOn(edge, 0, this.scratchA.clone());
+        const to = new THREE.Vector3();
+        for (let i = 1; i <= 16; i++) {
+          length += from.distanceTo(this.pointOn(edge, i / 16, to));
+          from.copy(to);
+        }
+      }
+      state.seconds = pace.travel(length);
+    }
+    const progress = this.motion ? Math.min(1, Math.max(0, (t - state.started) / state.seconds)) : 1;
     if (edge && progress < 1) {
       const eased = progress * progress * (3 - 2 * progress);
-      edge.connector.pointAt(state.reversed ? 1 - eased : eased, this.marker.position);
+      this.pointOn(edge, state.reversed ? 1 - eased : eased, this.marker.position);
     } else {
       this.marker.position.copy(rest);
     }
-    this.marker.scale.setScalar(this.motion ? 1 + 0.15 * Math.sin(t * 5) : 1);
+    // Never smaller than a readable dot, however far the camera is.
+    const size = Math.max(1, this.camera.position.distanceTo(this.marker.position) * 0.045);
+    this.marker.scale.setScalar(size * (this.motion ? 1 + 0.15 * Math.sin(t * 5) : 1));
+    if (this.markerLabel) {
+      this.markerPin.dy = 0.34 * size;
+      this.pins.set(this.markerPin, this.markerLabel, true, false, false);
+    }
+  }
+
+  /**
+   * A huge map is thousands of units across. The haze and the far plane were
+   * set for a small one, so pulled back far enough to see it all, everything
+   * was hazed out and then clipped. Both now follow how far back the camera is:
+   * up close nothing changes, and from far away the whole map stays in view.
+   */
+  private reachFar(): void {
+    const distance = this.camera.position.distanceTo(this.controls.target);
+    const fog = this.scene.fog as THREE.FogExp2 | null;
+    if (fog) fog.density = Math.min(this.haze, HAZE_AT_TARGET / Math.max(1, distance));
+    const near = THREE.MathUtils.clamp(distance * 0.01, 0.1, 20);
+    const far = Math.max(4000, distance * 6);
+    if (Math.abs(near - this.camera.near) > this.camera.near * 0.05 || Math.abs(far - this.camera.far) > this.camera.far * 0.05) {
+      this.camera.near = near;
+      this.camera.far = far;
+      this.camera.updateProjectionMatrix();
+    }
   }
 
   /** A PNG of the current view. */
   snapshot(): string {
-    this.edgeBatch.sync();
+    this.syncDraws();
     this.renderer.render(this.scene, this.camera);
     return this.renderer.domElement.toDataURL("image/png");
   }
@@ -1420,10 +2249,12 @@ export class SceneView {
     this.picker.dispose();
     for (const overlay of this.overlays) overlay.dispose?.();
     this.overlays.length = 0;
-    this.edgeBatch.dispose();
+    for (const key of [...this.edges.keys()]) this.removeEdge(key);
+    this.store.clear();
+    this.floorStore.clear();
     for (const key of [...this.trunks.keys()]) this.removeTrunk(key);
     this.forgetEdgeFinishes();
-    for (const template of this.nodeTemplates.values()) disposeShared(template);
+    for (const template of this.nodeTemplates.values()) disposeShared(template.source);
     this.badge?.dispose();
     this.marks.dispose();
     this.renderer.dispose();

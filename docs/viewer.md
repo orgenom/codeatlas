@@ -42,13 +42,13 @@ The scene shows almost no text until you ask. Depth by depth:
 
 | You | The viewer shows |
 |---|---|
-| Look | Shapes. A handful of the most important names. A green **Start** marker with chevrons on the floor wherever a flow begins, so you know where to begin reading. Hover it for the flows that start there. With many flows only the three busiest starts carry the pin and the rest keep small quiet chevrons. While a flow plays, only its own start carries it. An atlas with no flows marks the few things that send work on but that nothing feeds. |
-| Hover | A card for whatever is under the pointer: a station, a belt, a port, a crate, a note's pip, a hall floor, a badge, a start marker. For a station it also says what its colour, height and base stand for, with the values. |
+| Look | Shapes. A handful of the most important names. A small person (a walker) wherever a flow begins, so you know where to begin reading: someone who sets things off there. Hover it for the stories and flows that start there, click it to choose one. With many flows the three busiest starts have full-size walkers and the rest smaller ones. While a flow plays, only its own start's walker is full size. An atlas with no flows marks the few things that send work on but that nothing feeds. |
+| Hover | A card for whatever is under the pointer: a station, a belt, a port, a crate, a note's pip, a hall floor, a badge, a walker. For a station it also says what its colour, height and base stand for, with the values. |
 | Click | The thing and what it connects to stay solid. Everything else turns to glass. The detail panel opens. |
 | Read the panel | Notes grouped by aspect (why, how, when, rule, risk, history), gauges for metrics, relationships, groups and flows. A note with no cited source is marked "inferred". |
 | Follow evidence | The hosted file from the source's `url_template`, or your editor with `--root`. |
 
-Everything you can do is in one bar along the bottom of the screen, left to right: back and forward, Find, Explode, Colour, Layers, Stories, then Outline, Matrix, Map, Fit, Settings, `?` and the validator's findings. A button with more choices opens a tray upward, one at a time; Esc or a click on the scene closes it. Whatever is narrowing the scene (a filter, a trace) shows as a chip just above the bar, with × to clear it. A playing flow shows its one caption line there too, unless the Stories dock is open, which shows it instead. The top left names the atlas and where the selection sits in it; each name there is a way back up.
+Everything you can do is in one bar along the bottom of the screen, left to right: back and forward, Find, Explode, Colour, Show, Stories, then Outline, Matrix, Map, Fit, Settings, `?` and the validator's findings. A button with more choices opens a tray upward, one at a time; Esc or a click on the scene closes it. Whatever is narrowing the scene (a filter, a trace) shows as a chip just above the bar, with × to clear it. A playing flow shows its one caption line there too, unless the Stories dock is open, which shows it instead. The top left names the atlas and where the selection sits in it; each name there is a way back up.
 
 | Control | Does |
 |---|---|
@@ -68,7 +68,7 @@ Everything you can do is in one bar along the bottom of the screen, left to righ
 | `x` | X-ray the selected station: pull it apart into its files and symbols. Again, or Esc, to put it back. |
 | `,` `.` | Step the timeline back and forward while it is open. |
 | Explode | − and + in the bar, or `[` and `]`. Opens the system one level per step, from the closed system to every part. Links stay attached and are routed again at each level. It is the one depth control. |
-| Layers | A tray with the overlays (time, health), the boundaries of each group kind, and how many names are shown. |
+| Show | A tray with a switch for every kind of thing drawn: each repository or board (◉ shows only that one), each kind of link and unproven links, each kind of mark and the start pins, every overlay (history for the selection or for everything; always-on layers such as walkers and X-ray can be switched off too), group boundaries and container floors, and how many names. Views at the top apply a set of choices in one click (Default, Calm, Structure, Everything), and **Save** keeps the current choices under a name, per atlas, in this browser. Hiding never moves anything or re-routes a belt. |
 | Stories | The Stories button in the bar opens the one place to step through behaviour: the atlas's stories and every single flow. See [Stories](#stories). |
 | Outline, Matrix, Map | Switches in the bar for the tree of everything, the dependency grid and the mini-map. |
 | Settings | The ⚙ in the bar: layout, camera, theme, links, motion, sharpness, the frame-rate readout, moved shapes and opening another atlas. |
@@ -105,19 +105,21 @@ The address bar always holds the current view (what is open and so how far it is
 
 ## Structures from other diagrams
 
+The map opens with no layers on; turn on what you want in the Show tray. What you hide there (`hide`, `iso`) is in the address and kept in the atlas's sidecar.
+
 Each of these is a layer in one registry (`src/view/layers.ts`), added by a file in `src/structures/`. The **Show** switches in the controls turn the optional ones on and off, the address bar remembers them, and a switch only appears when the atlas has something for it.
 
 | Layer | Borrowed from | What is drawn | What each part means |
 |---|---|---|---|
-| Time (on by default) | Sequence diagrams | While a flow is open, a thin pillar stands on every station that takes part, and each step is an arrow between two pillars, from the station the work left to the one it reached, one level higher than the step before. | Height is order. A bead marks a step that stays in one station. Amber is the current step, blue is done, pale is still to come, grey is the part shared with the flow this one forked from. A dashed amber stub is another way on from that step. Click a rung to go to that step, a stub to follow that branch. |
+| Time | Sequence diagrams | While a flow is open, a thin pillar stands on every station that takes part, and each step is an arrow between two pillars, from the station the work left to the one it reached, one level higher than the step before. | Height is order. A bead marks a step that stays in one station. Amber is the current step, blue is done, pale is still to come, grey is the part shared with the flow this one forked from. A dashed amber stub is another way on from that step. Click a rung to go to that step, a stub to follow that branch. |
 | Lamps (always) | State machines | A halo floating over the roof of the entity that keeps a lifecycle, cut into one segment per state, in the order the states are written, clockwise from the front. When the keeper is open, the lamps stand in a row along the front of its floor. | Green and thick is the initial state. While a flow plays, amber and thick is the state the flow has left the thing in. Pale is a final state. Hover for the state and what leads out of it. |
-| Switches (always) | Activity diagrams | A railway points lever at the back corner of the station where a flow can go more than one way. | One notch per way on. While a flow plays, the lever leans toward the way it took and that notch is amber. Click it to choose a way on. |
+| Forks (always) | Activity diagrams | A railway points lever at the back corner of the station where a flow can go more than one way. | One notch per way on. While a flow plays, the lever leans toward the way it took and that notch is amber. Click it to choose a way on. |
 | Health | Dependency structure matrices, architecture linting | A railed belt's rails are recoloured; the belt, its loads and its trains keep their colours, so traffic and health read together. Belts without rails are recoloured whole. | Red carries a dependency loop or breaks a `constraint`. Amber runs against the direction most links between the atlas's ordered layers take. Everything else keeps its colour. The belt's card and panel say which finding and why. |
 | Matrix | Dependency structure matrix | A grid beside the scene, one row and column per thing in view that has a link, in the floor's left-to-right order. | A filled cell means the row depends on the column, and the number is how many written links stand behind it. Cells take the health colours. Click a cell to select that belt, a name to go to that thing. With more than 36 things, zoom into a part to see its grid. |
-| History (on when an overlay file is there) | Code cities, change-coupling maps | An arc over the map between two things that change in the same commits. | Thickness is how often. Solid means the atlas also links them. Dashed red means nothing in the atlas links them, which is the pair worth looking at. With something selected, only its arcs are drawn. |
+| History (needs an overlay file) | Code cities, change-coupling maps | An arc over the map between two things that change in the same commits. | Thickness is how often. Solid means the atlas also links them. Dashed red means nothing in the atlas links them, which is the pair worth looking at. Only the arcs of what is selected or in focus are drawn, unless **all** is chosen beside History in the Show tray. |
 | X-ray (`x`, or X-ray on a station's panel) | Exploded views, cutaway drawings | The station lifts open into a stack of floors, one per file it owns. A station with one file shows the file as a plate with its classes, functions and methods as floors on it, methods narrower inside their class. Without measured files it stacks its children, else the files its evidence cites. | Thickness is lines of code (log scale). Colour runs calm to red with branches per 100 lines; test files take the "how" colour. The ticks along a floor's front edge are its symbols, the studs are TODOs, the pips are notes pinned by the lines they cite, and a riser climbs from each belt to the floor its evidence cites. Click a floor for its card, double-click to open it in the editor. Esc or `x` puts it back together. |
 | Timeline (the switch in the bar, or ⏱ Back on the Live bar) | Version-control replay, time sliders | A strip above the bar: a row of activity bars (commits per step), a slider, ▶ play, ‹ › and Now. One strip drives every clock: **History** walks the git timeline, **Live** scrubs the last 15 minutes of live data. | On a history date every metric with a series takes its value then: heights, colour and gauges move, couplings appear when the pair first changed together, and things not written yet turn to glass ("N not written yet"). If colour is still the atlas's own, it switches to commits in the last 90 days so the change shows. `,` and `.` step. The date is in the link (`at=2026-02-01`). |
-| Mini-map (on by default) | Maps | The floor from above, beside the controls. | Squares are stations (amber for the current step, blue for the selection, faint for glass). The ring is where the camera looks and the tick points back toward it. Click or drag to look there. |
+| Mini-map | Maps | The floor from above, beside the controls. | Squares are stations (amber for the current step, blue for the selection, faint for glass). The ring is where the camera looks and the tick points back toward it. Click or drag to look there. |
 
 New kinds and facets that came with them: `actor` is drawn as a figure and `table` as a shelf inside its datastore. `verifies` is a dashed line from a test to what it checks. The facets **Dependency loop**, **Health findings**, **Tests**, **Lifecycle states**, **Inheritance depth** and **Change coupling** can drive colour, height, base and the filter like any other.
 
@@ -133,23 +135,25 @@ Health finds loops at every level of the tree, but a link to or from an outside 
 
 A flow is one straight path set off by one trigger. A story composes flows into what a person does from start to end. Both open on the same storyboard, and a flow that is in no story opens as a story of one beat, so there is one way to step through behaviour.
 
-In the scene, each story is a small person standing just upstream of the "Start" where its first flow begins; stories that begin at the same place queue up there. It is the same cut-out as an actor, standing on a disc cut into one segment per flow the story plays: while the story plays, played flows light in its colour and the one playing now is brightest. Hover a segment for that flow, click it to play it. People playing the same actor share a colour. Hover a person for the story, click to open it here, right click for its flows. While a story is open, its person stays bright and the others fade.
+When the atlas draws its users (entities of kind `actor`, which the skill gathers in a People group), they are the one place reading starts and nothing is scattered over the map. Hover a person for their user stories and the flows they start; click them to choose one where you clicked (stories first, marked ◆, then flows ▶, then About for the usual panel). A story goes to the person its actor names (whole name first, then a shared word, then whoever starts its first flow); a flow goes to whoever has a link into the place it begins. Right-click the People group for every story, including any matched to no one. Flows nobody starts (a timer, another service) are reached from the Stories dock.
+
+An atlas that draws no people gets a walker wherever a flow begins, in place of a start marker. It is the same cut-out as an actor, standing on a disc cut into one segment per flow that begins there; the one playing now lights up. Hover the walker for the stories and flows that begin there and click it to choose one (stories first, marked ◆). Hover a segment for its flow, click it to play it. A walker takes the colour of the first story's actor that begins there, or the start green when no story does. While a story is open, the walkers it uses stay bright and the others fade.
 
 | On the board | Means | Click |
 |---|---|---|
-| Lane | One codebase. The top lane is the person, the bottom one is everything outside. Time runs left to right. | Shows that codebase in the scene |
-| Capsule | One flow, in the lane where it begins. Dots below or above it mark the other codebases it passes through. | Opens it and goes to its trigger |
-| Open flow | The flow being read: one numbered dot per step, each in the lane where the step happens. A dashed dot only happens on a condition. | Goes to that step |
-| Dashed capsule | A moment outside the code: someone plays, waits, decides. | Goes to it |
-| Green box, ↻ | A loop. The pips are passes. | A pip goes to that pass, − and + change how many times playback goes round |
-| Amber box, ◇ | A choice. One column per avenue, the one being followed is filled. | A heading takes that avenue |
-| Blue box, ‖ | Things that happen at the same time. One column each. | |
+| Lane | One codebase. The top lane is the person, the last one is everything outside. Time runs left to right. | Shows that codebase in the scene |
+| Dot | One stop, in the lane where it happens. A hollow dot is what sets a flow off, a dashed one only happens on a condition, a square is a moment outside the code, a diamond is a decision. | Goes to that stop |
+| Line between dots | The order: who hands over to whom. Bright up to where you are. | |
+| Coloured band and name | A chapter: one flow, moment or decision. Each pass of a loop is its own chapter and says which pass it is (↻ 2 of 3). | Goes to its start |
+| Upright line | Where you are. | |
 
-Below the board is the one line for where you are, the loop pass, where it happens, and **Also through here**: the other flows that pass through the same place. Taking one that is not in the story leaves it, and a breadcrumb in the header brings you back to where you were.
+Between the controls and the timeline is the step being read: its number, codebase and place, then one line saying what happens. **Detail** (or D) adds more and is off until you turn it on; it is remembered. With it on a step also shows how it arrives (the kind of link and its label), what it carries, the state it leaves something in, where the code is, its notes, and **Also through here**: the other flows that pass through the same place. Taking one that is not in the story leaves it, and a breadcrumb in the header brings you back to where you were. A decision always shows its avenues, and a loop shows its pass with − and + to change how many times playback goes round.
 
-Play walks the story and waits at each choice. Left and Right step, Space plays. While a story is open the scene keeps only what the story touches solid, by filtering on a facet (`story1>=1`) that is also on offer under Colour as the order the story reaches things.
+Play walks the story one stop at a time. Each stop is held until the marker has arrived and then for about three seconds more to read it, and never less than four and a half seconds; a line fills across the top of the caption while a stop is held. The speed button (0.5×, 1×, 1.5×, 2×) changes the pace of everything that plays and is remembered. Play carries on through a choice down the avenue already picked, holding it longer so there is time to pick another. Anything done by hand pauses: a click on the timeline, Left or Right, a branch, a step from the bar. Space plays and pauses. ▾ folds the timeline away and keeps the title row and the caption, so the map has the screen.
 
-Starting a flow anywhere else (a crate on a belt, a Start pin, the right-click menu, the panel) opens it in the dock: inside the open story when the flow is part of it, otherwise by itself.
+The scene follows each step in three beats. First a wide shot from higher up holds both ends of the step, and the route about to be travelled draws itself from one to the other with an arrowhead, so you see where the step goes before anything moves. Then the camera comes down and rides with the marker; a long trip takes longer than a short one. Last it settles close on the place the step happens. A step with nothing to travel (the first one, or two steps in one place) is framed where it happens. Dragging the scene takes the camera back. The marker never gets smaller than a readable dot and carries the step's number, and the name of the place when that place is inside a closed box. Whatever is framed is centred in the part of the scene the dock does not cover. While a story is open the scene keeps only what the story touches solid, by filtering on a facet (`story1>=1`) that is also on offer under Colour as the order the story reaches things.
+
+Starting a flow anywhere else (a crate on a belt, a walker, the right-click menu, the panel) opens it in the dock: inside the open story when the flow is part of it, otherwise by itself.
 
 The board's order and placement are pure functions in `viewer/src/story/model.ts` (`sequence`, `layout`), and the dock is `viewer/src/story/dock.ts`. A story's place is not yet saved in the address bar.
 
@@ -163,13 +167,42 @@ When the atlas has `teams` (read from CODEOWNERS and `.codeatlas/team.toml`, see
 
 **Colour → Team** colours the scene by the team that owns most of each thing, with a legend entry per team and one for `nobody`. The filter understands `owner=Notifications`, `owner:"API guild"` and `owner:nobody`.
 
-Code: `viewer/src/team/` (model, facet, panel sections, CSS), mounted by one import in `app.ts`. Sections are placed with `Registry.registerAfter`, so they sit right after the header without editing `ui/panel.ts`.
+- **Where things go**: the homes in a thing (see [homes](team.md#homes-where-a-new-thing-goes)): the pattern with a copy button, limits, an example, who to ask, a button that starts the recipe, and how many files follow it, with the ones that do not and why.
+- **Why it is built this way**: the decision records that shaped it or what holds it, newest holding first, each with its status, date and the record itself. A replaced decision is struck through and links to what replaced it.
+- **In the team's words**: the team's terms for it, with what they mean and how sure that is.
+
+### Ask it
+
+Type a question into **Find**: "Where does a new icon go?", "Who owns the mailer?", "What uses the store?", "How do I add an icon?", "How do I run it?", "What does Reminder mean?". The answer shows above the names that match, with a place, a person and a next step, and how sure it is (agreed by a person, read from the team's files, or proposed). A question never filters the scene. Enter goes to the place; **Show me** and **Follow the recipe** do the same from the card. It is the same grammar as `codeatlas ask`, so the command line and agents get the same answers.
+
+### Roles
+
+**Role** in the bar picks a lens: newcomer, programmer, lead, designer, artist, product, QA, ops, security, writer, data, support or contributor, plus any the team adds with `[[lens]]`. A lens sets a starting view (what colours the scene, which layers are on, a filter, how far it opens, plain or code labels, which panel sections come first) and lists the questions that role asks first, filled in from this atlas so a click gives a real answer. Nothing is hidden for good: every control still works. A first visit asks once which role fits; the choice is kept in the browser and goes in a shared link as `role=`. **Just looking** turns it off. Plain labels put the team's word on the map where exactly one agreed term names a thing.
+
+### Layers and facets
+
+- **Where things go** (Show tray): a lit slot on each place that is a home, green when its files follow it, amber when some do not, faint while only proposed.
+- **Decisions**: a flag over each thing a decision record shaped, grey once it no longer holds. `decision="<id or title>"` in Find lights up what one decision shaped.
+- **Colour → Stage** (experimental, production, deprecated) and **Colour → Sensitive data** (the most sensitive data a thing or anything inside it handles, from tags such as `pii` and `payment`). `term=Reminder` finds what a word names.
+- **Asset sets** are shelves. An amber block on a shelf counts the files nothing names.
+
+### Guides
+
+Tours (CodeTour files) and recipes (`[[guide]]` in the team file) are listed under **Guides** in the Stories dock and stepped through like a story: each stop is a place to look, each edit a change to make, with the lines to read. A role's guides come first.
+
+### Published sites
+
+`codeatlas publish` writes the viewer with a `site.json` beside it. Opened from there, the viewer loads the published atlas, its vocabulary and the team's saved layout (until a reader moves things), uses the site's title, and when the code has moved on since the atlas was made says so in a line at the top.
+
+`codeatlas publish --one-file` uses a second build of the viewer, `dist/one/index.html` (`vite.one.config.ts`), with every script, style and the route worker inlined, since a page opened from disk may not load files beside it. The site's files travel in the page as one JSON block, and `src/pack.ts` answers the viewer's fetches from it, so the rest of the viewer reads it exactly like a published folder.
+
+Code: `viewer/src/team/` (model, knowledge, facet, panel sections, homes, decisions, terms, assets, ask and answer, lens, site, CSS), mounted by one import and one call in `app.ts`. Sections are placed with `Registry.registerAfter`. Two small hooks let it reach the bar without the bar knowing about it: `findAnswers` and `barTrays` in `ui/answers.ts`; `panelFirst` in `ui/panel.ts` orders sections for a role, and `sceneNames` in `view/compose.ts` supplies plain labels.
 
 ## Layouts
 
 Layout is a setting. Every layout is computed from the same data and can be switched live.
 
-- **Factory** (default). A production line on a floor. Work enters on the left and moves right, station to station.
+- **Factory.** A production line on a floor. Work enters on the left and moves right, station to station.
   - A relationship passes work from its `from` to its `to`, and a flow passes it from each step to the next, which counts for more. From these every container's children get a stage: as far left as their inputs allow.
   - Stations doing the same stage share a column. Within a column they are ordered so links run straight.
   - A loop still gets a first and a last station: the weakest link is the one that runs backwards.
@@ -180,23 +213,26 @@ Layout is a setting. Every layout is computed from the same data and can be swit
   - Where several belts of one look share a stretch, the stretch is drawn once as a wider trunk (width is how many ride it) and they split off where their routes part. Hover a trunk for the belts riding it.
   - Open containers are halls with their own line inside, on a glass slab whose kerb is as high as the hall is deeply nested.
   - With a lens on, a runtime boundary is a low ring wall (solid for a process, striped for a container, dashed for a network) and a layer stands on a terrace: the first layer in the order stands highest, so layers read as a stepped stack.
-- **Circuit.** Electronics. Pick it under Layout in Settings.
+- **Circuit** (default). Electronics. An atlas can ask for another layout in `layout.strategy`, and the last layout you picked in Settings is remembered per atlas in its sidecar.
 
   | Electronics | Atlas | Why |
   |---|---|---|
   | Chassis | the system | It is what every board is mounted on. |
   | Board, on standoffs | a repository | Built, versioned and swapped as one unit. Each board has its own solder mask colour. |
   | Zone, in silkscreen | a package or cluster | Flush with the board, as on a real one. It opens into its parts when you explode. |
-  | Chip | a module, or a closed package | More code is a bigger and taller package. The biggest carry a heat sink. |
-  | Chip with a lamp | an entry point (`beacon`) | Where a signal starts. |
-  | Chip with a metal lid | a hub | |
-  | Memory module | a datastore | One rib per band. |
-  | Pin header, left edge | an interface | The way onto a board from outside, so it sits where work arrives. |
-  | Socket, right edge | an outside service | Where calls leave. |
-  | Windowed chip | an artifact | Written once and shipped. |
+  | Chip, clear, with stacked dies | a module, or a closed package | One die per part inside (`floors`), lit from the bottom up to the gauge (`fill`) in good-to-bad colour. More code is a bigger, taller package. |
+  | Part by package | a symbol (`pebble`) | Two-ended for a function, a square chip for a class, a banded diode for a type, a round part for a value. Public ones have gold ends and a lit dot. |
+  | Daughterboard on pin headers | a closed repository or system | One chip on it per thing inside, so the count reads before you open it. |
+  | LED on two legs | an entry point (`beacon`) | Flashes once per run (`pulse_rate`). |
+  | Clock crystal | a hub | One trace leaves it per connection (`spokes`); light runs out along them in turn at `speed`. |
+  | Memory sticks in slots | a datastore | One stick per schema, one chip on it per table. When `monitored`, a clear capacitor at the end of the row fills to `fill`. A table is one stick, one chip per column. |
+  | Shrouded socket with a ribbon, left edge | an interface | One wire per lane, the first red. The ribbon glows in time with incoming calls (`rate`, when monitored). It sits where work arrives. |
+  | Ganged network ports, right edge | an outside service | One port per endpoint you call, a plug in one per caller group. Each port's activity light blinks at the call rate (`rate`, when monitored). |
+  | Standee on a gold pad | someone who uses it (`figure`) | The factory's person shape, so people look the same in every layout. One ring on the pad per story they start (counted from stories whose `actor` names them). |
+  | Chip with a window of pages | an artifact | Written once and shipped. One lit line per file (`pages`). |
   | Strip along the front edge | anything tagged `tests`, `tooling` or `ci` | Attached to the board, not part of the running circuit. |
-  | Trace | a link inside one board | Lanes side by side are a bus: one lane per relationship in the bundle, up to five. |
-  | Cable, with a plug at each board edge | a link that leaves a board | A call between repositories is a network or process hop, and should not look like an in-board call. |
+  | Thin copper trace | a link inside one board | Lanes side by side are a bus: one lane per relationship in the bundle, up to five. The copper is plain; the link's colour is in a pad at each end, its arrow and the comets of live traffic riding it (from a `pipe`'s `flow_speed`). A health layer recolours the copper. A link with no cited source is dashed copper. |
+  | Ribbon cable, with a plug at each board edge | a link that leaves a board | One wire per relationship, the first red, with the same comets. A call between repositories is a network or process hop, and should not look like an in-board call. |
   | Shield can | a `process`, `container` or `network` lens | Things under one shield run together. Layers and hosts are a frame without walls. |
 
   - A board is a repository, not a running process. Shared code can run in two processes at once, and a chip cannot be soldered to two boards. Processes are lenses instead.
@@ -204,7 +240,7 @@ Layout is a setting. Every layout is computed from the same data and can be swit
   - Traces leave a part by any side, each on a pin of its own, avoid each other, and turn at 45 degrees. A link between two parts of one board never leaves that board.
   - The mapping follows the shape the atlas's style rules chose, not the kind, so an atlas that draws something differently on purpose keeps its meaning. A shape from a plugin is left as it is.
   - Colour, height and base still mean what the atlas and the Colour, Height and Base controls say. A chip's body is a dark tint of its colour and its face is the colour itself.
-  - It lives in `viewer/src/circuit/` and touches nothing else: a layout strategy, a skin, a router and twelve shapes, all added through registries, and the arrangement its strategy passes to the layout engine.
+  - It lives in `viewer/src/circuit/` and touches nothing else: a layout strategy, a skin, a router and fifteen shapes, all added through registries, and the arrangement its strategy passes to the layout engine. Two small hooks reach outside it: a trace's `was` param (the factory shape it replaced) lets marks put comets on live links, and `ConnectorShape.drawsInferred` lets the trace dash a guessed link instead of the scene ghosting it. Chris picked each part's look in shape review rounds 6 and 7.
 - **Constellation.** A floating 3D space. Each container is a small cloud of the things inside it. Things that talk to each other, share a group or name each other in `near` are pulled together. It is solved once from the atlas's `layout.seed`, so the same atlas always gives the same picture.
 - **Districts.** A ground plane, like a city. Containers are plates, and code stands on them in a grid.
 
@@ -261,6 +297,6 @@ atlas.json, vocab.json, layout.json
 
 Everything before the scene is plain data and runs in tests without a browser.
 The vocabulary, the atlas types and the style-cascade fixtures are generated from the Python package by `npm run gen`, and tests on both sides fail if they drift.
-Everything the viewer registers (layouts, cameras, themes, skins, layers, facets, panel sections, settings, clocks, look feeds, shapes, describers) is listed in the generated [viewer reference](viewer-reference.md).
+Everything the viewer registers (layouts, cameras, themes, skins, layers, facets, panel sections, settings, clocks, look feeds, Find answers, bar trays, shapes, describers) is listed in the generated [viewer reference](viewer-reference.md).
 
 To add a shape, a layout or anything else, see [Extending](extending.md#the-viewer).

@@ -25,6 +25,9 @@ export function encodeView(state: ViewState, defaults: { open: ReadonlySet<strin
   if (state.trace) params.set("trace", `${state.trace.dir}:${state.trace.hops}:${state.trace.id}`);
   if (state.xray) params.set("xray", state.xray);
   if (state.time != null) params.set("at", new Date(state.time * 1000).toISOString().slice(0, 10));
+  if (state.role) params.set("role", state.role);
+  if (state.hide.size) params.set("hide", list(state.hide));
+  if (state.isolate) params.set("iso", state.isolate);
   return params.toString();
 }
 
@@ -59,5 +62,8 @@ export function decodeView(hash: string): Partial<ViewState> {
   const at = Date.parse(params.get("at") ?? "");
   // A date picks the last step of the timeline at or before it, so the end of that day counts.
   if (Number.isFinite(at)) out.time = at / 1000 + 86399;
+  if (params.get("role")) out.role = params.get("role")!;
+  if (params.has("hide")) out.hide = new Set(unlist(params.get("hide")));
+  if (params.get("iso")) out.isolate = params.get("iso")!;
   return out;
 }

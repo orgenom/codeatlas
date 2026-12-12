@@ -28,14 +28,19 @@ export function synthAtlas(modules: number, seed = 7): Atlas {
   }
   const relationships: Record<string, unknown>[] = [];
   const seen = new Set<string>();
+  // Pools are built once: filtering every module for every link made a 100,000 module atlas take minutes.
+  const byRepo = new Map<number, typeof mods>();
+  const byPkg = new Map<string, typeof mods>();
+  for (const m of mods) {
+    if (!byRepo.has(m.repo)) byRepo.set(m.repo, []);
+    byRepo.get(m.repo)!.push(m);
+    const k = `${m.repo}/${m.pkg}`;
+    if (!byPkg.has(k)) byPkg.set(k, []);
+    byPkg.get(k)!.push(m);
+  }
   const pick = (from: (typeof mods)[number]) => {
     const roll = random();
-    const pool =
-      roll < 0.6
-        ? mods.filter((m) => m.repo === from.repo && m.pkg === from.pkg)
-        : roll < 0.9
-          ? mods.filter((m) => m.repo === from.repo)
-          : mods;
+    const pool = roll < 0.6 ? byPkg.get(`${from.repo}/${from.pkg}`)! : roll < 0.9 ? byRepo.get(from.repo)! : mods;
     return pool[Math.floor(random() * pool.length)]!;
   };
   for (const from of mods) {

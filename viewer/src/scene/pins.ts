@@ -1,0 +1,101 @@
+// Name pins: small labels in the page, held over a place in the scene.
+//
+// A pin costs nothing until it is shown. A map of 20,000 modules names a dozen
+// of them at a time, so a pin is only a few numbers until the first time it is
+// visible, when its element is made. Each drawn frame only the pins on show
+// are placed, however many things the scene holds. (The stock label renderer
+// walks every object in the scene on every frame, which at 2,000 modules was
+// 40% of a frame.)
+import * as THREE from "three";
+
+export interface Pin {
+  /** The point the pin follows. A live vector: the pin moves as it does. */
+  readonly at: THREE.Vector3;
+  /** Offset from that point, in scene units. */
+  dx: number;
+  dy: number;
+  readonly className: string;
+  readonly onClick: () => void;
+  readonly onOpen: () => void;
+  element: HTMLElement | null;
+  shown: boolean;
+  selected: boolean;
+  title: string;
+}
+
+const point = new THREE.Vector3();
+
+export class PinLayer {
+  private readonly shown = new Set<Pin>();
+
+  constructor(private readonly dom: HTMLElement) {}
+
+  make(at: THREE.Vector3, className: string, onClick: () => void, onOpen: () => void, dx = 0, dy = 0): Pin {
+    return { at, dx, dy, className, onClick, onOpen, element: null, shown: false, selected: false, title: "" };
+  }
+
+  /** Show or hide a pin and set what it says. */
+  set(pin: Pin, name: string, visible: boolean, glass: boolean, selected: boolean): void {
+    pin.selected = selected;
+    if (!visible) {
+      if (pin.shown) {
+        pin.shown = false;
+        this.shown.delete(pin);
+        if (pin.element) pin.element.style.display = "none";
+      }
+      return;
+    }
+    let element = pin.element;
+    if (!element) {
+      element = pin.element = document.createElement("div");
+      element.className = `pin ${pin.className}`;
+      element.style.position = "absolute";
+      element.setAttribute("draggable", "false");
+      element.addEventListener("click", (event) => {
+        event.stopPropagation();
+        pin.onClick();
+      });
+      element.addEventListener("dblclick", (event) => {
+        event.stopPropagation();
+        pin.onOpen();
+      });
+      element.style.display = "none"; // Until it is first placed.
+      this.dom.append(element);
+    }
+    if (!pin.shown) {
+      pin.shown = true;
+      this.shown.add(pin);
+    }
+    if (element.textContent !== name) element.textContent = name; // Text only, never HTML.
+    if (pin.title && element.title !== pin.title) element.title = pin.title;
+    element.classList.toggle("is-glass", glass);
+    element.classList.toggle("is-selected", selected);
+  }
+
+  remove(pin: Pin): void {
+    this.shown.delete(pin);
+    pin.shown = false;
+    pin.element?.remove();
+    pin.element = null;
+  }
+
+  /** The pins on show, for decluttering. */
+  visible(): Pin[] {
+    return [...this.shown];
+  }
+
+  /** Put every shown pin over its place. Nearer pins sit on top. */
+  render(camera: THREE.Camera, width: number, height: number): void {
+    for (const pin of this.shown) {
+      const element = pin.element!;
+      point.set(pin.at.x + pin.dx, pin.at.y + pin.dy, pin.at.z).project(camera);
+      const visible = point.z >= -1 && point.z <= 1;
+      element.style.display = visible ? "" : "none";
+      if (!visible) continue;
+      const x = (point.x * 0.5 + 0.5) * width;
+      const y = (-point.y * 0.5 + 0.5) * height;
+      element.style.transform = `translate(-50%,-100%) translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+      element.style.zIndex = String(Math.round((1 - point.z) * 100000));
+    }
+  }
+}

@@ -169,7 +169,8 @@ describe("starting points", () => {
   });
 
   it("lifts a start to its container while the container is closed, and names it", () => {
-    const world = tinyWorld();
+    // A map that draws its users starts from them instead (story/people.ts), so this one draws none.
+    const world = tinyWorld({ people: false });
     const open = compose(world, initialState({ open: defaultOpen(world) }), { seed: 7, pinned: new Map() });
     expect(open.starts.length).toBeGreaterThan(0);
     for (const start of open.starts) {

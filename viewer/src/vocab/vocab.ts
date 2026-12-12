@@ -43,6 +43,34 @@ export interface PackDef {
   group_kinds?: Record<string, KindDef>;
   aspects?: Record<string, { meaning: string }>;
   shapes?: Record<string, ShapeDef>;
+  /** Tags with a meaning; a family groups them, such as sensitivity, ranked 0 for the most sensitive. */
+  tags?: Record<string, TagDef>;
+  /** Role lenses: starting views for a designer, an artist, QA, ops... */
+  lenses?: Record<string, LensDef>;
+}
+
+export interface TagDef {
+  meaning: string;
+  family?: string | null;
+  rank?: number | null;
+}
+
+/** A role lens as a pack ships it. The atlas's own lenses have the same fields plus `from`. */
+export interface LensDef {
+  id?: string;
+  name?: string;
+  from?: string;
+  summary?: string;
+  labels?: "code" | "plain";
+  show?: string[];
+  hide?: string[];
+  colour?: string;
+  height?: string;
+  filter?: string;
+  depth?: number;
+  start?: string;
+  questions?: string[];
+  panels?: string[];
 }
 
 export interface VocabBundle {
@@ -117,6 +145,24 @@ export class Vocab {
     return Object.entries(this.bundle.packs).flatMap(([pack, def]) =>
       Object.keys(def[KIND_SECTION[section]] ?? {}).map((n) => (pack === CORE ? n : `${pack}:${n}`)),
     );
+  }
+
+  /** Every tag with a meaning, by name. Pack tags are prefixed like kinds. */
+  tags(): Map<string, TagDef> {
+    return this.merged("tags");
+  }
+
+  /** Every lens the packs ship, by id. */
+  lenses(): Map<string, LensDef> {
+    return this.merged("lenses");
+  }
+
+  private merged<K extends "tags" | "lenses">(section: K): Map<string, NonNullable<PackDef[K]>[string]> {
+    const out = new Map<string, NonNullable<PackDef[K]>[string]>();
+    for (const [pack, def] of Object.entries(this.bundle.packs)) {
+      for (const [name, item] of Object.entries(def[section] ?? {})) out.set(pack === CORE ? name : `${pack}:${name}`, item as NonNullable<PackDef[K]>[string]);
+    }
+    return out;
   }
 
   themeTokens(): string[] {

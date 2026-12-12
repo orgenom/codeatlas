@@ -59,6 +59,8 @@ def test_tiny_needs_02_for_every_feature_but_the_tags_and_runtime_hints() -> Non
         "entity runtime hints",
         "constraint exceptions, evidence and notes",
         "metric definition better, kind, source and formula",
+        # Tiny's stop and edit beats are in its guides, not its stories.
+        "story stop and edit beats",
     }
     assert found == {f.name for f in FEATURES} - unused
 

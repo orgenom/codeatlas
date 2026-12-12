@@ -1,7 +1,8 @@
 """Packs: folders of vocabulary definitions.
 
-A pack is a directory holding ``pack.json``, an optional ``kinds.json`` and any
-number of ``shapes/*.shape.json`` files. The built-in vocabulary is the pack
+A pack is a directory holding ``pack.json``, an optional ``kinds.json`` and
+``tags.json``, and any number of ``shapes/*.shape.json`` and ``lenses/*.lens.json``
+files. The built-in vocabulary is the pack
 named ``core`` and is loaded by this same code.
 """
 
@@ -12,6 +13,8 @@ from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from ..model.knowledge import Lens
 
 ShapeCategory = Literal["node", "connector", "enclosure"]
 ParamType = Literal["number", "integer", "color", "enum", "boolean", "string"]
@@ -52,6 +55,16 @@ class AspectDef(_Def):
     meaning: str
 
 
+class TagDef(_Def):
+    meaning: str
+    family: str | None = Field(
+        default=None, description="Tags in one family form one facet, such as `sensitivity`."
+    )
+    rank: int | None = Field(
+        default=None, description="Within a family, lower ranks win when a thing has several."
+    )
+
+
 class Pack(_Def):
     name: str
     version: str = "0.1"
@@ -63,6 +76,8 @@ class Pack(_Def):
     group_kinds: dict[str, KindDef] = Field(default_factory=dict)
     aspects: dict[str, AspectDef] = Field(default_factory=dict)
     shapes: dict[str, ShapeDef] = Field(default_factory=dict)
+    tags: dict[str, TagDef] = Field(default_factory=dict)
+    lenses: dict[str, Lens] = Field(default_factory=dict)
 
 
 class PackError(ValueError):
@@ -91,6 +106,14 @@ def load_pack(directory: str | Path) -> Pack:
         shape = _read_json(shape_file)
         shapes[shape.get("name", shape_file.name)] = shape
     data["shapes"] = shapes
+    tags = root / "tags.json"
+    if tags.is_file():
+        data.update(_read_json(tags))
+    lenses: dict[str, Any] = {}
+    for lens_file in sorted((root / "lenses").glob("*.lens.json")):
+        lens = _read_json(lens_file)
+        lenses[lens.get("id", lens_file.name)] = lens
+    data["lenses"] = lenses
     try:
         return Pack.model_validate(data)
     except ValueError as exc:

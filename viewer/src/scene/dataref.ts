@@ -11,10 +11,12 @@
 import type * as THREE from "three";
 
 /** The kinds of thing the core draws. A plugin names its own, prefixed with its pack: `neon:beam`. */
-export type CoreRefType = "entity" | "edge" | "group" | "start" | "step" | "coupling" | "story" | "live" | "file" | "symbol";
+export type CoreRefType = "entity" | "edge" | "group" | "start" | "step" | "coupling" | "story" | "live" | "file" | "symbol" | "home" | "decision";
 export type CoreRefPart = "body" | "badge" | "pip" | "port" | "crate" | "gate" | "floor" | "marker" | "lamp" | "switch" | "rung" | "pillar" | "fork" | "arc" | "figure" | "trunk" | "load" | "spark"
   // Live data (see live/): an error ring, an issue, a tank's level, a traffic meter, a request in flight, a link the map lacks. A log line is a "spark" too.
-  | "ring" | "issue" | "tank" | "meter" | "bead" | "drift";
+  | "ring" | "issue" | "tank" | "meter" | "bead" | "drift"
+  // Team knowledge (see team/): a home's slot, a decision's flag, an asset set's unused count.
+  | "slot" | "flag" | "unused";
 
 export interface DataRef {
   /**
@@ -22,7 +24,7 @@ export interface DataRef {
    * then by `type` (ui/describe.ts), so a new type needs one registered.
    */
   type: CoreRefType | (string & {});
-  /** Entity id, bundle key or group id. For a step, the flow id. For a coupling or a live link the map lacks, `a|b`. For a story, its id. */
+  /** Entity id, bundle key or group id. For a step, the flow id. For a coupling or a live link the map lacks, `a|b`. For a story, a home or a decision, its id. */
   id: string;
   /** Which piece of the drawing, when one thing is drawn in pieces. */
   part?: CoreRefPart | (string & {});

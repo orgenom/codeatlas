@@ -2,6 +2,7 @@
 // sidecar file and open source in an editor. As plain static files it reads an
 // atlas from a dropped file or a `?atlas=` address and keeps the sidecar in the
 // browser. The rest of the app only talks to this interface.
+import { fetchTextWithProgress, loading, megabytes } from "./ui/loading";
 import type { Problem } from "./atlas/load";
 import type { VocabBundle } from "./vocab/vocab";
 
@@ -12,8 +13,23 @@ export interface AtlasFile {
   name: string;
 }
 
+/** What `codeatlas publish` wrote beside a published viewer (site.json). */
+export interface SiteInfo {
+  title?: string;
+  atlas: string;
+  vocab?: string;
+  overlay?: string;
+  layout?: string;
+  published_at?: string;
+  generated_at?: string | null;
+  /** Per source: the revision the atlas describes, the code's own, and whether the atlas is behind it. */
+  sources?: { id: string; atlas?: string | null; code?: string | null; behind?: boolean }[];
+}
+
 export interface Host {
   kind: "server" | "static";
+  /** Set when the viewer is a site `codeatlas publish` wrote. */
+  site?: SiteInfo | null;
   /** Vocabulary from the server, including any extra packs. Null means use the built-in core. */
   vocab: VocabBundle | null;
   plugins: string[];
@@ -51,6 +67,10 @@ export interface LiveEndpoints {
   trace: string;
   flow: string;
   past: string;
+  /** Switching between real and simulated data, and tuning the simulator (POST, absent on older servers). */
+  mode?: string;
+  tune?: string;
+  save?: string;
   token: string;
 }
 
@@ -84,6 +104,12 @@ async function fetchText(url: string): Promise<string> {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`${url}: ${response.status} ${response.statusText}`);
   return response.text();
+}
+
+/** The first atlas of a page: fetched with the loading bar saying how much has arrived. */
+async function fetchAtlasText(url: string): Promise<string> {
+  await loading.step("Downloading the atlas", 0.05);
+  return fetchTextWithProgress(url, (received, total) => loading.note(total ? `${megabytes(received)} of ${megabytes(total)}` : megabytes(received)));
 }
 
 const baseName = (path: string) => path.split(/[\\/]/).pop() ?? path;
@@ -147,7 +173,7 @@ function serverHost(config: ServerConfig, vocab: VocabBundle): Host {
       message: d.message,
     })),
     initialAtlas: async () => ({
-      text: await fetchText(config.atlas),
+      text: await fetchAtlasText(config.atlas),
       url: new URL(config.atlas, location.href).href,
       name: baseName(config.atlas),
     }),
@@ -186,18 +212,29 @@ function serverHost(config: ServerConfig, vocab: VocabBundle): Host {
 /** Files a person dropped on the page, by name, so child atlases can be found among them. */
 export const dropped = new Map<string, string>();
 
-function staticHost(plugins: string[]): Host {
+function staticHost(plugins: string[], site: SiteInfo | null = null, vocab: VocabBundle | null = null): Host {
   const key = (atlas: AtlasFile) => `codeatlas.layout:${atlas.name}`;
+  /** The published layout: everyone starts from the arrangement the team saved, until they move things themselves. */
+  const published = async (): Promise<unknown> => {
+    if (!site?.layout) return {};
+    try {
+      return JSON.parse(await fetchText(new URL(site.layout, location.href).href)) as unknown;
+    } catch {
+      return {};
+    }
+  };
   return {
     kind: "static",
-    vocab: null,
+    site,
+    vocab,
     plugins,
     diagnostics: [],
     initialAtlas: async () => {
-      const address = new URLSearchParams(location.search).get("atlas");
+      // A link may name another atlas; a published site opens its own otherwise.
+      const address = new URLSearchParams(location.search).get("atlas") ?? site?.atlas;
       if (!address) return null;
       const url = new URL(address, location.href).href;
-      return { text: await fetchText(url), url, name: baseName(address) };
+      return { text: await fetchAtlasText(url), url, name: baseName(address) };
     },
     child: async (parent, href) => {
       const local = dropped.get(baseName(href));
@@ -208,7 +245,10 @@ function staticHost(plugins: string[]): Host {
       const url = new URL(href, parent.url).href;
       return { text: await fetchText(url), url, name: baseName(href) };
     },
-    loadSidecar: async (atlas) => JSON.parse(localStorage.getItem(key(atlas)) ?? "{}"),
+    loadSidecar: async (atlas) => {
+      const saved = localStorage.getItem(key(atlas));
+      return saved != null ? (JSON.parse(saved) as unknown) : published();
+    },
     saveSidecar: async (atlas, sidecar) => localStorage.setItem(key(atlas), JSON.stringify(sidecar)),
     hasRoot: () => false,
     openInEditor: async () => "Opening files needs `codeatlas view --root`.",
@@ -258,6 +298,19 @@ export async function detectHost(): Promise<Host> {
   } catch {
     // Not served by `codeatlas view`. Fall through to static.
   }
+  // A site `codeatlas publish` wrote says which atlas to open and carries the vocabulary it was checked with.
+  let site: SiteInfo | null = null;
+  let vocab: VocabBundle | null = null;
+  try {
+    const response = await fetch("site.json");
+    if (response.ok && response.headers.get("Content-Type")?.includes("json")) {
+      const read = (await response.json()) as SiteInfo;
+      if (typeof read?.atlas === "string") site = read;
+      if (site?.vocab) vocab = JSON.parse(await fetchText(new URL(site.vocab, location.href).href)) as VocabBundle;
+    }
+  } catch {
+    // Not a published site.
+  }
   // A static deployment may list plugin modules in plugins.json next to index.html.
   let plugins: string[] = [];
   try {
@@ -269,5 +322,10 @@ export async function detectHost(): Promise<Host> {
   } catch {
     // No plugins.
   }
-  return staticHost(plugins);
+  return staticHost(plugins, site, vocab);
+}
+
+/** Sources whose code has moved on since the atlas was made, for a "may be out of date" line. */
+export function staleSources(site: SiteInfo | null | undefined): string[] {
+  return (site?.sources ?? []).filter((s) => s.behind).map((s) => s.id);
 }

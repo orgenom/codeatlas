@@ -38,7 +38,7 @@ a minor version they do not know, as they do for the atlas.
 from __future__ import annotations
 
 from collections.abc import Iterator
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
@@ -137,6 +137,13 @@ class Coupling(AtlasModel):
         ge=0, le=1, description="Share of the rarer one's commits that also touched the other."
     )
     linked: bool = Field(description="A relationship in the atlas already joins them.")
+    expected: Literal["tests", "tooling", "generated"] | None = Field(
+        default=None,
+        description=(
+            "Why they change together with no link, when the atlas already says so: one is"
+            " tests, build or CI tooling, or a file generated or published from the other side."
+        ),
+    )
     since: str | None = Field(
         default=None, description="The first commit the pair shared, as an ISO 8601 date and time."
     )

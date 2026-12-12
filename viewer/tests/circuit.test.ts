@@ -5,11 +5,11 @@ import { describe, expect, it } from "vitest";
 import { pcb } from "../src/circuit/arrange";
 import { chamfer, traceRouter } from "../src/circuit/router";
 import { isBoard } from "../src/circuit/skin";
-import { lanesFor, LANES, offsetPath } from "../src/circuit/trace";
+import { lanesFor, LANES, offsetPath, rounded } from "../src/circuit/trace";
 import "../src/layout/strategies";
 import { strategies, type Item, type Vec3 } from "../src/layout/types";
 import { audit, tag } from "../src/scene/dataref";
-import { buildContext, shapes, type ConnectorShape } from "../src/shapes";
+import { buildContext, shapes, type ConnectorShape, type NodeShape, type Params } from "../src/shapes";
 import { skins } from "../src/style/skins";
 import { compose } from "../src/view/compose";
 import { bundleScale } from "../src/view/edges";
@@ -23,14 +23,15 @@ const frameAt = (level: number, strategy = "circuit") => {
 };
 
 describe("the circuit layout", () => {
-  it("is registered beside the factory, which stays the default", () => {
+  it("is the default layout, with the factory still registered beside it", () => {
     expect(strategies.has("circuit")).toBe(true);
+    expect(strategies.has("factory")).toBe(true);
     expect(skins.has("circuit")).toBe(true);
-    expect(initialState().strategy).toBe("factory");
+    expect(initialState().strategy).toBe("circuit");
   });
 
   it("draws every thing as an electronic part, and leaves the factory untouched", () => {
-    const parts = new Set(["chip", "smd", "memory", "header", "jack", "rom", "module"]);
+    const parts = new Set(["chip", "smd", "memory", "header", "jack", "rom", "module", "crystal", "led", "standee"]);
     for (const level of [1, 2, 9]) {
       const { frame } = frameAt(level);
       for (const node of frame.nodes) expect(parts.has(node.look.shape), `${node.id} is a ${node.look.shape}`).toBe(true);
@@ -153,5 +154,119 @@ describe("mounting and lanes", () => {
     expect(moved[2]!.x).toBeCloseTo(1.9);
     expect(moved[1]!.x).toBeCloseTo(1.9);
     expect(moved[1]!.z).toBeCloseTo(0.1);
+  });
+});
+
+describe("the round 6 parts", () => {
+  const build = buildContext(ctx.theme, "ground");
+  const size = (o: THREE.Object3D) => new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());
+  const node = (name: string) => shapes.get(name) as NodeShape;
+
+  it("draw every part inside its bounds, ticking without errors", () => {
+    const cases: [string, Params][] = [
+      ["chip", { floors: 7, fill: 0.35, height: 2, color: "#5aa9ff" }],
+      ["smd", { symbol: "class", public: true }],
+      ["smd", { symbol: "type" }],
+      ["smd", { symbol: "value", public: true }],
+      ["memory", { bands: 3, tables: 9, monitored: true, fill: 0.8 }],
+      ["memory", { stick: true, columns: 5 }],
+      ["header", { lanes: 6 }],
+      ["jack", { endpoints: 4, callers: 2, rate: 2 }],
+      ["standee", { stories: 3 }],
+      ["rom", { pages: 7 }],
+      ["module", { floors: 10 }],
+      ["crystal", { spokes: 8, speed: 1.5 }],
+      ["led", { pulse_rate: 1 }],
+    ];
+    for (const [name, params] of cases) {
+      const shape = node(name);
+      const built = shape.build(params, build);
+      built.userData.tick?.(1.3);
+      const [w, h, d] = shape.bounds(params);
+      const got = size(built);
+      // The standee's figure turns to the camera, and lights sit a hair proud of a face.
+      expect(got.x, `${name} width`).toBeLessThanOrEqual(w * 1.05 + 0.05);
+      expect(got.y, `${name} height`).toBeLessThanOrEqual(h * 1.05 + 0.05);
+      expect(got.z, `${name} depth`).toBeLessThanOrEqual(d * 1.05 + 0.05);
+    }
+  });
+
+  it("counts dies, ports, plugs and rings from the data", () => {
+    const meshes = (o: THREE.Object3D) => {
+      const out: THREE.Mesh[] = [];
+      o.traverse((x) => x instanceof THREE.Mesh && out.push(x));
+      return out;
+    };
+    const rings = (stories: number) => meshes(node("standee").build({ stories }, build)).filter((m) => m.geometry.type === "RingGeometry").length;
+    expect(rings(0)).toBe(0);
+    expect(rings(3)).toBe(3);
+    const lights = (endpoints: number) => meshes(node("jack").build({ endpoints }, build)).filter((m) => m.userData.decoration).length;
+    expect(lights(5)).toBe(5);
+    const pulses = meshes(node("crystal").build({ spokes: 7, speed: 1 }, build)).filter((m) => m.userData.decoration).length;
+    expect(pulses).toBe(7);
+    expect(meshes(node("crystal").build({ spokes: 7, speed: 0 }, build)).filter((m) => m.userData.decoration).length).toBe(0);
+  });
+
+  it("keeps a pipe's traffic pulses when it becomes a trace", () => {
+    const { frame } = frameAt(9);
+    for (const edge of frame.edges) expect(edge.look.params.was, edge.key).toBeTruthy();
+  });
+
+  it("draws a ribbon with the first wire red when a cable carries several links", () => {
+    const shape = shapes.get("trace") as ConnectorShape;
+    const path = [new THREE.Vector3(0, 0.6, 0), new THREE.Vector3(1, 0.6, 0), new THREE.Vector3(1.4, 0, 0), new THREE.Vector3(3, 0, 0), new THREE.Vector3(3.4, 0.6, 0), new THREE.Vector3(4, 0.6, 0)];
+    const many = shape.build({ color: "#3ddbc0" }, { ...build, directed: false, bundle: bundleScale(3), routing: "trace" });
+    many.setPath!(path);
+    const instanced = (o: THREE.Object3D) => o.children.filter((c): c is THREE.InstancedMesh => c instanceof THREE.InstancedMesh);
+    expect(instanced(many.object).length).toBe(5); // strips, wires, the red wire, plugs, pads
+    const one = shape.build({ color: "#3ddbc0" }, { ...build, directed: false, bundle: 1, routing: "trace" });
+    one.setPath!(path);
+    expect(instanced(one.object).length).toBe(4);
+  });
+});
+
+describe("the round 7 trace", () => {
+  const build = buildContext(ctx.theme, "ground");
+  const shape = () => shapes.get("trace") as ConnectorShape;
+  const flat = [new THREE.Vector3(0, 0.5, 0), new THREE.Vector3(2, 0.5, 0), new THREE.Vector3(2, 0.5, 2)];
+
+  it("rounds a corner without moving the ends", () => {
+    const out = rounded(flat, 0.22);
+    expect(out.length).toBeGreaterThan(flat.length);
+    expect(out[0]!.equals(flat[0]!)).toBe(true);
+    expect(out[out.length - 1]!.equals(flat[2]!)).toBe(true);
+    for (const p of out) expect(Math.hypot(p.x - 2, p.z - 0)).toBeLessThanOrEqual(2.0001);
+    // The sharp corner itself is cut.
+    expect(out.some((p) => p.x === 2 && p.z === 0)).toBe(false);
+  });
+
+  it("draws an inferred link as dashed copper instead of a ghost", () => {
+    expect(shape().drawsInferred).toBe(true);
+    const count = (inferred: boolean) => {
+      const c = shape().build({ color: "#3ddbc0" }, { ...build, directed: false, bundle: 1, routing: "trace", inferred });
+      c.setPath!([new THREE.Vector3(0, 0.5, 0), new THREE.Vector3(3, 0.5, 0)]);
+      return (c.object.children[0] as THREE.InstancedMesh).count;
+    };
+    expect(count(false)).toBe(1);
+    expect(count(true)).toBeGreaterThan(10);
+  });
+});
+
+describe("the round 8 lighthouse", () => {
+  const build = buildContext(ctx.theme, "ground");
+
+  it("stands still with no known schedule, and moves only per run", () => {
+    const beacon = shapes.get("beacon") as NodeShape;
+    expect(beacon.build({ color: "#4fd18b" }, build).userData.tick).toBeUndefined();
+    const live = beacon.build({ color: "#4fd18b", pulse_rate: 0.5 }, build);
+    expect(typeof live.userData.tick).toBe("function");
+    live.userData.tick(0.3);
+  });
+
+  it("points each beam at the first thing its beacon feeds", () => {
+    const { frame } = frameAt(9, "factory");
+    for (const node of frame.nodes.filter((n) => n.look.shape === "beacon")) {
+      if (frame.edges.some((e) => e.a === node.id && e.b !== node.id)) expect(typeof node.look.params.heading, node.id).toBe("number");
+    }
   });
 });

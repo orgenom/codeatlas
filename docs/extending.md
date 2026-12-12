@@ -251,7 +251,7 @@ The live layer's feed (`viewer/src/live/layer.ts`) is the full example.
 
 ### API versions
 
-`viewer.apiVersion` is 2. Version 1 had shapes, surfaces, animations, scales, layouts, routers, cameras, themes, panel sections and settings. Version 2 added skins, layers (and `mount`), facets, describers, clocks, look feeds (`lookFeeds`), `extendCard` and `viewer.view` (`facet`, `format`, `health`, `nearestVisible`, `describer`: the questions the core's own layers ask). Nothing was taken away, so a version 1 plugin runs unchanged.
+`viewer.apiVersion` is 2. Version 1 had shapes, surfaces, animations, scales, layouts, routers, cameras, themes, panel sections and settings. Version 2 added skins, layers (and `mount`), facets, describers, clocks, look feeds (`lookFeeds`), Find answers (`findAnswers`), bar trays (`barTrays`), `extendCard` and `viewer.view` (`facet`, `format`, `health`, `nearestVisible`, `describer`: the questions the core's own layers ask). Nothing was taken away, so a version 1 plugin runs unchanged.
 A plugin may export the version it was written for, `export const apiVersion = 2`. A viewer older than that refuses it with a message that names the version, instead of failing partway through `register`.
 For a plugin written in TypeScript, `viewer/src/plugin.ts` also exports the types of everything a plugin hands over: `DataRef`, `Describer`, `Card`, `Action`, `Api`, `Layer`, `LayerContext`, `LayerOutput`, `FrameExtra`, `FrameMark`, `Facet`, `Skin`, `LookFeed`, `PanelSection`, `Setting`, `Theme` and the world's nodes.
 

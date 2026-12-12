@@ -42,6 +42,24 @@
           "title": "Linked",
           "type": "boolean"
         },
+        "expected": {
+          "anyOf": [
+            {
+              "enum": [
+                "tests",
+                "tooling",
+                "generated"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Why they change together with no link, when the atlas already says so: one is tests, build or CI tooling, or a file generated or published from the other side.",
+          "title": "Expected"
+        },
         "since": {
           "anyOf": [
             {

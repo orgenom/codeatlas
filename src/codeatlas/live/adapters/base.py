@@ -109,6 +109,7 @@ class Adapter:
             "message": self.message,
             "events": self.events,
             "last": self.last,
+            "simulated": bool(getattr(self, "simulated", False)),
         }
 
     def _emit(self, emit: Emit, events: list[Event]) -> None:

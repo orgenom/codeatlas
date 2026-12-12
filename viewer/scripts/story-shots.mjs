@@ -40,7 +40,7 @@ try {
     await page.locator(".story-card").first().click();
     await settle(1200);
     await shot("s2-overview");
-    check("a story opens as a board", (await page.locator(".story-board .beat").count()) > 0);
+    check("a story opens as a timeline", (await page.locator(".story-board .dot").count()) > 1);
     await page.keyboard.press("ArrowRight");
     await settle(1200);
     await shot("s3-first-step");

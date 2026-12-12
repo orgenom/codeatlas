@@ -3,8 +3,10 @@
 // It is also what the address bar and the sidecar's `view` block save.
 import type { Trace } from "./filter";
 
-/** Layers that are on until the reader says otherwise. */
-export const DEFAULT_SHOW = ["rise", "history", "map"];
+/** Layers that are on until the reader says otherwise: none, so the map opens plain and the reader turns on what they want (Chris, 2026-12-12). */
+export const DEFAULT_SHOW: string[] = [];
+/** A `show` entry that draws every history arc, not only those of what is in focus. */
+export const HISTORY_ALL = "history:all";
 
 /** What is selected: an entity, a bundled edge, or a group. */
 export type Selection =
@@ -46,12 +48,21 @@ export interface ViewState {
   trace: Trace | null;
   /** Extra layers drawn over the map. Names in the layer registry (view/layers.ts). */
   show: Set<string>;
+  /**
+   * Kinds of drawn things the reader switched off (view/visibility.ts): `edge:<kind>`,
+   * `edge:inferred`, `mark:<kind>`, `layer:<name>`, `starts`, `enclosures`, `root:<id>`.
+   */
+  hide: Set<string>;
+  /** Show only this top-level part (a repository or board) and what it contains. */
+  isolate: string | null;
   /** Every name and value shown at once. On while the info key is held. */
   info: boolean;
   /** The date the map shows, in unix seconds, when the time scrubber has moved off now. Null is now. */
   time: number | null;
   /** The station pulled apart into its files and symbols, if any. See xray/. */
   xray: string | null;
+  /** The role lens the reader looks through (team/lens.ts), or null for none. */
+  role: string | null;
 }
 
 
@@ -99,7 +110,7 @@ export function initialState(overrides: Partial<ViewState> = {}): ViewState {
     selection: null,
     flow: null,
     playing: false,
-    strategy: "factory",
+    strategy: "circuit",
     theme: "dark",
     labels: "few",
     edges: "all",
@@ -117,7 +128,10 @@ export function initialState(overrides: Partial<ViewState> = {}): ViewState {
     info: false,
     time: null,
     xray: null,
+    role: null,
     show: new Set(DEFAULT_SHOW),
+    hide: new Set(),
+    isolate: null,
     ...overrides,
   };
 }

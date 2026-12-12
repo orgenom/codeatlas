@@ -5,9 +5,34 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark light" />
     <title>CodeAtlas</title>
+    <!-- The loading bar is here, not in a script, so it shows before anything has loaded. See src/ui/loading.ts. -->
+    <style>
+      #loading { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: #0a0d14; color: #e6e9f0; font: 14px/1.4 system-ui, sans-serif; transition: opacity 0.3s; }
+      #loading[hidden] { display: none; }
+      #loading.loading-done { opacity: 0; pointer-events: none; }
+      .loading-box { width: min(420px, 80vw); }
+      .loading-title { font-weight: 600; margin-bottom: 14px; letter-spacing: 0.02em; }
+      .loading-step { min-height: 1.4em; }
+      .loading-note { min-height: 1.4em; margin-top: 8px; font-size: 12px; opacity: 0.6; font-variant-numeric: tabular-nums; }
+      .loading-track { height: 6px; margin-top: 10px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+      .loading-fill { position: relative; height: 100%; width: 3%; border-radius: 3px; background: #5aa9ff; overflow: hidden; transition: width 0.25s; }
+      /* The stripe is moved by transform only, so the browser keeps it moving while the page is busy. */
+      .loading-fill::after { content: ""; position: absolute; inset: 0; width: 200%; background: linear-gradient(90deg, transparent 0 35%, rgba(255, 255, 255, 0.55) 50%, transparent 65% 100%); animation: loading-stripe 1.1s linear infinite; will-change: transform; }
+      @keyframes loading-stripe { from { transform: translateX(-100%); } to { transform: translateX(50%); } }
+      @media (prefers-color-scheme: light) { #loading { background: #f4f6fa; color: #1b2230; } .loading-track { background: rgba(0, 0, 0, 0.1); } }
+      @media (prefers-reduced-motion: reduce) { .loading-fill::after { animation: none; } }
+    </style>
   </head>
   <body>
     <div id="app"></div>
+    <div id="loading" role="status" aria-live="polite">
+      <div class="loading-box">
+        <div class="loading-title">CodeAtlas</div>
+        <div class="loading-step">Starting</div>
+        <div class="loading-track"><div class="loading-fill"></div></div>
+        <div class="loading-note"></div>
+      </div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

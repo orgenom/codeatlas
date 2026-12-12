@@ -8,6 +8,7 @@ from .constraint import Allowance, Constraint, Selector
 from .entity import ChildAtlas, Entity
 from .flow import Flow, Fork, Rejoin, StateChange, Step
 from .group import Group
+from .knowledge import Decision, Home, HomeHealth, HomeLimits, Lens, Stage, Term
 from .lifecycle import Lifecycle, State, Transition
 from .relationship import Relationship
 from .runtime import RuntimeHints
@@ -16,9 +17,12 @@ from .story import (
     Beat,
     Branch,
     ChoiceBeat,
+    EditBeat,
     FlowBeat,
+    Guide,
     MomentBeat,
     RepeatBeat,
+    StopBeat,
     Story,
     TogetherBeat,
     Track,
@@ -38,6 +42,16 @@ from .visual import (
 )
 
 __all__ = [
+    "Decision",
+    "EditBeat",
+    "Guide",
+    "Home",
+    "HomeHealth",
+    "HomeLimits",
+    "Lens",
+    "Stage",
+    "StopBeat",
+    "Term",
     "Command",
     "Link",
     "OwnerRule",

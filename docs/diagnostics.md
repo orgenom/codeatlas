@@ -55,6 +55,7 @@ Fix it by setting `atlas_version` to the version the message names; `codeatlas a
 | E219 | A constraint selector names an unknown entity or group, or an `except` entry names an unknown relationship id. |
 | E220 | An entity's `owners` or an owner rule names a team that is not in `teams`. |
 | E221 | An owner rule names an unknown source, entity or group. |
+| E222 | Team knowledge names something that is not there: a home's source, entity or recipe, a term's `maps`, a lens's `from` or `start`, a guide's `for` lens or a beat's `at`/`home`, a decision's `affects` or `superseded_by`. |
 
 ## Vocabulary
 
@@ -94,10 +95,13 @@ Fix it by setting `atlas_version` to the version the message names; `codeatlas a
 | W415 | A story that plays fewer than two different flows. |
 | W416 | A choice whose branches are all empty. |
 | W430 | A source with no `commands`: nothing says how to set it up, build, test or run it. Reported only when the atlas has `teams` or gives commands for another source. |
+| W431 | An agreed home has files outside it: things of that kind that do not sit where the team said they go. `codeatlas homes check` lists them. |
 | I401 | A note without evidence. Viewers mark it as inferred. |
 | I402 | A relationship without evidence. |
 | I403 | Three or more flows and no story. |
 | I404 | The atlas has teams, but some entities with source files have no owner. Reported once. |
+| I405 | Proposals are waiting for a person: owners, homes, terms, guides or decisions marked `proposed`. `codeatlas team diff` shows what to copy into `team.toml`. |
+| I406 | Decision records that affect nothing on the map. Link them with `affects`. |
 
 ## Sources (with `--check-sources`) and child atlases (with `--follow`)
 
@@ -110,7 +114,7 @@ Fix it by setting `atlas_version` to the version the message names; `codeatlas a
 
 ## Gates (`codeatlas check`)
 
-`codeatlas check` runs everything above and then evaluates the gates: `valid`, `sources`, `entry-points`, `flow-starts`, `stories`, `coverage`, `evidence` and `joined`.
+`codeatlas check` runs everything above and then evaluates the gates: `valid`, `sources`, `entry-points`, `flow-starts`, `stories`, `coverage`, `evidence`, `joined`, `connected`, `health`, `behaviour` and `team`.
 Its exit code is 0 only when every gate passes. See [the skill](skill.md#finished-means-the-gates-pass).
 
 ## Overlay files
@@ -122,3 +126,11 @@ Its exit code is 0 only when every gate passes. See [the skill](skill.md#finishe
 | W701 | The overlay names an entity id the atlas does not have. The viewer skips it. Regenerate the overlay after the atlas changes. |
 | W702 | A metric in `entities` has no entry in `metric_defs`. |
 | I701 | No atlas was found beside the overlay (or it was not valid), so its entity ids were not checked. Name one with `--atlas`. |
+
+## The viewer (`codeatlas view`)
+
+The viewer runs the same check as `codeatlas validate` and shows its findings. It checks once per version of the file, on a thread of its own, so a very large atlas does not hold the page up.
+
+| Code | Meaning |
+|---|---|
+| I900 | The check had not finished when the page started, so the map opened without its findings. Run `codeatlas validate` on the atlas for them. |

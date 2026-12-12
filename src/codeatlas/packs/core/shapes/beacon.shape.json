@@ -19,11 +19,11 @@
     },
     "pulse_rate": {
       "type": "number",
-      "default": 1,
-      "min": 0.1,
+      "default": 0,
+      "min": 0,
       "max": 5,
       "bindable": false,
-      "description": "Runs per second at normal speed: one sweep of the beam per run."
+      "description": "Runs per second at normal speed: each run the lamp flares and a pulse runs down the beam. 0, the default, means the schedule is not known: the lighthouse stands still and dark."
     }
   }
 }

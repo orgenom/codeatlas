@@ -18,6 +18,7 @@ from pathlib import Path
 
 from codeatlas.coverage import source_files
 from codeatlas.team import apply as apply_team
+from codeatlas.team.assets import apply_metrics
 
 HERE = Path(__file__).parent
 S = "tinytodo"
@@ -47,7 +48,7 @@ SOURCE = {
     "url": "https://example.invalid/tinytodo",
     "revision": "0000000",
     "url_template": "{url}/blob/{revision}/{path}#L{start}-L{end}",
-    "ignore": ["*.md", ".github"],
+    "ignore": ["*.md", ".github", ".tours"],
     "depth": "symbol",
 }
 
@@ -284,6 +285,7 @@ entities = [
         "summary": "Counts saved to-dos by listening for them.",
         "tech": ["python"],
         "metrics": {"loc": 7},
+        "stage": "experimental",
         "notes": [
             note(
                 "how", "Adds itself to the service's listener list.", ref("app/audit.py", (13, 13))
@@ -440,9 +442,30 @@ entities = [
         ],
         "source": [ref("tests/test_service.py")],
     },
+    {
+        "id": "todo/server/icons",
+        "kind": "asset_set",
+        "name": "icons",
+        "parent": "todo/server/app",
+        "summary": "Small icons the routes serve.",
+        "notes": [
+            note(
+                "how",
+                "Served by file name from the ICONS list, so an unlisted icon is never shown.",
+                ref("app/api.py", (19, 20)),
+            )
+        ],
+        "source": [ref("app/static/icons")],
+    },
 ]
 
 relationships = [
+    {
+        "kind": "loads",
+        "from": "todo/server/api",
+        "to": "todo/server/icons",
+        "evidence": [ref("app/api.py", (20, 20))],
+    },
     {
         "id": "http-api",
         "kind": "calls",
@@ -898,6 +921,8 @@ if __name__ == "__main__":
     project = HERE / "project"
     files = source_files(project, SOURCE["ignore"])
     ATLAS["sources"] = [dict(SOURCE)]
+    # Asset counts are measured, never typed.
+    apply_metrics(ATLAS, {S: project}, {S: files})
     for line in apply_team(ATLAS, {S: project}, {S: files}).lines():
         print(f"team: {line}")
     MAILER["sources"] = ATLAS["sources"]

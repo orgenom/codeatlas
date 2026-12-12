@@ -9,7 +9,7 @@
 //          by: a boom barrier that lifts and drops across the belt
 //   port   one end of a belt, sized by how many links it carries
 //   hatch  the door in the station's wall the belt's goods come out of
-//   load   traffic on a live belt (a pipe whose `flow` is set): how many ride
+//   load   traffic on a live belt (a pipe whose `flow` is set, or the trace a pipe becomes on a circuit): how many ride
 //          it and how fast is the call rate, and the way they go is the flow
 //   spark  a publish on a boundary-jumping belt (an arc with a `rate`)
 //
@@ -88,6 +88,10 @@ interface Belt {
 }
 
 const LOAD = 0.1;
+/** A comet on a trace: head size, and the tail's pieces and spacing. */
+const COMET = 0.07;
+const COMET_TAIL = 3;
+const COMET_GAP = 0.045;
 /** Most loads or sparks on one belt: past this the rate shows as speed only. */
 const MOST_TRAFFIC = 6;
 
@@ -121,16 +125,64 @@ export function flowsOnBelts(world: World, bundles: Bundle[], visible: Visible):
   return out;
 }
 
+// --- marks kept from one frame to the next ----------------------------------
+//
+// A big map has a quarter of a million marks and a click changes none of them
+// but whether their owner is in focus. So each owner's marks are kept, and
+// handed out again as the same objects while what they were made from is the
+// same. Only `glass` is set again. The scene sees the same objects and keeps
+// what it worked out for them (scene/marksLayer.ts).
+
+interface KeptStation {
+  size: Vec3;
+  notes: unknown;
+  glass: boolean;
+  marks: FrameMark[];
+}
+interface KeptBelt {
+  color: string;
+  bundle: number;
+  length: number | undefined;
+  shape: string | undefined;
+  params: unknown;
+  uses: string;
+  flow: string | null;
+  glass: boolean;
+  marks: FrameMark[];
+}
+interface Kept {
+  theme: unknown;
+  stations: Map<string, KeptStation>;
+  belts: Map<string, KeptBelt>;
+}
+const keptByWorld = new WeakMap<World, Kept>();
+
 export function composeMarks(input: MarkInput): FrameMark[] {
   const { world, stations, belts } = input;
   const tokens = world.theme.tokens;
   const ink = tokens.ink ?? "#ffffff";
+  const background = world.theme.background;
   const marks: FrameMark[] = [];
+  const before = keptByWorld.get(world);
+  const old = before && before.theme === world.theme ? before : null;
+  const kept: Kept = { theme: world.theme, stations: new Map(), belts: new Map() };
+  keptByWorld.set(world, kept);
 
   // Pips: one tile per note, in rows along the front edge of the roof.
   for (const station of stations) {
     const notes = world.entities.get(station.id)?.raw.notes ?? [];
     if (!notes.length) continue;
+    const was = old?.stations.get(station.id);
+    if (was && was.size === station.size && was.notes === notes) {
+      if (was.glass !== station.glass) {
+        was.glass = station.glass;
+        for (const mark of was.marks) mark.glass = station.glass;
+      }
+      for (const mark of was.marks) marks.push(mark);
+      kept.stations.set(station.id, was);
+      continue;
+    }
+    const from = marks.length;
     const [w, h, d] = station.size;
     const pitch = PIP + PIP_GAP;
     const perRow = Math.max(1, Math.floor((w + PIP_GAP) / pitch));
@@ -148,10 +200,27 @@ export function composeMarks(input: MarkInput): FrameMark[] {
         glass: station.glass,
       });
     });
+    kept.stations.set(station.id, { size: station.size, notes, glass: station.glass, marks: marks.slice(from) });
   }
 
   const uses = flowsOnBelts(world, input.bundles, input.visible);
   for (const belt of belts) {
+    const users = uses.get(belt.key);
+    const usesKey = users ? users.map((u) => `${u.flow}:${u.step}:${u.reversed ? 1 : 0}${u.condition ? 1 : 0}`).join() : "";
+    // Which flow plays only matters to a belt a flow runs on.
+    const playing = users ? input.flow : null;
+    const was = old?.belts.get(belt.key);
+    if (was && was.color === belt.color && was.bundle === belt.bundle && was.length === belt.length && was.shape === belt.shape && was.params === belt.params && was.uses === usesKey && was.flow === playing) {
+      if (was.glass !== belt.glass) {
+        was.glass = belt.glass;
+        // A crate of the flow being played stays lit on a glass belt.
+        for (const mark of was.marks) mark.glass = belt.glass && !(mark.kind === "crate" && mark.ref.flow === input.flow);
+      }
+      for (const mark of was.marks) marks.push(mark);
+      kept.belts.set(belt.key, was);
+      continue;
+    }
+    const from = marks.length;
     const half = (HALF_WIDTH[belt.shape ?? ""] ?? 0.06) * Number(belt.params?.width ?? 1) * belt.bundle;
     // Ports: where the belt leaves one station and enters the other. Where it
     // leaves, a hatch in the station's wall is the door the goods come out of.
@@ -212,20 +281,29 @@ export function composeMarks(input: MarkInput): FrameMark[] {
     // Loads: a live belt's traffic. More and faster as the call rate rises.
     const params = belt.params ?? {};
     const flow = String(params.flow ?? "none");
-    if (belt.shape === "pipe" && (flow === "forward" || flow === "both")) {
+    // In the circuit layout a pipe is drawn as a trace; `was` keeps what it was, so its pulses still ride it.
+    const onTrace = belt.shape === "trace" && params.was === "pipe";
+    if ((belt.shape === "pipe" || onTrace) && (flow === "forward" || flow === "both")) {
       const rate = Math.max(0.1, Number(params.flow_speed ?? 1));
       const count = Math.max(1, Math.min(MOST_TRAFFIC, Math.round(rate * 2)));
+      // On a trace each load is a comet: a bright head and a tail fading into the board, so direction reads in a still frame.
+      const tail = onTrace ? COMET_TAIL : 0;
+      const length = Math.max(0.5, belt.length ?? 1);
       for (let i = 0; i < count; i++) {
         const back = flow === "both" && i % 2 === 1;
-        marks.push({
-          ref: { type: "edge", id: belt.key, part: "load" },
-          kind: "load",
-          color: mixHex(belt.color, ink, 0.12),
-          size: [LOAD, LOAD * 0.5, LOAD],
-          on: { edge: belt.key, t: (i + 0.25) / count, lift: 0.075, travel: { reversed: back, speed: rate } },
-          reach: REACH.load,
-          glass: belt.glass,
-        });
+        for (let j = 0; j <= tail; j++) {
+          const behind = ((j * COMET_GAP) / length) * (back ? -1 : 1);
+          const shrink = 1 - j * 0.2;
+          marks.push({
+            ref: { type: "edge", id: belt.key, part: "load" },
+            kind: "load",
+            color: j ? mixHex(mixHex(belt.color, "#ffffff", 0.35), background, j / (tail + 1)) : onTrace ? mixHex(belt.color, "#ffffff", 0.45) : mixHex(belt.color, ink, 0.12),
+            size: onTrace ? [COMET * shrink, COMET * 0.35 * shrink, COMET * shrink] : [LOAD, LOAD * 0.5, LOAD],
+            on: { edge: belt.key, t: (i + 0.25) / count - behind, lift: onTrace ? 0.02 : 0.075, travel: { reversed: back, speed: rate } },
+            reach: REACH.load,
+            glass: belt.glass,
+          });
+        }
       }
     }
     // Sparks: each publish across a boundary, at the publish rate.
@@ -278,6 +356,7 @@ export function composeMarks(input: MarkInput): FrameMark[] {
         glass: belt.glass,
       });
     });
+    kept.belts.set(belt.key, { color: belt.color, bundle: belt.bundle, length: belt.length, shape: belt.shape, params: belt.params, uses: usesKey, flow: playing, glass: belt.glass, marks: marks.slice(from) });
   }
   return marks;
 }

@@ -73,6 +73,7 @@ export interface SourceStatus {
   message: string;
   events?: number;
   last?: number | null;
+  simulated?: boolean;
 }
 
 export interface Revision {
@@ -96,6 +97,25 @@ export interface LiveState {
   error_threshold?: number;
   sources?: SourceStatus[];
   recent_logs?: LogLine[];
+  /** `live` for real sources, `sim` for simulated traffic. Only one feeds the map at a time. */
+  mode?: "live" | "sim";
+  /** The modes this server can switch between. */
+  modes?: ("live" | "sim")[];
+  /** The simulator's profile and what it is doing now, when one runs. */
+  sim?: SimInfo;
+}
+
+/** A simulated environment's profile (`<name>.sim.json`), as the Traffic controls tune it. */
+export interface SimInfo {
+  load: number;
+  errors: number;
+  latency: number;
+  wave: { period?: number; depth?: number };
+  spikes: { every?: number; length?: number; factor?: number };
+  flows: Record<string, { share?: number; error_rate?: number; why?: string }>;
+  flow_names?: Record<string, string>;
+  now?: { load: number; spiking: boolean };
+  path?: string | null;
 }
 
 /** What arrives twice a second between full states: what moved since the last tick. */
@@ -361,5 +381,50 @@ export function realLevels(times: (number | null)[], level: number): number[] | 
     out.push(y);
     last = y;
   });
+  return out;
+}
+
+// -- the Traffic controls' sliders ---------------------------------------------------------
+
+export interface Scale {
+  min: number;
+  max: number;
+  step: number;
+  /** From the slider's position to the value, and back. */
+  to(position: number): number;
+  from(value: number): number;
+}
+
+export function linear(min: number, max: number, step: number): Scale {
+  return { min, max, step, to: (p) => Math.round(p / step) * step, from: (v) => v };
+}
+
+/** For numbers that matter by ratio (a load of 1 or 100): even steps of the slider multiply. */
+export function logScale(min: number, max: number): Scale {
+  const a = Math.log(min);
+  const b = Math.log(max);
+  return {
+    min: 0,
+    max: 1000,
+    step: 1,
+    to: (p) => Number(Math.exp(a + ((b - a) * p) / 1000).toPrecision(2)),
+    from: (v) => Math.round(((Math.log(Math.max(min, Math.min(max, v))) - a) / (b - a)) * 1000),
+  };
+}
+
+/** Changes made while a send waits are merged, one level deep (flows, spikes, wave). */
+export function merge(a: Record<string, unknown>, b: Record<string, unknown>): Record<string, unknown> {
+  const out = { ...a };
+  for (const [key, value] of Object.entries(b)) {
+    const before = out[key];
+    if (value && typeof value === "object" && before && typeof before === "object") {
+      const inner = { ...(before as Record<string, unknown>) };
+      for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+        const was = inner[k];
+        inner[k] = v && typeof v === "object" && was && typeof was === "object" ? { ...(was as object), ...(v as object) } : v;
+      }
+      out[key] = inner;
+    } else out[key] = value;
+  }
   return out;
 }

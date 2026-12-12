@@ -366,6 +366,66 @@ def _(doc: dict) -> None:
     doc["entities"][2]["owners"] = []
 
 
+# -- team knowledge: homes, terms, lenses, guides, decisions ------------------------------
+
+
+def _home(**extra: object) -> dict:
+    return {
+        "id": "icon", "for": "icon", "where": "icons/", "name": "icon_{name}.svg",
+        "source": "src", "status": "agreed", **extra,
+    }  # fmt: skip
+
+
+@case("E222-unknown-home-entity")
+def _(doc: dict) -> None:
+    doc["homes"] = [_home(entity="nowhere")]
+
+
+@case("E222-unknown-term-map")
+def _(doc: dict) -> None:
+    doc["terms"] = [{"term": "Basket", "means": "What is not paid yet.", "maps": ["nowhere"]}]
+
+
+@case("E222-unknown-lens-start")
+def _(doc: dict) -> None:
+    doc["lenses"] = [{"id": "mine", "name": "Mine", "from": "designer", "start": "nowhere"}]
+
+
+@case("E222-unknown-guide-beat")
+def _(doc: dict) -> None:
+    doc["guides"] = [
+        {"id": "g", "kind": "recipe", "name": "G", "beats": [
+            {"kind": "edit", "caption": "Add it here.", "home": "nowhere"},
+        ]},
+    ]  # fmt: skip
+
+
+@case("E222-unknown-decision-target")
+def _(doc: dict) -> None:
+    doc["decisions"] = [{"id": "d1", "title": "Use SQLite", "affects": ["nowhere"]}]
+
+
+@case("W431-home-with-outliers")
+def _(doc: dict) -> None:
+    health = {
+        "files": 3,
+        "follow": 2,
+        "outliers": ["icons/trash.svg"],
+        "why": {"icons/trash.svg": "name"},
+    }
+    doc["homes"] = [_home(health=health)]
+
+
+@case("I405-proposals-waiting")
+def _(doc: dict) -> None:
+    doc["homes"] = [_home(status="proposed")]
+
+
+@case("I406-decision-affects-nothing")
+def _(doc: dict) -> None:
+    doc["decisions"] = [{"id": "d1", "title": "Use SQLite", "status": "accepted"}]
+
+
 if __name__ == "__main__":
     for old in HERE.glob("*.atlas.json"):
         old.write_text("")  # truncated first, so a removed case cannot linger unnoticed

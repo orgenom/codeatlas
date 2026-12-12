@@ -19,7 +19,7 @@ import { mixHex } from "../../style/themes";
 const MAX_TABLES = 60;
 
 /** Tables per schema: shared out evenly, the first schemas taking the remainder. */
-function stacks(p: Params): number[] {
+export function stacks(p: Params): number[] {
   const schemas = Math.max(1, Math.round(num(p, "bands", 1)));
   const tables = Math.max(schemas, Math.min(MAX_TABLES, Math.round(num(p, "tables", schemas))));
   return Array.from({ length: schemas }, (_, i) => Math.floor(tables / schemas) + (i < tables % schemas ? 1 : 0));
@@ -32,7 +32,7 @@ function levelColor(p: Params, ctx: BuildContext): string {
 }
 
 /** A glass tank of radius r and height h standing on y0, with its level. */
-function tank(p: Params, ctx: BuildContext, r: number, h: number, y0: number): THREE.Object3D {
+export function tank(p: Params, ctx: BuildContext, r: number, h: number, y0: number): THREE.Object3D {
   const color = str(p, "color", "#888888");
   const fill = Math.min(1, Math.max(0, num(p, "fill", 0)));
   const level = levelColor(p, ctx);

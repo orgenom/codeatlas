@@ -54,8 +54,7 @@ export async function mountLive(root: HTMLElement, api: Api, stage: Stage, file:
   const removeBeads = stage.addOverlay(beads);
   installRealtime(() => api.store.state.show);
 
-  // Live data is on by default once it is there.
-  if (!api.store.state.show.has("live")) api.store.set({ show: new Set([...api.store.state.show, "live"]) });
+  // Live data waits for the reader to switch it on (Show tray or the Live bar): the map opens with no layers.
 
   let last = 0;
   let pending = 0;

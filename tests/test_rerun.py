@@ -64,7 +64,8 @@ def test_init_from_an_old_atlas_keeps_its_source_settings(tmp_path: Path) -> Non
     (code / "docs").mkdir()
     (code / "docs" / "n.md").write_text("# n\n")
     work = tmp_path / "w"
-    assert main(["init", str(work), "--from", str(old), "--root", f"web={code}"]) == 0
+    argv = ["init", str(work), "--from", str(old), "--prefix-ids", "--root", f"web={code}"]
+    assert main(argv) == 0
     (source,) = json.loads((work / "fragments" / "00-sources.json").read_text())["sources"]
     assert source["name"] == "Web shop" and source["ignore"] == ["docs"]
     assert source["depth"] == "module" and source["include"] == ["vendor/keep"]

@@ -15,7 +15,8 @@
       "url_template": "{url}/blob/{revision}/{path}#L{start}-L{end}",
       "ignore": [
         "*.md",
-        ".github"
+        ".github",
+        ".tours"
       ],
       "depth": "symbol",
       "commands": [

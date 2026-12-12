@@ -81,34 +81,34 @@
   "entities": {
     "todo": {
       "metrics": {
-        "files": 9,
-        "loc": 115,
+        "files": 12,
+        "loc": 120,
         "complexity": 7,
         "todos": 0,
         "symbols": 23,
         "public": 19,
         "test_files": 1,
-        "test_share": 0.113,
-        "density": 6.09
+        "test_share": 0.108,
+        "density": 5.83
       }
     },
     "todo/server": {
       "metrics": {
-        "files": 9,
-        "loc": 115,
+        "files": 12,
+        "loc": 120,
         "complexity": 7,
         "todos": 0,
         "symbols": 23,
         "public": 19,
         "test_files": 1,
-        "test_share": 0.113,
-        "density": 6.09
+        "test_share": 0.108,
+        "density": 5.83
       }
     },
     "todo/server/api": {
       "metrics": {
         "files": 1,
-        "loc": 10,
+        "loc": 12,
         "complexity": 0,
         "todos": 0,
         "symbols": 2,
@@ -120,7 +120,7 @@
         {
           "path": "app/api.py",
           "source": "tinytodo",
-          "loc": 10,
+          "loc": 12,
           "symbols": [
             {
               "name": "post_todo",
@@ -133,7 +133,7 @@
               "name": "get_todos",
               "kind": "function",
               "line": 14,
-              "end": 16,
+              "end": 20,
               "public": true
             }
           ]
@@ -142,14 +142,14 @@
     },
     "todo/server/app": {
       "metrics": {
-        "files": 6,
-        "loc": 79,
+        "files": 9,
+        "loc": 84,
         "complexity": 5,
         "todos": 0,
         "symbols": 18,
         "public": 15,
         "test_share": 0.0,
-        "density": 6.33
+        "density": 5.95
       }
     },
     "todo/server/audit": {
@@ -224,6 +224,35 @@
           "path": "contract/todo.openapi.json",
           "source": "tinytodo",
           "loc": 11
+        }
+      ]
+    },
+    "todo/server/icons": {
+      "metrics": {
+        "files": 3,
+        "loc": 3,
+        "complexity": 0,
+        "todos": 0,
+        "symbols": 0,
+        "public": 0,
+        "test_share": 0.0,
+        "density": 0.0
+      },
+      "files": [
+        {
+          "path": "app/static/icons/icon_add.svg",
+          "source": "tinytodo",
+          "loc": 1
+        },
+        {
+          "path": "app/static/icons/icon_done.svg",
+          "source": "tinytodo",
+          "loc": 1
+        },
+        {
+          "path": "app/static/icons/icon_due.svg",
+          "source": "tinytodo",
+          "loc": 1
         }
       ]
     },
@@ -493,6 +522,6 @@
     }
   },
   "files": {
-    "tinytodo": 9
+    "tinytodo": 12
   }
 }

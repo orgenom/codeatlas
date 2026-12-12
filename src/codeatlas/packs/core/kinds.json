@@ -49,6 +49,11 @@
       "meaning": "A file-like product: a contract, an installer, an image.",
       "default_shape": "tablet"
     },
+    "asset_set": {
+      "tier": 3,
+      "meaning": "A folder of non-code files used together: textures, sounds, models, levels, fonts, design tokens.",
+      "default_shape": "shelf"
+    },
     "actor": {
       "tier": 1,
       "meaning": "A person or outside role that uses the system.",
@@ -122,6 +127,10 @@
       "default_params": {
         "flow": "forward"
       }
+    },
+    "loads": {
+      "meaning": "The source loads the target asset or asset set: a scene, a resource path, an import of an image or font.",
+      "default_shape": "pipe"
     }
   },
   "group_kinds": {

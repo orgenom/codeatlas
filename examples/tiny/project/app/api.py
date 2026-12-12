@@ -14,3 +14,7 @@ def post_todo(body: TodoIn) -> TodoOut:
 def get_todos() -> list[TodoOut]:
     """GET /todos"""
     return service.list()
+
+
+#: Icons the routes serve. One icon in the folder is not listed here yet.
+ICONS = ["icon_add.svg", "icon_done.svg"]

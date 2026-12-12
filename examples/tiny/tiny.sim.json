@@ -1,0 +1,82 @@
+{
+  "sim_version": "0.1.0",
+  "about": "Simulated traffic for the live map. Not connected to anything. See docs/live.md#simulated-traffic.",
+  "load": 4.0,
+  "errors": 1.0,
+  "latency": 1.0,
+  "wave": {
+    "period": 600.0,
+    "depth": 0.3
+  },
+  "spikes": {
+    "every": 300.0,
+    "length": 20.0,
+    "factor": 4.0
+  },
+  "seed": null,
+  "flows": {
+    "add-todo": {
+      "share": 3.0,
+      "why": "played by a story"
+    },
+    "add-todo-rejected": {
+      "share": 0.45,
+      "why": "a less usual branch of a story"
+    },
+    "contract-change": {
+      "share": 0.0,
+      "why": "set off by a person changing the code"
+    }
+  },
+  "stations": {
+    "todo/db/todo": {
+      "ms": 6.0,
+      "error_rate": 0.002
+    },
+    "todo/mail": {
+      "ms": 1220.0,
+      "error_rate": 0.01,
+      "why": "a hot spot: slow, so the map has something to show"
+    },
+    "todo/server/api": {
+      "ms": 5.41,
+      "error_rate": 0.002
+    },
+    "todo/server/contract": {
+      "ms": 1.13,
+      "error_rate": 0.002
+    },
+    "todo/server/gen": {
+      "ms": 2.71,
+      "error_rate": 0.002
+    },
+    "todo/server/http": {
+      "ms": 3.0,
+      "error_rate": 0.08,
+      "why": "a hot spot: fails now and then"
+    },
+    "todo/server/mailer": {
+      "ms": 3.38,
+      "error_rate": 0.002
+    },
+    "todo/server/models": {
+      "ms": 17.79,
+      "error_rate": 0.002
+    },
+    "todo/server/service/add": {
+      "ms": 5.76,
+      "error_rate": 0.002
+    },
+    "todo/server/store": {
+      "ms": 2.0,
+      "error_rate": 0.002
+    }
+  },
+  "stores": {
+    "todo/db": {
+      "used": 0.607,
+      "limit": 50000000000.0,
+      "growth": 0.01
+    }
+  }
+}

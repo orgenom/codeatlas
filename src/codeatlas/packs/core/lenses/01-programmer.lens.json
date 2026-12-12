@@ -1,0 +1,20 @@
+{
+  "id": "programmer",
+  "name": "Programmer",
+  "summary": "Where code goes, what uses what, and who reviews it.",
+  "labels": "code",
+  "show": [
+    "homes"
+  ],
+  "questions": [
+    "Where does \u2026 go?",
+    "What uses \u2026?",
+    "How do I add \u2026?",
+    "Who owns \u2026?"
+  ],
+  "panels": [
+    "homes",
+    "team",
+    "run-it"
+  ]
+}

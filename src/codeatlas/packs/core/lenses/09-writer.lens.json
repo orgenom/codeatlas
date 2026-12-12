@@ -1,0 +1,16 @@
+{
+  "id": "writer",
+  "name": "Technical writer",
+  "summary": "How well each part is explained, in the team's own words.",
+  "labels": "plain",
+  "colour": "notes",
+  "questions": [
+    "What does \u2026 mean?",
+    "Where is \u2026?",
+    "Who owns \u2026?"
+  ],
+  "panels": [
+    "means",
+    "team-links"
+  ]
+}

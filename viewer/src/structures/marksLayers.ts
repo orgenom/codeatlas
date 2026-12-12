@@ -178,7 +178,7 @@ layers.register("+lifecycle", {
 });
 
 layers.register("+switches", {
-  label: "Decisions",
+  label: "Forks",
   meaning: "A post where one flow parts from another.",
   available: (world) => world.flows.some((f) => (f.raw as { forks?: unknown }).forks),
   compose: (ctx) => ({ marks: switches(ctx) }),

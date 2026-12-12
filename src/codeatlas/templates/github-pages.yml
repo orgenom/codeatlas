@@ -1,0 +1,64 @@
+# Keeps the team's CodeAtlas site fresh on every merge. Written by `codeatlas publish --ci github`.
+#
+# PRIVACY: a GitHub Pages site can be read by anyone with the link, even when the repository is
+# private, unless the repository belongs to an organization on GitHub Enterprise Cloud (the only
+# plan with private Pages). For a private map on any other plan, use `codeatlas publish --ci
+# cloudflare` (a link only your team can open) or `codeatlas publish --one-file` (a file you send).
+#
+# Put this at .github/workflows/codeatlas.yml, commit the atlas the skill made (here
+# docs/atlas/app.atlas.json, with the source id `app`), and in the repository's settings
+# set Pages to deploy from GitHub Actions. Change the three values below to match.
+#
+# What runs here needs no model: ownership, homes, decisions and tours are re-read from
+# the repository, git history is mined, and the site is rebuilt. Re-running the skill
+# itself (which does need a model) is a separate, scheduled or manual job, and its
+# proposals arrive as a pull request that edits .codeatlas/team.proposed.toml.
+name: CodeAtlas
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: codeatlas-pages
+  cancel-in-progress: true
+
+env:
+  ATLAS: docs/atlas/app.atlas.json   # the atlas the skill wrote, committed to the repository
+  SOURCE: app                        # the source id that atlas gives this repository
+  CODEATLAS: codeatlas               # or: git+https://github.com/<you>/CodeAtlas
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0            # history and recipes read git log
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "$CODEATLAS"
+      - name: Re-read ownership, homes, decisions and tours
+        run: codeatlas team apply "$ATLAS" --root "$SOURCE=."
+      - name: Check where things go
+        # Fails the build when an agreed home is broken. Remove --strict to only report.
+        run: codeatlas homes check "$ATLAS" --root "$SOURCE=." --strict
+      - name: Mine history
+        run: codeatlas history "$ATLAS" --root "$SOURCE=."
+      - name: Build the site
+        run: codeatlas publish "$ATLAS" --root "$SOURCE=." --out site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4

@@ -15,6 +15,7 @@ import { Registry } from "../registry";
 import type { DataRef } from "../scene/dataref";
 import type { EntityLook } from "../style/looks";
 import type { Api } from "../ui/api";
+import type { FrameStart } from "./compose";
 import type { Bundle } from "./edges";
 import type { FrameMark } from "./marks";
 import type { ViewState } from "./state";
@@ -68,6 +69,8 @@ export interface LayerContext {
   boxes: Map<string, { center: Vec3; size: Vec3; glass: boolean; station: boolean }>;
   /** The focus, when there is one: what is solid. */
   solid: ReadonlySet<string> | null;
+  /** Where reading starts, as the scene would mark it. A layer that draws one itself takes the marker over. */
+  starts?: FrameStart[];
   tokens: Record<string, string>;
   /** Each entity's look as drawn this frame, after skins and look feeds. */
   lookOf?: (id: string) => EntityLook;
@@ -104,6 +107,8 @@ export function composeLayers(ctx: LayerContext): Required<LayerOutput> {
     const layer = layers.get(name)!;
     // Always-on layers register with a leading "+", and have no switch.
     if (!name.startsWith("+") && !ctx.state.show.has(name)) continue;
+    // The reader can still switch an always-on layer off from the Show tray.
+    if (ctx.state.hide.has(`layer:${name}`)) continue;
     if (!layer.compose || !layer.available(ctx.world)) continue;
     const made = layer.compose(ctx);
     out.extras.push(...(made.extras ?? []));

@@ -53,6 +53,7 @@ Do not write `teams`, `owner_rules` or an entity's `owners`: `assemble` reads th
 | `layout` | `{ "importance": 0..1, "order": n, "near": ["id"], "arrangement": "row" }`. Rarely needed. |
 | `attrs` | Any extra facts, free-form. |
 | `child_atlas` | `{ "href": "other.atlas.json" }` |
+| `stage` | `experimental`, `production` or `deprecated`. Write it only where the code says so (a deprecation marker, a feature flag, a README); otherwise propose it in phase 6c. |
 
 ### Entity kinds
 
@@ -63,6 +64,10 @@ Do not write `teams`, `owner_rules` or an entity's `owners`: `assemble` reads th
 {{vocab.tags}}
 
 Other tags are allowed and searchable.
+
+## Team proposals (phase 6c)
+
+`<work>/team/<source>.proposed.toml` takes the same tables as `.codeatlas/team.toml`: `[[team]]`, `[[owner]]`, `[[link]]`, `[[command]]`, `[[home]]` (`id`, `for`, `aliases`, `where`, `name`, `formats`, `limits`, `summary`, `example`, `recipe`, `owner`), `[[term]]` (`term`, `means`, `aliases`, `maps`), `[[decision]]` (`id`, `affects`, or `title` for one no record holds), `[[guide]]` (`id`, `kind` tour or recipe, `name`, `for`, `[[guide.beats]]` of kind `stop` or `edit`; `show` takes `find` like any source reference) and `[[entity]]` (`id`, `stage`, `tags`). Everything in it stays `proposed` until a person copies it into `team.toml`.
 
 ## Relationship
 
@@ -138,4 +143,8 @@ The aspects are in Phase 5: Notes.
 | `{{cli}} team who <file> <path or id>` | Says which team owns a path or entity, how to reach them, and which line decided it. |
 | `{{cli}} health <file>` | Lists dependency loops, links against the layers, and broken constraints. `check` runs the same as its `health` gate. |
 | `{{cli}} history <file> --work <work>` | Mines `git log` into `<name>.overlay.json` beside the atlas: hotspots, and things that change together. Skips sources not in git. |
+| `{{cli}} team scan <work>` | Lists what phase 6c starts from: home candidates, words, decision records, tours, asset sets, recipe candidates, unowned entities, hints. |
+| `{{cli}} team diff <source folder> --work <work>` | Shows what your proposals add to `team.toml`. |
+| `{{cli}} ask <file> "<question>"` | Answers a role's question from the atlas; use it to check what a newcomer would get. |
+| `{{cli}} homes check <file>` | Lists files outside an agreed home. |
 | `{{cli}} view <file> --work <work>` | Opens the 3D viewer. |

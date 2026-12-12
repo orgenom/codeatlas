@@ -17,3 +17,42 @@
 .link-chip { text-decoration: none; color: var(--ink); display: inline-flex; gap: 6px; align-items: baseline; }
 .link-chip .link-kind { color: var(--muted); font-size: 10.5px; }
 .link-chip:hover { border-color: var(--accent-1); }
+
+/* Homes: where things go. */
+.team-section .home { display: flex; flex-direction: column; gap: 4px; padding: 6px 0; }
+.team-section .home + .home { border-top: 1px solid var(--panel-border); }
+.team-section .home-head { display: flex; align-items: center; gap: 8px; }
+.team-section .home-health { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted); }
+.team-section .home-health .bar { display: inline-block; width: 64px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 12%, transparent); overflow: hidden; }
+.team-section .home-health .bar i { display: block; height: 100%; background: var(--good); }
+.team-section .home-health.is-broken .bar i { background: var(--warn); }
+.team-section .home-outliers summary { cursor: pointer; font-size: 12px; color: var(--warn); }
+.team-section .home-outliers ul { margin: 4px 0 0; padding-left: 16px; font-size: 12px; }
+.team-section .home-outliers code { font: 11.5px/1.4 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+
+/* Decisions and the team's words. */
+.team-section .decision { display: flex; flex-direction: column; gap: 4px; padding: 6px 0; }
+.team-section .decision + .decision { border-top: 1px solid var(--panel-border); }
+.team-section .decision.is-past { opacity: 0.6; }
+.team-section .decision.is-past strong { text-decoration: line-through; }
+.team-section .term + .term { margin-top: 6px; }
+.team-section .term .hint { margin: 2px 0 0; }
+.team-section .is-pointed { outline: 2px solid var(--accent-1); outline-offset: 2px; border-radius: 6px; }
+
+/* An answer to a question typed into Find. */
+.answer { display: flex; flex-direction: column; gap: 5px; padding: 8px 10px; margin-bottom: 8px; border: 1px solid var(--accent-1); border-radius: 8px; background: color-mix(in srgb, var(--accent-1) 8%, transparent); }
+.answer.is-unknown { border-color: var(--panel-border); background: transparent; }
+.answer-row { display: flex; gap: 8px; align-items: baseline; font-size: 12.5px; }
+.answer-row .kind { color: var(--muted); font-size: 11.5px; min-width: 52px; flex: none; }
+.answer-row ol { margin: 0; padding-left: 18px; }
+.answer-row code { font: 12px/1.4 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+
+/* Role lenses. */
+.role-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px; max-width: 620px; }
+.role-list .role { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 7px 9px; }
+.role-list .role .muted { font-size: 11.5px; line-height: 1.35; }
+.role-list .role[aria-pressed="true"] { border-color: var(--accent-1); }
+.role-questions { margin-bottom: 8px; }
+
+/* A published site that may be out of date. */
+.site-notice { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; align-items: center; padding: 6px 10px; font-size: 12.5px; border-color: var(--warn); z-index: 5; max-width: min(640px, 90vw); }

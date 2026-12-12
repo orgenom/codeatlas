@@ -29,7 +29,9 @@ def _doc() -> dict[str, Any]:
     return json.loads(TINY.read_text())
 
 
-def _score(doc: dict[str, Any], *, roots: bool = False, tmp: Path | None = None) -> Any:
+def _score(
+    doc: dict[str, Any], *, roots: bool = False, tmp: Path | None = None, target: float = 0
+) -> Any:
     check = None
     if roots:
         assert tmp is not None
@@ -38,7 +40,10 @@ def _score(doc: dict[str, Any], *, roots: bool = False, tmp: Path | None = None)
         mailer = TINY.with_name("mailer.atlas.json")  # a child atlas the tiny one links to
         (tmp / mailer.name).write_text(mailer.read_text())
         check = run_check(file, roots={"tinytodo": PROJECT})
-    return evaluate(Atlas.model_validate(doc), load_expectations(EXPECT), check=check)
+    expect = load_expectations(EXPECT)
+    if target:
+        expect = expect.model_copy(update={"coverage_target": target})
+    return evaluate(Atlas.model_validate(doc), expect, check=check)
 
 
 def _cat(result: Any, name: str) -> Any:
@@ -123,7 +128,8 @@ def test_gates_and_coverage_need_roots(tmp_path: Path) -> None:
     doc["entities"] = [e for e in doc["entities"] if not e["id"].startswith("todo/server/tests")]
     doc["relationships"] = [r for r in doc["relationships"] if r["kind"] != "verifies"]
     next(e for e in doc["entities"] if e["id"] == "todo")["source"] = []  # "." covers it all
-    result = _score(doc, roots=True, tmp=tmp_path)
+    # Full marks need the whole tree covered: the tests folder is now left out.
+    result = _score(doc, roots=True, tmp=tmp_path, target=100.0)
     assert _cat(result, "coverage").detail["lowest_percent"] < 100
     assert _cat(result, "coverage").score < 1.0
 

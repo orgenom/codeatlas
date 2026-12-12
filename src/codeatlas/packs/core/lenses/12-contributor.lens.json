@@ -1,0 +1,20 @@
+{
+  "id": "contributor",
+  "name": "Outside contributor",
+  "summary": "How to run it, where changes go, who reviews them.",
+  "labels": "code",
+  "depth": 1,
+  "show": [
+    "homes"
+  ],
+  "questions": [
+    "How do I run it?",
+    "Where does \u2026 go?",
+    "Who owns \u2026?"
+  ],
+  "panels": [
+    "run-it",
+    "homes",
+    "team"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://aka.ms/codetour-schema",
+  "title": "Start here",
+  "description": "Three stops from a request to the database.",
+  "steps": [
+    { "file": "app/api.py", "line": 9, "description": "Every request arrives at a route. Routes hold no decisions." },
+    { "file": "app/service.py", "line": 12, "description": "The service decides what a valid to-do is." },
+    { "file": "app/store.py", "line": 1, "description": "Only the store talks to SQLite." }
+  ]
+}

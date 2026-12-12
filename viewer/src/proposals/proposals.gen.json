@@ -73,11 +73,11 @@
         },
         "pulse_rate": {
           "type": "number",
-          "default": 1,
-          "min": 0.1,
+          "default": 0,
+          "min": 0.0,
           "max": 5.0,
           "bindable": false,
-          "description": "Runs per second at normal speed: one sweep of the beam per run."
+          "description": "Runs per second at normal speed: each run the lamp flares and a pulse runs down the beam. 0, the default, means the schedule is not known: the lighthouse stands still and dark."
         }
       }
     },
@@ -284,6 +284,14 @@
           "max": 12.0,
           "bindable": true,
           "description": "Openings, for example one per resource group."
+        },
+        "rate": {
+          "type": "number",
+          "default": 0,
+          "min": 0.0,
+          "max": 20.0,
+          "bindable": true,
+          "description": "Calls per second coming in through it, when monitored. In the circuit layout its ribbon glows in time with this rate; 0 keeps it still."
         }
       }
     },
@@ -378,6 +386,14 @@
           "max": 24.0,
           "bindable": true,
           "description": "Lit sockets, one per endpoint you call."
+        },
+        "rate": {
+          "type": "number",
+          "default": 0,
+          "min": 0.0,
+          "max": 20.0,
+          "bindable": true,
+          "description": "Calls per second you make to it, when monitored. In the circuit layout each port's activity light blinks at this rate; 0 keeps them still."
         }
       }
     }
@@ -753,6 +769,14 @@
           "max": 24.0,
           "bindable": true,
           "description": "Lit sockets, one per endpoint you call."
+        },
+        "rate": {
+          "type": "number",
+          "default": 0,
+          "min": 0.0,
+          "max": 20.0,
+          "bindable": true,
+          "description": "Calls per second you make to it, when monitored. In the circuit layout each port's activity light blinks at this rate; 0 keeps them still."
         }
       }
     },
@@ -858,6 +882,14 @@
           "max": 24.0,
           "bindable": true,
           "description": "Lit sockets, one per endpoint you call."
+        },
+        "rate": {
+          "type": "number",
+          "default": 0,
+          "min": 0.0,
+          "max": 20.0,
+          "bindable": true,
+          "description": "Calls per second you make to it, when monitored. In the circuit layout each port's activity light blinks at this rate; 0 keeps them still."
         }
       }
     },
@@ -944,8 +976,8 @@
         },
         "pulse_rate": {
           "type": "number",
-          "default": 1,
-          "min": 0.1,
+          "default": 0,
+          "min": 0.0,
           "max": 5.0,
           "bindable": false,
           "description": "Pulses per second at normal speed."
@@ -1035,8 +1067,8 @@
         },
         "pulse_rate": {
           "type": "number",
-          "default": 1,
-          "min": 0.1,
+          "default": 0,
+          "min": 0.0,
           "max": 5.0,
           "bindable": false,
           "description": "Pulses per second at normal speed."
@@ -1144,6 +1176,14 @@
           "default": true,
           "bindable": false,
           "description": "Round the tops of the openings. Off gives square doorways."
+        },
+        "rate": {
+          "type": "number",
+          "default": 0,
+          "min": 0.0,
+          "max": 20.0,
+          "bindable": true,
+          "description": "Calls per second coming in through it, when monitored. In the circuit layout its ribbon glows in time with this rate; 0 keeps it still."
         }
       }
     }

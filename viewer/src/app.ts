@@ -1,6 +1,8 @@
 // The app: wires the host, the world, view state, the scene and the UI.
 // Data flows one way. Controls change view state, a change composes a new
 // frame, and the scene and UI draw it.
+import { health } from "./view/health";
+import { loading, megabytes } from "./ui/loading";
 import { parseAtlas, type Problem } from "./atlas/load";
 import { mountLive } from "./live";
 import { mountStories } from "./story/dock";
@@ -9,7 +11,7 @@ import { loadOverlay } from "./atlas/overlay";
 import { World } from "./atlas/world";
 import { dropped, overlayName, type AtlasFile, type Host, type OverlayFile } from "./host";
 import "./xray";
-import "./team";
+import { mountTeam } from "./team";
 import "./layout/strategies";
 import { clearPins, emptySidecar, pinCount, pinsFor, readSidecar, setPin, type Sidecar } from "./layout/sidecar";
 import { strategies } from "./layout/types";
@@ -30,17 +32,20 @@ import { initialState, Store, type Selection, type ViewState } from "./view/stat
 import { decodeView, encodeView } from "./view/url";
 import { defaultOpen, levels, openLevel, openToLevel, reveal } from "./view/visible";
 import { Vocab } from "./vocab/vocab";
+import { pace } from "./story/pace";
 
 /** Seconds each step stays up during autoplay. Slow on purpose: the point is to follow along. */
-const STEP_SECONDS = 3.6;
 /** View state keys that are saved with the sidecar because they are preferences, not a place. */
 const PREFERENCES = ["strategy", "theme", "labels", "edges", "motion", "camera", "quality", "stats"] as const;
-/** View state keys that make up "where the reader is", for back and forward. */
-const PLACE = ["open", "selection", "lenses", "flow", "tierCap", "colorBy", "sizeBy", "baseBy", "filter", "trace", "show", "xray", "time"] as const;
+/** View state keys that make up "where the reader is", for back and forward. Not "time": a drag along the timeline would fill back and forward with every stop it passed. */
+const PLACE = ["open", "selection", "lenses", "flow", "tierCap", "colorBy", "sizeBy", "baseBy", "filter", "trace", "show", "hide", "isolate", "xray"] as const;
 
 type Place = { state: Pick<ViewState, (typeof PLACE)[number]>; pose: ReturnType<SceneView["pose"]> | null };
 const placeKey = (p: Place) =>
   JSON.stringify(PLACE.map((k) => (p.state[k] instanceof Set ? [...(p.state[k] as Set<string>)].sort() : k === "flow" ? (p.state.flow?.id ?? null) : p.state[k])));
+
+/** From this many links on, dependency health is worked out while the loading bar is still up. */
+const HEALTH_AHEAD_FROM = 20000;
 
 export class App {
   private readonly chrome: Chrome;
@@ -65,6 +70,8 @@ export class App {
   private history = new History<Place>((a, b) => placeKey(a) === placeKey(b));
   private restoring = false;
   private pointer = { x: 0, y: 0 };
+  /** How much of the scene's bottom a panel covers, kept so a rebuilt scene knows too. */
+  private insetBottom = 0;
 
   constructor(
     private readonly root: HTMLElement,
@@ -86,6 +93,7 @@ export class App {
       if (file) await this.open(file);
       else this.showWelcome([]);
     } catch (error) {
+      loading.hide();
       this.showWelcome([{ severity: "error", pointer: "/", message: String(error instanceof Error ? error.message : error) }]);
     }
     for (const failure of pluginFailures) this.chrome.toast(failure);
@@ -94,6 +102,7 @@ export class App {
   // -- opening ----------------------------------------------------------------------
 
   private showWelcome(problems: Problem[], fileName?: string): void {
+    loading.hide();
     this.chrome.welcome({
       problems,
       fileName,
@@ -119,6 +128,8 @@ export class App {
   }
 
   async open(file: AtlasFile): Promise<void> {
+    // Each slow step is named on the loading bar before it starts: a big atlas keeps the page busy for seconds.
+    await loading.step("Reading and checking the atlas", 0.2, megabytes(file.text.length));
     const loaded = parseAtlas(file.text);
     if (!loaded.atlas) {
       this.showWelcome(loaded.problems, file.name);
@@ -143,9 +154,15 @@ export class App {
     if (typeof saved.motion === "boolean") preferences.motion = saved.motion;
     if (typeof saved.camera === "string" && cameras.has(saved.camera)) preferences.camera = saved.camera;
     if (saved.quality === "auto" || saved.quality === "sharp" || saved.quality === "fast") preferences.quality = saved.quality;
+    // What the reader switched off in the Show tray is kept with the atlas, as a list.
+    const hide = (saved as { hide?: unknown }).hide;
+    if (Array.isArray(hide)) preferences.hide = new Set(hide.filter((k): k is string => typeof k === "string"));
     if (typeof saved.stats === "boolean") preferences.stats = saved.stats;
 
     const state = initialState(preferences);
+    const count = (n: number, one: string) => `${n.toLocaleString("en")} ${one}${n === 1 ? "" : "s"}`;
+    const size = `${count(atlas.entities.length, "part")}, ${count(atlas.relationships?.length ?? 0, "link")}`;
+    await loading.step("Building the model", 0.4, size);
     const world = new World(this.lookContext(withOverrides(themes.getOr(state.theme, "dark"), atlas.theme?.tokens as Record<string, unknown>)));
     world.addDoc(atlas, { url: file.url });
     // Numbers that go stale faster than the atlas (git history) live in a file beside it.
@@ -180,6 +197,7 @@ export class App {
     this.store.subscribe((_, changed) => this.onChange(changed));
     const theme = this.theme(state.theme);
     this.applyTheme(theme);
+    await loading.step("Laying out and drawing the map", 0.6, size);
     this.scene?.destroy();
     this.scene = new SceneView(this.sceneHost, theme, {
       onHover: (pick, x, y) => this.onHover(pick, x, y),
@@ -198,10 +216,19 @@ export class App {
       },
     }, { camera: state.camera, quality: state.quality });
     this.scene.setMotion(state.motion);
+    this.scene.setInsets(this.insetBottom);
     this.onChange(null);
+    // The first click reads the dependency health. On a huge atlas that takes seconds, so it is paid here, named, not as a freeze later.
+    if (world.relationships.length >= HEALTH_AHEAD_FROM) {
+      await loading.step("Checking dependencies for loops", 0.85, size);
+      health(world);
+    }
+    loading.done();
     // Stories and flows are stepped through in one dock. It drives `state.flow`, so it mounts once the scene is up.
     mountStories(this.chrome.root, this.api);
     mountStructures(this.chrome.root, this.api);
+    // Team knowledge: a published site's freshness, and the reader's role (from the link, the last visit, or asked once).
+    mountTeam(this.chrome.root, this.api, state.role != null);
     // Live data, from `codeatlas view --live` or a snapshot beside the atlas. Its numbers change without the view changing.
     void mountLive(this.chrome.root, this.api, this.scene, file, () => this.onChange(new Set(["live" as keyof ViewState])));
   }
@@ -216,6 +243,7 @@ export class App {
     for (const key of ["colorBy", "sizeBy", "baseBy"] as const) if (out[key] && !facet(world, out[key]!)) delete out[key];
     if (out.trace && !world.entities.has(out.trace.id)) delete out.trace;
     if (out.xray && !world.entities.has(out.xray)) delete out.xray;
+    if (out.isolate && !world.entities.has(out.isolate)) delete out.isolate;
     if (out.time != null && !world.timeline) delete out.time;
     if (out.flow) {
       const flow = world.flows.find((f) => f.id === out.flow!.id);
@@ -286,6 +314,8 @@ export class App {
 
     if (!changed) this.remember();
     if (changed?.has("strategy")) scene.fit();
+    // Isolating a part frames what is left.
+    if (changed?.has("isolate") && this.frame?.nodes.length) scene.frameThings(this.frame.nodes.map((n) => n.id));
     if (changed?.has("trace") && state.trace && this.frame) scene.frameThings(this.frame.nodes.filter((n) => !n.glass).map((n) => n.id));
     if (changed?.has("xray") && state.xray && this.frame) {
       // Frame the station and the floors above it.
@@ -301,12 +331,13 @@ export class App {
       const marker = this.frame.marker;
       const edge = marker?.edge ? this.frame.bundles.find((b) => b.key === marker.edge) : null;
       const route = this.frame.nodes.filter((n) => !n.glass).map((n) => n.id);
-      scene.frameThings(marker ? [marker.at, ...(edge ? [edge.a, edge.b] : [])] : route);
+      if (marker) scene.followStep(marker.at, marker.edge, edge ? [edge.a, edge.b] : []);
+      else scene.frameThings(route);
     }
     if (has("playing", "flow")) this.schedulePlay();
     if (changed) {
       history.replaceState(null, "", `#${encodeView(state, { open: this.initialOpen })}`);
-      if (PREFERENCES.some((k) => changed.has(k))) this.saveSidecar();
+      if (PREFERENCES.some((k) => changed.has(k)) || changed.has("hide")) this.saveSidecar();
     }
   }
 
@@ -319,12 +350,13 @@ export class App {
     this.playTimer = window.setTimeout(() => {
       if (flow.step >= total) store.set({ playing: false });
       else this.api!.setStep(flow.step + 1);
-    }, STEP_SECONDS * 1000);
+      // Long enough to watch the marker arrive and then read the step.
+    }, Math.max(pace.hold(), (this.scene?.arrival() ?? 0) + pace.read()) * 1000);
   }
 
   private saveSidecar(): void {
     const state = this.store!.state;
-    this.sidecar.view = Object.fromEntries(PREFERENCES.map((k) => [k, state[k]]));
+    this.sidecar.view = { ...Object.fromEntries(PREFERENCES.map((k) => [k, state[k]])), hide: [...state.hide] };
     window.clearTimeout(this.saveTimer);
     this.saveTimer = window.setTimeout(() => {
       this.host.saveSidecar(this.files[0]!, this.sidecar).catch((error) => this.chrome.toast(String(error)));
@@ -528,6 +560,11 @@ export class App {
         store.set({ xray: id, selection: { type: "entity", id }, flow: null, playing: false, trace: null, ...(open.size !== store.state.open.size ? { open } : {}) });
       },
       frameBox: (center, size) => this.scene?.frameBox(center, size),
+      arrival: () => this.scene?.arrival() ?? 0,
+      inset: (bottom) => {
+        this.insetBottom = bottom;
+        this.scene?.setInsets(bottom);
+      },
     };
     return api;
   }
@@ -640,7 +677,7 @@ export class App {
 
   /** For tests and screenshots. */
   debug() {
-    return { world: this.world, store: this.store, scene: this.scene, frame: () => this.frame, api: this.api };
+    return { world: this.world, store: this.store, scene: this.scene, frame: () => this.frame, api: this.api, loading: loading.times };
   }
 }
 

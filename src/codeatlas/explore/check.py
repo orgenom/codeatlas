@@ -63,6 +63,7 @@ def run_check(
     registry: Registry | None = None,
     thresholds: Thresholds | None = None,
     surveys: dict[str, dict[str, Any]] | None = None,
+    proposed: dict[str, Path] | None = None,
 ) -> CheckResult:
     """Validate, check sources, measure coverage and evaluate every gate."""
     file, roots = Path(file), roots or {}
@@ -77,7 +78,13 @@ def run_check(
     if atlas is not None and roots:
         result.coverage = measure(atlas, roots)
     ctx = GateContext(
-        atlas, report, result.coverage, roots, thresholds or Thresholds(), surveys or {}
+        atlas,
+        report,
+        result.coverage,
+        roots,
+        thresholds or Thresholds(),
+        surveys=surveys or {},
+        proposed=proposed or {},
     )
     result.gates = [fn(ctx) for fn in gates().values()]
     if atlas is not None and surveys:

@@ -30,7 +30,10 @@ export class IdPicker {
   private readonly fills = new Map<number, THREE.MeshBasicMaterial>();
   private readonly lines = new Map<number, THREE.LineBasicMaterial>();
   /** For instanced marks, whose colour comes from each copy. */
-  private readonly white = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, toneMapped: false });
+  private readonly white = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, toneMapped: false, side: THREE.DoubleSide });
+  private readonly whiteLine = new THREE.LineBasicMaterial({ color: 0xffffff, fog: false, toneMapped: false });
+  /** Bumped when the ids are forgotten, so colours painted from the old ids are painted again. */
+  private epoch = 0;
 
   private idOf(ref: DataRef): number {
     const key = refKey(ref)!;
@@ -70,6 +73,7 @@ export class IdPicker {
     for (const m of [...this.fills.values(), ...this.lines.values()]) m.dispose();
     this.fills.clear();
     this.lines.clear();
+    this.epoch++;
   }
 
   /**
@@ -77,10 +81,9 @@ export class IdPicker {
    * `back` is the layer drawn behind everything else.
    */
   pick(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, x: number, y: number, back: THREE.Object3D): DataRef | null {
-    if (this.refs.length > 60000) this.reset();
+    // Ids are three bytes, so there is room for millions. Forget them only when a long session has piled up stale ones.
+    if (this.refs.length > 8_000_000) this.reset();
     const restore: (() => void)[] = [];
-    const color = new THREE.Color();
-
     const visit = (object: THREE.Object3D): void => {
       if (!object.visible) return;
       if (drawable(object)) {
@@ -88,18 +91,31 @@ export class IdPicker {
         const marks = object.userData.refs as DataRef[] | undefined;
         const instanced = object as THREE.InstancedMesh;
         if (marks && instanced.isInstancedMesh) {
-          // One id per copy, written into the per-copy colours for this one draw.
+          // One id per copy, written into per-copy colours for this one draw. They are kept
+          // between picks and painted again only when the copies changed (`refsVersion`).
           const shown = instanced.instanceColor;
-          const picking = (object.userData.pickColors ??= new THREE.InstancedBufferAttribute(new Float32Array(instanced.instanceMatrix.count * 3), 3)) as THREE.InstancedBufferAttribute;
-          for (let i = 0; i < instanced.count; i++) {
-            const ref = marks[i];
-            paint(color, ref ? this.idOf(ref) : 0);
-            picking.setXYZ(i, color.r, color.g, color.b);
+          let picking = object.userData.pickColors as THREE.InstancedBufferAttribute | undefined;
+          if (!picking || picking.count < instanced.instanceMatrix.count) {
+            picking = object.userData.pickColors = new THREE.InstancedBufferAttribute(new Float32Array(instanced.instanceMatrix.count * 3), 3);
+            object.userData.pickStamp = undefined;
           }
-          picking.needsUpdate = true;
+          const version = object.userData.refsVersion as number | undefined;
+          const stamp = `${this.epoch}|${version}`;
+          if (version === undefined || object.userData.pickStamp !== stamp) {
+            object.userData.pickStamp = stamp;
+            const array = picking.array as Float32Array;
+            for (let i = 0; i < instanced.count; i++) {
+              const ref = marks[i];
+              const id = ref ? this.idOf(ref) : 0;
+              array[i * 3] = ((id >> 16) & 255) / 255;
+              array[i * 3 + 1] = ((id >> 8) & 255) / 255;
+              array[i * 3 + 2] = (id & 255) / 255;
+            }
+            picking.needsUpdate = true;
+          }
           const material = mesh.material;
           instanced.instanceColor = picking;
-          mesh.material = this.white;
+          mesh.material = (object as THREE.Line).isLine ? this.whiteLine : this.white;
           restore.push(() => {
             instanced.instanceColor = shown;
             mesh.material = material;
@@ -179,5 +195,6 @@ export class IdPicker {
     this.reset();
     this.target.dispose();
     this.white.dispose();
+    this.whiteLine.dispose();
   }
 }

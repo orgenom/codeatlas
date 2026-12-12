@@ -81,7 +81,7 @@ cd viewer; npm install; npm run build; cd ..
 uv run codeatlas view examples/tiny/tiny.atlas.json --root tinytodo=examples/tiny/project
 ```
 
-To see it running, with made-up traffic along its flows: add `--demo`. With a real program that speaks OpenTelemetry: `--live` (see [docs/live.md](docs/live.md)).
+The map shows simulated traffic along its flows (from `tiny.sim.json`, which `assemble` writes for every atlas; tune it from the Live bar). With a real program that speaks OpenTelemetry: `--live` (see [docs/live.md](docs/live.md)).
 
 Every check at once, the same way CI runs them (`.github/workflows/check.yml`, on Linux and Windows):
 
@@ -128,10 +128,14 @@ The zip is the wheel plus `launch/CodeAtlas.cmd` and `launch/READ ME FIRST.txt`;
 | `codeatlas health FILE` | Lists dependency loops, links that run against the layers, and broken `constraints`. `--fail` for CI. |
 | `codeatlas history FILE --root ID=PATH` | Reads `git log` and writes `<name>.overlay.json` beside the atlas: how often each thing changes, and which things change together. |
 | `codeatlas team apply FILE --root ID=PATH`, `codeatlas team who FILE PATH` | Folds CODEOWNERS and `.codeatlas/team.toml` into an atlas (teams, owners, links, run commands), and says who owns a path. See [team knowledge](docs/team.md). |
+| `codeatlas ask FILE "Where does a new icon go?"`, `codeatlas where FILE icon` | Answers the questions each role asks (where does it go, who owns it, what uses it, how do I add or run it, what does a word mean), saying how sure it is. |
+| `codeatlas team scan <work>`, `codeatlas team diff <folder>`, `codeatlas homes check FILE` | What the skill proposes for a team (homes, words, decisions, guides), what to copy into `team.toml`, and which files sit outside an agreed home. |
+| `codeatlas publish FILE --one-file` | One HTML file of the map to send to the team: they open it by double-clicking. |
+| `codeatlas publish FILE --out site/` | A static site for a link the team opens. `--ci cloudflare` prints a workflow that keeps it fresh behind a sign-in. |
 | `codeatlas export FILE --format mermaid` | The atlas as text for a README or review: `mermaid`, `mermaid-flow`, `mermaid-lifecycle`, `structurizr`. |
 | `codeatlas demo` | Opens the bundled example atlas in the viewer, with made-up live traffic (`--no-live` for none). Needs no files. |
-| `codeatlas view FILE --root ID=PATH` | Opens the atlas in the 3D viewer. `--plugin` loads viewer plugins. `--live` lays live traces, logs and errors on it, `--demo` made-up ones. |
-| `codeatlas live check`, `unplaced`, `snapshot`, `hints`, `demo` | Live data: test the sources, list names that found no box, freeze a window into `<name>.runtime.json`, read logger and route names from the code, send demo traffic. |
+| `codeatlas view FILE --root ID=PATH` | Opens the atlas in the 3D viewer. `--plugin` loads viewer plugins. `--live` lays live traces, logs and errors on it; `<name>.sim.json` beside it adds simulated ones (`--sim` starts on them, `--no-sim` leaves them out). |
+| `codeatlas live check`, `unplaced`, `snapshot`, `hints`, `sim`, `demo` | Live data: test the sources, list names that found no box, freeze a window into `<name>.runtime.json`, read logger and route names from the code, write a simulated environment, send its traffic as OTLP. |
 | `codeatlas skill install --profile claude` | Installs the exploration skill for an agent host. `skill list` shows the profiles. |
 | `codeatlas init`, `survey`, `outline`, `assemble`, `check` | What the exploring agent runs: a work folder, measured facts, merging fragments, and the gates that say an atlas is finished (`health` among them). `init --from OLD` and `cite-migrate` run an earlier atlas again. |
 | `codeatlas eval FILE --expect TOML` | Scores a skill run's atlas against an expectations file, to compare versions of the instructions. |
@@ -147,7 +151,7 @@ The zip is the wheel plus `launch/CodeAtlas.cmd` and `launch/READ ME FIRST.txt`;
 - [Live data](docs/live.md): traces, logs, errors and metrics on the map, from OpenTelemetry, log files or a monitoring stack.
 - [The exploration skill](docs/skill.md): installing it, the phases, the work folder, the gates.
 - [Evaluating the skill](docs/skill-eval.md): scoring a run against expectations with `codeatlas eval`.
-- [Team knowledge](docs/team.md): owners from CODEOWNERS and the team file, links and run-it commands.
+- [Team knowledge](docs/team.md): owners, homes (where things go), words, decisions, guides, role lenses, run-it commands and publishing for a team.
 - [Extending](docs/extending.md): writing a pack, a check, a viewer plugin, an agent profile, an ecosystem pack or a gate.
 - [Changelog](CHANGELOG.md): what each format and tool version added.
 

@@ -12,8 +12,10 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs
 
+from .adapters.base import AdapterError
 from .config import ConfigError, LiveConfig, SourceConfig, config_path, load
 from .hub import Hub
+from .sim import sim_path
 
 #: Seconds between keep-alive comments on the stream, so proxies and browsers keep it open.
 PING = 15.0
@@ -49,28 +51,66 @@ def child_atlases(
     return found
 
 
+def wants_hub(
+    atlas_path: Path, *, live: bool, sim: bool, config: Path | None, profile: bool = True
+) -> bool:
+    """Whether ``codeatlas view`` runs live data at all: asked for, or a sim profile sits
+    beside the atlas (unless ``profile`` is off)."""
+    return live or sim or config is not None or (profile and sim_path(atlas_path).is_file())
+
+
 def make_hub(
     atlas_path: Path,
     *,
     config: Path | None = None,
     demo: bool = False,
+    sim: bool = False,
+    live: bool = False,
+    use_profile: bool = True,
     otlp_port: int | None = None,
     atlas: dict[str, Any] | None = None,
 ) -> Hub:
+    """The hub for one atlas.
+
+    Real sources come from the live file (or an OTLP receiver, with ``live`` and
+    no file). The simulator runs from ``<name>.sim.json`` when it is there, or
+    from a profile written from the atlas with ``sim`` (``demo`` is the old name).
+    With both, the page switches between them; it starts on the simulator only
+    when asked for, or when there is nothing real.
+    """
     atlas = atlas if atlas is not None else read_atlas(atlas_path)
+    sim = sim or demo
     path = config or config_path(atlas_path)
     if config is not None and not path.is_file():
         raise ConfigError(f"{path}: no such live file")
-    live = load(path) if path.is_file() else LiveConfig(path=None)
-    if demo:
-        live.sources = [SourceConfig("demo", "demo", {})]
-    if not live.sources:
-        live.sources = [SourceConfig("otlp", "otlp", {})]
+    settings = load(path) if path.is_file() else LiveConfig(path=None)
+    real = [s for s in settings.sources if s.adapter not in ("sim", "demo")]
+    simulated = [s for s in settings.sources if s.adapter in ("sim", "demo")]
+    if not real and (live or (config is not None)):
+        real = [SourceConfig("otlp", "otlp", {})]
+    profile = sim_path(atlas_path)
+    if not use_profile:
+        simulated = []
+    if not simulated and (sim or (use_profile and profile.is_file())):
+        options: dict[str, Any] = {"profile": str(profile)} if profile.is_file() else {}
+        # A new profile is saved beside the atlas when the reader asks to keep their tuning.
+        options.setdefault("profile", str(profile))
+        simulated = [SourceConfig("sim", "sim", options)]
+    if not real and not simulated:
+        real = [SourceConfig("otlp", "otlp", {})]
+    settings.sources = real + simulated
     if otlp_port is not None:
-        for source in live.sources:
+        for source in settings.sources:
             if source.adapter == "otlp":
                 source.options["port"] = otlp_port
-    return Hub(atlas, live, base=path.parent, children=child_atlases(atlas_path, atlas))
+    mode = "sim" if sim or not real else "live"
+    return Hub(
+        atlas,
+        settings,
+        base=path.parent,
+        children=child_atlases(atlas_path, atlas),
+        mode=mode,
+    )
 
 
 def endpoints(token: str) -> dict[str, str]:
@@ -82,6 +122,9 @@ def endpoints(token: str) -> dict[str, str]:
         "trace": "/api/live/trace",
         "flow": "/api/live/flow",
         "past": "/api/live/past",
+        "mode": "/api/live/mode",
+        "tune": "/api/live/tune",
+        "save": "/api/live/save",
         "otlp": "/v1/",
     }
 
@@ -110,6 +153,25 @@ def answer(hub: Hub, route: str, query: str) -> tuple[int, Any]:
         return 200, hub.past(at, int(float(one("window", "60") or 60)))
     if route == "history":
         return 200, {"times": hub.history_times()}
+    return 404, {"error": "not a live call"}
+
+
+def change(hub: Hub, route: str, body: Any) -> tuple[int, Any]:
+    """The POST calls under /api/live/: switch mode, tune the simulator, keep the tuning.
+    The caller has checked the token."""
+    if not isinstance(body, dict):
+        return 400, {"error": "expected a JSON object"}
+    try:
+        if route == "mode":
+            return 200, {"mode": hub.set_mode(str(body.get("mode", "")))["mode"]}
+        if route == "tune":
+            return 200, hub.tune(body)
+        if route == "save":
+            return 200, {"saved": hub.save_sim()}
+    except (ValueError, TypeError, AdapterError) as exc:
+        return 400, {"error": str(exc)}
+    except OSError as exc:
+        return 500, {"error": f"could not write the profile: {exc}"}
     return 404, {"error": "not a live call"}
 
 

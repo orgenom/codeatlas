@@ -301,6 +301,17 @@ export function panelTarget(api: Api): PanelTarget | null {
   return null;
 }
 
+/** Sections a reader's role puts first, right after the header. Set by team/lens.ts. */
+export const panelFirst: { names: (api: Api) => string[] } = { names: () => [] };
+
+function panelOrder(entries: [string, PanelSection][], api: Api): [string, PanelSection][] {
+  const first = panelFirst.names(api).filter((name) => name !== "header");
+  if (!first.length) return entries;
+  const rank = (name: string) => (name === "header" ? -1 : first.includes(name) ? first.indexOf(name) : first.length);
+  // A stable sort keeps every other section in its registered order.
+  return entries.map((e, i) => ({ e, i })).sort((a, b) => rank(a.e[0]) - rank(b.e[0]) || a.i - b.i).map(({ e }) => e);
+}
+
 export function renderPanel(root: HTMLElement, api: Api): void {
   const target = panelTarget(api);
   root.hidden = !target || !api.store.state.panel;
@@ -308,8 +319,7 @@ export function renderPanel(root: HTMLElement, api: Api): void {
   const scroll = root.scrollTop;
   root.replaceChildren(
     h("button", { class: "ghost close", "aria-label": "Close details", onclick: () => api.store.set({ panel: false }) }, "×"),
-    ...panelSections
-      .entries()
+    ...panelOrder(panelSections.entries(), api)
       .map(([, section]) => section(target, api))
       .filter((el): el is HTMLElement => el != null),
   );

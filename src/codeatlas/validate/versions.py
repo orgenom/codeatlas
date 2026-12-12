@@ -27,7 +27,9 @@ RELEASES: dict[str, str] = {
     "0.2.0": "Stories, constraints, lifecycles, flow forks and rejoins, step carries and "
     "state, kinds actor, table, verifies and notifies, tags minor-entry and standalone, teams "
     "and owners, links, run commands, runtime hints, constraint exceptions, evidence and "
-    "notes, and metric definitions' better, kind, source and formula.",
+    "notes, metric definitions' better, kind, source and formula, and team knowledge: homes, "
+    "terms, lenses, guides with stop and edit beats, decisions, entity stage, kind asset_set "
+    "and relationship kind loads.",
 }
 
 Finder = Callable[[Atlas], Iterable[str]]
@@ -265,6 +267,31 @@ def _metric_def_fields(atlas: Atlas) -> Iterator[str]:
         for field in ("better", "kind", "source", "formula"):
             if getattr(definition, field) is not None:
                 yield f"/metric_defs/{name.replace('~', '~0').replace('/', '~1')}/{field}"
+
+
+@feature("team knowledge: homes, terms, lenses, guides and decisions", "0.2.0")
+def _knowledge(atlas: Atlas) -> Iterator[str]:
+    for section in ("homes", "terms", "lenses", "guides", "decisions"):
+        if getattr(atlas, section):
+            yield f"/{section}"
+
+
+@feature("entity stage", "0.2.0")
+def _stage(atlas: Atlas) -> Iterator[str]:
+    for i, entity in enumerate(atlas.entities):
+        if entity.stage is not None:
+            yield f"/entities/{i}/stage"
+
+
+@feature("story stop and edit beats", "0.2.0")
+def _guide_beats(atlas: Atlas) -> Iterator[str]:
+    for i, story in enumerate(atlas.stories):
+        for j, beat in enumerate(story.beats):
+            if beat.kind in ("stop", "edit"):
+                yield f"/stories/{i}/beats/{j}"
+
+
+feature("kind asset_set and relationship kind loads", "0.2.0")(_kinds("asset_set", "loads"))
 
 
 @deprecation(

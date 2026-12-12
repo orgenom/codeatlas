@@ -15,6 +15,19 @@ const UP = new THREE.Vector3(0, 1, 0);
 
 /** The person's outline: a body widening to the feet, and a round head. The story walker uses it too. */
 export function silhouette(h: number): THREE.ExtrudeGeometry {
+  // One geometry per height, so every person that tall is the same draw. Never change it in place.
+  const key = Math.round(h * 1000);
+  let made = cut.get(key);
+  if (!made) {
+    made = outline(h);
+    made.userData.shared = true;
+    cut.set(key, made);
+  }
+  return made;
+}
+const cut = new Map<number, THREE.ExtrudeGeometry>();
+
+function outline(h: number): THREE.ExtrudeGeometry {
   const body = new THREE.Shape();
   body.moveTo(-0.22 * h, 0.04 * h);
   body.lineTo(-0.15 * h, 0.6 * h);
@@ -46,7 +59,9 @@ export const figure: NodeShape = {
     const shape = silhouette(h);
     // No outline: it would lag a frame behind the turn.
     const person = part(shape, finish, false);
-    // Turn to the camera just before drawing, around the vertical only.
+    // Turn to the camera just before drawing, around the vertical only. Drawn as copies, the scene
+    // does the turning instead (`billboard`).
+    person.userData.billboard = true;
     person.onBeforeRender = (_r, _s, camera) => {
       person.parent?.getWorldQuaternion(parent);
       person.getWorldPosition(here);

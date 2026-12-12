@@ -1,0 +1,22 @@
+{
+  "id": "newcomer",
+  "name": "New to the project",
+  "summary": "Where to start, how to run it, and who to ask.",
+  "labels": "plain",
+  "depth": 1,
+  "colour": "owner",
+  "show": [
+    "homes"
+  ],
+  "questions": [
+    "How do I run it?",
+    "What does \u2026 mean?",
+    "Who owns \u2026?",
+    "Where does \u2026 go?"
+  ],
+  "panels": [
+    "run-it",
+    "team",
+    "means"
+  ]
+}

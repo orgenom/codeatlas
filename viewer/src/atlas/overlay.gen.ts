@@ -94,6 +94,10 @@ export type Degree = number;
  */
 export type Linked = boolean;
 /**
+ * Why they change together with no link, when the atlas already says so: one is tests, build or CI tooling, or a file generated or published from the other side.
+ */
+export type Expected = ("tests" | "tooling" | "generated") | null;
+/**
  * The first commit the pair shared, as an ISO 8601 date and time.
  */
 export type Since = string | null;
@@ -297,6 +301,7 @@ export interface Coupling {
   shared: Shared;
   degree: Degree;
   linked: Linked;
+  expected?: Expected;
   since?: Since;
   /**
    * This interface was referenced by `Coupling`'s JSON-Schema definition

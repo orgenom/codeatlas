@@ -1,0 +1,34 @@
+{
+  "tags": {
+    "secret": {
+      "family": "sensitivity",
+      "rank": 0,
+      "meaning": "Holds or handles credentials, keys or tokens."
+    },
+    "payment": {
+      "family": "sensitivity",
+      "rank": 1,
+      "meaning": "Touches money: cards, invoices, payouts."
+    },
+    "pii": {
+      "family": "sensitivity",
+      "rank": 2,
+      "meaning": "Stores or moves personal data about people."
+    },
+    "public-api": {
+      "family": "sensitivity",
+      "rank": 3,
+      "meaning": "Reachable from outside: a change here can break other people."
+    },
+    "user-text": {
+      "family": "sensitivity",
+      "rank": 4,
+      "meaning": "Shows or takes text a user wrote: escape it, moderate it."
+    },
+    "telemetry": {
+      "family": "sensitivity",
+      "rank": 5,
+      "meaning": "Sends usage or crash data somewhere."
+    }
+  }
+}

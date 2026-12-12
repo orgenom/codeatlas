@@ -75,7 +75,7 @@ def steps(smoke: bool) -> list[Step]:
         Step("viewer reference drift", [NPM, "run", "--silent", "docs:check"], VIEWER),
         Step("viewer typecheck", [NPM, "run", "--silent", "typecheck"], VIEWER),
         Step("viewer tests", [NPM, "test", "--silent"], VIEWER),
-        Step("viewer build", [NPX, "vite", "build"], VIEWER),
+        Step("viewer build", [NPM, "run", "--silent", "build"], VIEWER),
     ]
     if smoke:
         out.append(Step("viewer smoke", ["node", "scripts/smoke.mjs"], VIEWER, smoke_env()))

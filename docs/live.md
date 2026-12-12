@@ -17,12 +17,13 @@ Loki, Sentry, Grafana ──┘     places, sums, redacts         draws
 ## Try it
 
 ```
-codeatlas view examples/tiny/tiny.atlas.json --demo
+codeatlas view examples/tiny/tiny.atlas.json
 ```
 
-`--demo` makes up traffic along the atlas's own flows, with one slow station
-and one that fails now and then, so every part of the live layer has something
-to show. Nothing is read from your machine.
+The tiny example has a simulated environment beside it (`tiny.sim.json`), so
+the map shows made-up traffic along its flows straight away: the Live bar says
+**Simulated** and is striped, so it is never taken for real data. See
+[Simulated traffic](#simulated-traffic). Nothing is read from your machine.
 
 To watch a real program that already speaks OpenTelemetry:
 
@@ -155,7 +156,7 @@ docstring under `src/codeatlas/live/adapters/`.
 | --- | --- | --- |
 | `otlp` | OpenTelemetry traces, logs and metrics over OTLP/HTTP (JSON, and protobuf with the `live-otlp` extra) | push |
 | `tail` | log files: JSON lines, Python and Serilog layouts, or your own regex; tracebacks become errors | push |
-| `demo` | made-up traffic along the flows | push |
+| `sim` (or `demo`) | simulated traffic from the sim profile | push |
 | `tempo` | Grafana Tempo trace search | poll |
 | `prometheus` | span metrics and service graph from the OpenTelemetry collector, plus your own PromQL `queries` as gauges | poll |
 | `loki` | a LogQL query | poll |
@@ -178,6 +179,54 @@ further back than the page has kept, and how `codeatlas live snapshot --since
 
 Other stacks plug in through the `codeatlas.live` entry point group; see
 [extending.md](extending.md#live-adapters).
+
+## Simulated traffic
+
+Before anything is connected, or to see how the map behaves under a load the
+real system has not had yet, the viewer runs a simulated environment: made-up
+spans, logs, errors and gauges shaped like real ones, placed and summed exactly
+as real data is.
+
+It comes from `<name>.sim.json` beside the atlas:
+
+- `codeatlas assemble` writes it for every new atlas, unless the work folder was
+  made with `codeatlas init --no-sim`. Later assembles add new flows and things
+  and drop gone ones, and keep every number you tuned.
+- `codeatlas live sim my.atlas.json --write` writes one for an atlas made any
+  other way (`--load`, `--no-hot-spots`, `--force` to start over).
+
+The first guess comes from the atlas: flows a story plays run most, the other
+branches of a story's choices and forks of a flow run less, and flows a
+developer sets off (editing a contract, a build) do not run at all. Each step
+takes a typical time for its kind of thing (a way in a few ms, a database a few
+more, an outside service 150 ms), and one step is slow and one fails now and
+then, marked `"why": "a hot spot"`, so the map has something to show.
+
+| Field | Means |
+| --- | --- |
+| `load` | requests a second arriving at the ways in |
+| `errors`, `latency` | multiply every error rate and every time |
+| `wave` | `period` seconds and `depth` (0 to 1): load rises and falls, a day squeezed into minutes |
+| `spikes` | `every` seconds (0 for none), `length` seconds, `factor`: a burst at the end of each period. Under a spike, times stretch and a few more calls fail, as a real system queues |
+| `flows` | per flow: `share` (how often it runs, 0 for never) and `error_rate` |
+| `stations` | per thing: `ms` (typical time) and `error_rate` |
+| `stores` | per datastore: `used` (0 to 1), `limit` in bytes, `growth` (share of the limit an hour) |
+| `seed` | the same traffic every run |
+
+**Tuning while it runs.** The Live bar's **Traffic** button opens sliders for
+load, errors, latency, the daily wave, spike size and how often spikes come,
+**Spike now**, and how often each flow runs. The map answers within a second.
+**Keep this tuning** writes it to `<name>.sim.json`.
+
+**Real and simulated.** `codeatlas view` runs the simulation whenever the
+profile is there (`--no-sim` to leave it out). With `--live` or a live file as
+well, the bar gets a **Real | Simulated** switch: one feeds the map at a time,
+and switching starts the map afresh, so made-up and real numbers never mix.
+`--sim` starts on the simulation. The panel's section reads "Live · simulated"
+while it runs.
+
+`codeatlas live demo my.atlas.json --send URL` sends the same traffic as real
+OTLP to a collector, to test a pipeline end to end.
 
 ## Snapshots
 
@@ -208,4 +257,4 @@ doing. Redaction has already been applied.
   against recorded answers, not live servers. Field names differ between
   versions; `codeatlas live check` shows what each one actually read.
 - Placement is only as good as the hints and evidence in the atlas. Start with
-  `--demo`, then `live check`, then fill in the Unplaced tray.
+  the simulation, then `live check`, then fill in the Unplaced tray.

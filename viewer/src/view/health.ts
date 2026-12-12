@@ -110,9 +110,15 @@ export function health(world: World): Health {
 
   const findings: Finding[] = [];
   const name = (id: string) => world.entities.get(id)?.raw.name ?? id;
-  const chain = (id: string) => [id, ...world.ancestors(id)];
+  // One list per thing, itself first and its root last, built once: every check below walks these.
+  const chains = new Map<string, string[]>();
+  const chain = (id: string): string[] => {
+    let line = chains.get(id);
+    if (!line) chains.set(id, (line = [id, ...world.ancestors(id)]));
+    return line;
+  };
   const depthOf = new Map<string, number>();
-  for (const id of world.entities.keys()) depthOf.set(id, world.ancestors(id).length);
+  for (const id of world.entities.keys()) depthOf.set(id, chain(id).length - 1);
   const outside = outsideOf(world);
   const deps = world.relationships.filter((r) => DEPENDENCY_KINDS.has(r.raw.kind) && r.from !== r.to);
   // Needing the same service, or being called back by it, does not make two parts of the code need each other.
@@ -122,35 +128,61 @@ export function health(world: World): Health {
   const seen = new Set<string>();
   const cycleSize = new Map<string, number>();
   const maxDepth = Math.max(0, ...depthOf.values());
+  // Things by number, shallowest first, so a level's lift is one pass: a thing deeper than the level takes its parent's answer.
+  const ids = [...world.entities.keys()].sort((x, y) => depthOf.get(x)! - depthOf.get(y)!);
+  const at = new Map(ids.map((id, i) => [id, i]));
+  const depths = Int32Array.from(ids, (id) => depthOf.get(id)!);
+  const parents = Int32Array.from(ids, (id) => at.get(world.entities.get(id)!.parent ?? "") ?? -1);
+  const from = Int32Array.from(loopDeps, (r) => at.get(r.from)!);
+  const to = Int32Array.from(loopDeps, (r) => at.get(r.to)!);
+  const lifted = new Int32Array(ids.length);
+  const holds = (outer: number, inner: number) => {
+    for (let up = parents[inner]!; up >= 0; up = parents[up]!) if (up === outer) return true;
+    return false;
+  };
   for (let d = maxDepth; d >= 0; d--) {
-    const lift = (id: string) => {
-      const line = chain(id);
-      return line[Math.max(0, line.length - 1 - d)]!;
-    };
+    for (let i = 0; i < ids.length; i++) lifted[i] = depths[i]! <= d ? i : lifted[parents[i]!]!;
     const edges = new Map<string, Set<string>>();
-    const via = new Map<string, number[]>();
-    for (const rel of loopDeps) {
-      const [a, b] = [lift(rel.from), lift(rel.to)];
-      if (a === b || world.isAncestor(a, b) || world.isAncestor(b, a)) continue;
-      if (!edges.has(a)) edges.set(a, new Set());
-      edges.get(a)!.add(b);
-      const key = `${a}>${b}`;
-      via.set(key, [...(via.get(key) ?? []), rel.index]);
+    const via = new Map<number, { a: string; b: string; rels: number[] }>();
+    for (let r = 0; r < loopDeps.length; r++) {
+      const a = lifted[from[r]!]!;
+      const b = lifted[to[r]!]!;
+      if (a === b) continue;
+      const key = a * ids.length + b;
+      const pair = via.get(key);
+      if (pair) {
+        pair.rels.push(loopDeps[r]!.index);
+        continue;
+      }
+      // A thing shallower than this level stays itself, so one end can still hold the other.
+      if ((depths[a]! < d && holds(a, b)) || (depths[b]! < d && holds(b, a))) continue;
+      const [ia, ib] = [ids[a]!, ids[b]!];
+      let out = edges.get(ia);
+      if (!out) edges.set(ia, (out = new Set()));
+      out.add(ib);
+      via.set(key, { a: ia, b: ib, rels: [loopDeps[r]!.index] });
     }
-    for (const component of stronglyConnected([...edges.keys()].sort(), edges)) {
+    const components = stronglyConnected([...edges.keys()].sort(), edges);
+    // The links inside each loop, found in one pass over the pairs.
+    const loopOf = new Map<string, number>();
+    components.forEach((component, c) => component.forEach((id) => loopOf.set(id, c)));
+    const inner: number[][] = components.map(() => []);
+    for (const pair of via.values()) {
+      const c = loopOf.get(pair.a);
+      if (c !== undefined && c === loopOf.get(pair.b)) for (const rel of pair.rels) inner[c]!.push(rel);
+    }
+    components.forEach((component, c) => {
       const key = component.join("|");
-      if (seen.has(key)) continue;
+      if (seen.has(key)) return;
       seen.add(key);
-      const members = new Set(component);
-      const rels = [...via].filter(([k]) => members.has(k.split(">")[0]!) && members.has(k.split(">")[1]!)).flatMap(([, list]) => list).sort((x, y) => x - y);
       for (const id of component) cycleSize.set(id, Math.max(cycleSize.get(id) ?? 0, component.length));
       findings.push({
         kind: "cycle",
         text: `${component.length} things depend on each other in a loop: ${component.map(name).join(", ")}.`,
         entities: component,
-        rels,
+        rels: inner[c]!.sort((x, y) => x - y),
       });
-    }
+    });
   }
 
   // Against the grain.
@@ -160,7 +192,7 @@ export function health(world: World): Health {
     for (const at of chain(id)) for (const g of world.groupsOf(at).sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0))) if (layers.has(g.id)) return g;
     return null;
   };
-  const crossing = deps
+  const crossing = (layers.size ? deps : [])
     .map((rel) => ({ rel, a: layerOf(rel.from), b: layerOf(rel.to) }))
     .filter((x) => x.a && x.b && x.a.raw.order !== x.b.raw.order)
     .map((x) => ({ ...x, dir: Number(x.b!.raw.order) > Number(x.a!.raw.order) ? 1 : -1 }));
@@ -214,7 +246,13 @@ export function health(world: World): Health {
   });
 
   const byRel = new Map<number, Finding[]>();
-  for (const finding of findings) for (const rel of finding.rels) byRel.set(rel, [...(byRel.get(rel) ?? []), finding]);
+  for (const finding of findings) {
+    for (const rel of finding.rels) {
+      const list = byRel.get(rel);
+      if (list) list.push(finding);
+      else byRel.set(rel, [finding]);
+    }
+  }
   const result: Health = { findings, byRel, cycleSize };
   cache.set(world, { size: world.relationships.length + world.entities.size, health: result });
   return result;
