@@ -1,0 +1,251 @@
+{
+ "groups": [
+  {
+   "id": "host/codeatlas-machine",
+   "kind": "host",
+   "name": "Your machine",
+   "summary": "Everything CodeAtlas runs on one computer: commands, the local server and a browser tab. Nothing is hosted.",
+   "members": [
+    "codeatlas/work",
+    "codeatlas/beside",
+    "codeatlas/outside/git",
+    "codeatlas/outside/editor",
+    "codeatlas/contracts/installed-skill",
+    "codeatlas/contracts/viewer-dist"
+   ],
+   "notes": [
+    {
+     "aspect": "rule",
+     "text": "The server only listens on localhost, and opens only files inside a --root that was passed.",
+     "evidence": [
+      {
+       "source": "codeatlas",
+       "path": "docs/viewer.md",
+       "find": "The server only listens on localhost."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "process/codeatlas-command",
+   "kind": "process",
+   "name": "A codeatlas command",
+   "parent": "host/codeatlas-machine",
+   "summary": "One-shot commands: init, survey, refs, assemble, check, validate, history, metrics, health, eval, team, live hints.",
+   "members": [
+    "codeatlas/py/cli",
+    "codeatlas/py/core",
+    "codeatlas/py/explore",
+    "codeatlas/py/skill",
+    "codeatlas/py/evaluate",
+    "codeatlas/py/team",
+    "codeatlas/py/analysis",
+    "codeatlas/py/live/commands",
+    "codeatlas/py/live/hints",
+    "codeatlas/py/live/config"
+   ],
+   "tags": [
+    "short-lived"
+   ]
+  },
+  {
+   "id": "process/codeatlas-view",
+   "kind": "process",
+   "name": "codeatlas view",
+   "parent": "host/codeatlas-machine",
+   "summary": "The long-running local server: static viewer, the JSON API and, with --live, the hub and its sources.",
+   "members": [
+    "codeatlas/py/cli",
+    "codeatlas/py/core",
+    "codeatlas/py/view-server",
+    "codeatlas/py/http-api",
+    "codeatlas/py/live/otlp-in",
+    "codeatlas/py/live/live-api",
+    "codeatlas/py/live/adapters",
+    "codeatlas/py/live/otlp",
+    "codeatlas/py/live/hub",
+    "codeatlas/py/live/resolve",
+    "codeatlas/py/live/aggregate",
+    "codeatlas/py/live/events",
+    "codeatlas/py/live/config",
+    "codeatlas/py/live/serve"
+   ]
+  },
+  {
+   "id": "process/browser-tab",
+   "kind": "process",
+   "name": "A browser tab",
+   "parent": "host/codeatlas-machine",
+   "summary": "The viewer as it runs: one page, one WebGL scene, plus a Web Worker that routes belts off the main thread.",
+   "members": [
+    "codeatlas/viewer/page",
+    "codeatlas/viewer/shell",
+    "codeatlas/viewer/atlas",
+    "codeatlas/viewer/style",
+    "codeatlas/viewer/view",
+    "codeatlas/viewer/layout",
+    "codeatlas/viewer/scene",
+    "codeatlas/viewer/shapes",
+    "codeatlas/viewer/ui",
+    "codeatlas/viewer/features",
+    "codeatlas/browser-storage"
+   ]
+  },
+  {
+   "id": "layer/viewer-shell",
+   "kind": "layer",
+   "name": "Shell and controls",
+   "order": 0,
+   "summary": "What the reader touches and what wires it together: the page, the app, the toolbar, the panel and the feature docks.",
+   "members": [
+    "codeatlas/viewer/page",
+    "codeatlas/viewer/shell/main",
+    "codeatlas/viewer/shell/host",
+    "codeatlas/viewer/shell/app",
+    "codeatlas/viewer/shell/plugin-api",
+    "codeatlas/viewer/ui",
+    "codeatlas/viewer/features",
+    "codeatlas/viewer/workbench"
+   ]
+  },
+  {
+   "id": "layer/viewer-drawing",
+   "kind": "layer",
+   "name": "Drawing",
+   "order": 1,
+   "summary": "The scene and the shape builders: the only part of the viewer that touches WebGL.",
+   "members": [
+    "codeatlas/viewer/scene",
+    "codeatlas/viewer/shapes"
+   ],
+   "notes": [
+    {
+     "aspect": "rule",
+     "text": "The scene is the only part that draws; it is handed frames as plain data.",
+     "evidence": [
+      {
+       "source": "codeatlas",
+       "path": "viewer/src/scene/SceneView.ts",
+       "lines": [
+        1,
+        2
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "layer/viewer-data",
+   "kind": "layer",
+   "name": "Plain data pipeline",
+   "order": 2,
+   "summary": "load, world, looks, visible, edges, layout, frame: plain data that runs in tests without a browser.",
+   "members": [
+    "codeatlas/viewer/atlas",
+    "codeatlas/viewer/style",
+    "codeatlas/viewer/view",
+    "codeatlas/viewer/layout"
+   ],
+   "notes": [
+    {
+     "aspect": "rule",
+     "text": "Everything before the scene is plain data and runs in tests without a browser.",
+     "evidence": [
+      {
+       "source": "codeatlas",
+       "path": "docs/viewer.md",
+       "find": "Everything before the scene is plain data and runs in tests without a browser."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "layer/viewer-registries",
+   "kind": "layer",
+   "name": "Registries",
+   "order": 3,
+   "summary": "Every name the viewer looks up (shapes, layouts, routers, themes, layers, facets) lives in a registry here.",
+   "members": [
+    "codeatlas/viewer/shell/registry"
+   ],
+   "notes": [
+    {
+     "aspect": "why",
+     "text": "Plugins and core register by name, so nothing above has to import its alternatives.",
+     "evidence": [
+      {
+       "source": "codeatlas",
+       "path": "docs/extending.md",
+       "find": "Everything the viewer looks up by name is a registry:"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "domain/live",
+   "kind": "domain",
+   "name": "Live data",
+   "summary": "Traces, metrics, logs and errors from a running program, placed on the map as they happen.",
+   "members": [
+    "codeatlas/py/live",
+    "codeatlas/viewer/live",
+    "codeatlas/beside/live-file",
+    "codeatlas/beside/runtime",
+    "codeatlas/outside/monitoring",
+    "codeatlas/outside/program"
+   ]
+  },
+  {
+   "id": "domain/time",
+   "kind": "domain",
+   "name": "History and metrics",
+   "summary": "Overlays beside the atlas: per-entity churn from git, sizes and complexity, drawn by the timeline and heat colours.",
+   "members": [
+    "codeatlas/py/history",
+    "codeatlas/py/metrics",
+    "codeatlas/beside/overlays",
+    "codeatlas/viewer/atlas/overlay",
+    "codeatlas/viewer/time"
+   ]
+  },
+  {
+   "id": "domain/team",
+   "kind": "domain",
+   "name": "Teams and owners",
+   "summary": "Who owns what, from CODEOWNERS and .codeatlas/team.toml, folded into the atlas and drawn as a lens.",
+   "members": [
+    "codeatlas/py/team",
+    "codeatlas/viewer/team"
+   ]
+  },
+  {
+   "id": "domain/exploration",
+   "kind": "domain",
+   "name": "Exploration",
+   "summary": "Making an atlas: the skill an agent follows, the commands it runs and the gates that say when it is done.",
+   "members": [
+    "codeatlas/py/explore",
+    "codeatlas/py/skill",
+    "codeatlas/py/evaluate",
+    "codeatlas/work",
+    "codeatlas/contracts/installed-skill",
+    "codeatlas/examples/eval",
+    "codeatlas/outside/agent"
+   ]
+  },
+  {
+   "id": "domain/proposals",
+   "kind": "domain",
+   "name": "Shape proposals",
+   "summary": "Candidate shapes judged side by side with today's before one is promoted into the core.",
+   "members": [
+    "codeatlas/proposals",
+    "codeatlas/viewer/proposals"
+   ]
+  }
+ ]
+}

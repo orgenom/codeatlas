@@ -1,0 +1,18 @@
+name = "kustomize"
+description = "Kustomize: each kustomization with its role (base, overlay, component), the manifests, bases, patches and generator files it pulls in, image overrides, and overlays as environments."
+# The file name is the marker: kustomize reads no other. The manifests it lists are read by the
+# `kubernetes` pack, which this one switches on (a kustomization alone does not).
+requires = ["kubernetes"]
+markers = ["kustomization.yaml", "kustomization.yml", "Kustomization"]
+
+# One row for every path a kustomization can name: list items under `resources`, `bases`,
+# `components`, `patchesStrategicMerge`, `crds`, `configurations`, generator `files` and `envs`,
+# and the `path:`, `valuesFile:` and `env:` keys. `include` keeps it to kustomization files.
+# The resolver answers only for values it found at those places in the file's own structure, so
+# an inline patch or a `literals:` item that happens to look like a path yields nothing.
+# A folder resolves to the kustomization inside it. URLs and `github.com/...` bases leave the
+# source and are dependency rows instead.
+[[references]]
+include = ["kustomization.yaml", "kustomization.yml", "Kustomization"]
+pattern = '''^\s*(?:-\s+(?:path:\s*)?|path:\s*|valuesFile:\s*|env:\s*)["']?([^\s"'#]+)'''
+resolve = "kustomize-path"

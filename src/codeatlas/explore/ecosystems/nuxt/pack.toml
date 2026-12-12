@@ -1,0 +1,57 @@
+name = "nuxt"
+description = "Nuxt apps: file-routed pages, route and server middleware, Nitro API routes, plugins, local modules, auto-imported components and composables, runtimeConfig keys."
+markers = ["nuxt.config.*"]
+# node: package.json unit, npm scripts, relative imports. tsconfig: aliases a tsconfig spells
+# out. vue: `.vue` files and what every Vue app has.
+requires = ["node", "tsconfig", "vue"]
+# Generated types and the dev build, the production build, Nitro's own cache.
+ignore = [".nuxt", ".output", ".nitro"]
+
+# Pages, server routes, both kinds of middleware, plugins and modules are found by file path
+# in detect.py: one candidate per surface, and one `route` literal per page and handler.
+# A `files` glob here would give one line per folder.
+
+# `~/x`, `@/x` (the source folder: `app/` in Nuxt 4, the root in Nuxt 3), `~~/x`, `@@/x`
+# (the root) and `#shared/x`. Nuxt writes these into `.nuxt/tsconfig.json`, which is generated
+# and not in the source, so the tsconfig pack cannot know them. Where a tsconfig in the
+# source does resolve the import, the resolver answers nothing and leaves it to that pack.
+[[references]]
+suffixes = [".vue", ".ts", ".tsx", ".js", ".mjs", ".mts"]
+pattern = '''(?:\bfrom\s+|\bimport\s*\(?\s*)['"]((?:~~?|@@?|#shared)/[^'"\s]+)['"]'''
+resolve = "nuxt-alias"
+
+# `definePageMeta({ middleware: "auth" })` or `middleware: ["auth", "admin"]`: the page names
+# files in `middleware/`. By name. `.global` middleware is never named: it runs everywhere.
+[[references]]
+suffixes = [".vue"]
+pattern = '''\bmiddleware:\s*(\[[^\]]*\]|['"][\w-]+['"])'''
+resolve = "nuxt-middleware"
+basis = "name"
+
+# `layout: "admin"` in definePageMeta, `<NuxtLayout name="admin">`, `setPageLayout("admin")`.
+# `layouts/default.vue` wraps every other page and nothing names it: that link is invisible.
+[[references]]
+suffixes = [".vue", ".ts", ".js"]
+pattern = '''(?:\blayout:\s*|<NuxtLayout\b[^>]*\sname=|\bsetPageLayout\(\s*)['"]([\w-]+)['"]'''
+resolve = "nuxt-layout"
+basis = "name"
+
+# Auto-imports. Components under `components/`, and the exports of `composables/`, `utils/`,
+# `shared/utils` and `server/utils`, are usable with no import line. Which names those are
+# follows from file paths and export lines, so detect.py lists them (global_names) and this
+# row only says where to look for uses. The pattern never matches by design.
+[[declarations]]
+suffixes = [".vue", ".ts", ".tsx", ".js", ".mjs"]
+declare = '(?!)'
+comment = "//"
+
+# The app calling a server route: `$fetch("/api/x")`, `useFetch("/api/x")`. Pairs with the
+# `route` literal of a file under `server/`. Plain strings only: a `${}` template is not a value.
+[[literals]]
+suffixes = [".vue", ".ts", ".tsx", ".js", ".mjs"]
+pattern = '''(?:\$fetch|\buse(?:Lazy)?Fetch)(?:<[^>()]*>)?\(\s*['"`](/[^'"`?#$\s]*)(?=['"`?#])'''
+kind = "route"
+role = "consumer"
+
+# runtimeConfig keys (and the NUXT_* variable that overrides each) and `process.env` reads
+# come from detect.py.

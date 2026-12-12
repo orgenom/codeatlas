@@ -1,0 +1,23 @@
+name = "drizzle"
+description = "Drizzle ORM: the kit config that proves the dialect, table declarations and generated migrations."
+requires = ["node", "datastore"]   # datastore: the engine names detect.py imports
+# Snapshots that drizzle-kit writes beside the migrations. `_journal.json` stays: it is the order.
+ignore = ["**/meta/*_snapshot.json"]
+
+# The dependency, or drizzle.config.ts (or .js, .mjs, .json), which is what drizzle-kit reads.
+# With the dependency alone the tables are listed; the dialect and migrations need the config.
+# The value must look like a version, so a script of the same name does not count.
+[[present]]
+file = "package.json"
+contains = '''"drizzle-(?:orm|kit)"\s*:\s*"(?:[~^<>=v ]*\d|\*|latest|next|workspace:|catalog:|npm:|file:|link:|git[+:]|github:|https?:)'''
+
+[[present]]
+file = "drizzle.config.*"
+contains = '\S'
+
+# pgTable("users", {...}) and its siblings for each dialect. Group 1 is the table name.
+# Tables inside a named schema (pgSchema("auth").table("users", ...)) are left out: `.table(`
+# alone is too common a call to match.
+[[tables]]
+suffixes = [".ts", ".js", ".mts", ".mjs", ".tsx"]
+pattern = '''\b(?:pg|mysql|sqlite|singlestore|mssql|gel)Table\(\s*['"`](\w+)['"`]'''

@@ -1,0 +1,469 @@
+{
+  "atlas_version": "0.2.0",
+  "meta": {
+    "title": "fixture"
+  },
+  "sources": [
+    {
+      "id": "src",
+      "kind": "dir"
+    }
+  ],
+  "entities": [
+    {
+      "id": "root",
+      "kind": "repository",
+      "name": "ROOT",
+      "summary": "The root module.",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Because the example needs one.",
+          "evidence": [
+            {
+              "source": "src",
+              "path": "a.py"
+            }
+          ]
+        }
+      ],
+      "source": [
+        {
+          "source": "src",
+          "path": "a.py"
+        }
+      ]
+    },
+    {
+      "id": "a",
+      "kind": "module",
+      "name": "A",
+      "summary": "The a module.",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Because the example needs one.",
+          "evidence": [
+            {
+              "source": "src",
+              "path": "a.py"
+            }
+          ]
+        }
+      ],
+      "source": [
+        {
+          "source": "src",
+          "path": "a.py"
+        }
+      ],
+      "parent": "root",
+      "tags": [
+        "entry-point"
+      ]
+    },
+    {
+      "id": "b",
+      "kind": "module",
+      "name": "B",
+      "summary": "The b module.",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Because the example needs one.",
+          "evidence": [
+            {
+              "source": "src",
+              "path": "a.py"
+            }
+          ]
+        }
+      ],
+      "source": [
+        {
+          "source": "src",
+          "path": "a.py"
+        }
+      ],
+      "parent": "root"
+    },
+    {
+      "id": "m0",
+      "kind": "module",
+      "name": "M0",
+      "summary": "The m0 module.",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Because the example needs one.",
+          "evidence": [
+            {
+              "source": "src",
+              "path": "a.py"
+            }
+          ]
+        }
+      ],
+      "source": [
+        {
+          "source": "src",
+          "path": "a.py"
+        }
+      ],
+      "parent": "root",
+      "tags": [
+        "standalone"
+      ]
+    },
+    {
+      "id": "m1",
+      "kind": "module",
+      "name": "M1",
+      "summary": "The m1 module.",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Because the example needs one.",
+          "evidence": [
+            {
+              "source": "src",
+              "path": "a.py"
+            }
+          ]
+        }
+      ],
+      "source": [
+        {
+          "source": "src",
+          "path": "a.py"
+        }
+      ],
+      "parent": "root",
+      "tags": [
+        "standalone"
+      ]
+    },
+    {
+      "id": "m2",
+      "kind": "module",
+      "name": "M2",
+      "summary": "The m2 module.",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Because the example needs one.",
+          "evidence": [
+            {
+              "source": "src",
+              "path": "a.py"
+            }
+          ]
+        }
+      ],
+      "source": [
+        {
+          "source": "src",
+          "path": "a.py"
+        }
+      ],
+      "parent": "root",
+      "tags": [
+        "standalone"
+      ]
+    },
+    {
+      "id": "m3",
+      "kind": "module",
+      "name": "M3",
+      "summary": "The m3 module.",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Because the example needs one.",
+          "evidence": [
+            {
+              "source": "src",
+              "path": "a.py"
+            }
+          ]
+        }
+      ],
+      "source": [
+        {
+          "source": "src",
+          "path": "a.py"
+        }
+      ],
+      "parent": "root",
+      "tags": [
+        "standalone"
+      ]
+    },
+    {
+      "id": "m4",
+      "kind": "module",
+      "name": "M4",
+      "summary": "The m4 module.",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Because the example needs one.",
+          "evidence": [
+            {
+              "source": "src",
+              "path": "a.py"
+            }
+          ]
+        }
+      ],
+      "source": [
+        {
+          "source": "src",
+          "path": "a.py"
+        }
+      ],
+      "parent": "root",
+      "tags": [
+        "standalone"
+      ]
+    },
+    {
+      "id": "m5",
+      "kind": "module",
+      "name": "M5",
+      "summary": "The m5 module.",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Because the example needs one.",
+          "evidence": [
+            {
+              "source": "src",
+              "path": "a.py"
+            }
+          ]
+        }
+      ],
+      "source": [
+        {
+          "source": "src",
+          "path": "a.py"
+        }
+      ],
+      "parent": "root",
+      "tags": [
+        "standalone"
+      ]
+    },
+    {
+      "id": "m6",
+      "kind": "module",
+      "name": "M6",
+      "summary": "The m6 module.",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Because the example needs one.",
+          "evidence": [
+            {
+              "source": "src",
+              "path": "a.py"
+            }
+          ]
+        }
+      ],
+      "source": [
+        {
+          "source": "src",
+          "path": "a.py"
+        }
+      ],
+      "parent": "root",
+      "tags": [
+        "standalone"
+      ]
+    },
+    {
+      "id": "m7",
+      "kind": "module",
+      "name": "M7",
+      "summary": "The m7 module.",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Because the example needs one.",
+          "evidence": [
+            {
+              "source": "src",
+              "path": "a.py"
+            }
+          ]
+        }
+      ],
+      "source": [
+        {
+          "source": "src",
+          "path": "a.py"
+        }
+      ],
+      "parent": "root",
+      "tags": [
+        "standalone"
+      ]
+    },
+    {
+      "id": "m8",
+      "kind": "module",
+      "name": "M8",
+      "summary": "The m8 module.",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Because the example needs one.",
+          "evidence": [
+            {
+              "source": "src",
+              "path": "a.py"
+            }
+          ]
+        }
+      ],
+      "source": [
+        {
+          "source": "src",
+          "path": "a.py"
+        }
+      ],
+      "parent": "root",
+      "tags": [
+        "standalone"
+      ]
+    },
+    {
+      "id": "m9",
+      "kind": "module",
+      "name": "M9",
+      "summary": "The m9 module.",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Because the example needs one.",
+          "evidence": [
+            {
+              "source": "src",
+              "path": "a.py"
+            }
+          ]
+        }
+      ],
+      "source": [
+        {
+          "source": "src",
+          "path": "a.py"
+        }
+      ],
+      "parent": "root",
+      "tags": [
+        "standalone"
+      ]
+    },
+    {
+      "id": "m10",
+      "kind": "module",
+      "name": "M10",
+      "summary": "The m10 module.",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Because the example needs one.",
+          "evidence": [
+            {
+              "source": "src",
+              "path": "a.py"
+            }
+          ]
+        }
+      ],
+      "source": [
+        {
+          "source": "src",
+          "path": "a.py"
+        }
+      ],
+      "parent": "root",
+      "tags": [
+        "standalone"
+      ]
+    },
+    {
+      "id": "m11",
+      "kind": "module",
+      "name": "M11",
+      "summary": "The m11 module.",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Because the example needs one.",
+          "evidence": [
+            {
+              "source": "src",
+              "path": "a.py"
+            }
+          ]
+        }
+      ],
+      "source": [
+        {
+          "source": "src",
+          "path": "a.py"
+        }
+      ],
+      "parent": "root",
+      "tags": [
+        "standalone"
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "a-b",
+      "kind": "depends_on",
+      "from": "a",
+      "to": "b",
+      "evidence": [
+        {
+          "source": "src",
+          "path": "a.py"
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "id": "g",
+      "kind": "layer",
+      "name": "G",
+      "members": [
+        "a"
+      ]
+    }
+  ],
+  "flows": [
+    {
+      "id": "f",
+      "name": "F",
+      "trigger": "Something happens.",
+      "steps": [
+        {
+          "at": "a",
+          "caption": "It starts."
+        },
+        {
+          "at": "b",
+          "via": "a-b",
+          "caption": "It ends."
+        }
+      ]
+    }
+  ]
+}

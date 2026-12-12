@@ -1,0 +1,895 @@
+{
+ "relationships": [
+  {
+   "id": "codeatlas/py/explore/ecosystems-uses-codeatlas/py/explore/survey",
+   "kind": "depends_on",
+   "from": "codeatlas/py/explore/ecosystems",
+   "to": "codeatlas/py/explore/survey",
+   "weight": 127,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/explore/ecosystems/__init__.py",
+     "lines": [
+      42,
+      42
+     ],
+     "note": "names src/codeatlas/explore/survey.py"
+    },
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/explore/detectors/__init__.py",
+     "lines": [
+      13,
+      13
+     ],
+     "note": "names src/codeatlas/explore/survey.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/explore/ecosystems-uses-codeatlas/py/explore/refs",
+   "kind": "depends_on",
+   "from": "codeatlas/py/explore/ecosystems",
+   "to": "codeatlas/py/explore/refs",
+   "weight": 86,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/explore/ecosystems/__init__.py",
+     "lines": [
+      41,
+      41
+     ],
+     "note": "names src/codeatlas/explore/refs.py"
+    },
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/explore/ecosystems/alembic/detect.py",
+     "lines": [
+      10,
+      10
+     ],
+     "note": "names src/codeatlas/explore/refs.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/validate-uses-codeatlas/py/model",
+   "kind": "depends_on",
+   "from": "codeatlas/py/validate",
+   "to": "codeatlas/py/model",
+   "weight": 10,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/validate/__init__.py",
+     "lines": [
+      16,
+      16
+     ],
+     "note": "names src/codeatlas/model/__init__.py"
+    },
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/validate/checks/lint.py",
+     "lines": [
+      7,
+      7
+     ],
+     "note": "names src/codeatlas/model/__init__.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/explore/ecosystems-uses-codeatlas/py/files",
+   "kind": "depends_on",
+   "from": "codeatlas/py/explore/ecosystems",
+   "to": "codeatlas/py/files",
+   "weight": 9,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/explore/ecosystems/__init__.py",
+     "lines": [
+      38,
+      38
+     ],
+     "note": "names src/codeatlas/paths.py"
+    },
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/explore/ecosystems/go/detect.py",
+     "lines": [
+      13,
+      13
+     ],
+     "note": "names src/codeatlas/paths.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/live/adapters-uses-codeatlas/py/live/events",
+   "kind": "depends_on",
+   "from": "codeatlas/py/live/adapters",
+   "to": "codeatlas/py/live/events",
+   "weight": 8,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/live/adapters/base.py",
+     "lines": [
+      22,
+      22
+     ],
+     "note": "names src/codeatlas/live/events.py"
+    },
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/live/adapters/grafana.py",
+     "lines": [
+      25,
+      25
+     ],
+     "note": "names src/codeatlas/live/events.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/explore/commands-uses-codeatlas/py/explore/assemble",
+   "kind": "depends_on",
+   "from": "codeatlas/py/explore/commands",
+   "to": "codeatlas/py/explore/assemble",
+   "weight": 6,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/explore/__init__.py",
+     "lines": [
+      11,
+      11
+     ],
+     "note": "names src/codeatlas/explore/assemble.py"
+    },
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/explore/cli.py",
+     "lines": [
+      15,
+      15
+     ],
+     "note": "names src/codeatlas/explore/assemble.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/cli-uses-codeatlas/py/exports",
+   "kind": "depends_on",
+   "from": "codeatlas/py/cli",
+   "to": "codeatlas/py/exports",
+   "weight": 4,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/cli.py",
+     "lines": [
+      165,
+      165
+     ],
+     "note": "names src/codeatlas/export.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/explore/commands-uses-codeatlas/py/explore/survey",
+   "kind": "depends_on",
+   "from": "codeatlas/py/explore/commands",
+   "to": "codeatlas/py/explore/survey",
+   "weight": 4,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/explore/cli.py",
+     "lines": [
+      25,
+      25
+     ],
+     "note": "names src/codeatlas/explore/surveytext.py"
+    },
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/explore/__init__.py",
+     "lines": [
+      14,
+      14
+     ],
+     "note": "names src/codeatlas/explore/survey.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/explore/survey-uses-codeatlas/py/explore/ecosystems",
+   "kind": "depends_on",
+   "from": "codeatlas/py/explore/survey",
+   "to": "codeatlas/py/explore/ecosystems",
+   "weight": 4,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/explore/survey.py",
+     "lines": [
+      184,
+      184
+     ],
+     "note": "names src/codeatlas/explore/ecosystems/__init__.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/validate-uses-codeatlas/py/vocab",
+   "kind": "depends_on",
+   "from": "codeatlas/py/validate",
+   "to": "codeatlas/py/vocab",
+   "weight": 4,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/validate/__init__.py",
+     "lines": [
+      17,
+      17
+     ],
+     "note": "names src/codeatlas/vocab/__init__.py"
+    },
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/validate/checks/vocabulary.py",
+     "lines": [
+      11,
+      11
+     ],
+     "note": "names src/codeatlas/vocab/__init__.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/explore/check-uses-codeatlas/py/model",
+   "kind": "depends_on",
+   "from": "codeatlas/py/explore/check",
+   "to": "codeatlas/py/model",
+   "weight": 3,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/explore/check.py",
+     "lines": [
+      11,
+      11
+     ],
+     "note": "names src/codeatlas/model/__init__.py"
+    },
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/explore/gates.py",
+     "lines": [
+      21,
+      21
+     ],
+     "note": "names src/codeatlas/model/__init__.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/explore/commands-uses-codeatlas/py/explore/check",
+   "kind": "depends_on",
+   "from": "codeatlas/py/explore/commands",
+   "to": "codeatlas/py/explore/check",
+   "weight": 3,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/explore/__init__.py",
+     "lines": [
+      12,
+      12
+     ],
+     "note": "names src/codeatlas/explore/check.py"
+    },
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/explore/cli.py",
+     "lines": [
+      16,
+      16
+     ],
+     "note": "names src/codeatlas/explore/check.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/exports-uses-codeatlas/py/model",
+   "kind": "depends_on",
+   "from": "codeatlas/py/exports",
+   "to": "codeatlas/py/model",
+   "weight": 3,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/export.py",
+     "lines": [
+      7,
+      7
+     ],
+     "note": "names src/codeatlas/model/__init__.py"
+    },
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/schema_export.py",
+     "lines": [
+      22,
+      22
+     ],
+     "note": "names src/codeatlas/model/__init__.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/live/adapters-uses-codeatlas/py/live/otlp",
+   "kind": "depends_on",
+   "from": "codeatlas/py/live/adapters",
+   "to": "codeatlas/py/live/otlp",
+   "weight": 3,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/live/adapters/otlp.py",
+     "lines": [
+      22,
+      22
+     ],
+     "note": "names src/codeatlas/live/otlp.py"
+    },
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/live/adapters/tail.py",
+     "lines": [
+      31,
+      31
+     ],
+     "note": "names src/codeatlas/live/otlp.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/view-server-uses-codeatlas/py/live/serve",
+   "kind": "depends_on",
+   "from": "codeatlas/py/view-server",
+   "to": "codeatlas/py/live/serve",
+   "weight": 3,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/viewer.py",
+     "lines": [
+      119,
+      119
+     ],
+     "note": "names src/codeatlas/live/serve.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/ci/workflow-uses-codeatlas/ci/check-script",
+   "kind": "depends_on",
+   "from": "codeatlas/ci/workflow",
+   "to": "codeatlas/ci/check-script",
+   "weight": 2,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": ".github/workflows/check.yml",
+     "lines": [
+      57,
+      57
+     ],
+     "note": "names scripts/check.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/proposals/tool-uses-codeatlas/py/vocab",
+   "kind": "depends_on",
+   "from": "codeatlas/proposals/tool",
+   "to": "codeatlas/py/vocab",
+   "weight": 2,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/proposals.py",
+     "lines": [
+      36,
+      36
+     ],
+     "note": "names src/codeatlas/vocab/__init__.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/cli-uses-codeatlas/py/files",
+   "kind": "depends_on",
+   "from": "codeatlas/py/cli",
+   "to": "codeatlas/py/files",
+   "weight": 2,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/cli.py",
+     "lines": [
+      14,
+      14
+     ],
+     "note": "names src/codeatlas/coverage.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/cli-uses-codeatlas/py/history",
+   "kind": "depends_on",
+   "from": "codeatlas/py/cli",
+   "to": "codeatlas/py/history",
+   "weight": 2,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/cli.py",
+     "lines": [
+      215,
+      215
+     ],
+     "note": "names src/codeatlas/history.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/cli-uses-codeatlas/py/metrics",
+   "kind": "depends_on",
+   "from": "codeatlas/py/cli",
+   "to": "codeatlas/py/metrics",
+   "weight": 2,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/cli.py",
+     "lines": [
+      216,
+      216
+     ],
+     "note": "names src/codeatlas/measure.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/cli-uses-codeatlas/py/team",
+   "kind": "depends_on",
+   "from": "codeatlas/py/cli",
+   "to": "codeatlas/py/team",
+   "weight": 2,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/cli.py",
+     "lines": [
+      302,
+      302
+     ],
+     "note": "names src/codeatlas/team/__init__.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/cli-uses-codeatlas/py/textexport",
+   "kind": "depends_on",
+   "from": "codeatlas/py/cli",
+   "to": "codeatlas/py/textexport",
+   "weight": 2,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/cli.py",
+     "lines": [
+      287,
+      287
+     ],
+     "note": "names src/codeatlas/textexport.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/cli-uses-codeatlas/py/validate",
+   "kind": "depends_on",
+   "from": "codeatlas/py/cli",
+   "to": "codeatlas/py/validate",
+   "weight": 2,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/cli.py",
+     "lines": [
+      17,
+      17
+     ],
+     "note": "names src/codeatlas/validate/__init__.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/evaluate-uses-codeatlas/py/explore/check",
+   "kind": "depends_on",
+   "from": "codeatlas/py/evaluate",
+   "to": "codeatlas/py/explore/check",
+   "weight": 2,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/evaluate/cli.py",
+     "lines": [
+      20,
+      20
+     ],
+     "note": "names src/codeatlas/explore/check.py"
+    },
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/evaluate/score.py",
+     "lines": [
+      21,
+      21
+     ],
+     "note": "names src/codeatlas/explore/check.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/evaluate-uses-codeatlas/py/files",
+   "kind": "depends_on",
+   "from": "codeatlas/py/evaluate",
+   "to": "codeatlas/py/files",
+   "weight": 2,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/evaluate/score.py",
+     "lines": [
+      20,
+      20
+     ],
+     "note": "names src/codeatlas/coverage.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/evaluate-uses-codeatlas/py/model",
+   "kind": "depends_on",
+   "from": "codeatlas/py/evaluate",
+   "to": "codeatlas/py/model",
+   "weight": 2,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/evaluate/cli.py",
+     "lines": [
+      22,
+      22
+     ],
+     "note": "names src/codeatlas/model/__init__.py"
+    },
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/evaluate/score.py",
+     "lines": [
+      22,
+      22
+     ],
+     "note": "names src/codeatlas/model/__init__.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/explore/assemble-uses-codeatlas/py/explore/cite",
+   "kind": "depends_on",
+   "from": "codeatlas/py/explore/assemble",
+   "to": "codeatlas/py/explore/cite",
+   "weight": 2,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/explore/assemble.py",
+     "lines": [
+      12,
+      12
+     ],
+     "note": "names src/codeatlas/explore/cite.py"
+    },
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/explore/workspace.py",
+     "lines": [
+      66,
+      66
+     ],
+     "note": "names src/codeatlas/explore/rerun.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/explore/assemble-uses-codeatlas/py/files",
+   "kind": "depends_on",
+   "from": "codeatlas/py/explore/assemble",
+   "to": "codeatlas/py/files",
+   "weight": 2,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/explore/assemble.py",
+     "lines": [
+      9,
+      9
+     ],
+     "note": "names src/codeatlas/paths.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/explore/check-uses-codeatlas/py/explore/survey",
+   "kind": "depends_on",
+   "from": "codeatlas/py/explore/check",
+   "to": "codeatlas/py/explore/survey",
+   "weight": 2,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/explore/gates.py",
+     "lines": [
+      430,
+      430
+     ],
+     "note": "names src/codeatlas/explore/surveytext.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/explore/check-uses-codeatlas/py/files",
+   "kind": "depends_on",
+   "from": "codeatlas/py/explore/check",
+   "to": "codeatlas/py/files",
+   "weight": 2,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/explore/check.py",
+     "lines": [
+      10,
+      10
+     ],
+     "note": "names src/codeatlas/coverage.py"
+    },
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/explore/gates.py",
+     "lines": [
+      20,
+      20
+     ],
+     "note": "names src/codeatlas/coverage.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/explore/check-uses-codeatlas/py/validate",
+   "kind": "depends_on",
+   "from": "codeatlas/py/explore/check",
+   "to": "codeatlas/py/validate",
+   "weight": 2,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/explore/check.py",
+     "lines": [
+      12,
+      12
+     ],
+     "note": "names src/codeatlas/validate/__init__.py"
+    },
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/explore/gates.py",
+     "lines": [
+      23,
+      23
+     ],
+     "note": "names src/codeatlas/validate/__init__.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/explore/commands-uses-codeatlas/py/explore/cite",
+   "kind": "depends_on",
+   "from": "codeatlas/py/explore/commands",
+   "to": "codeatlas/py/explore/cite",
+   "weight": 2,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/explore/cli.py",
+     "lines": [
+      17,
+      17
+     ],
+     "note": "names src/codeatlas/explore/cite.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/exports-uses-codeatlas/py/vocab",
+   "kind": "depends_on",
+   "from": "codeatlas/py/exports",
+   "to": "codeatlas/py/vocab",
+   "weight": 2,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/docs.py",
+     "lines": [
+      5,
+      5
+     ],
+     "note": "names src/codeatlas/vocab/__init__.py"
+    },
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/export.py",
+     "lines": [
+      9,
+      9
+     ],
+     "note": "names src/codeatlas/vocab/__init__.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/health-uses-codeatlas/py/model",
+   "kind": "depends_on",
+   "from": "codeatlas/py/health",
+   "to": "codeatlas/py/model",
+   "weight": 2,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/health.py",
+     "lines": [
+      22,
+      22
+     ],
+     "note": "names src/codeatlas/model/__init__.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/history-uses-codeatlas/py/files",
+   "kind": "depends_on",
+   "from": "codeatlas/py/history",
+   "to": "codeatlas/py/files",
+   "weight": 2,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/history.py",
+     "lines": [
+      32,
+      32
+     ],
+     "note": "names src/codeatlas/ownership.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/history-uses-codeatlas/py/model",
+   "kind": "depends_on",
+   "from": "codeatlas/py/history",
+   "to": "codeatlas/py/model",
+   "weight": 2,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/history.py",
+     "lines": [
+      30,
+      30
+     ],
+     "note": "names src/codeatlas/model/__init__.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/live/adapters-uses-codeatlas/py/live/config",
+   "kind": "depends_on",
+   "from": "codeatlas/py/live/adapters",
+   "to": "codeatlas/py/live/config",
+   "weight": 2,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/live/adapters/base.py",
+     "lines": [
+      21,
+      21
+     ],
+     "note": "names src/codeatlas/live/config.py"
+    },
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/live/adapters/grafana.py",
+     "lines": [
+      24,
+      24
+     ],
+     "note": "names src/codeatlas/live/config.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/live/commands-uses-codeatlas/py/live/adapters",
+   "kind": "depends_on",
+   "from": "codeatlas/py/live/commands",
+   "to": "codeatlas/py/live/adapters",
+   "weight": 2,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/live/cli.py",
+     "lines": [
+      46,
+      46
+     ],
+     "note": "names src/codeatlas/live/demo.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/live/hub-uses-codeatlas/py/live/aggregate",
+   "kind": "depends_on",
+   "from": "codeatlas/py/live/hub",
+   "to": "codeatlas/py/live/aggregate",
+   "weight": 2,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/live/hub.py",
+     "lines": [
+      28,
+      28
+     ],
+     "note": "names src/codeatlas/live/aggregate.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/metrics-uses-codeatlas/py/files",
+   "kind": "depends_on",
+   "from": "codeatlas/py/metrics",
+   "to": "codeatlas/py/files",
+   "weight": 2,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/measure.py",
+     "lines": [
+      34,
+      34
+     ],
+     "note": "names src/codeatlas/files.py"
+    }
+   ]
+  }
+ ]
+}

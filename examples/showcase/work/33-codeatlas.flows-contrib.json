@@ -1,0 +1,70 @@
+{
+  "flows": [
+    {"id": "codeatlas/format-changes", "name": "The format changes and the viewer follows", "tags": ["contributing"],
+     "trigger": "A contributor changes a pydantic model and runs codeatlas schema export, then npm run gen.",
+     "summary": "The contract's spine: models, then the JSON Schema, then the viewer's generated types and vocabulary.",
+     "steps": [
+       {"at": "codeatlas/py/cli", "via": "codeatlas/contributor-runs-cli", "caption": "codeatlas schema export starts.",
+        "evidence": [{"source": "codeatlas", "path": "src/codeatlas/cli.py", "find": "def cmd_schema(args: argparse.Namespace) -> int:"}]},
+       {"at": "codeatlas/py/exports", "via": "codeatlas/py/cli-uses-codeatlas/py/exports", "caption": "The JSON Schema of each document is built."},
+       {"at": "codeatlas/py/model", "via": "codeatlas/py/exports-uses-codeatlas/py/model", "caption": "Every field comes from the pydantic models, the schema's source of truth."},
+       {"at": "codeatlas/contracts/schema", "via": "codeatlas/exports-write-schema", "caption": "schema/<document>/v<minor>/ is rewritten; older versions stay beside it.", "carries": "JSON Schema"},
+       {"at": "codeatlas/viewer/tooling", "via": "codeatlas/gen-reads-schema", "caption": "npm run gen reads the newest schema of each document.",
+        "evidence": [{"source": "codeatlas", "path": "viewer/scripts/gen.mjs", "find": "// Regenerates everything the viewer takes from the Python package, so the two"}]},
+       {"at": "codeatlas/py/cli", "via": "codeatlas/gen-calls-cli", "caption": "gen runs codeatlas vocab export and resolve for the vocabulary and style fixtures."},
+       {"at": "codeatlas/viewer/atlas/generated", "via": "codeatlas/gen-writes-types", "caption": "Types, schema copies and core.vocab.json are rewritten; --check fails when stale.", "carries": "generated types"},
+       {"at": "codeatlas/viewer/atlas/load", "via": "codeatlas/viewer/atlas/load-uses-codeatlas/viewer/atlas/generated", "caption": "The viewer checks every atlas against the copied schema."}
+     ]},
+
+    {"id": "codeatlas/ci-checks", "name": "CI checks a push", "tags": ["contributing"],
+     "trigger": "A contributor pushes, opens a pull request, or runs the workflow by hand.",
+     "summary": "One script runs every check, in CI and on a laptop alike, on Linux and Windows.",
+     "steps": [
+       {"at": "codeatlas/ci/workflow", "via": "codeatlas/contributor-pushes", "caption": "A job per OS and Python version installs uv, Node 22 and the dependencies.",
+        "evidence": [{"source": "codeatlas", "path": ".github/workflows/check.yml", "find": "os: [ubuntu-latest, windows-latest]"}]},
+       {"at": "codeatlas/ci/check-script", "via": "codeatlas/ci/workflow-uses-codeatlas/ci/check-script", "caption": "scripts/check.py runs each step and prints pass or FAIL with its time."},
+       {"at": "codeatlas/tests", "via": "codeatlas/check-script-runs-pytest", "caption": "ruff, pyright and pytest run over the Python package."},
+       {"at": "codeatlas/py/cli", "via": "codeatlas/check-script-runs-drift", "caption": "The schema and vocabulary docs are exported again and compared with the committed copies."},
+       {"at": "codeatlas/viewer/tooling", "via": "codeatlas/check-script-runs-gen-check", "caption": "gen:check and docs:check fail if anything generated is stale."},
+       {"at": "codeatlas/viewer/tests", "via": "codeatlas/check-script-runs-vitest", "caption": "vitest runs the viewer's suites with no browser."},
+       {"at": "codeatlas/contracts/viewer-dist", "via": "codeatlas/build-writes-dist", "caption": "vite build must succeed; the smoke test then drives it in Chromium.",
+        "condition": "The smoke test runs on the Linux, Python 3.13 job only.",
+        "evidence": [{"source": "codeatlas", "path": ".github/workflows/check.yml", "find": "- name: Check, with the browser smoke test"}]}
+     ]},
+
+    {"id": "codeatlas/proposal-judged", "name": "A shape proposal is judged", "tags": ["contributing", "extending"],
+     "trigger": "A contributor runs python -m codeatlas.proposals export and opens gallery.html?proposals.",
+     "summary": "Candidate shapes are staged, checked and compared with today's builder before one is promoted.",
+     "steps": [
+       {"at": "codeatlas/proposals/tool", "via": "codeatlas/contributor-runs-proposals", "caption": "Every proposal is validated as a pack, with what it replaces and why."},
+       {"at": "codeatlas/py/vocab", "via": "codeatlas/proposals/tool-uses-codeatlas/py/vocab", "caption": "Shape definitions load with the same pack loader as the core."},
+       {"at": "codeatlas/viewer/proposals", "via": "codeatlas/proposals-export", "caption": "proposals.gen.json is refreshed for the gallery.", "carries": "proposals pack"},
+       {"at": "codeatlas/viewer/gallery", "via": "codeatlas/viewer/gallery-uses-codeatlas/viewer/proposals", "caption": "?proposals loads the proposals view as its own chunk."},
+       {"at": "codeatlas/viewer/shapes", "via": "codeatlas/viewer/proposals-uses-codeatlas/viewer/shapes", "caption": "Today's builder and each candidate are drawn side by side, in both themes."},
+       {"at": "codeatlas/viewer/scene", "via": "codeatlas/viewer/proposals-uses-codeatlas/viewer/scene", "caption": "Checks count triangles and draws, and audit that every part answers for a data reference."}
+     ]},
+
+    {"id": "codeatlas/gallery-opens", "name": "The shape gallery opens", "tags": ["contributing", "extending"],
+     "trigger": "A contributor opens gallery.html, or /gallery.html from a running codeatlas view.",
+     "summary": "The workbench for shapes: every registered builder with live controls, without an atlas.",
+     "steps": [
+       {"at": "codeatlas/viewer/gallery", "via": "codeatlas/contributor-opens-gallery", "caption": "The gallery page starts with one renderer for every tile."},
+       {"at": "codeatlas/viewer/atlas/vocab", "via": "codeatlas/viewer/gallery-uses-codeatlas/viewer/atlas/vocab", "caption": "Each shape's params and ranges come from the core vocabulary."},
+       {"at": "codeatlas/viewer/style", "via": "codeatlas/viewer/gallery-uses-codeatlas/viewer/style", "caption": "Params resolve through the same looks and themes as the map."},
+       {"at": "codeatlas/viewer/shapes", "via": "codeatlas/viewer/gallery-uses-codeatlas/viewer/shapes", "caption": "Every registered shape gets a tile with live controls, floating and grounded."}
+     ]},
+
+    {"id": "codeatlas/skill-scored", "name": "A skill run is scored", "tags": ["contributing", "exploration"],
+     "trigger": "A contributor runs codeatlas eval <atlas> --expect <toml> after changing the instructions.",
+     "summary": "Recall and precision per category, so a change to the skill can be compared with the last one.",
+     "steps": [
+       {"at": "codeatlas/py/cli", "via": "codeatlas/contributor-runs-cli", "caption": "codeatlas eval starts with an atlas and an expectations file."},
+       {"at": "codeatlas/py/evaluate", "via": "codeatlas/py/cli-uses-codeatlas/py/evaluate", "caption": "The expectations and the atlas are loaded."},
+       {"at": "codeatlas/examples/eval", "via": "codeatlas/eval-reads-expectations", "caption": "What a good atlas of that repository must contain, per category.", "carries": "expectations"},
+       {"at": "codeatlas/contracts/atlas", "via": "codeatlas/eval-reads-atlas", "caption": "Each expected entity, link, flow and note is matched against the atlas."},
+       {"at": "codeatlas/py/explore/check", "via": "codeatlas/py/evaluate-uses-codeatlas/py/explore/check", "caption": "With local roots, the gates run too, so a score never hides an open gate.",
+        "condition": "Only with --work or --root.",
+        "evidence": [{"source": "codeatlas", "path": "src/codeatlas/evaluate/cli.py", "find": "check = run_check(args.file, roots=roots, registry=registry_for(args)) if roots else None"}]}
+     ]}
+  ]
+}

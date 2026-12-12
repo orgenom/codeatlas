@@ -1,0 +1,47 @@
+name = "aws_sam"
+description = "AWS SAM templates: each function with its events and handler file, APIs and state machines, and the stores and queues the CloudFormation resources declare."
+# The YAML reader is `shared/contract_files.py`.
+# `sam build` output.
+ignore = [".aws-sam"]
+
+# A SAM template is a CloudFormation template that names the Serverless transform. No file
+# name is reserved for it, so the usual names are tested by content. A template called
+# something else in a repository with none of these names does not switch the pack on; once
+# it is on, detect.py reads every template it finds by content, plain CloudFormation included.
+[[present]]
+file = "template.yaml"
+contains = 'AWS::Serverless-2016-10-31'
+[[present]]
+file = "template.yml"
+contains = 'AWS::Serverless-2016-10-31'
+[[present]]
+file = "template.json"
+contains = 'AWS::Serverless-2016-10-31'
+[[present]]
+file = "*template*.yaml"
+contains = 'AWS::Serverless-2016-10-31'
+[[present]]
+file = "*template*.yml"
+contains = 'AWS::Serverless-2016-10-31'
+[[present]]
+file = "sam*.yaml"
+contains = 'AWS::Serverless-2016-10-31'
+[[present]]
+file = "sam*.yml"
+contains = 'AWS::Serverless-2016-10-31'
+
+# `Handler: app.lambda_handler` is relative to the function's `CodeUri` (or `Globals`), which
+# is on another line: the resolver reads the template once and answers from its own table of
+# functions. Capital `Handler:` in YAML that is not a template costs one failed lookup.
+[[references]]
+suffixes = [".yaml", ".yml", ".json"]
+pattern = '''^\s*["']?Handler["']?\s*:\s*["']?([^\s"',#]+)'''
+resolve = "sam-handler"
+
+# Files a template pulls in: a state machine definition, an OpenAPI document for an API, a
+# nested application's template. Only a plain relative path to a file that exists resolves
+# (an S3 URL or a `Bucket:`/`Key:` pair does not match).
+[[references]]
+suffixes = [".yaml", ".yml", ".json"]
+pattern = '''^\s*["']?(?:DefinitionUri|Location|TemplateURL)["']?\s*:\s*["']?([^\s"',#{!]+)'''
+resolve = "sam-path"

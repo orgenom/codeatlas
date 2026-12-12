@@ -1,0 +1,5 @@
+{
+  "entity_kinds": {
+    "shader": { "tier": 3, "meaning": "A GPU shader.", "default_shape": "neon:spire" }
+  }
+}

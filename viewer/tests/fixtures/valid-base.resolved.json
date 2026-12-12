@@ -1,0 +1,34 @@
+{
+  "entities": {
+    "root": {
+      "shape": "block",
+      "params": {},
+      "expanded": {
+        "shape": "plate",
+        "params": {}
+      }
+    },
+    "a": {
+      "shape": "block",
+      "params": {}
+    },
+    "b": {
+      "shape": "block",
+      "params": {}
+    }
+  },
+  "relationships": [
+    {
+      "shape": "line",
+      "params": {}
+    }
+  ],
+  "groups": {
+    "g": {
+      "shape": "fence",
+      "params": {
+        "terrace": true
+      }
+    }
+  }
+}

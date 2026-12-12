@@ -1,0 +1,29 @@
+{
+  "name": "beacon--antenna",
+  "category": "node",
+  "version": "0.1",
+  "meaning": "An entry point, or a thing that runs on its own schedule.",
+  "good_for": [
+    "module",
+    "symbol",
+    "package"
+  ],
+  "fallback": "beacon",
+  "params": {
+    "height": {
+      "type": "number",
+      "default": 2,
+      "min": 0.3,
+      "max": 20,
+      "bindable": true
+    },
+    "pulse_rate": {
+      "type": "number",
+      "default": 1,
+      "min": 0.1,
+      "max": 5,
+      "bindable": false,
+      "description": "Pulses per second at normal speed."
+    }
+  }
+}

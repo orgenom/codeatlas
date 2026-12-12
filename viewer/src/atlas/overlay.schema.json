@@ -1,0 +1,720 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://codeatlas.dev/schema/overlay/v0.1/overlay.schema.json",
+  "title": "CodeAtlas overlay",
+  "$defs": {
+    "Coupling": {
+      "additionalProperties": false,
+      "description": "Two entities that keep changing in the same commits. Written by `codeatlas history`.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "a": {
+          "description": "Entity id. `a` sorts before `b`.",
+          "minLength": 1,
+          "title": "A",
+          "type": "string",
+          "x-entity-ref": "value"
+        },
+        "b": {
+          "description": "Entity id.",
+          "minLength": 1,
+          "title": "B",
+          "type": "string",
+          "x-entity-ref": "value"
+        },
+        "shared": {
+          "description": "Commits that touched both.",
+          "minimum": 1,
+          "title": "Shared",
+          "type": "integer"
+        },
+        "degree": {
+          "description": "Share of the rarer one's commits that also touched the other.",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Degree",
+          "type": "number"
+        },
+        "linked": {
+          "description": "A relationship in the atlas already joins them.",
+          "title": "Linked",
+          "type": "boolean"
+        },
+        "since": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The first commit the pair shared, as an ISO 8601 date and time.",
+          "title": "Since"
+        }
+      },
+      "required": [
+        "a",
+        "b",
+        "shared",
+        "degree",
+        "linked"
+      ],
+      "title": "Coupling",
+      "type": "object"
+    },
+    "EntityFacts": {
+      "additionalProperties": false,
+      "description": "What was measured about one entity.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "metrics": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          },
+          "description": "Numbers by metric name. Describe each in `metric_defs`. They join the atlas's own metrics in the viewer.",
+          "title": "Metrics",
+          "type": "object"
+        },
+        "facts": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Values that are words, by fact name, such as `owner`. Describe each in `fact_defs`.",
+          "title": "Facts",
+          "type": "object"
+        },
+        "series": {
+          "additionalProperties": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "description": "History: one list per metric, a value per `timeline` date, null where it did not exist yet.",
+          "title": "Series",
+          "type": "object"
+        },
+        "born": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "History: the first commit that touched it, as an ISO 8601 date and time. Absent when it is as old as the log read.",
+          "title": "Born"
+        },
+        "files": {
+          "description": "Code: the files it owns directly, with their symbols, up to 80.",
+          "items": {
+            "$ref": "#/$defs/MeasuredFile"
+          },
+          "title": "Files",
+          "type": "array"
+        }
+      },
+      "title": "EntityFacts",
+      "type": "object"
+    },
+    "FactDef": {
+      "additionalProperties": false,
+      "description": "What a fact (a value that is a word, such as a main author) is called, and its source.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Where the value comes from: `git`, `code` or a tool.",
+          "title": "Source"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "title": "FactDef",
+      "type": "object"
+    },
+    "LiveEdge": {
+      "additionalProperties": true,
+      "description": "Traffic seen between two entities. `drawn` says whether the atlas links them.",
+      "properties": {
+        "a": {
+          "description": "Entity id where the traffic starts.",
+          "minLength": 1,
+          "title": "A",
+          "type": "string",
+          "x-entity-ref": "value"
+        },
+        "b": {
+          "description": "Entity id where it arrives.",
+          "minLength": 1,
+          "title": "B",
+          "type": "string",
+          "x-entity-ref": "value"
+        }
+      },
+      "required": [
+        "a",
+        "b"
+      ],
+      "title": "LiveEdge",
+      "type": "object"
+    },
+    "LiveIssue": {
+      "additionalProperties": true,
+      "description": "An error seen in the window, grouped as the monitoring stack groups it.",
+      "properties": {
+        "entity": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Entity id it was placed on, if any.",
+          "title": "Entity",
+          "x-entity-ref": "value"
+        }
+      },
+      "title": "LiveIssue",
+      "type": "object"
+    },
+    "LiveRevision": {
+      "additionalProperties": true,
+      "description": "Which revision a service was running, against the one the atlas was drawn from.",
+      "properties": {
+        "entity": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Entity id of the service, if it was found.",
+          "title": "Entity",
+          "x-entity-ref": "value"
+        }
+      },
+      "title": "LiveRevision",
+      "type": "object"
+    },
+    "LiveState": {
+      "additionalProperties": true,
+      "description": "The live map's own numbers, as `codeatlas view --live` streams them to the viewer.",
+      "properties": {
+        "entities": {
+          "additionalProperties": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "description": "Rolling sums, gauges and placing confidence per entity id.",
+          "title": "Entities",
+          "type": "object",
+          "x-entity-ref": "keys"
+        },
+        "edges": {
+          "items": {
+            "$ref": "#/$defs/LiveEdge"
+          },
+          "title": "Edges",
+          "type": "array"
+        },
+        "issues": {
+          "items": {
+            "$ref": "#/$defs/LiveIssue"
+          },
+          "title": "Issues",
+          "type": "array"
+        },
+        "revisions": {
+          "items": {
+            "$ref": "#/$defs/LiveRevision"
+          },
+          "title": "Revisions",
+          "type": "array"
+        }
+      },
+      "title": "LiveState",
+      "type": "object"
+    },
+    "MeasuredFile": {
+      "additionalProperties": false,
+      "description": "One file an entity owns directly, as `codeatlas metrics` read it.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "path": {
+          "description": "Path inside the source.",
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "source": {
+          "description": "Source id.",
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        },
+        "loc": {
+          "description": "Non-blank lines.",
+          "minimum": 0,
+          "title": "Loc",
+          "type": "integer"
+        },
+        "complexity": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Complexity",
+          "type": "integer"
+        },
+        "todos": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Todos",
+          "type": "integer"
+        },
+        "test": {
+          "default": false,
+          "title": "Test",
+          "type": "boolean"
+        },
+        "symbols": {
+          "items": {
+            "$ref": "#/$defs/MeasuredSymbol"
+          },
+          "title": "Symbols",
+          "type": "array"
+        }
+      },
+      "required": [
+        "path",
+        "source",
+        "loc"
+      ],
+      "title": "MeasuredFile",
+      "type": "object"
+    },
+    "MeasuredSymbol": {
+      "additionalProperties": false,
+      "description": "A function, class or type found in a file by its line pattern.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "kind": {
+          "description": "function, class, type, method...",
+          "minLength": 1,
+          "title": "Kind",
+          "type": "string"
+        },
+        "line": {
+          "description": "First line.",
+          "minimum": 1,
+          "title": "Line",
+          "type": "integer"
+        },
+        "end": {
+          "default": 0,
+          "description": "Last line, 0 when not known.",
+          "minimum": 0,
+          "title": "End",
+          "type": "integer"
+        },
+        "public": {
+          "default": false,
+          "title": "Public",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "kind",
+        "line"
+      ],
+      "title": "MeasuredSymbol",
+      "type": "object"
+    },
+    "MetricDef": {
+      "additionalProperties": false,
+      "description": "Display metadata for a metric, so the viewer can show it as a gauge.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "better": {
+          "anyOf": [
+            {
+              "enum": [
+                "low",
+                "high"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Which way is good. The viewer colours the bad end warm. Absent: neither.",
+          "title": "Better"
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "enum": [
+                "count",
+                "ratio",
+                "duration",
+                "date"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What sort of number it is, for formatting.",
+          "title": "Kind"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Where the number comes from: `code`, `git`, `runtime`, `derived` or a tool.",
+          "title": "Source"
+        },
+        "formula": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Work the value out from other metrics, for example `churn * log2(complexity + 2)`. Operators + - * / and log10, log2, ln, sqrt, abs, min, max.",
+          "title": "Formula"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "title": "MetricDef",
+      "type": "object"
+    },
+    "RuntimeWindow": {
+      "additionalProperties": false,
+      "description": "The span of time a runtime snapshot sums, in seconds since 1970.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "start": {
+          "title": "Start",
+          "type": "number"
+        },
+        "end": {
+          "title": "End",
+          "type": "number"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "RuntimeWindow",
+      "type": "object"
+    },
+    "Timeline": {
+      "additionalProperties": false,
+      "description": "History: the dates a series has a value for, oldest first, and commits per bucket.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "dates": {
+          "description": "ISO 8601 dates and times; the last one is now.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Dates",
+          "type": "array"
+        },
+        "commits": {
+          "description": "Commits in the bucket that ends at each date.",
+          "items": {
+            "type": "integer"
+          },
+          "title": "Commits",
+          "type": "array"
+        }
+      },
+      "required": [
+        "dates"
+      ],
+      "title": "Timeline",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "An overlay file. Only `overlay_version` and `kind` are required.",
+  "patternProperties": {
+    "^x-": {}
+  },
+  "properties": {
+    "overlay_version": {
+      "description": "Overlay format version, `MAJOR.MINOR.PATCH`.",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Overlay Version",
+      "type": "string"
+    },
+    "kind": {
+      "description": "What wrote it, such as `history`.",
+      "minLength": 1,
+      "title": "Kind",
+      "type": "string"
+    },
+    "atlas": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Title of the atlas it was measured for.",
+      "title": "Atlas"
+    },
+    "generated_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "When it was written, as an ISO 8601 date and time.",
+      "title": "Generated At"
+    },
+    "metric_defs": {
+      "additionalProperties": {
+        "$ref": "#/$defs/MetricDef"
+      },
+      "description": "Labels and units for the metrics in `entities`.",
+      "title": "Metric Defs",
+      "type": "object"
+    },
+    "entities": {
+      "additionalProperties": {
+        "$ref": "#/$defs/EntityFacts"
+      },
+      "description": "Facts per entity, by entity id.",
+      "title": "Entities",
+      "type": "object",
+      "x-entity-ref": "keys"
+    },
+    "revisions": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "History: the commit each source was read at, by source id.",
+      "title": "Revisions",
+      "type": "object"
+    },
+    "commits": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "description": "History: how many commits were read, by source id.",
+      "title": "Commits",
+      "type": "object"
+    },
+    "couplings": {
+      "description": "History: pairs of entities that keep changing in the same commits.",
+      "items": {
+        "$ref": "#/$defs/Coupling"
+      },
+      "title": "Couplings",
+      "type": "array"
+    },
+    "fact_defs": {
+      "additionalProperties": {
+        "$ref": "#/$defs/FactDef"
+      },
+      "description": "Labels for the facts in `entities`.",
+      "title": "Fact Defs",
+      "type": "object"
+    },
+    "timeline": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Timeline"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "History: the dates each entity's `series` runs over."
+    },
+    "files": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "description": "Code: how many files were measured, by source id.",
+      "title": "Files",
+      "type": "object"
+    },
+    "window": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RuntimeWindow"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Runtime: the window of time the numbers sum."
+    },
+    "sources": {
+      "description": "Runtime: each live source that was read, with its adapter and status.",
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Sources",
+      "type": "array"
+    },
+    "errors": {
+      "description": "Runtime: sources that could not be read, and why.",
+      "items": {
+        "type": "string"
+      },
+      "title": "Errors",
+      "type": "array"
+    },
+    "live": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/LiveState"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Runtime: the live map's state for the window, drawn by the viewer's live layer. `entities` above carries the same numbers as metrics."
+    }
+  },
+  "required": [
+    "overlay_version",
+    "kind"
+  ],
+  "type": "object"
+}

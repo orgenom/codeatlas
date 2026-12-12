@@ -1,0 +1,74 @@
+name = "terraform"
+description = "Terraform and OpenTofu: root and child modules, module calls, providers, state backends, and the stores, queues, workloads and endpoints the resources prove."
+# Any module file switches the pack on. `*.tfvars` alone does not: values without a module say nothing.
+markers = ["*.tf", "*.tofu", "*.tf.json", "*.tofu.json"]
+# `.terraform` is the provider and module cache `init` downloads (other people's modules, and
+# copies of this repository's own). State and plan files are generated, large, and hold secrets.
+ignore = [".terraform", "*.tfstate", "*.tfstate.*", "*.tfplan", ".terraform.tfstate.lock.info"]
+
+[languages]
+".tf" = "terraform"
+".tofu" = "terraform"
+# Name globs, because the loader takes the suffix after the LAST dot and would see `.json`/`.hcl`.
+"*.tf.json" = "terraform"
+"*.tofu.json" = "terraform"
+"*.tftest.hcl" = "terraform"
+"*.tofutest.hcl" = "terraform"
+".tfvars" = { name = "terraform-vars", role = "config" }
+"*.tfvars.json" = { name = "terraform-vars", role = "config" }
+"*.terraform.lock.hcl" = { name = "terraform-lock", role = "config" }
+".tftpl" = { name = "terraform-template", role = "data" }
+
+# Units, entry candidates, dependencies, runtime rows and literals are all in detect.py. A
+# resource or a module is a block of several lines, and what a line means depends on the block
+# it is in (`name = "orders"` is a queue name only inside `resource "aws_sqs_queue"`), so a
+# line pattern cannot say it. There are no [[entries]] rows on purpose: `resource` and `module`
+# appear in nearly every file, and the only start is "someone runs apply in a root module".
+
+# A module call by relative path. The resolver answers with the files of that folder. The same
+# line shape inside a provisioner or an `aws_s3_object` names one file, which it also resolves.
+# Registry and git sources match nothing here: they are dependencies, not files of this source.
+[[references]]
+suffixes = [".tf", ".tofu"]
+pattern = '^\s*source\s*=\s*"(\.{1,2}(?:/[^"$]*)?)"'
+resolve = "terraform-module-source"
+
+# `module.network.vpc_id`: a use of another module's output. Resolved to the file that declares
+# `output "vpc_id"` in the folder `module "network"` is sourced from, when that folder is local.
+[[references]]
+suffixes = [".tf", ".tofu"]
+pattern = '\bmodule\.([A-Za-z_][\w-]*)\.([A-Za-z_][\w-]*)'
+resolve = "terraform-module-output"
+basis = "name"
+
+# `file("${path.module}/policy.json")`, `source_dir = "${path.module}/src"`: a file or folder
+# beside the module. Often the only link from infrastructure to application code (a Lambda's
+# source). `path.root` and `path.cwd` are left out: they mean the caller's folder, not this one.
+[[references]]
+suffixes = [".tf", ".tofu"]
+pattern = '"\$\{path\.module\}/([^"$]+)"'
+resolve = "terraform-path-module"
+
+# State written by another root module of this source and read here. The declaring line goes to
+# that module's backend file; a use (`data.terraform_remote_state.net.outputs.vpc_id`) goes to
+# the file declaring the output. Resolved only when backend type and bucket/key/path are written
+# as plain strings on both sides and are equal.
+[[references]]
+suffixes = [".tf", ".tofu"]
+pattern = '^\s*data\s+"terraform_remote_state"\s+"([^"]+)"'
+resolve = "terraform-remote-state"
+
+[[references]]
+suffixes = [".tf", ".tofu"]
+pattern = '\bdata\.terraform_remote_state\.([A-Za-z_][\w-]*)\.outputs\.([A-Za-z_][\w-]*)'
+resolve = "terraform-remote-state"
+basis = "name"
+
+# A value in a `.tfvars` file to the file declaring that variable: in the same folder, or in the
+# nearest folder above that holds a module (`envs/prod.tfvars` under a root module). A var file
+# passed with `-var-file` from somewhere else is not resolved.
+[[references]]
+suffixes = [".tfvars"]
+pattern = '^([A-Za-z_][\w-]*)\s*='
+resolve = "terraform-tfvars"
+basis = "name"

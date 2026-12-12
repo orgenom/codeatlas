@@ -1,0 +1,52 @@
+{
+  "findings": [
+    {
+      "kind": "broken_constraint",
+      "entities": [
+        "api/handlers",
+        "api/legacy"
+      ],
+      "relationships": [
+        4
+      ],
+      "constraint": "no-deprecated",
+      "text": "handlers calls legacy. Rule: Nothing new may use deprecated code."
+    },
+    {
+      "kind": "broken_constraint",
+      "entities": [
+        "core/clock",
+        "db"
+      ],
+      "relationships": [
+        2
+      ],
+      "constraint": "domain-no-writes",
+      "text": "clock writes db. Rule: Nothing in the domain writes to storage."
+    },
+    {
+      "kind": "broken_constraint",
+      "entities": [
+        "core/rules",
+        "api/handlers"
+      ],
+      "relationships": [
+        0
+      ],
+      "constraint": "core-is-pure",
+      "text": "rules calls handlers. Rule: The core never calls the api."
+    },
+    {
+      "kind": "broken_constraint",
+      "entities": [
+        "tests/smoke",
+        "api/handlers"
+      ],
+      "relationships": [
+        7
+      ],
+      "constraint": "tests-only-verify",
+      "text": "smoke calls handlers. Rule: Tests check the api, they do not call it."
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+// What the UI may ask the app to do. UI code never touches the scene or the
+// world's internals directly, which keeps panels and plugins simple.
+import type { Problem } from "../atlas/load";
+import type { World } from "../atlas/world";
+import type { Host } from "../host";
+import type { Frame } from "../view/compose";
+import type { Selection, Store } from "../view/state";
+import type { Vocab } from "../vocab/vocab";
+import type { Action } from "./describe";
+
+export interface Api {
+  world: World;
+  store: Store;
+  host: Host;
+  vocab: Vocab;
+  problems: Problem[];
+  frame(): Frame | null;
+  select(selection: Selection): void;
+  /** Open or close a container. Loads its child atlas first when it has one. */
+  toggleOpen(id: string): Promise<void>;
+  /** Open every container down to a level, close the rest, and frame the result. 0 is the closed system. */
+  explodeTo(level: number): void;
+  /** Make an entity visible, select it and bring it into view. */
+  reveal(id: string): void;
+  startFlow(id: string): void;
+  setStep(step: number): void;
+  stopFlow(): void;
+  fit(): void;
+  /** Forget dragged positions for the current layout. */
+  resetLayout(): void;
+  /** Number of dragged positions saved. */
+  pins(): number;
+  downloadSidecar(): void;
+  openFile(): void;
+  notify(message: string): void;
+  /** Select an entity and bring one of its notes into view in the panel. */
+  showNote(id: string, index: number): void;
+  /** Put a link to the current view on the clipboard, optionally with something selected. */
+  copyLink(selection?: Selection): void;
+  /** Offer a list of things to do, at the pointer. */
+  menu(actions: Action[]): void;
+  /** Step through earlier views. */
+  back(): void;
+  forward(): void;
+  canGo(): { back: boolean; forward: boolean };
+  /** Where the camera is and what it looks at, or null before the scene is up. */
+  camera(): { position: [number, number, number]; target: [number, number, number] } | null;
+  /** Slide the camera so it looks at a point on the floor, keeping its angle and distance. */
+  lookAt(x: number, z: number): void;
+  /** Pull a station apart into its files and symbols, or put it back with null. */
+  xray(id: string | null): void;
+  /** Frame a box in space: a stack of floors, a part of a layer. */
+  frameBox(center: [number, number, number], size: [number, number, number]): void;
+}

@@ -1,0 +1,39 @@
+name = "just"
+description = "justfiles: the recipes as one entry surface per file, recipe dependencies, imports and modules, the scripts a recipe runs, and `env()` names."
+# `*.just` alone is not a marker: such a file only matters once a justfile imports it.
+markers = ["justfile", ".justfile"]
+
+# `?justfile` stands for `.justfile`: a key starting with a dot is read as an extension.
+[languages]
+"justfile" = { name = "just", role = "config" }
+"?justfile" = { name = "just", role = "config" }
+".just" = { name = "just", role = "config" }
+
+# Entries and recipe dependencies are in detect.py: recipes are folded into one candidate per
+# file, private ones are left out of the names, and a dependency is a word after the colon.
+
+# `import 'ci.just'` and `import? "local.just"`: the path is relative to the importing file.
+[[references]]
+include = ["justfile", ".justfile", "*.just"]
+pattern = '''^import\??\s+["']([^"']+)["']'''
+resolve = "just-import"
+
+# `mod docs` (docs.just, docs/mod.just or docs/justfile) and `mod docs 'path'`.
+[[references]]
+include = ["justfile", ".justfile", "*.just"]
+pattern = '''^mod\??\s+([\w-]+)(?:\s+["']([^"']+)["'])?'''
+resolve = "just-mod"
+
+# A script a recipe runs. Shared with the shell pack; only a file that exists is a reference.
+# `{{justfile_directory()}}/scripts/x.sh` resolves too: the prefix is dropped.
+[[references]]
+include = ["justfile", ".justfile", "*.just"]
+pattern = '''^(?!\s*#).*?(?:^|[\s"'=(;&|`@])((?:\$\{[^}]+\}|\{\{[^}]*\}\}|\$\w+|\.{1,2})?/?[\w.-]+(?:/[\w.-]+)*\.(?:sh|bash|zsh|ps1|bat|cmd|py|rb|pl|js|mjs|cjs|ts))(?=$|[\s"';)&|<>`,])'''
+resolve = "script-path"
+
+# `env('NAME')`, `env("NAME", "default")` and the older `env_var` / `env_var_or_default`.
+# `$NAME` inside a recipe is left out: just exports its own variables there too.
+[[literals]]
+include = ["justfile", ".justfile", "*.just"]
+pattern = '''\benv(?:_var(?:_or_default)?)?\(\s*["'](\w+)["']'''
+kind = "env"

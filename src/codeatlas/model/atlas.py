@@ -1,0 +1,63 @@
+"""The atlas document."""
+
+from __future__ import annotations
+
+from typing import Annotated
+
+from pydantic import Field, StringConstraints
+
+from .common import AtlasModel, NonEmptyStr
+from .constraint import Constraint
+from .entity import Entity
+from .flow import Flow
+from .group import Group
+from .relationship import Relationship
+from .source import Source
+from .story import Story
+from .team import OwnerRule, Team
+from .visual import AtlasLayout, MetricDef, StyleRule, Theme
+
+SemVer = Annotated[str, StringConstraints(pattern=r"^\d+\.\d+\.\d+$")]
+
+
+class Generator(AtlasModel):
+    name: NonEmptyStr
+    version: str | None = None
+    model: str | None = None
+    profile: str | None = None
+
+
+class Meta(AtlasModel):
+    title: NonEmptyStr
+    description: str | None = None
+    generated_at: str | None = Field(default=None, description="ISO 8601 timestamp.")
+    generator: Generator | None = None
+
+
+class PackUse(AtlasModel):
+    pack: NonEmptyStr
+    version: str | None = None
+
+
+class Atlas(AtlasModel):
+    """A versioned description of one or more codebases, ready for a viewer to render."""
+
+    schema_: str | None = Field(default=None, alias="$schema")
+    atlas_version: SemVer
+    meta: Meta
+    extensions: list[PackUse] = Field(default_factory=list)
+    sources: list[Source] = Field(default_factory=list)
+    entities: list[Entity] = Field(min_length=1)
+    relationships: list[Relationship] = Field(default_factory=list)
+    groups: list[Group] = Field(default_factory=list)
+    flows: list[Flow] = Field(default_factory=list)
+    stories: list[Story] = Field(default_factory=list)
+    constraints: list[Constraint] = Field(default_factory=list)
+    teams: list[Team] = Field(default_factory=list)
+    owner_rules: list[OwnerRule] = Field(
+        default_factory=list, description="The ownership rules that were read, in the order read."
+    )
+    metric_defs: dict[str, MetricDef] = Field(default_factory=dict)
+    styles: list[StyleRule] = Field(default_factory=list)
+    layout: AtlasLayout | None = None
+    theme: Theme | None = None

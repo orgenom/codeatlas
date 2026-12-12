@@ -1,0 +1,201 @@
+/* Live data: the bar, the tray, and the panel's Live section. */
+.live-bar {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  font-size: 12.5px;
+  max-width: calc(100vw - 420px);
+  flex-wrap: wrap;
+}
+.chrome:has(> .panel:not([hidden])) > .live-bar,
+.chrome:has(> .panel:not([hidden])) > .live-tray {
+  right: 344px;
+}
+.live-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border-color: transparent;
+  font-weight: 600;
+}
+.live-dot i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.live-dot.is-live i {
+  background: var(--good);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 30%, transparent);
+  animation: live-pulse 2s ease-in-out infinite;
+}
+.live-dot.is-lost i,
+.live-dot.is-connecting i {
+  background: var(--warn);
+}
+.live-dot.is-snapshot i {
+  background: var(--accent-1);
+}
+.live-dot.is-hidden {
+  opacity: 0.55;
+}
+.live-bar .segmented {
+  display: inline-flex;
+}
+.live-bar .segmented .is-on {
+  background: color-mix(in srgb, var(--accent-1) 28%, transparent);
+}
+.live-scrub {
+  width: 140px;
+  accent-color: var(--accent-1);
+}
+.live-at {
+  min-width: 64px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-dot.is-live i {
+    animation: none;
+  }
+}
+@keyframes live-pulse {
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--good) 0%, transparent);
+  }
+}
+.live-tray {
+  position: absolute;
+  top: 60px;
+  right: 12px;
+  width: 380px;
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.live-tray .close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  font-size: 18px;
+  line-height: 1;
+}
+.live-unplaced-row {
+  display: grid;
+  grid-template-columns: 54px 44px 1fr auto;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+}
+.live-unplaced-row .count {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.live-unplaced-row .kind {
+  color: var(--muted);
+}
+.live-unplaced-row .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.live-source {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--panel-border);
+}
+.live-source.is-error strong {
+  color: var(--bad);
+}
+.live-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.live-table th,
+.live-table td {
+  padding: 2px 4px;
+  text-align: right;
+}
+.live-table th:first-child {
+  text-align: left;
+  color: var(--muted);
+  font-weight: normal;
+}
+.live-table .is-current {
+  background: color-mix(in srgb, var(--accent-1) 14%, transparent);
+}
+.live-issue {
+  border-left: 3px solid var(--bad);
+  padding: 2px 0 4px 8px;
+  margin-bottom: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12.5px;
+}
+.live-issue-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+.live-issue code {
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.live-logs {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11.5px;
+}
+.live-log {
+  display: grid;
+  grid-template-columns: 38px 1fr;
+  gap: 6px;
+}
+.live-log .level {
+  color: var(--muted);
+  text-transform: uppercase;
+  font-size: 10px;
+  padding-top: 1px;
+}
+.live-log.level-warn .level {
+  color: var(--warn);
+}
+.live-log.level-error .level,
+.live-log.level-fatal .level {
+  color: var(--bad);
+}
+.live-log .body {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gauge-bar.live-warn i {
+  background: var(--warn);
+}
+.gauge-bar.live-bad i {
+  background: var(--bad);
+}
+.live-traces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.live-trace.is-error {
+  color: var(--bad);
+}
+.live-section h4 {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}

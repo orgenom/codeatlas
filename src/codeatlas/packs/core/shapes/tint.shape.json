@@ -1,0 +1,19 @@
+{
+  "name": "tint",
+  "category": "enclosure",
+  "version": "0.1",
+  "meaning": "No geometry. Recolours its members.",
+  "good_for": [
+    "domain"
+  ],
+  "fallback": "plate",
+  "params": {
+    "strength": {
+      "type": "number",
+      "default": 0.5,
+      "min": 0,
+      "max": 1,
+      "bindable": false
+    }
+  }
+}

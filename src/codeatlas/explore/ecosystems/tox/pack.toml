@@ -1,0 +1,26 @@
+name = "tox"
+description = "tox: the test environments of a tox.ini as one entry surface, the scripts their commands run, and the environment names passed through."
+requires = ["python"]
+# Only `tox.ini`. tox settings inside `pyproject.toml` (`[tool.tox]`) or `setup.cfg` are left
+# out: they are rarer, and a pyproject table needs another reader.
+markers = ["tox.ini"]
+# `.tox/` holds the virtual environments tox builds.
+ignore = [".tox"]
+
+[languages]
+"tox.ini" = { name = "ini", role = "config" }
+
+# The entry and `passenv` names are in detect.py: environments come from section headers and
+# from `env_list`, and both settings may span lines.
+
+# A script a command runs: `commands = python scripts/check.py`, `bash {toxinidir}/ci/test.sh`.
+[[references]]
+include = ["tox.ini"]
+pattern = '''^(?!\s*[#;]).*?(?:^|[\s"'=(;&|`@])((?:\{toxinidir\}|\{tox_root\}|\.{1,2})?/?[\w.-]+(?:/[\w.-]+)*\.(?:sh|bash|zsh|ps1|bat|cmd|py|rb|pl|js|mjs|cjs|ts))(?=$|[\s"';)&|<>`,])'''
+resolve = "tox-script"
+
+# `{env:NAME}` and `{env:NAME:default}`: a substitution from the caller's environment.
+[[literals]]
+include = ["tox.ini"]
+pattern = '\{env:(\w+)'
+kind = "env"

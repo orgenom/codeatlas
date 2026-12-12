@@ -1,0 +1,76 @@
+name = "dart"
+description = "Dart packages and applications: each pubspec, pub workspaces and Melos, path dependencies, where programs start, imports resolved through package names to lib/, generated files marked."
+# A pubspec is the only thing that makes a folder a Dart package. Loose `.dart` files without one
+# cannot have their `package:` imports resolved, so they do not switch the pack on.
+markers = ["pubspec.yaml"]
+# `.dart_tool` is pub's and build_runner's cache. `build` is compiler output (`dart compile`,
+# `flutter build`, build_runner) only beside a pubspec, so it is anchored there.
+ignore = [".dart_tool"]
+# Generated sources are not ignored: `part 'user.g.dart'` and the import of `app_router.gr.dart`
+# must still resolve, and the links only the generated router holds (router -> every page) stay.
+# They leave the code totals as `dart-generated` and no entry or literal row reads them.
+# json_serializable, riverpod_generator, hive, drift; freezed; auto_route; mockito; protoc_plugin.
+generated = ["*.g.dart", "*.freezed.dart", "*.gr.dart", "*.mocks.dart", "*.pb.dart", "*.pbenum.dart", "*.pbgrpc.dart", "*.pbjson.dart"]
+
+[[ignore_beside]]
+manifest = "pubspec.yaml"
+paths = ["build"]
+
+[languages]
+".dart" = "dart"
+"pubspec.yaml" = { name = "pubspec", role = "config" }
+"pubspec.lock" = { name = "pubspec-lock", role = "data" }
+"pubspec_overrides.yaml" = { name = "pubspec", role = "config" }
+"melos.yaml" = { name = "melos", role = "config" }
+"build.yaml" = { name = "build-runner", role = "config" }
+"analysis_options.yaml" = { name = "dart-analysis", role = "config" }
+
+# Units, dependencies and the `program` / `script` / `codegen` entries come from detect.py:
+# a unit needs its name and dependency sections read from the pubspec, and `main(` cannot be a
+# row because every `*_test.dart` has one (a row cannot leave out `test/`).
+#
+# Deliberately absent:
+# - `main` in test files: one per file. Tests are named in the guide, not listed.
+# - `Isolate.spawn` / `compute(`: how work continues, not what sets it off.
+# - HTTP routes: `.get('/x'` is also every dio/http client call in an app. They live in the
+#   dart_shelf and dart_frog packs, which switch on only where the server library is a dependency.
+
+# --- References. ---
+
+# `import`, `export` and `part` all name a file by URI: `package:name/x.dart` (through the pubspec
+# named `name`, to its lib/), or a path relative to this file. `dart:` and packages from pub.dev
+# resolve to nothing and are dropped. `part of 'x.dart'` is the next row; the older
+# `part of library.name;` has no path and is left out.
+[[references]]
+suffixes = [".dart"]
+pattern = '''^\s*(?:import|export|part)\s+['"]([^'"]+)['"]'''
+resolve = "dart-uri"
+
+[[references]]
+suffixes = [".dart"]
+pattern = '''^\s*part\s+of\s+['"]([^'"]+)['"]'''
+resolve = "dart-uri"
+
+# Conditional imports: `import 'stub.dart' if (dart.library.io) 'io.dart' if (dart.library.js_interop) 'web.dart';`
+# Each alternative is a file that one platform's build uses instead.
+[[references]]
+suffixes = [".dart"]
+pattern = '''\bif\s*\(\s*dart\.library\.\w+\s*\)\s*['"]([^'"]+)['"]'''
+resolve = "dart-uri"
+
+# --- Literals. ---
+
+# The process environment, read at run time (servers, CLIs, desktop).
+[[literals]]
+suffixes = [".dart"]
+pattern = '''\bPlatform\.environment\[\s*['"]([^'"]+)['"]\s*\]'''
+kind = "env"
+role = "consumer"
+
+# Compile-time values: `String.fromEnvironment('API_URL')`, set by `-D` / `--define` /
+# `--dart-define=API_URL=...`. Not the process environment, hence its own kind.
+[[literals]]
+suffixes = [".dart"]
+pattern = '''\b(?:String|bool|int)\.(?:fromEnvironment|hasEnvironment)\(\s*['"]([^'"]+)['"]'''
+kind = "dart-define"
+role = "consumer"

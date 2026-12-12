@@ -1,0 +1,33 @@
+name = "kubernetes"
+description = "Kubernetes manifests found by content: workloads with image, ports and config, Services matched to them, Ingress and HTTPRoute routes, config and secret names, namespaces, CRDs and custom resources by kind."
+# The YAML reader, the table of well-known store images and the image name of a Dockerfile are
+# shared modules (`shared/contract_files.py`, `shared/compose_files.py`, `shared/dockerfiles.py`),
+# so no other pack is switched on with this one.
+
+# A manifest has no file name of its own: it is any YAML with `apiVersion:` and `kind:` at the
+# top level of a document, in either order, within 60 lines of each other. Plain YAML (settings,
+# CI, compose, OpenAPI) has neither and leaves the pack off. Files that have both keys and are
+# never applied to a cluster do not count: a kustomization, a skaffold config, a Backstage catalog
+# entry, a `kind` cluster config. Their own packs (`kustomize`, `skaffold`) require this one.
+# JSON manifests are not looked for: they are rare in a repository and `"kind":` is everywhere.
+[[present]]
+file = "*.yaml"
+contains = '''^apiVersion:\s*["']?(?!kustomize\.config\.k8s\.io|skaffold|backstage\.io|kind\.x-k8s\.io)[\w.-]+(?:/\w+)?["']?\s*$(?:\n.*){0,60}?\nkind:\s*["']?[A-Z]\w+'''
+
+[[present]]
+file = "*.yml"
+contains = '''^apiVersion:\s*["']?(?!kustomize\.config\.k8s\.io|skaffold|backstage\.io|kind\.x-k8s\.io)[\w.-]+(?:/\w+)?["']?\s*$(?:\n.*){0,60}?\nkind:\s*["']?[A-Z]\w+'''
+
+[[present]]
+file = "*.yaml"
+contains = '''^kind:\s*["']?[A-Z]\w+["']?\s*$(?:\n.*){0,60}?\napiVersion:\s*["']?(?!kustomize\.config\.k8s\.io|skaffold|backstage\.io|kind\.x-k8s\.io)[\w.-]+'''
+
+[[present]]
+file = "*.yml"
+contains = '''^kind:\s*["']?[A-Z]\w+["']?\s*$(?:\n.*){0,60}?\napiVersion:\s*["']?(?!kustomize\.config\.k8s\.io|skaffold|backstage\.io|kind\.x-k8s\.io)[\w.-]+'''
+
+# No tables below, on purpose. A row cannot be limited to "YAML documents that are manifests",
+# and `name:`, `image:`, `path:` and `port:` are written in every other YAML file too. detect.py
+# reads each document as a tree and reports only what sits at the right place in it. There are
+# no references either: a manifest names other objects (a Service, a ConfigMap), not files.
+# Those are dependency rows. `kustomize`, `helm`, `argocd` and `flux` add the file links.

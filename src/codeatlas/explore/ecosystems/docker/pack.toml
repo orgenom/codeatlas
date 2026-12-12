@@ -1,0 +1,7 @@
+name = "docker"
+description = "What Dockerfiles start and what compose files run."
+markers = ["dockerfile", "dockerfile.*", "docker-compose.*", "compose.yml", "compose.yaml"]
+
+[languages]
+"dockerfile" = { name = "docker", role = "config" }
+"dockerfile.*" = { name = "docker", role = "config" }

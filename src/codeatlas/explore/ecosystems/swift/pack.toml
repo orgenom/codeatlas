@@ -1,0 +1,69 @@
+name = "swift"
+description = "Swift and Objective-C: SwiftPM packages, products and targets, where programs start, and imports between targets."
+markers = ["Package.swift", "*.swift"]
+# Build output of SwiftPM and Xcode, and SwiftPM's editor state.
+ignore = [".build", "DerivedData", ".swiftpm"]
+
+[languages]
+".swift" = "swift"
+# `.h` stays with the cpp pack. `.m` is also MATLAB's suffix: only the name is wrong there.
+".m" = "objective-c"
+".mm" = "objective-cpp"
+".modulemap" = { name = "modulemap", role = "config" }
+"package.resolved" = { name = "swiftpm-lock", role = "config" }
+
+# Top-level code in `main.swift` is the program. `@main` types are read in detect.py, because
+# what the type conforms to decides whether it is a program, a command-line tool or an app.
+[[entries]]
+files = "**/main.swift"
+what = "program"
+trigger = "The process starts and runs the top-level code of main.swift."
+trigger_kind = "lifecycle"
+
+# Objective-C and C `main`. In an app it only calls UIApplicationMain / NSApplicationMain.
+[[entries]]
+suffixes = [".m", ".mm"]
+pattern = '^\s*int\s+main\s*\('
+what = "program"
+trigger = "The process starts."
+trigger_kind = "lifecycle"
+
+# `import Module`, also `@testable import` and `import struct Module.Type`. Only modules that
+# are targets of a Package.swift in this source resolve. System and outside modules drop out.
+[[references]]
+suffixes = [".swift"]
+pattern = '^\s*(?:@\w+(?:\([^)]*\))?\s+)*import\s+(?:(?:struct|class|enum|protocol|typealias|func|let|var)\s+)?(\w+)'
+resolve = "swift-import"
+basis = "name"
+
+# Quoted Objective-C imports. `#include` in `.h` files is the cpp pack's row, so `.h` only
+# gets `#import` here. Angle-bracket framework imports are left out.
+[[references]]
+suffixes = [".m", ".mm"]
+pattern = '^\s*#\s*(?:import|include)\s*"([^"]+)"'
+resolve = "objc-import"
+
+[[references]]
+suffixes = [".h"]
+pattern = '^\s*#\s*import\s*"([^"]+)"'
+resolve = "objc-import"
+
+# Files of one module see each other's types with no import, so a type name is the only link
+# between two files of a target. Only declarations that start a line (not nested types), and
+# only names declared in exactly one file. Extensions, functions and globals are not declared
+# names here. A name that is also a framework type gives a false link: basis is "name".
+[[declarations]]
+suffixes = [".swift"]
+exclude = ["Package.swift", "Project.swift"]  # manifests name targets in strings
+declare = '^(?:(?:public|open|internal|fileprivate|private|package|final|indirect|nonisolated|@\w+(?:\([^)]*\))?)\s+)*(?:class|struct|enum|protocol|actor)\s+(?!func\b|var\b|let\b)(\w+)'
+comment = "//"
+
+[[literals]]
+suffixes = [".swift"]
+pattern = 'ProcessInfo\.processInfo\.environment\["(\w+)"\]'
+kind = "env"
+
+[[literals]]
+suffixes = [".swift", ".m", ".mm"]
+pattern = '\bgetenv\(\s*"(\w+)"\s*\)'
+kind = "env"

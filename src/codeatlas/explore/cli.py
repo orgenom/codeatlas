@@ -1,0 +1,426 @@
+"""The exploration commands: ``init``, ``survey``, ``refs``, ``cite``, ``cite-migrate``,
+``guide``, ``assemble``, ``outline`` and ``check``."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+from ..ownership import Owners
+from ..vocab import Registry
+from .assemble import AssembleError, assemble
+from .check import run_check
+from .cite import CiteError, find_lines
+from .ecosystems import ecosystems
+from .fragments import merge_fragments, read_fragments
+from .gates import Thresholds
+from .outline import outline
+from .refs import Ref, by_folder, fold
+from .rerun import git_reader, migrate_citations, rename_map, seed_sources
+from .survey import summary, survey_source
+from .surveytext import View, sections, select
+from .surveytext import render as render_survey
+from .workspace import Workspace
+
+Roots = Callable[[list[str]], dict[str, Path]]
+SOURCES_FRAGMENT = "00-sources.json"
+
+
+def _all_roots(args: argparse.Namespace, parse: Roots) -> dict[str, Path]:
+    roots = dict(Workspace.load(args.work).roots) if getattr(args, "work", None) else {}
+    roots.update(parse(args.root))
+    return roots
+
+
+def _survey_json(result: dict[str, Any], args: argparse.Namespace) -> dict[str, Any]:
+    """The JSON survey: complete, unless sections or filters were asked for."""
+    if not (args.section or args.under or args.kind):
+        return result
+    view = View(sections=tuple(args.section or ()), under=args.under, kinds=tuple(args.kind or ()))
+    return select(result, view)
+
+
+def _merged(work: Workspace) -> dict[str, Any]:
+    fragments, _ = work.read_fragments()
+    return merge_fragments(fragments)[0]
+
+
+def _refs_text(
+    source: str, refs: list[Ref], doc: dict[str, Any], depth: int, include_linked: bool = False
+) -> str:
+    candidates, orphans = fold(refs, doc, source)
+    if not any(e.get("source") for e in doc.get("entities", [])):
+        out = [f"# {source}: {len(refs)} file pairs. No entities yet, so summed by folder."]
+        out += [f"  {a} -> {b}  x{n}" for a, b, n in by_folder(refs, depth)[:60]]
+        return "\n".join(out) + "\n"
+    new = [c for c in candidates if not c.have]
+    shown = candidates if include_linked else new
+    out = [
+        f"# {source}: {len(refs)} file pairs give {len(candidates)} links between your entities, "
+        f"{len(new)} of them not in your fragments yet.",
+        "# basis path = the line spells the target out. basis name = matched by a declared name:",
+        "# open one before you rely on it. Keep, drop or re-kind each. Then paste into a fragment.",
+    ]
+    if include_linked:
+        out.append("# Every candidate is listed. Those already in your fragments say x-linked.")
+    out += ["", json.dumps({"relationships": [c.to_relationship(source) for c in shown]}, indent=2)]
+    if len(candidates) > len(new) and not include_linked:
+        out += ["", "## Already linked (--include-linked prints them in full)"]
+        out += [f"  {c.from_} -> {c.to}  x{c.count}" for c in candidates if c.have]
+    if orphans:
+        owners = Owners(doc.get("entities", []), source, catch_all=False)
+        out += ["", f"## {len(orphans)} referenced files no entity accounts for"]
+        for path in orphans[:30]:
+            cited = owners.cited_by(path)
+            also = (
+                f"  (lines cited by {', '.join(cited)}: a citation, not a claim)" if cited else ""
+            )
+            out.append(f"  {path}{also}")
+    return "\n".join(out) + "\n"
+
+
+def _source_entry(source_id: str, result: dict[str, Any]) -> dict[str, Any]:
+    git = result["git"]
+    entry: dict[str, Any] = {"id": source_id, "kind": "git" if git["revision"] else "dir"}
+    for key in ("url", "revision", "url_template"):
+        if git[key]:
+            entry[key] = git[key]
+    return {**entry, "ignore": [], "depth": "package"}
+
+
+def register(sub: Any, parse_roots: Roots, registry_for: Callable[[Any], Registry]) -> None:
+    """Add the exploration commands to the ``codeatlas`` parser."""
+
+    def cmd_init(args: argparse.Namespace) -> int:
+        roots = parse_roots(args.root)
+        if not roots:
+            raise SystemExit("Pass at least one --root <source-id>=<folder>.")
+        if args.from_ and args.previous:
+            raise SystemExit("--from already sets the previous atlas. Pass one of the two.")
+        earlier = args.from_ or args.previous
+        old: dict[str, Any] = {}
+        if args.from_:
+            try:
+                old = json.loads(Path(args.from_).read_text(encoding="utf-8"))
+            except (OSError, ValueError) as exc:
+                raise SystemExit(f"Cannot read the old atlas {args.from_}: {exc}") from exc
+        work = Workspace(
+            path=Path(args.workdir),
+            title=args.title or (old.get("meta") or {}).get("title") or Path(args.workdir).name,
+            roots={k: v.resolve() for k, v in roots.items()},
+            previous=Path(earlier).resolve() if earlier else None,
+        )
+        work.save()
+        kept = {s.get("id"): s for s in old.get("sources", [])}
+        fresh: dict[str, dict[str, Any]] = {}
+        for source_id, root in work.roots.items():
+            before = kept.get(source_id, {})
+            result = survey_source(source_id, root, ignore=before.get("ignore"),
+                                   include=before.get("x-include"))  # fmt: skip
+            work.survey_file(source_id).write_text(json.dumps(result) + "\n", encoding="utf-8")
+            fresh[source_id] = _source_entry(source_id, result)
+            print(
+                f"{source_id}: {result['totals']['files']} files, {result['totals']['loc']} lines"
+            )
+        sources = seed_sources(old, fresh) if old else list(fresh.values())
+        target = work.fragments_dir / SOURCES_FRAGMENT
+        if target.exists() and not args.force:
+            print(f"Kept the existing {target}")
+        else:
+            target.write_text(json.dumps({"sources": sources}, indent=2) + "\n", encoding="utf-8")
+            also = " with the old atlas's names, ignores, depth and commands" if old else ""
+            print(f"Wrote {target}{also}")
+        if old:
+            renames = rename_map(old)
+            if renames and (args.force or not work.renames_file.exists()):
+                work.renames_file.write_text(
+                    json.dumps({"rename": renames}, indent=2) + "\n", encoding="utf-8"
+                )
+                print(
+                    f"{len(renames)} old ids have no source prefix. {work.renames_file} maps each "
+                    f"to a prefixed one, and assemble applies it to every fragment: write either "
+                    f"id. Delete an entry to keep that old id."
+                )
+            print(
+                f"Next: codeatlas outline {args.from_} for the old ids, and "
+                f"codeatlas cite-migrate {work.path} --from {args.from_} once you have "
+                f"copied old citations into fragments."
+            )
+        print(f"Work folder ready: {work.path}. Next: codeatlas survey {work.path}")
+        return 0
+
+    def cmd_cite_migrate(args: argparse.Namespace) -> int:
+        work = Workspace.load(args.workdir)
+        try:
+            old = json.loads(Path(args.from_).read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise SystemExit(f"Cannot read the old atlas {args.from_}: {exc}") from exc
+        revisions = {str(s["id"]): str(s["revision"]) for s in old.get("sources", [])
+                     if s.get("id") and s.get("revision")}  # fmt: skip
+        fragments, problems = read_fragments(work.fragment_files())
+        for problem in problems:
+            print(f"skipped {problem}", file=sys.stderr)
+        before = {name: json.dumps(data, sort_keys=True) for name, data in fragments}
+        result = migrate_citations(fragments, revisions, work.roots, git_reader(work.roots))
+        for change in result.changes:
+            print(change.format())
+        changed = [(n, d) for n, d in fragments if json.dumps(d, sort_keys=True) != before[n]]
+        lost = sum(1 for c in result.changes if c.what != "moved")
+        print(
+            f"{len(result.moved)} citations moved, {result.unchanged} still in place, "
+            f"{lost} to check by hand (lost: the text is gone; unknown: no old text to look for)."
+        )
+        if args.write:
+            for name, data in changed:
+                file = work.fragments_dir / name
+                file.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+            print(f"Rewrote {len(changed)} fragment(s).")
+        elif changed:
+            print(f"Nothing written. Run again with --write to update {len(changed)} fragment(s).")
+        return 0
+
+    def cmd_survey(args: argparse.Namespace) -> int:
+        work = Workspace.load(args.workdir) if args.workdir else None
+        roots = {**(work.roots if work else {}), **parse_roots(args.root)}
+        if args.source:
+            roots = {k: v for k, v in roots.items() if k in args.source}
+        if not roots:
+            raise SystemExit(
+                "Nothing to survey. Pass a work folder or --root <source-id>=<folder>."
+            )
+        ignore: dict[str, list[str]] = {}
+        include: dict[str, list[str]] = {}
+        if work:
+            sources = _merged(work).get("sources", [])
+            ignore = {s.get("id"): s.get("ignore", []) for s in sources}
+            include = {s.get("id"): s.get("include", []) for s in sources}
+        results = []
+        for source_id, root in roots.items():
+            result = survey_source(source_id, root, ignore=ignore.get(source_id),
+                                   include=include.get(source_id), depth=args.depth)  # fmt: skip
+            if work:
+                work.survey_file(source_id).write_text(json.dumps(result) + "\n", encoding="utf-8")
+            results.append(result if args.files else summary(result))
+        if args.format == "json":
+            results = [_survey_json(r, args) for r in results]
+            print(json.dumps(results if len(results) != 1 else results[0], indent=2))
+            return 0
+        for result in results:
+            source_id = result["source"]
+            again = (
+                f"codeatlas survey {args.workdir} --source {source_id}"
+                if work and source_id in work.roots
+                else f"codeatlas survey --root {source_id}={roots[source_id]}"
+            )
+            view = View(limit=args.limit, full=args.full, sections=tuple(args.section or ()),
+                        under=args.under, kinds=tuple(args.kind or ()), command=again)  # fmt: skip
+            print(render_survey(result, view))
+        return 0
+
+    def cmd_assemble(args: argparse.Namespace) -> int:
+        work = Workspace.load(args.workdir)
+        team: list[str] = []
+        try:
+            doc = assemble(work, model=args.model, profile=args.profile,
+                           default_stylesheet=not args.no_default_styles,
+                           only_source=args.source, team_report=team)  # fmt: skip
+        except AssembleError as exc:
+            print(f"Could not assemble:\n{exc}", file=sys.stderr)
+            return 1
+        out = Path(args.out) if args.out else work.path / "atlas.json"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+        counts = ", ".join(
+            f"{len(doc.get(k, []))} {k}"
+            for k in ("entities", "relationships", "groups", "flows", "stories")
+        )
+        for line in team:
+            print(f"team: {line}")
+        print(f"Wrote {out}: {counts}. Next: codeatlas check {out} --work {work.path}")
+        return 0
+
+    def cmd_outline(args: argparse.Namespace) -> int:
+        target = Path(args.target)
+        if target.is_dir():
+            fragments, _ = Workspace.load(target).read_fragments()
+            doc, _ = merge_fragments(fragments)
+        else:
+            doc = json.loads(target.read_text(encoding="utf-8"))
+        print(outline(doc), end="")
+        return 0
+
+    def cmd_check(args: argparse.Namespace) -> int:
+        thresholds = Thresholds(min_coverage=args.min_coverage, min_evidence=args.min_evidence)
+        surveys: dict[str, dict[str, Any]] = {}
+        if args.work:
+            work = Workspace.load(args.work)
+            surveys = {sid: s for sid in work.roots if (s := work.read_survey(sid))}
+        result = run_check(args.file, roots=_all_roots(args, parse_roots),
+                           registry=registry_for(args), thresholds=thresholds,
+                           surveys=surveys)  # fmt: skip
+        if args.format == "json":
+            print(json.dumps(result.to_dict(), indent=2))
+        else:
+            print(result.format(verbose=args.verbose))
+        return 0 if result.ok else 1
+
+    def cmd_refs(args: argparse.Namespace) -> int:
+        work = Workspace.load(args.workdir)
+        doc = _merged(work)
+        for source_id in args.source or list(work.roots):
+            survey = work.read_survey(source_id)
+            if survey is None:
+                raise SystemExit(f"No survey for '{source_id}'. Run: codeatlas survey {work.path}")
+            refs = [Ref.from_row(row) for row in survey.get("references", [])]
+            if args.format == "json":
+                candidates, orphans = fold(refs, doc, source_id)
+                data = {
+                    "source": source_id,
+                    "relationships": [
+                        c.to_relationship(source_id)
+                        for c in candidates
+                        if args.include_linked or not c.have
+                    ],
+                    "already_linked": [[c.from_, c.to, c.count] for c in candidates if c.have],
+                    "unowned": orphans,
+                    "by_folder": by_folder(refs, args.depth),
+                }
+                print(json.dumps(data, indent=2))
+            else:
+                print(_refs_text(source_id, refs, doc, args.depth, args.include_linked), end="")
+        return 0
+
+    def cmd_cite(args: argparse.Namespace) -> int:
+        found = _all_roots(args, parse_roots)
+        if args.source not in found:
+            raise SystemExit(f"No folder for source '{args.source}'. Pass --work or --root.")
+        file = found[args.source] / args.path
+        try:
+            text = file.read_text(encoding="utf-8", errors="replace")
+            start, end = find_lines(text, args.phrase, until=args.until, after=args.after,
+                                    nth=args.nth)  # fmt: skip
+        except OSError as exc:
+            raise SystemExit(f"Cannot read {file}: {exc}") from exc
+        except CiteError as exc:
+            print(f"{args.path}: {exc}", file=sys.stderr)
+            return 1
+        print(json.dumps({"source": args.source, "path": args.path, "lines": [start, end]}))
+        return 0
+
+    def cmd_guide(args: argparse.Namespace) -> int:
+        packs = ecosystems()
+        if not args.name:
+            for name, pack in sorted(packs.items()):
+                mark = "guide" if pack.guide else "     "
+                print(f"{name:<10} {mark}  {pack.description}")
+            return 0
+        pack = packs.get(args.name)
+        if pack is None or pack.guide is None:
+            have = ", ".join(sorted(n for n, p in packs.items() if p.guide))
+            raise SystemExit(f"No field guide named '{args.name}'. There are guides for: {have}.")
+        print(pack.guide.read_text(encoding="utf-8"), end="")
+        return 0
+
+    def roots(p: argparse.ArgumentParser) -> None:
+        p.add_argument("--root", action="append", default=[], metavar="ID=PATH")
+
+    i = sub.add_parser("init", help="Create a work folder for exploring one or more sources.")
+    i.add_argument("workdir")
+    i.add_argument("--title", help="The atlas title. Defaults to the folder name.")
+    i.add_argument("--previous", metavar="FILE", help="An earlier atlas whose ids to keep.")
+    i.add_argument(
+        "--from", dest="from_", metavar="FILE",
+        help="An earlier atlas to run again from: keeps its ids (as --previous), its sources' "
+        "names, ignores, depth and commands, and proposes prefixed ids in renames.json.",
+    )  # fmt: skip
+    i.add_argument("--force", action="store_true", help="Rewrite the sources fragment.")
+    roots(i)
+    i.set_defaults(func=cmd_init)
+
+    s = sub.add_parser(
+        "survey", help="Measure a source: files, lines, units, entry point candidates."
+    )
+    s.add_argument("workdir", nargs="?")
+    s.add_argument("--source", action="append", metavar="ID", help="Only this source. Repeatable.")
+    s.add_argument("--depth", type=int, default=3, help="How deep the folder table goes.")
+    s.add_argument("--files", action="store_true", help="Include the per-file line counts.")
+    s.add_argument("--format", choices=("text", "json"), default="text")
+    s.add_argument(
+        "--section", action="append", choices=sorted(sections()), metavar="NAME",
+        help=f"Only this section. Repeatable. One of: {', '.join(sections())}.",
+    )  # fmt: skip
+    s.add_argument("--under", metavar="FOLDER", help="Only rows whose path is in this folder.")
+    s.add_argument("--kind", action="append", metavar="KIND", help="Only rows of this kind.")
+    s.add_argument("--full", action="store_true", help="Print every row. Text is summarised.")
+    s.add_argument("--limit", type=int, default=View.limit,
+                   help="Rows a long text section shows before it is summarised.")  # fmt: skip
+    roots(s)
+    s.set_defaults(func=cmd_survey)
+
+    a = sub.add_parser("assemble", help="Merge a work folder's fragments into one atlas.")
+    a.add_argument("workdir")
+    a.add_argument("--out", "-o", help="Defaults to atlas.json in the work folder.")
+    a.add_argument("--model", help="Recorded in meta.generator.")
+    a.add_argument("--profile", help="Recorded in meta.generator.")
+    a.add_argument("--no-default-styles", action="store_true")
+    a.add_argument("--source", metavar="ID", help="Build one source alone, to check it early.")
+    a.set_defaults(func=cmd_assemble)
+
+    o = sub.add_parser("outline", help="Print every id in an atlas or work folder, compactly.")
+    o.add_argument("target", help="An atlas file or a work folder.")
+    o.set_defaults(func=cmd_outline)
+
+    r = sub.add_parser(
+        "refs",
+        help="Imports and loads between files, lifted onto your entities as candidate links.",
+    )
+    r.add_argument("workdir")
+    r.add_argument("--source", action="append", metavar="ID", help="Only this source. Repeatable.")
+    r.add_argument("--depth", type=int, default=2, help="Folder depth, before entities exist.")
+    r.add_argument("--format", choices=("text", "json"), default="text")
+    r.add_argument(
+        "--include-linked", action="store_true",
+        help="Also print candidates your fragments already link, marked x-linked, so the "
+        "output is the same whatever the fragments hold.",
+    )  # fmt: skip
+    r.set_defaults(func=cmd_refs)
+
+    t = sub.add_parser("cite", help="Find the lines of a phrase, as a source reference.")
+    t.add_argument("path", help="File path relative to the source root.")
+    t.add_argument("phrase", help="Text to find. Whitespace differences are ignored.")
+    t.add_argument("--source", required=True, metavar="ID")
+    t.add_argument("--work", metavar="WORKDIR", help="Take local roots from a work folder.")
+    t.add_argument("--until", help="End the range at this later phrase.")
+    t.add_argument("--after", help="Only look after this earlier phrase.")
+    t.add_argument("--nth", type=int, help="Take this match, counting from 1.")
+    roots(t)
+    t.set_defaults(func=cmd_cite)
+
+    m = sub.add_parser(
+        "cite-migrate",
+        help="Move line citations in a work folder's fragments to where their text is now.",
+    )
+    m.add_argument("workdir")
+    m.add_argument("--from", dest="from_", required=True, metavar="FILE",
+                   help="The old atlas: its source revisions say what the lines held.")  # fmt: skip
+    m.add_argument("--write", action="store_true", help="Rewrite the fragments that changed.")
+    m.set_defaults(func=cmd_cite_migrate)
+
+    g = sub.add_parser("guide", help="Print the field guide for an ecosystem, or list them.")
+    g.add_argument("name", nargs="?")
+    g.set_defaults(func=cmd_guide)
+
+    c = sub.add_parser("check", help="Say whether an atlas is finished: validation plus the gates.")
+    c.add_argument("file", type=Path)
+    c.add_argument("--work", metavar="WORKDIR", help="Take local roots from a work folder.")
+    c.add_argument("--min-coverage", type=float, default=Thresholds.min_coverage)
+    c.add_argument("--min-evidence", type=float, default=Thresholds.min_evidence)
+    c.add_argument("--format", choices=("text", "json"), default="text")
+    c.add_argument("--verbose", "-v", action="store_true", help="Also list info-level findings.")
+    c.add_argument("--pack", action="append", metavar="DIR", help="Load an extra pack folder.")
+    roots(c)
+    c.set_defaults(func=cmd_check)

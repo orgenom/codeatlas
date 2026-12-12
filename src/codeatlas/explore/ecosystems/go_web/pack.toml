@@ -1,0 +1,72 @@
+name = "go_web"
+description = "Go HTTP routers (gin, echo, chi, fiber): route registrations with their method, route prefixes and where the server listens."
+requires = ["go"]
+# A router is a line in go.mod. The rows below are short method calls (`.GET("`, `.Get("/`)
+# that only mean a route where one of these routers is a dependency, which is why they are
+# not in the go pack. net/http and gorilla/mux (`HandleFunc`) are the go pack's.
+
+[[present]]
+file = "go.mod"
+contains = '\bgithub\.com/(?:gin-gonic/gin|labstack/echo|go-chi/chi|gofiber/fiber)\b'
+
+# One `http-routes` candidate per file, however many routes it registers. `_test.go` is left
+# out: a test that registers routes serves nothing.
+
+# gin and echo: r.GET("/x", h). Upper-case verbs with a quoted path are theirs alone.
+[[entries]]
+suffixes = [".go"]
+exclude = ["*_test.go"]
+pattern = '\.(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|Any)\(\s*"'
+what = "http-routes"
+trigger = "A client sends an HTTP request."
+trigger_kind = "request"
+
+# chi and fiber: r.Get("/x", h). The path must start with "/" so that cache.Get("key")
+# and http.Get("https://...") stay out. An API client calling c.Get("/users") still
+# matches: open the file before calling it a server.
+[[entries]]
+suffixes = [".go"]
+exclude = ["*_test.go"]
+pattern = '\.(?:Get|Post|Put|Patch|Delete|Head|Options|All)\(\s*"/'
+what = "http-routes"
+trigger = "A client sends an HTTP request."
+trigger_kind = "request"
+
+# r.Run(":8080") (gin), e.Start(":1323") (echo), app.Listen(":3000") (fiber). Only when the
+# address is a literal, because bare .Run( / .Start( / .Listen( are everywhere.
+# chi has no listener of its own: it is handed to http.ListenAndServe (the go pack's row).
+[[entries]]
+suffixes = [".go"]
+exclude = ["*_test.go"]
+pattern = '\.(?:Run|Start|Listen)\(\s*"[\w.-]*:\d*"'
+what = "http-start"
+trigger = "The process starts listening for HTTP."
+trigger_kind = "lifecycle"
+
+# Route patterns as the router writes them (`:id` in gin, echo and fiber, `{id}` in chi), with
+# the method beside the value.
+[[literals]]
+suffixes = [".go"]
+exclude = ["*_test.go"]
+pattern = '\.(?P<method>GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|Any)\(\s*"(?P<value>[^"]*)"'
+kind = "route"
+
+[[literals]]
+suffixes = [".go"]
+exclude = ["*_test.go"]
+pattern = '\.(?P<method>Get|Post|Put|Patch|Delete|Head|Options|All)\(\s*"(?P<value>/[^"]*)"'
+kind = "route"
+
+# A prefix that the routes inside it are joined to: chi Route/Mount, gin/echo/fiber Group.
+[[literals]]
+suffixes = [".go"]
+exclude = ["*_test.go"]
+pattern = '\.(?:Route|Mount|Group)\(\s*"(/[^"]*)"'
+kind = "route-prefix"
+
+# The address a router listens on, when it is written down.
+[[literals]]
+suffixes = [".go"]
+exclude = ["*_test.go"]
+pattern = '\.(?:Run|Start|Listen)\(\s*"[\w.-]*:(\d+)"'
+kind = "port"

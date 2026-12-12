@@ -1,0 +1,98 @@
+{
+  "overlay_version": "0.1.0",
+  "kind": "history",
+  "atlas": "tinytodo",
+  "generated_at": "2026-12-12T00:00:00+00:00",
+  "metric_defs": {
+    "churn": {
+      "label": "Commits",
+      "unit": "commits",
+      "description": "How often this changed."
+    },
+    "authors": {
+      "label": "Authors",
+      "unit": "people",
+      "description": "How many people changed this."
+    },
+    "age_days": {
+      "label": "Last changed",
+      "unit": "days ago",
+      "description": "Days since the last change."
+    },
+    "hotspot": {
+      "label": "Hotspot",
+      "description": "Change frequency weighted by size. High means busy and big."
+    }
+  },
+  "entities": {
+    "todo/server/api": {
+      "metrics": {
+        "churn": 5,
+        "authors": 3,
+        "age_days": 34,
+        "hotspot": 7.07
+      }
+    },
+    "todo/server/mailer": {
+      "metrics": {
+        "churn": 4,
+        "authors": 3,
+        "age_days": 38,
+        "hotspot": 5.45
+      }
+    },
+    "todo/server/service/add": {
+      "metrics": {
+        "churn": 4,
+        "authors": 3,
+        "age_days": 34,
+        "hotspot": 4.0
+      }
+    },
+    "todo/server/store/sqlite": {
+      "metrics": {
+        "churn": 3,
+        "authors": 3,
+        "age_days": 35,
+        "hotspot": 3.0
+      }
+    },
+    "todo/server/renamed": {
+      "metrics": {
+        "churn": 2,
+        "authors": 1,
+        "age_days": 40,
+        "hotspot": 2.0
+      }
+    }
+  },
+  "revisions": {
+    "tinytodo": "0123abc"
+  },
+  "commits": {
+    "tinytodo": 8
+  },
+  "couplings": [
+    {
+      "a": "todo/server/api",
+      "b": "todo/server/mailer",
+      "shared": 4,
+      "degree": 1.0,
+      "linked": false
+    },
+    {
+      "a": "todo/server/service/add",
+      "b": "todo/server/store/sqlite",
+      "shared": 3,
+      "degree": 1.0,
+      "linked": false
+    },
+    {
+      "a": "todo/server/api",
+      "b": "todo/server/renamed",
+      "shared": 3,
+      "degree": 0.5,
+      "linked": false
+    }
+  ]
+}

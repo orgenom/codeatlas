@@ -1,0 +1,50 @@
+name = "hanami"
+description = "Hanami 2 apps: config/routes.rb, the actions it names, and slices."
+requires = ["ruby"]
+
+[[present]]
+file = "Gemfile"
+contains = '''^\s*gem\s*\(?\s*["']hanami["']'''
+
+[[present]]
+file = "Gemfile.lock"
+contains = '^\s+hanami \('
+
+[[entries]]
+suffixes = [".rb"]
+include = ["**/config/app.rb"]
+pattern = '^\s*class\s+App\s*<\s*Hanami::App\b'
+what = "program"
+trigger = "A Hanami process boots: config/app.rb, then providers and settings."
+trigger_kind = "lifecycle"
+
+[[entries]]
+suffixes = [".rb"]
+pattern = '^\s*class\s+Routes\s*<\s*Hanami::Routes\b'
+what = "http-routes"
+trigger = "A client sends a request and the router picks an action."
+trigger_kind = "request"
+
+# `get "/books/:id", to: "books.show"`: the string is a container key, which by convention
+# is app/actions/books/show.rb (or slices/<slice>/actions/... inside a `slice` block).
+[[references]]
+suffixes = [".rb"]
+include = ["**/config/routes.rb"]
+pattern = '''\bto:\s*["']([\w.]+)["']'''
+resolve = "hanami-action"
+basis = "name"
+
+# The path as written. Inside `slice :admin, at: "/admin"` or `scope "x"` it is a suffix.
+[[literals]]
+suffixes = [".rb"]
+include = ["**/config/routes.rb"]
+pattern = '''^\s*(?P<method>get|post|put|patch|delete)\s+["'](?P<value>/[^"']*)["']\s*,\s*to:'''
+kind = "route"
+role = "producer"
+
+[[literals]]
+suffixes = [".rb"]
+include = ["**/config/routes.rb"]
+pattern = '''^\s*(?:slice\s+:\w+\s*,\s*at:\s*|scope\s+)["'](?P<value>[^"']+)["']'''
+kind = "route-prefix"
+role = "producer"

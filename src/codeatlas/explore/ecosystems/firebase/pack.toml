@@ -1,0 +1,48 @@
+name = "firebase"
+description = "Firebase projects: `firebase.json` products, Cloud Functions triggers (HTTP, callable, Firestore, schedule, Pub/Sub, Storage, Auth), Firestore rules and indexes, hosting rewrites."
+markers = ["firebase.json"]
+# Emulator state and the CLI's deploy cache.
+ignore = [".firebase"]
+
+[languages]
+".rules" = { name = "firebase-rules", role = "config" }
+
+# Function triggers are found in detect.py, only in the functions folders `firebase.json`
+# names: `onRequest(` is also a hook name in other frameworks, so a table row over every
+# script of the source would be noise.
+
+# A hosting rewrite to a function (`"function": "api"`, or `{"functionId": "api"}`). The
+# resolver finds the file in a functions folder that exports that name.
+[[references]]
+include = ["firebase.json"]
+pattern = '''"function(?:Id)?"\s*:\s*"([\w-]+)"'''
+resolve = "firebase-function"
+basis = "name"
+
+# Rules and index files the config names: `"rules": "firestore.rules"`.
+[[references]]
+include = ["firebase.json"]
+pattern = '''"(?:rules|indexes)"\s*:\s*"([^"]+)"'''
+resolve = "firebase-path"
+
+# Collections the security rules cover: `match /orders/{orderId}`. The wrapper
+# `match /databases/{database}/documents` is not a collection.
+[[tables]]
+include = ["firestore.rules", "*.rules"]
+pattern = '''^\s*match\s+/(?!databases/|b/)([A-Za-z_][\w-]*)/\{'''
+kind = "collection"
+store = "firestore"
+
+[[literals]]
+include = ["firestore.indexes.json"]
+pattern = '''"collectionGroup"\s*:\s*"([\w-]+)"'''
+kind = "collection"
+
+# Collections named in code, in either SDK style: `db.collection('orders')` (admin, compat)
+# and `collection(db, 'orders')` (modular). A path with a slash is a subcollection path and is
+# left out. Tests are excluded.
+[[literals]]
+suffixes = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".vue", ".svelte", ".py", ".dart", ".kt", ".swift"]
+exclude = ["**/node_modules/**", "*.test.*", "*.spec.*", "**/__tests__/**", "test_*.py"]
+pattern = '''(?:\.collection(?:Group)?\(\s*|\bcollection(?:Group)?\(\s*\w+\s*,\s*)["']([\w-]+)["']'''
+kind = "collection"

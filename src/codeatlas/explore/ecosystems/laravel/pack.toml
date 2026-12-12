@@ -1,0 +1,184 @@
+name = "laravel"
+description = "Laravel applications: route files, middleware, providers, Eloquent models and migrations, queued jobs, events, the scheduler, Artisan commands and views."
+requires = ["php"]
+# Laravel has no file of its own that every version keeps (`artisan` is close, but packages for
+# Laravel have none), so presence is the dependency line. A package that only needs
+# `illuminate/support` is a library for Laravel and not an application: it stays off.
+ignore = ["**/public/build", "**/public/hot", "**/storage/logs"]
+
+[[present]]
+file = "composer.json"
+contains = '"laravel/framework"\s*:'
+
+# The php pack already reports `public/index.php` (http-app) and `artisan` (cli). Migrations and
+# listeners are summed into one candidate each by detect.py.
+
+# One candidate per route file, with the number of routes as its count. Only lines that
+# register a URL: `Route::middleware(..)->group(base_path('routes/api.php'))` in a provider
+# loads a file and is not a route, and `Route::bind` / `Route::pattern` are settings.
+[[entries]]
+suffixes = [".php"]
+pattern = '^\s*Route::(?:.*->)?(?:get|post|put|patch|delete|options|any|match|resource|apiResource|resources|apiResources|singleton|apiSingleton|view|redirect|permanentRedirect|fallback)\('
+what = "http-routes"
+trigger = "A client sends a request."
+trigger_kind = "request"
+
+# Where the global and group middleware are listed: `bootstrap/app.php` from Laravel 11,
+# `app/Http/Kernel.php` before. Middleware named on a route (`->middleware('auth')`) is left out.
+[[entries]]
+suffixes = [".php"]
+include = ["**/bootstrap/app.php", "**/Http/Kernel.php"]
+pattern = '->withMiddleware\(|^\s*protected\s+\$(?:middleware|middlewareGroups|routeMiddleware|middlewareAliases)\s*='
+what = "http-middleware"
+trigger = "Every request passes through the middleware registered here."
+trigger_kind = "request"
+
+# `register()` and `boot()` of every provider run on every request and every Artisan command.
+# This is where container bindings, event maps, gates and macros are set up.
+[[entries]]
+suffixes = [".php"]
+pattern = '^(?:final\s+)?class\s+(\w+)\s+extends\s+(?:[\w\\]+\\)?\w*ServiceProvider\b'
+what = "service-provider"
+trigger = "The application boots (each request, each Artisan command, each worker start)."
+trigger_kind = "lifecycle"
+
+# A command class is named by its `$signature`. The older `$name` property is left out: every
+# second class has a `$name`.
+[[entries]]
+suffixes = [".php"]
+pattern = '''^\s*protected\s+(?:static\s+)?\$signature\s*=\s*(?:['"]([\w:.-]+))?'''
+what = "cli"
+trigger = "Someone, cron or the scheduler runs `php artisan <signature>`."
+trigger_kind = "person"
+
+# Closure commands in routes/console.php.
+[[entries]]
+suffixes = [".php"]
+pattern = '''^\s*Artisan::command\(\s*['"]([\w:.-]+)'''
+what = "cli"
+trigger = "Someone, cron or the scheduler runs `php artisan <signature>`."
+trigger_kind = "person"
+
+# The scheduler: routes/console.php or bootstrap/app.php from Laravel 11, app/Console/Kernel.php
+# before. One system cron line runs `artisan schedule:run` each minute; these lines say what is due.
+[[entries]]
+suffixes = [".php"]
+pattern = '''^\s*(?:\$schedule->|Schedule::)(?:command|job|call|exec)\(|->cron\(\s*['"]'''
+what = "schedule"
+trigger = "Cron runs `artisan schedule:run` every minute and the due tasks start."
+trigger_kind = "timer"
+
+# Jobs, and listeners, mails and notifications that are queued. A worker process
+# (`artisan queue:work`, Horizon) runs them: that process has no file in the repository.
+[[entries]]
+suffixes = [".php"]
+pattern = '^(?:final\s+)?class\s+(\w+)\b.*\bimplements\b.*\bShouldQueue\b'
+what = "queue-task"
+trigger = "A queue worker takes the job off the queue."
+trigger_kind = "event"
+
+# routes/channels.php: the callback decides who may listen to a private or presence channel.
+[[entries]]
+suffixes = [".php"]
+pattern = '^\s*Broadcast::channel\('
+what = "broadcast-channels"
+trigger = "A browser subscribes to a private channel and the server authorises it."
+trigger_kind = "request"
+
+# `'UserController@show'` and `Route::resource('photos', 'PhotoController')`: controllers named
+# in a string, as route files did before Laravel 8. `[UserController::class, 'show']` needs no
+# row: the php pack resolves the class name.
+[[references]]
+suffixes = [".php"]
+pattern = '''['"]([A-Z][\w\\]*)@\w+['"]|Route::(?:api)?[rR]esources?\(\s*['"][^'"]*['"]\s*,\s*['"]([A-Z][\w\\]*)['"]'''
+resolve = "laravel-controller"
+
+# `view('users.index')`, `Route::view('/about', 'pages.about')`, a mailable's `->view(`, and in
+# Blade `@extends('layouts.app')` / `@include('partials.nav')`. Dots are folders under
+# resources/views. Package views (`mail::message`) are left out.
+[[references]]
+suffixes = [".php"]
+pattern = '''(?:(?<![\w:>])view|\bView::make|->(?:view|markdown))\(\s*['"]([\w./-]+)['"]\s*[,)]|Route::view\(\s*['"][^'"]*['"]\s*,\s*['"]([\w./-]+)['"]|@(?:extends|include|includeIf|component|each)\(\s*['"]([\w./-]+)['"]'''
+resolve = "laravel-view"
+
+# `<x-forms.input>`: an anonymous component (a Blade file) or a class in app/View/Components.
+[[references]]
+suffixes = [".blade.php"]
+pattern = '<x-([a-z][\w.-]*)'
+resolve = "laravel-component"
+
+# `<livewire:orders.table />` and `@livewire('orders.table')`: a class in app/Livewire.
+[[references]]
+suffixes = [".blade.php"]
+pattern = '''<livewire:([a-z][\w.-]*)|@livewire\(\s*['"]([\w.-]+)['"]'''
+resolve = "laravel-livewire"
+
+# `Inertia::render('Users/Index')`: a page component under resources/js/Pages. This is the one
+# link from the PHP side to the JavaScript side that a line spells out.
+[[references]]
+suffixes = [".php"]
+pattern = '''(?:\bInertia::render|(?<![\w>$])inertia)\(\s*['"]([\w./-]+)['"]'''
+resolve = "laravel-inertia"
+
+# The URL as written, with the verb as detail. A full URL is the prefixes of the enclosing
+# groups plus this, and `api.php` is served under `/api`.
+[[literals]]
+suffixes = [".php"]
+pattern = '''\bRoute::(?:\w+\([^()]*\)->)*(?P<method>get|post|put|patch|delete|options|any|resource|apiResource|singleton|apiSingleton|view|redirect|permanentRedirect)\(\s*['"](?P<value>[^'"]+)['"]'''
+kind = "route"
+
+[[literals]]
+suffixes = [".php"]
+pattern = '''\bRoute::(?:\w+\([^()]*\)->)*(?P<method>match)\(\s*\[[^\]]*\]\s*,\s*['"](?P<value>[^'"]+)['"]'''
+kind = "route"
+
+# `Route::prefix('admin')`, `->prefix('v1')` and the array form `Route::group(['prefix' => 'admin'`.
+[[literals]]
+suffixes = [".php"]
+pattern = '''(?:(?:\bRoute::|->)prefix\(\s*|\bRoute::group\(\s*\[.*['"]prefix['"]\s*=>\s*)['"]([^'"]+)['"]'''
+kind = "route-prefix"
+
+# Tables a model (`$table`) or a migration (`Schema::create`) defines.
+[[tables]]
+suffixes = [".php"]
+pattern = '''(?:^\s*(?:protected|public)\s+\$table\s*=|\bSchema::create\()\s*['"](\w+)['"]'''
+
+# Tables the query builder names: a use, not a definition.
+[[literals]]
+suffixes = [".php"]
+pattern = '''\bDB::table\(\s*['"](\w+)['"]'''
+kind = "table"
+role = "consumer"
+
+# Queue names: `->onQueue('emails')` and a job's `public $queue = 'emails';`. Both are the
+# sending side. The worker's `--queue=` is on a command line outside the code.
+[[literals]]
+suffixes = [".php"]
+pattern = '''(?:->onQueue\(|^\s*public\s+\$queue\s*=)\s*['"]([\w.:-]+)['"]'''
+kind = "queue"
+role = "producer"
+
+# Broadcast channels: the authorisation in routes/channels.php and the event's `broadcastOn()`.
+# `orders.{id}` is kept as written; `'orders.'.$id` gives `orders.`.
+[[literals]]
+suffixes = [".php"]
+pattern = '''(?:\bBroadcast::channel|\bnew\s+(?:Private|Presence|Encrypted\w+)?Channel)\(\s*['"]([^'"]+)['"]'''
+kind = "channel"
+
+# A command's name where it is declared and where the scheduler or code runs it, so the two
+# ends can be paired. Arguments after the name are cut off.
+[[literals]]
+suffixes = [".php"]
+pattern = '''(?:\$signature\s*=|\bArtisan::command\()\s*['"]([\w:.-]+)'''
+kind = "artisan-command"
+
+[[literals]]
+suffixes = [".php"]
+pattern = '''(?:\bArtisan::(?:call|queue)|(?:\$schedule->|\bSchedule::)command)\(\s*['"]([\w:.-]+)'''
+kind = "artisan-command"
+
+# `config('services.stripe.key')`: file `config/services.php`, then keys. Blade files too.
+[[literals]]
+suffixes = [".php"]
+pattern = '''(?:(?<![\w>$])config|\bConfig::get)\(\s*['"]([\w.-]+)['"]'''
+kind = "config-key"

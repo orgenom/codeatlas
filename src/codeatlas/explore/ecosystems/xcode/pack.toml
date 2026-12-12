@@ -1,0 +1,54 @@
+name = "xcode"
+description = "Xcode projects: targets, product types, target dependencies, source membership and build settings from project.pbxproj, workspaces, XcodeGen and Tuist manifests, CocoaPods and Carthage."
+requires = ["swift"]  # project.yml is read with shared/contract_files.py
+# What dependency managers download and what Xcode writes per user. `*.xcassets` goes too: an
+# asset catalog is images plus one Xcode-written Contents.json per image.
+ignore = ["Pods", "Carthage", "xcuserdata", "*.xcuserstate", "*.xcassets", "Tuist/.build", "Derived"]
+
+# No file name alone proves Xcode (project.yml and Project.swift are common names), so every
+# row tests content. A pbxproj always opens its object table with `archiveVersion`.
+[[present]]
+file = "project.pbxproj"
+contains = '\barchiveVersion\s*='
+
+[[present]]
+file = "contents.xcworkspacedata"
+contains = '<Workspace\b'
+
+# XcodeGen: the project file is generated from this, and often not committed.
+[[present]]
+file = "project.yml"
+contains = '^targets\s*:'
+
+# Tuist.
+[[present]]
+file = "Project.swift"
+contains = '^\s*import\s+ProjectDescription\b'
+
+[[present]]
+file = "Podfile"
+contains = '^\s*(?:target|pod|platform)\s'
+
+[[present]]
+file = "Cartfile"
+contains = '^\s*(?:github|git|binary)\s+"'
+
+[languages]
+".pbxproj" = { name = "xcode-project", role = "config" }
+".xcworkspacedata" = { name = "xcode-workspace", role = "config" }
+".xcscheme" = { name = "xcode-scheme", role = "config" }
+".xcconfig" = { name = "xcconfig", role = "config" }
+".podspec" = { name = "cocoapods", role = "config" }
+"podfile" = { name = "cocoapods", role = "config" }
+"cartfile" = { name = "carthage", role = "config" }
+
+# `import Module` where the module is a target of an Xcode project (a framework the app
+# links). Modules that a Package.swift target already answers for are left to the swift pack,
+# so no import is counted twice.
+[[references]]
+suffixes = [".swift"]
+pattern = '^\s*(?:@\w+(?:\([^)]*\))?\s+)*import\s+(?:(?:struct|class|enum|protocol|typealias|func|let|var)\s+)?(\w+)'
+resolve = "xcode-import"
+basis = "name"
+
+# Everything else (targets, dependencies, bundle ids) needs the project file parsed: detect.py.

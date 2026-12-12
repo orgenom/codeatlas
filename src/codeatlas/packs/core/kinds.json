@@ -1,0 +1,185 @@
+{
+  "entity_kinds": {
+    "system": {
+      "tier": 0,
+      "meaning": "A whole ecosystem or product.",
+      "default_shape": "block"
+    },
+    "cluster": {
+      "meaning": "A grouping with no code of its own, used to keep a busy level readable.",
+      "default_shape": "block"
+    },
+    "repository": {
+      "tier": 1,
+      "meaning": "One repository or deployable codebase.",
+      "default_shape": "block"
+    },
+    "package": {
+      "tier": 2,
+      "meaning": "A project, assembly, Python package or layer folder.",
+      "default_shape": "block"
+    },
+    "module": {
+      "tier": 3,
+      "meaning": "A file or namespace.",
+      "default_shape": "block"
+    },
+    "symbol": {
+      "tier": 4,
+      "meaning": "A class, function or type.",
+      "default_shape": "pebble"
+    },
+    "datastore": {
+      "tier": 2,
+      "meaning": "A database, bucket, cache or queue.",
+      "default_shape": "drum"
+    },
+    "external_service": {
+      "tier": 1,
+      "meaning": "Something outside the codebase that it talks to.",
+      "default_shape": "orb"
+    },
+    "interface": {
+      "tier": 2,
+      "meaning": "A surface others talk to: a REST API, an IPC pipe, a CLI.",
+      "default_shape": "gate"
+    },
+    "artifact": {
+      "tier": 2,
+      "meaning": "A file-like product: a contract, an installer, an image.",
+      "default_shape": "tablet"
+    },
+    "actor": {
+      "tier": 1,
+      "meaning": "A person or outside role that uses the system.",
+      "default_shape": "figure"
+    },
+    "table": {
+      "tier": 3,
+      "meaning": "One table, collection or keyspace inside a datastore.",
+      "default_shape": "shelf"
+    }
+  },
+  "relationship_kinds": {
+    "depends_on": {
+      "meaning": "Build or import time dependency.",
+      "default_shape": "line"
+    },
+    "calls": {
+      "meaning": "Runtime request across a boundary.",
+      "default_shape": "pipe",
+      "default_params": {
+        "flow": "forward"
+      }
+    },
+    "reads": {
+      "meaning": "Reads data from a datastore.",
+      "default_shape": "pipe"
+    },
+    "writes": {
+      "meaning": "Writes data to a datastore.",
+      "default_shape": "pipe"
+    },
+    "publishes": {
+      "meaning": "Produces a contract or artifact for others.",
+      "default_shape": "arc"
+    },
+    "consumes": {
+      "meaning": "Uses a contract or artifact.",
+      "default_shape": "arc"
+    },
+    "generates": {
+      "meaning": "The target is produced from the source by a tool.",
+      "default_shape": "arc",
+      "default_params": {
+        "dash": true
+      }
+    },
+    "implements": {
+      "meaning": "Fulfils an interface or contract at type level.",
+      "default_shape": "line",
+      "default_params": {
+        "paint": "dashed"
+      }
+    },
+    "extends": {
+      "meaning": "Inherits from or specialises.",
+      "default_shape": "line",
+      "default_params": {
+        "paint": "double"
+      }
+    },
+    "verifies": {
+      "meaning": "A test or check that exercises the target.",
+      "default_shape": "line",
+      "default_params": {
+        "paint": "dashed"
+      }
+    },
+    "notifies": {
+      "meaning": "The source raises an event or signal that the target subscribed to. The source does not know the target.",
+      "default_shape": "pipe",
+      "default_params": {
+        "flow": "forward"
+      }
+    }
+  },
+  "group_kinds": {
+    "process": {
+      "meaning": "Members run inside one operating system process.",
+      "default_shape": "dome",
+      "default_params": {
+        "wall": "solid"
+      }
+    },
+    "container": {
+      "meaning": "Members run inside one container.",
+      "default_shape": "dome",
+      "default_params": {
+        "wall": "striped"
+      }
+    },
+    "network": {
+      "meaning": "Members share a network and can reach each other.",
+      "default_shape": "dome",
+      "default_params": {
+        "wall": "dashed"
+      }
+    },
+    "host": {
+      "meaning": "Members run on one machine.",
+      "default_shape": "plate"
+    },
+    "layer": {
+      "meaning": "An ordered architectural layer. Layers are what an exploded view pulls apart.",
+      "default_shape": "fence",
+      "default_params": {
+        "terrace": true
+      }
+    },
+    "domain": {
+      "meaning": "A feature area that spans the structure.",
+      "default_shape": "tint"
+    }
+  },
+  "aspects": {
+    "why": {
+      "meaning": "Why it exists, or why it is built this way."
+    },
+    "how": {
+      "meaning": "The mechanism, in one breath."
+    },
+    "when": {
+      "meaning": "What triggers it, and its place in a lifecycle."
+    },
+    "rule": {
+      "meaning": "An invariant or constraint a reader must not break."
+    },
+    "risk": {
+      "meaning": "A known trap, fragility or surprise."
+    },
+    "history": {
+      "meaning": "Why it changed, when that explains the present shape."
+    }
+  }
+}

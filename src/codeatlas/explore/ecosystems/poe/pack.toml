@@ -1,0 +1,23 @@
+name = "poe"
+description = "Poe the Poet: the tasks under `[tool.poe.tasks]` in pyproject.toml as one entry surface, task dependencies, and the scripts and modules they run."
+requires = ["python"]
+
+# poethepoet is only a table in a manifest, so presence is decided by content.
+[[present]]
+file = "pyproject.toml"
+contains = '^\[tool\.poe[.\]]'
+
+# The entry and dependencies are in detect.py (TOML, read with tomllib).
+
+# `script = "shop.tools.seed:main"`: a Python function, so a file. Only in pyproject.toml;
+# `[project.scripts]` lines are spelled `name = "..."` and do not match.
+[[references]]
+include = ["pyproject.toml"]
+pattern = '''\bscript\s*=\s*["']([\w.]+):\w+'''
+resolve = "poe-module"
+
+# A script a `cmd` or `shell` task runs: `lint = "bash scripts/lint.sh"`.
+[[references]]
+include = ["pyproject.toml"]
+pattern = '''^(?!\s*#).*?(?:^|[\s"'=(;&|`@])((?:\$\{[^}]+\}|\$\w+|\.{1,2})?/?[\w.-]+(?:/[\w.-]+)*\.(?:sh|bash|zsh|ps1|bat|cmd|py|rb|pl|js|mjs|cjs|ts))(?=$|[\s"';)&|<>`,])'''
+resolve = "poe-script"

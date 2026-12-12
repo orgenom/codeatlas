@@ -1,0 +1,27 @@
+{
+  "atlas_version": "0.2.0",
+  "meta": { "title": "Where the two implementations once differed", "description": "An entity in two ordered layers takes the one whose group id sorts first. A relationship kind with several underscores reads with spaces for every one." },
+  "extensions": [{ "pack": "core", "version": "0.1" }, { "pack": "acme", "version": "1.0" }],
+  "entities": [
+    { "id": "page", "kind": "module", "name": "page" },
+    { "id": "shared", "kind": "module", "name": "shared" },
+    { "id": "service", "kind": "module", "name": "service" },
+    { "id": "store", "kind": "module", "name": "store" }
+  ],
+  "relationships": [
+    { "kind": "calls", "from": "page", "to": "service" },
+    { "kind": "calls", "from": "service", "to": "store" },
+    { "kind": "calls", "from": "page", "to": "store" },
+    { "kind": "calls", "from": "shared", "to": "service" },
+    { "kind": "acme:hands_work_to", "from": "page", "to": "store" }
+  ],
+  "groups": [
+    { "id": "z-bottom", "kind": "layer", "name": "Bottom", "order": 2, "members": ["store", "shared"] },
+    { "id": "m-middle", "kind": "layer", "name": "Middle", "order": 1, "members": ["service"] },
+    { "id": "a-top", "kind": "layer", "name": "Top", "order": 0, "members": ["page", "shared"] }
+  ],
+  "constraints": [
+    { "id": "no-handoffs", "text": "The page never hands work straight to the store.",
+      "forbid_from": { "entity": "page" }, "forbid_to": { "entity": "store" }, "kinds": ["acme:hands_work_to"] }
+  ]
+}

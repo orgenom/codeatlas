@@ -1,0 +1,52 @@
+{
+ "sources": [
+  {
+   "id": "codeatlas",
+   "kind": "git",
+   "name": "CodeAtlas",
+   "ignore": [
+    "docs/**",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "viewer/README.md",
+    "uv.lock",
+    "viewer/package-lock.json",
+    ".vscode/**",
+    ".gitignore"
+   ],
+   "depth": "symbol",
+   "commands": [
+    {
+     "does": "setup",
+     "cmd": "uv sync"
+    },
+    {
+     "does": "build",
+     "cmd": "npm install && npm run build",
+     "cwd": "viewer",
+     "note": "Writes viewer/dist, which codeatlas view serves."
+    },
+    {
+     "does": "test",
+     "cmd": "uv run python scripts/check.py",
+     "note": "Lint, types, tests, drift checks, viewer tests and build, as CI runs them."
+    },
+    {
+     "does": "run",
+     "cmd": "uv run codeatlas view examples/tiny/tiny.atlas.json --root tinytodo=examples/tiny/project"
+    },
+    {
+     "does": "lint",
+     "cmd": "uv run ruff check ."
+    }
+   ],
+   "needs": [
+    "python>=3.11",
+    "uv",
+    "node 22"
+   ],
+   "revision": "ade459d31ee26d50981cd8d7df471ff9dcf52c10"
+  }
+ ]
+}

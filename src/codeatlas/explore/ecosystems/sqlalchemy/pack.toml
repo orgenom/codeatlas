@@ -1,0 +1,49 @@
+name = "sqlalchemy"
+description = "SQLAlchemy models: the table names they declare."
+# SQLAlchemy is a dependency, not a file. The pack is on where a Python manifest lists
+# `sqlalchemy`, `flask-sqlalchemy` or `sqlmodel` (the two that wrap it and keep `__tablename__`),
+# or where a module imports one of them.
+requires = ["python"]
+
+[[present]]
+file = "pyproject.toml"
+contains = '''(?i)(?:^|["',\[=])[ \t]*(?:(?:flask-)?sqlalchemy|sqlmodel)(?:\[[^\]]*\])?\s*(?:[=<>~!;@"',#]|$)'''
+
+[[present]]
+file = "requirements*.txt"
+contains = '''(?i)(?:^|["',\[=])[ \t]*(?:(?:flask-)?sqlalchemy|sqlmodel)(?:\[[^\]]*\])?\s*(?:[=<>~!;@"',#]|$)'''
+
+[[present]]
+file = "**/requirements/*.txt"
+contains = '''(?i)(?:^|["',\[=])[ \t]*(?:(?:flask-)?sqlalchemy|sqlmodel)(?:\[[^\]]*\])?\s*(?:[=<>~!;@"',#]|$)'''
+
+[[present]]
+file = "setup.cfg"
+contains = '''(?i)(?:^|["',\[=])[ \t]*(?:(?:flask-)?sqlalchemy|sqlmodel)(?:\[[^\]]*\])?\s*(?:[=<>~!;@"',#]|$)'''
+
+[[present]]
+file = "setup.py"
+contains = '''(?i)(?:^|["',\[=])[ \t]*(?:(?:flask-)?sqlalchemy|sqlmodel)(?:\[[^\]]*\])?\s*(?:[=<>~!;@"',#]|$)'''
+
+[[present]]
+file = "Pipfile"
+contains = '''(?i)(?:^|["',\[=])[ \t]*(?:(?:flask-)?sqlalchemy|sqlmodel)(?:\[[^\]]*\])?\s*(?:[=<>~!;@"',#]|$)'''
+
+[[present]]
+file = "*.py"
+contains = '^[ \t]*(?:from|import)[ \t]+(?:sqlalchemy|sqlmodel|flask_sqlalchemy)\b'
+
+# Declarative models, with or without an annotation (`__tablename__: str = "users"`).
+# Flask-SQLAlchemy and SQLModel use the same line. A name computed by a mixin
+# (`@declared_attr def __tablename__`) and SQLModel's default (the class name in lower case)
+# are not literals and are left out.
+[[tables]]
+suffixes = [".py"]
+pattern = '''^\s*__tablename__\s*(?::[^=]+)?=\s*['"](\w+)['"]'''
+
+# Core tables: Table("users", metadata, ...). The second argument must look like a MetaData
+# object, because `Table("Name", "Age")` is also how the `rich` library draws a table.
+# A call whose name is on the next line is missed.
+[[tables]]
+suffixes = [".py"]
+pattern = '''\bTable\(\s*['"](\w+)['"]\s*,\s*(?:\w+\.)*\w*(?:metadata|MetaData)\w*\b'''

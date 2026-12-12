@@ -1,0 +1,33 @@
+name = "base"
+description = "Languages no other pack claims. Add an extension here to have it counted."
+always = true
+# Minified bundles and source maps: a build wrote them. Listed, never counted as code.
+generated = ["*.min.js", "*.min.mjs", "*.min.css", "*.js.map", "*.mjs.map", "*.css.map"]
+
+[languages]
+".go" = "go"
+".rs" = "rust"
+".java" = "java"
+".kt" = "kotlin"
+".rb" = "ruby"
+".php" = "php"
+".swift" = "swift"
+".sql" = "sql"
+".sh" = "shell"
+".ps1" = "powershell"
+".css" = { name = "css", role = "markup" }
+".scss" = { name = "css", role = "markup" }
+".html" = { name = "html", role = "markup" }
+".json" = { name = "json", role = "data" }
+".yml" = { name = "yaml", role = "config" }
+".yaml" = { name = "yaml", role = "config" }
+".toml" = { name = "toml", role = "config" }
+".md" = { name = "markdown", role = "docs" }
+".mdx" = { name = "mdx", role = "docs" }
+# Fallbacks for scripts outside a Node package (the node pack needs a package.json).
+".js" = "javascript"
+".mjs" = "javascript"
+".cjs" = "javascript"
+".jsx" = "javascript"
+".ts" = "typescript"
+".tsx" = "typescript"

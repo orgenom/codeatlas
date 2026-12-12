@@ -1,0 +1,25 @@
+name = "jsonschema"
+description = "JSON Schema files, their ids, and `$ref` links between contract files."
+# Only the naming convention switches the pack on: `$schema` inside an arbitrary .json file
+# cannot be a marker, because markers match file names. The OpenAPI and AsyncAPI packs
+# require this one, since their documents are joined by the same `$ref`.
+markers = ["*.schema.json", "*.schema.yaml", "*.schema.yml", "*.jsonschema"]
+
+[languages]
+"*.schema.json" = { name = "json-schema", role = "data" }
+"*.schema.yaml" = { name = "json-schema", role = "data" }
+"*.schema.yml" = { name = "json-schema", role = "data" }
+".jsonschema" = { name = "json-schema", role = "data" }
+
+# `$ref: ./other.yaml#/components/schemas/X` names another file. A reference inside the same
+# file (`#/...`) has nothing before the `#`, so it does not match. URLs never resolve to a file.
+[[references]]
+suffixes = [".json", ".yaml", ".yml", ".jsonschema"]
+pattern = '''["']?\$ref["']?\s*:\s*["']?([^"'#\s]+)'''
+resolve = "contract-ref"
+
+# The id is how other codebases name this schema (a registry subject, a URL in a validator).
+[[literals]]
+suffixes = [".schema.json", ".schema.yaml", ".schema.yml", ".jsonschema"]
+pattern = '''(?:^|[{,])\s*["']?\$id["']?\s*:\s*["']?([^"'\s,]+)'''
+kind = "jsonschema-id"

@@ -1,0 +1,25 @@
+name = "asyncapi"
+description = "AsyncAPI documents: the channels and messages a service publishes or reads, and the brokers they name."
+# A document is known by its content: a top-level `asyncapi: 2.x` or `3.x` key in a YAML or
+# JSON file, whatever the file is called. detect.py reads documents the same way.
+requires = ["jsonschema"]  # for `$ref` between files
+
+[[present]]
+file = "*.yaml"
+contains = '''^(?:["']?asyncapi["']?\s*:\s*["']?\d|\s*\{?\s*"asyncapi"\s*:\s*"\d)'''
+
+[[present]]
+file = "*.yml"
+contains = '''^(?:["']?asyncapi["']?\s*:\s*["']?\d|\s*\{?\s*"asyncapi"\s*:\s*"\d)'''
+
+[[present]]
+file = "*.json"
+contains = '''^(?:["']?asyncapi["']?\s*:\s*["']?\d|\s*\{?\s*"asyncapi"\s*:\s*"\d)'''
+
+[languages]
+"asyncapi.json" = { name = "asyncapi", role = "data" }
+"asyncapi.yaml" = { name = "asyncapi", role = "data" }
+"asyncapi.yml" = { name = "asyncapi", role = "data" }
+"*.asyncapi.json" = { name = "asyncapi", role = "data" }
+"*.asyncapi.yaml" = { name = "asyncapi", role = "data" }
+"*.asyncapi.yml" = { name = "asyncapi", role = "data" }

@@ -1,0 +1,33 @@
+name = "vue"
+description = "Vue apps: single-file components, the vue-router table and navigation guards, and the mount where no Vite config owns it."
+# Vue is a dependency, not a file. Nuxt apps get this pack through the nuxt pack's `requires`.
+requires = ["node"]            # `.vue` as a language, package.json unit, relative imports
+
+[[present]]
+file = "package.json"
+contains = '"vue"\s*:'
+
+# No [languages]: the node pack already declares `.vue`, and reads the relative imports
+# inside it. Aliased imports (`@/x`) are the tsconfig or vite pack's job.
+
+# `createApp(...)`, `createRouter(...)` and the `path:` rows of a route table are found in
+# detect.py, only in packages that list `vue` / `vue-router` (h3 and Nitro have functions of
+# the same names). The vite pack has the same rows for a source with a `vite.config.*`;
+# same `what`, same line, so the loader reports each once.
+
+# A global guard is the SPA's middleware: every navigation passes through it. One per app.
+# `router.` on purpose: per-route `beforeEnter` and component guards are too many to list.
+[[entries]]
+suffixes = [".ts", ".js", ".mjs"]
+exclude = ["*.test.*", "*.spec.*"]
+pattern = '\brouter\.(?:beforeEach|beforeResolve)\('
+what = "route-guard"
+trigger = "Every navigation passes through the guard before the route's component is shown."
+trigger_kind = "person"
+
+# `<script src="./logic.ts">`, `<template src>`, `<style src>`: a component split over files.
+# The node pack only reads `import`/`require` lines.
+[[references]]
+suffixes = [".vue"]
+pattern = '''<(?:script|template|style)\b[^>]*\bsrc=["'](\.{1,2}/[^"']+)["']'''
+resolve = "node-relative"

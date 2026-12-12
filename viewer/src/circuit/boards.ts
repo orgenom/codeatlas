@@ -1,0 +1,184 @@
+// What components stand on, and what is drawn around them.
+//
+//   board    an open repository: a circuit board on four standoffs. Its
+//            solder mask colour is the board's own, so boards tell apart.
+//   zone     an open package: an area marked out on the board in silkscreen.
+//            It adds no height, as on a real board.
+//   chassis  the open system: the tray every board is mounted on.
+//   shield   a group drawn by a lens: a frame on the board in the group's
+//            colour, with walls when the group is a runtime boundary (things
+//            under one shield run together).
+//
+// Each reads `thickness` from its params: how far above its own floor its
+// children stand. The layout engine and the router read the same number.
+import * as THREE from "three";
+import { at, group } from "../shapes/kit";
+import { num, str, type EnclosureShape, type Params } from "../shapes/types";
+import { mixHex } from "../style/themes";
+import { boxes, FR4, GOLD, type Box } from "./kit";
+
+/** Thickness of the board itself. The rest of a board's `thickness` is the standoffs under it. */
+export const SLAB = 0.14;
+
+function lit(color: string, opacity: number, extra: THREE.MeshStandardMaterialParameters = {}): THREE.Material {
+  return new THREE.MeshStandardMaterial({
+    color,
+    roughness: 0.5,
+    metalness: 0.15,
+    emissive: color,
+    emissiveIntensity: 0.1,
+    transparent: opacity < 1,
+    opacity,
+    depthWrite: opacity >= 0.6,
+    ...extra,
+  });
+}
+
+function flat(color: string, opacity: number): THREE.Material {
+  return new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, depthWrite: opacity >= 0.6, side: THREE.DoubleSide });
+}
+
+let pour: THREE.Texture | null = null;
+/** The hatched copper pour that shows through a solder mask. Greyscale, so it tints to any board colour. */
+function pourTexture(): THREE.Texture | null {
+  if (pour || typeof document === "undefined") return pour;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 128;
+  const g = canvas.getContext("2d")!;
+  g.fillStyle = "#e9e9e9";
+  g.fillRect(0, 0, 128, 128);
+  g.strokeStyle = "#ffffff";
+  g.lineWidth = 3;
+  for (let i = -128; i < 256; i += 16) {
+    g.beginPath();
+    g.moveTo(i, 0);
+    g.lineTo(i + 128, 128);
+    g.moveTo(i + 128, 0);
+    g.lineTo(i, 128);
+    g.stroke();
+  }
+  // Stitching vias where the hatch lines cross.
+  g.fillStyle = "#c4c4c4";
+  for (let x = 0; x < 128; x += 32) for (let y = 0; y < 128; y += 32) g.fillRect(x + 14, y + 14, 4, 4);
+  pour = new THREE.CanvasTexture(canvas);
+  pour.wrapS = pour.wrapT = THREE.RepeatWrapping;
+  pour.colorSpace = THREE.SRGBColorSpace;
+  return pour;
+}
+
+/** A rectangular frame of four bars lying on a floor. */
+function frame(w: number, d: number, bar: number, height: number, y: number): Box[] {
+  return [
+    [w, height, bar, 0, y, -d / 2 + bar / 2],
+    [w, height, bar, 0, y, d / 2 - bar / 2],
+    [bar, height, d - bar * 2, -w / 2 + bar / 2, y, 0],
+    [bar, height, d - bar * 2, w / 2 - bar / 2, y, 0],
+  ];
+}
+
+const opacityOf = (p: Params) => num(p, "opacity", 1);
+
+export const board: EnclosureShape = {
+  category: "enclosure",
+  build(p, ctx) {
+    const [w, h, d] = ctx.size;
+    const lift = Math.max(SLAB, num(p, "thickness", 0.5));
+    const top = -h / 2 + lift;
+    const mask = str(p, "color", "#0f5a40");
+    const opacity = opacityOf(p);
+    const texture = pourTexture();
+    let map: THREE.Texture | null = null;
+    if (texture) {
+      // One copy of the shared pattern per board, repeated to the board's size.
+      map = texture.clone();
+      map.repeat.set(Math.max(1, Math.round(w / 2.4)), Math.max(1, Math.round(d / 2.4)));
+      map.needsUpdate = true;
+    }
+    const out = group(
+      // The laminate, with the solder mask as a skin on top of it.
+      at(new THREE.Mesh(new THREE.BoxGeometry(w, SLAB - 0.03, d), lit(FR4, opacity)), 0, top - 0.03 - (SLAB - 0.03) / 2, 0),
+      at(new THREE.Mesh(new THREE.BoxGeometry(w, 0.03, d), lit(mask, opacity, map ? { map } : {})), 0, top - 0.015, 0),
+      // A bare copper border all round, as on a board with a plated edge.
+      new THREE.Mesh(boxes(frame(w - 0.06, d - 0.06, 0.05, 0.008, top + 0.004)), lit(GOLD, opacity * 0.9)),
+    );
+    // Mounting holes with their pads, and the standoffs that hold the board off the chassis.
+    const inset = Math.min(0.42, Math.min(w, d) * 0.12);
+    const post = lift - SLAB;
+    for (const x of [-w / 2 + inset, w / 2 - inset]) {
+      for (const z of [-d / 2 + inset, d / 2 - inset]) {
+        out.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.012, 20), lit(GOLD, opacity)), x, top + 0.006, z));
+        out.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.05, 6), lit("#8d939e", opacity)), x, top + 0.025, z));
+        if (post > 0.02) out.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, post, 6), lit("#b08a3c", opacity)), x, -h / 2 + post / 2, z));
+      }
+    }
+    return out;
+  },
+};
+
+export const zone: EnclosureShape = {
+  category: "enclosure",
+  build(p, ctx) {
+    const [w, h, d] = ctx.size;
+    const t = Math.max(0.01, num(p, "thickness", 0.02));
+    const ink = str(p, "color", ctx.theme.tokens.ink ?? "#ffffff");
+    const y = -h / 2 + t;
+    const tick = Math.min(0.5, Math.min(w, d) * 0.2);
+    const bar = 0.035;
+    // Corner brackets in a heavier stroke, and a fine line joining them.
+    const marks: Box[] = [];
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        marks.push([tick, 0.008, bar * 1.7, sx * (w / 2 - tick / 2), y + 0.004, sz * (d / 2 - (bar * 1.7) / 2)]);
+        marks.push([bar * 1.7, 0.008, tick, sx * (w / 2 - (bar * 1.7) / 2), y + 0.004, sz * (d / 2 - tick / 2)]);
+      }
+    }
+    return group(
+      at(new THREE.Mesh(new THREE.BoxGeometry(w, t, d), flat(ink, 0.06 * opacityOf(p))), 0, -h / 2 + t / 2, 0),
+      new THREE.Mesh(boxes(frame(w, d, bar * 0.6, 0.006, y + 0.003)), flat(ink, 0.55)),
+      new THREE.Mesh(boxes(marks), flat(ink, 0.95)),
+    );
+  },
+};
+
+export const chassis: EnclosureShape = {
+  category: "enclosure",
+  build(p, ctx) {
+    const [w, h, d] = ctx.size;
+    const t = Math.max(0.04, num(p, "thickness", 0.12));
+    const metal = str(p, "color", "#1a2029");
+    const top = -h / 2 + t;
+    const rail = 0.22;
+    // Slots along the tray, the way a chassis is punched for airflow and cable ties.
+    const slots: Box[] = [];
+    const count = Math.max(2, Math.floor(w / 1.6));
+    for (let i = 0; i < count; i++) {
+      const x = (i - (count - 1) / 2) * (w / count);
+      for (const side of [-1, 1]) slots.push([0.7, 0.006, 0.1, x, top + 0.003, side * (d / 2 - rail - 0.22)]);
+    }
+    return group(
+      at(new THREE.Mesh(new THREE.BoxGeometry(w, t, d), lit(metal, opacityOf(p), { metalness: 0.4, roughness: 0.6 })), 0, -h / 2 + t / 2, 0),
+      new THREE.Mesh(boxes(frame(w, d, rail * 0.5, rail, top + rail / 2)), lit(mixHex(metal, "#ffffff", 0.12), opacityOf(p), { metalness: 0.4 })),
+      new THREE.Mesh(boxes(slots), flat(mixHex(metal, "#000000", 0.55), 1)),
+    );
+  },
+};
+
+export const shield: EnclosureShape = {
+  category: "enclosure",
+  build(p, ctx) {
+    const [w, h, d] = ctx.size;
+    const color = str(p, "color", ctx.theme.tokens.surface ?? "#888888");
+    const walls = Math.min(h, num(p, "walls", 0));
+    const y = -h / 2;
+    const out = group(
+      at(new THREE.Mesh(new THREE.BoxGeometry(w, 0.012, d), flat(color, 0.16)), 0, y + 0.03, 0),
+      new THREE.Mesh(boxes(frame(w, d, 0.06, 0.02, y + 0.04)), flat(color, 0.95)),
+    );
+    if (walls > 0) {
+      // The can: thin walls and a lid you can see through.
+      out.add(new THREE.Mesh(boxes(frame(w, d, 0.025, walls, y + walls / 2)), flat(color, 0.28)));
+      out.add(at(new THREE.Mesh(new THREE.BoxGeometry(w, 0.012, d), flat(color, 0.1)), 0, y + walls, 0));
+    }
+    return out;
+  },
+};

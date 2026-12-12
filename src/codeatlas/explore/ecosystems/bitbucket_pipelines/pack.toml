@@ -1,0 +1,38 @@
+name = "bitbucket_pipelines"
+description = "Bitbucket Pipelines: the pipeline file as an entry, custom (manual or scheduled) pipelines, deployments, pipes and images."
+# Tables only. The `ci` pack reads only GitHub workflows, so nothing is repeated or required.
+# Bitbucket reads this one file at the repository root and nothing else.
+markers = ["bitbucket-pipelines.yml"]
+
+[[entries]]
+files = "bitbucket-pipelines.yml"
+what = "ci-pipeline"
+trigger = "Bitbucket starts a pipeline on a push, pull request or tag: the sections under `pipelines:` (default, branches, pull-requests, tags) say which."
+trigger_kind = "pipeline"
+
+# `custom:` pipelines never run on a push. A person starts them, or a schedule set in
+# Bitbucket's UI does: the cron is not in the repository, so this is not typed `timer`.
+[[entries]]
+suffixes = ["bitbucket-pipelines.yml"]
+pattern = '^\s+custom:\s*$'
+what = "ci-manual"
+trigger = "A person runs a custom pipeline, or a schedule set in Bitbucket does."
+trigger_kind = "person"
+
+# A step with `deployment:` deploys to that environment.
+[[literals]]
+suffixes = ["bitbucket-pipelines.yml"]
+pattern = '''^\s*(?:-\s*)?deployment:\s*["']?([\w.-]+)'''
+kind = "deploy-environment"
+
+# `- pipe: atlassian/aws-s3-deploy:1.1.0`: a packaged step, often the deploy itself.
+[[literals]]
+suffixes = ["bitbucket-pipelines.yml"]
+pattern = '''^\s*-\s*pipe:\s*["']?([^\s"'#]+)'''
+kind = "bitbucket-pipe"
+
+# One-line `image: node:20`. The `image:` / `name:` two-line form is left out.
+[[literals]]
+suffixes = ["bitbucket-pipelines.yml"]
+pattern = '''^\s*(?:-\s*)?image:\s*["']?([^\s"'#{]+)'''
+kind = "image"

@@ -1,0 +1,140 @@
+name = "angular"
+description = "Angular apps and libraries: angular.json projects, bootstrap, NgModules, component templates and styles, the router table, HttpClient calls, interceptors, NgRx."
+# `node` gives the package.json unit, npm scripts and relative imports (so a lazy
+# `loadComponent: () => import('./x')` and every class an NgModule lists are already file
+# references). `tsconfig` resolves the `paths` aliases that libraries are imported through.
+requires = ["node", "tsconfig"]
+# The CLI cache. `dist` is left to .gitignore: the name is too common to drop on this pack's word.
+ignore = [".angular"]
+
+# No `markers`: with markers, a marker AND a row must both hold, and an Nx workspace has
+# Angular with no angular.json. Either row alone is enough: the CLI workspace file, or the
+# framework as a dependency (also `peerDependencies`, which is how a library names it).
+[[present]]
+file = "angular.json"
+contains = '"projects"\s*:'
+
+[[present]]
+file = "package.json"
+contains = '"@angular/core"\s*:'
+
+[languages]
+# The CLI's own naming. A bare `.html` stays the base pack's `html`: only a template that
+# belongs to a component is claimed. There is no "view" role, so `markup`.
+"*.component.html" = { name = "angular-template", role = "markup" }
+".xlf" = { name = "xliff", role = "data" }
+
+# Projects (application or library, entry files, targets), NgModules, route paths, dev
+# proxies, environment base URLs and schematics collections are read in detect.py.
+
+# Where the app starts: standalone (`bootstrapApplication(AppComponent, appConfig)`, v14+) or
+# NgModule (`platformBrowser[Dynamic]().bootstrapModule(AppModule)`). `main.server.ts` has
+# the same call for server rendering and is a second candidate, rightly.
+# Deliberately absent: `@Component`, `@Injectable`, `@NgModule`, lifecycle hooks (`ngOnInit`).
+# They are in every file and start nothing.
+[[entries]]
+suffixes = [".ts"]
+pattern = '\b(?:bootstrapApplication|bootstrapModule)\('
+what = "spa-mount"
+trigger = "The browser (or the SSR server) runs the entry module and Angular takes over the page."
+trigger_kind = "lifecycle"
+
+# The route table: a typed `Routes` array, or where one is handed to the router. `what` is
+# the one the vite pack uses for client routers. One candidate per file however many routes.
+[[entries]]
+suffixes = [".ts"]
+pattern = ':\s*Routes\s*=|\bRouterModule\.for(?:Root|Child)\(|\bprovideRouter\('
+what = "router"
+exclude = ["*.spec.ts"]
+trigger = "The address changes (a link, the back button, first load) and the router picks a component."
+trigger_kind = "person"
+
+# Interceptors where they are defined: the class form and the function form (v15+). Where
+# they are registered (`HTTP_INTERCEPTORS`, `withInterceptors([...])`) is an import away.
+[[entries]]
+suffixes = [".ts"]
+pattern = '\bimplements\s+[\w,\s]*\bHttpInterceptor\b|:\s*HttpInterceptorFn\b'
+what = "http-middleware"
+exclude = ["*.spec.ts"]
+trigger = "Any HttpClient call leaves the app: the request and its response pass through here."
+trigger_kind = "request"
+
+# NgRx effects: `createEffect(` is used by nothing else. Reducers and selectors are pure
+# functions reached by import and are not entries.
+[[entries]]
+suffixes = [".ts"]
+pattern = '\bcreateEffect\('
+what = "ngrx-effects"
+exclude = ["*.spec.ts"]
+trigger = "An action is dispatched to the store and an effect listening for its type runs."
+trigger_kind = "event"
+
+# A component class to its template and styles. The resolver takes one quoted path
+# (`templateUrl`, `styleUrl`) or a one-line list (`styleUrls: ['./a.scss', './b.scss']`).
+# Left out: a `styleUrls` list written over several lines.
+[[references]]
+suffixes = [".ts"]
+pattern = '''\b(?:templateUrl|styleUrl)\s*:\s*['"`]([^'"`]+)['"`]|\bstyleUrls\s*:\s*\[([^\]]*)\]'''
+resolve = "angular-asset"
+
+# A custom element in a template (`<app-user-card`) to the file whose `@Component` declares
+# that selector. basis is "name": matched through an index of selectors, used only when one
+# file owns the selector. `.ts` is included for inline `template:` strings; `index.html`
+# gives the link to the root component. Left out: attribute selectors (`[appHighlight]`),
+# pipes, and selectors with no hyphen, which cannot be told from HTML or from other code.
+[[references]]
+suffixes = [".html", ".ts"]
+pattern = '<([a-z][a-z0-9]*(?:-[a-z0-9]+)+)\b'
+resolve = "angular-selector"
+basis = "name"
+
+# angular.json (and an Nx project.json that uses an Angular executor) to the files it names:
+# entry modules, the page, the tsconfig, both sides of each `fileReplacements` row, the dev
+# proxy. Paths are from the workspace root. `styles`, `assets` and `scripts` are left out.
+[[references]]
+suffixes = ["angular.json", "project.json"]
+pattern = '"(?:main|browser|server|entry|index|tsConfig|replace|with|proxyConfig)"\s*:\s*"([^"]+)"'
+resolve = "angular-workspace"
+
+# i18n: a locale to its translation file (`"fr": "src/locale/messages.fr.xlf"`).
+[[references]]
+suffixes = ["angular.json", "project.json"]
+pattern = '"[\w-]+"\s*:\s*"([^"]+\.(?:xlf|xlf2|xtb|arb))"'
+resolve = "angular-workspace"
+
+# A library's public surface (`"entryFile": "src/public-api.ts"` in ng-package.json), and a
+# schematics or builders collection to the code behind each name. The resolver answers only
+# for ng-package.json and for collections a package.json names.
+[[references]]
+suffixes = [".json"]
+pattern = '"(?:entryFile|factory|implementation|schema)"\s*:\s*"([^"#]+)'
+resolve = "angular-package"
+
+# The backend the app calls, as written at the HttpClient call. A plain root-relative string,
+# or the static part after a base (`${environment.apiUrl}/users/${id}` gives `/users`), cut
+# at the first `${`, `?` or `#`. The receiver must be named http, httpClient or _http.
+# The HTTP method goes to the literal's detail.
+# Left out: URLs built by concatenation, and `http.request(method, url)`.
+[[literals]]
+suffixes = [".ts"]
+pattern = '''\b_?https?(?:Client)?\.(?P<method>get|post|put|patch|delete|head|options)(?:<[^()]*>)?\(\s*['"`](?:\$\{[\w.()]+\})?(?P<value>/[^'"`?#$\s]*?)(?:/(?=\$)|(?=['"`?#]))'''
+kind = "route"
+role = "consumer"               # the app is the caller; the server that owns the route is elsewhere
+exclude = ["*.spec.ts"]         # tests call made-up URLs against HttpTestingController
+
+# NgRx: the action type both the dispatcher and the reducers and effects agree on, and the
+# key a feature's state is stored under.
+[[literals]]
+suffixes = [".ts"]
+pattern = '''\bcreateAction\(\s*['"`]([^'"`]+)['"`]'''
+kind = "ngrx-action"
+
+[[literals]]
+suffixes = [".ts"]
+pattern = '''\b(?:createFeatureSelector(?:<[^()]*>)?|StoreModule\.forFeature|provideState)\(\s*['"`]([^'"`]+)['"`]'''
+kind = "ngrx-feature"
+
+[[literals]]
+suffixes = [".ts"]
+pattern = '''\bcreateFeature\(\s*\{\s*name:\s*['"`]([^'"`]+)['"`]'''
+kind = "ngrx-feature"

@@ -1,0 +1,24 @@
+{
+  "atlas_version": "0.1.0",
+  "meta": { "title": "Neon pack example", "description": "Uses one kind and one shape from a third-party pack." },
+  "extensions": [{ "pack": "core", "version": "0.1" }, { "pack": "neon", "version": "1.0" }],
+  "entities": [
+    { "id": "renderer", "kind": "package", "name": "renderer", "summary": "Draws the frame." },
+    { "id": "renderer/bloom", "kind": "neon:shader", "name": "bloom.frag", "parent": "renderer",
+      "summary": "Blurs bright pixels outward.", "metrics": { "loc": 120 },
+      "visual": { "params": { "color": "accent-2", "twist": 1.2 } } },
+    { "id": "renderer/tonemap", "kind": "neon:shader", "name": "tonemap.frag", "parent": "renderer",
+      "summary": "Maps scene light to screen colour.", "metrics": { "loc": 40 } },
+    { "id": "renderer/pipeline", "kind": "module", "name": "pipeline.py", "parent": "renderer",
+      "summary": "Runs the passes in order." }
+  ],
+  "relationships": [
+    { "kind": "calls", "from": "renderer/pipeline", "to": "renderer/bloom" },
+    { "kind": "calls", "from": "renderer/pipeline", "to": "renderer/tonemap" }
+  ],
+  "styles": [
+    { "match": { "kind": "neon:shader" },
+      "visual": { "params": { "height": { "bind": "metrics.loc", "scale": "sqrt", "range": [1.5, 4] } } } }
+  ],
+  "layout": { "strategy": "factory" }
+}

@@ -1,0 +1,42 @@
+name = "notebooks"
+description = "Jupyter notebooks: code cells, imports of in-repo modules, and notebooks that run other notebooks or scripts."
+# The python pack resolves the imports. A notebook with another kernel is still listed as an
+# entry, and none of its imports are resolved.
+requires = ["python"]
+markers = ["*.ipynb"]
+# Autosave copies the editor writes beside each notebook.
+ignore = [".ipynb_checkpoints"]
+
+# There is no `notebook` role. `code` is the closest allowed one: the counted lines are the
+# lines of the JSON file (sources and stored outputs alike), not lines of code.
+[languages]
+".ipynb" = { name = "jupyter-notebook", role = "code" }
+
+# One entry candidate per notebook comes from detect.py, which parses the JSON and counts the
+# code cells (a notebook without one is prose, not an entry).
+
+# A notebook is JSON: each source line is a string, so a statement starts after a `"` or,
+# when a cell's source is one string, after a `\n` escape. The same text can sit in a markdown
+# cell or in a stored output (a traceback), so each resolver first checks that the statement
+# is in a code cell of the citing notebook. Nothing is read from outputs.
+[[references]]
+suffixes = [".ipynb"]
+pattern = '''(?:"|\\n)\s*from\s+(\.*[\w.]*)\s+import\s+(?:\(\s*)?([\w*]+(?:\s*,\s*\w+)*)'''
+resolve = "notebook-from"
+
+[[references]]
+suffixes = [".ipynb"]
+pattern = '''(?:"|\\n)\s*import\s+([\w.]+)'''
+resolve = "notebook-import"
+
+# `%run other.ipynb`, `%run -i lib/setup.py`, `!python scripts/train.py --epochs 3`.
+# Leaves out `!python -m` (next row), papermill and nbconvert calls, and paths built in code.
+[[references]]
+suffixes = [".ipynb"]
+pattern = '''(?:"|\\n)\s*(?:%run|!\s*python3?)\s+(?:-(?!m\b)\w+\s+)*([\w./-]+\.(?:ipynb|py))'''
+resolve = "notebook-run"
+
+[[references]]
+suffixes = [".ipynb"]
+pattern = '''(?:"|\\n)\s*!\s*python3?\s+-m\s+([\w.]+)'''
+resolve = "notebook-module"

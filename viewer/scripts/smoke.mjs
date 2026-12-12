@@ -1,0 +1,429 @@
+// An end-to-end check in a real browser: serves the tiny atlas with
+// `codeatlas view`, then exercises the things unit tests cannot reach.
+// Usage: node scripts/smoke.mjs   (needs Playwright, see screenshots.mjs)
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, readFileSync, rmSync } from "node:fs";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+
+let chromium;
+try {
+  ({ chromium } = createRequire(import.meta.url)("playwright"));
+} catch {
+  console.error("The smoke check needs Playwright and its Chromium, installed once per machine:\n  npm install -g playwright\n  npx playwright install chromium\n(scripts/check.py points NODE_PATH at the global packages; or set NODE_PATH yourself.)");
+  process.exit(1);
+}
+// `uv run` starts codeatlas, which starts Python. On Windows, killing uv leaves those running,
+// holding the port and the console, so a piped run never ends: stop the whole tree there.
+const stop = (child) => {
+  if (process.platform === "win32" && child.pid) spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+  else child.kill();
+};
+const repo = resolve(import.meta.dirname, "../..");
+const atlas = resolve(repo, "examples/tiny/tiny.atlas.json");
+const sidecar = resolve(repo, "examples/tiny/tiny.layout.json");
+rmSync(sidecar, { force: true });
+const port = 8800 + Math.floor(Math.random() * 90);
+const server = spawn(
+  "uv",
+  ["run", "--quiet", "codeatlas", "view", atlas, "--no-open", "--port", String(port), "--root", `tinytodo=${resolve(repo, "examples/tiny/project")}`, "--editor", "definitely-not-an-editor {path}:{line}"],
+  { cwd: repo, stdio: "inherit" },
+);
+await new Promise((r) => setTimeout(r, 2500));
+
+const failures = [];
+const check = (name, ok, detail = "") => {
+  console.log(`${ok ? "ok  " : "FAIL"} ${name}${detail ? `  (${detail})` : ""}`);
+  if (!ok) failures.push(name);
+};
+
+const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+const errors = [];
+// Two checks below expect the server to refuse a request, which the browser logs.
+page.on("console", (m) => m.type() === "error" && !m.text().startsWith("Failed to load resource") && errors.push(m.text()));
+page.on("pageerror", (e) => errors.push(String(e)));
+const url = `http://127.0.0.1:${port}/`;
+const ready = () => page.waitForFunction(() => window.codeatlas?.debug().frame(), null, { timeout: 20000 });
+const settle = (ms = 500) => page.waitForTimeout(ms);
+
+try {
+  await page.goto(url);
+  await ready();
+  const counts = await page.evaluate(() => {
+    const f = window.codeatlas.debug().frame();
+    return { nodes: f.nodes.length, edges: f.edges.length, enclosures: f.enclosures.length };
+  });
+  check("the atlas renders", counts.nodes > 5 && counts.edges > 3, JSON.stringify(counts));
+
+  const starts = await page.evaluate(() => window.codeatlas.debug().frame().starts.filter((s) => s.primary).map((s) => s.id));
+  await settle(600);
+  check("the starting point is marked and labelled", starts.length > 0 && (await page.locator(".pin-start").count()) === starts.length, JSON.stringify(starts));
+
+  // Child atlas: opening mailer.py fetches and merges mailer.atlas.json.
+  const before = await page.evaluate(() => window.codeatlas.debug().world.entities.size);
+  await page.evaluate(() => window.codeatlas.debug().api.toggleOpen("todo/server/mailer"));
+  await settle();
+  const child = await page.evaluate(() => {
+    const d = window.codeatlas.debug();
+    return { size: d.world.entities.size, shown: d.frame().nodes.filter((n) => n.id.startsWith("todo/server/mailer::")).length };
+  });
+  check("a child atlas loads and shows under its entity", child.size > before && child.shown > 0, JSON.stringify(child));
+
+  // Glass focus.
+  await page.evaluate(() => window.codeatlas.debug().api.select({ type: "entity", id: "todo/server/service" }));
+  await settle();
+  const glass = await page.evaluate(() => {
+    const f = window.codeatlas.debug().frame();
+    return { glass: f.nodes.filter((n) => n.glass).length, solid: f.nodes.filter((n) => !n.glass).length };
+  });
+  check("selecting turns everything unrelated to glass", glass.glass > 0 && glass.solid > 1, JSON.stringify(glass));
+  check("the detail panel shows notes", (await page.locator(".panel .notes").count()) > 0);
+  const inferred = await page.evaluate(() => {
+    const d = window.codeatlas.debug();
+    const entity = [...d.world.entities.values()].find((e) => (e.raw.notes ?? []).some((n) => !(n.evidence ?? []).length));
+    if (entity) d.api.reveal(entity.id);
+    return entity?.id ?? null;
+  });
+  await settle();
+  check("a note without evidence is marked inferred", inferred !== null && (await page.locator(".panel .note.inferred .mark").count()) > 0, String(inferred));
+  await page.evaluate(() => window.codeatlas.debug().api.select({ type: "entity", id: "todo/server/service" }));
+  await settle();
+
+  // Evidence opens in the editor through the server, which refuses unknown editors cleanly.
+  const open = page.locator(".panel .ref button").first();
+  if (await open.count()) {
+    await open.click();
+    await settle(600);
+    check("open-in-editor reports a missing editor instead of failing silently", (await page.locator(".toast").innerText()).includes("not found"));
+  }
+
+  // Search.
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("/");
+  await page.locator(".bar .find").fill("sqlite");
+  await page.keyboard.press("Enter");
+  await settle();
+  const selected = await page.evaluate(() => window.codeatlas.debug().store.state.selection);
+  check("search finds and reveals an entity", selected?.id?.includes("sqlite") ?? false, JSON.stringify(selected));
+  check("arriving clears a plain-word filter", (await page.evaluate(() => window.codeatlas.debug().store.state.filter)) === "");
+
+  // Flow playback.
+  await page.evaluate(() => {
+    const d = window.codeatlas.debug();
+    d.api.startFlow(d.world.flows[0].id);
+  });
+  await settle();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await settle();
+  const flow = await page.evaluate(() => {
+    const d = window.codeatlas.debug();
+    return { step: d.store.state.flow.step, lit: d.frame().nodes.filter((n) => n.lit).length + d.frame().enclosures.filter((n) => n.lit).length };
+  });
+  check("arrow keys step through a flow and light the step", flow.step === 2 && flow.lit === 1, JSON.stringify(flow));
+  check("one caption line is on screen", (await page.locator(".stories .story-caption").innerText()).length > 0);
+
+  // The address bar restores the view.
+  const hash = await page.evaluate(() => location.hash);
+  await page.goto(url + hash);
+  await page.reload();
+  await ready();
+  const restored = await page.evaluate(() => window.codeatlas.debug().store.state.flow);
+  check("a shared link restores the flow and step", restored?.step === 2, hash);
+  await page.evaluate(() => window.codeatlas.debug().api.stopFlow());
+
+  // Dragging saves to the sidecar file, and the layout honours it after a reload.
+  await page.goto(url);
+  await ready();
+  await settle(1200);
+  const point = await page.evaluate(() => {
+    const d = window.codeatlas.debug();
+    const node = d.frame().nodes.find((n) => n.id === "todo/client");
+    const p = new d.scene.camera.position.constructor(...node.center).project(d.scene.camera);
+    return { x: ((p.x + 1) / 2) * innerWidth, y: ((1 - p.y) / 2) * innerHeight };
+  });
+  await page.keyboard.down("Shift");
+  await page.mouse.move(point.x, point.y);
+  await page.mouse.down();
+  await page.mouse.move(point.x - 90, point.y - 60, { steps: 6 });
+  await page.mouse.up();
+  await page.keyboard.up("Shift");
+  await settle(1200);
+  const saved = existsSync(sidecar) ? JSON.parse(readFileSync(sidecar, "utf8")) : null;
+  const pin = saved?.positions?.factory?.["todo/client"];
+  check("shift-drag writes the sidecar file", Array.isArray(pin), JSON.stringify(saved?.positions ?? null));
+  await page.reload();
+  await ready();
+  const local = await page.evaluate(() => window.codeatlas.debug().frame().layout.get("todo/client").local);
+  check("the dragged position survives a reload", Array.isArray(pin) && Math.abs(local[0] - pin[0]) < 0.01, JSON.stringify(local));
+
+  // The factory layout: links are belts, in straight stretches with square turns, around the stations.
+  const belts = await page.evaluate(() => {
+    const f = window.codeatlas.debug().frame();
+    const square = (path) => path.every((p, i) => i === 0 || [0, 1, 2].filter((k) => Math.abs(p[k] - path[i - 1][k]) > 1e-6).length <= 2);
+    const flat = (path) => path.every((p, i) => i === 0 || Math.abs(p[0] - path[i - 1][0]) < 1e-6 || Math.abs(p[2] - path[i - 1][2]) < 1e-6);
+    const through = (path) =>
+      f.nodes.some((n) =>
+        path.slice(1, -1).some((p) => [0, 2].every((k) => Math.abs(p[k] - n.center[k]) < n.size[k] / 2 - 0.01) && Math.abs(p[1] - n.center[1]) < n.size[1] / 2),
+      );
+    return {
+      routing: f.routing,
+      routed: f.edges.filter((e) => e.path).length,
+      edges: f.edges.length,
+      bent: f.edges.filter((e) => e.path && !(square(e.path) && flat(e.path))).length,
+      through: f.edges.filter((e) => e.path && through(e.path)).length,
+    };
+  });
+  check("the factory layout routes every link as a belt", belts.routing === "conveyor" && belts.routed === belts.edges && belts.bent === 0, JSON.stringify(belts));
+  check("no belt turns inside a station", belts.through === 0, JSON.stringify(belts));
+
+  // Camera: right-drag turns in place, drag slides, the wheel zooms, keys fly. Nothing drifts afterwards.
+  const pose = () =>
+    page.evaluate(() => {
+      const c = window.codeatlas.debug().scene.camera;
+      return { p: c.position.toArray(), q: c.quaternion.toArray() };
+    });
+  const differs = (a, b) => a.some((v, i) => Math.abs(v - b[i]) > 1e-4);
+  const empty = { x: 1100, y: 120 };
+  let was = await pose();
+  await page.mouse.move(empty.x, empty.y);
+  await page.mouse.down({ button: "right" });
+  await page.mouse.move(empty.x + 80, empty.y + 30, { steps: 5 });
+  await page.mouse.up({ button: "right" });
+  await settle(200);
+  let now = await pose();
+  check("right-drag turns the camera where it stands", differs(was.q, now.q) && !differs(was.p, now.p), JSON.stringify(now));
+  was = now;
+  await page.mouse.down();
+  await page.mouse.move(empty.x + 160, empty.y + 90, { steps: 5 });
+  await page.mouse.up();
+  await settle(200);
+  now = await pose();
+  check("drag slides the view without turning it", differs(was.p, now.p) && !differs(was.q, now.q));
+  was = now;
+  await page.mouse.wheel(0, -400);
+  await settle(200);
+  now = await pose();
+  check("the wheel zooms", differs(was.p, now.p) && !differs(was.q, now.q));
+  was = now;
+  await page.keyboard.down("w");
+  await settle(300);
+  await page.keyboard.up("w");
+  await settle(100);
+  now = await pose();
+  check("W flies forward", differs(was.p, now.p));
+  const rest = await pose();
+  await settle(400);
+  check("the camera stops when the hand stops", !differs(rest.p, (await pose()).p));
+  await page.evaluate(() => window.codeatlas.debug().store.set({ camera: "orbit" }));
+  await settle(200);
+  was = await pose();
+  await page.mouse.move(800, 500);
+  await page.mouse.down({ button: "right" });
+  await page.mouse.move(880, 520, { steps: 5 });
+  await page.mouse.up({ button: "right" });
+  await settle(200);
+  now = await pose();
+  check("the orbit camera swings around what it points at", differs(was.q, now.q) && differs(was.p, now.p));
+  await page.evaluate(() => window.codeatlas.debug().store.set({ camera: "free" }));
+
+  // A still scene is not redrawn. Motion is switched off so no looping animation asks for frames.
+  await page.evaluate(() => window.codeatlas.debug().store.set({ motion: false }));
+  await page.mouse.move(5, 5);
+  await settle(800);
+  const drawn = await page.evaluate(async () => {
+    const scene = window.codeatlas.debug().scene;
+    const before = scene.stats().renders;
+    await new Promise((r) => setTimeout(r, 1000));
+    return scene.stats().renders - before;
+  });
+  check("nothing is drawn while nothing changes", drawn === 0, `${drawn} frames in a second`);
+  await page.evaluate(() => window.codeatlas.debug().store.set({ motion: true }));
+
+  // Switching layout keeps everything on screen.
+  for (const [strategy, mode] of [["districts", "ground"], ["constellation", "space"], ["circuit", "ground"], ["factory", "ground"]]) {
+    await page.evaluate((s) => window.codeatlas.debug().store.set({ strategy: s }), strategy);
+    await settle(900);
+    check(`the ${strategy} layout renders`, (await page.evaluate(() => window.codeatlas.debug().frame().mode)) === mode);
+  }
+
+  // An invalid atlas gives a readable problem list, not a blank page.
+  await page.goto(`${url}?x`);
+  await ready();
+  await page.evaluate(async () => {
+    const response = await fetch("/atlas/../invalid/E100-misspelt-field.atlas.json");
+    return response.status;
+  }).then((status) => check("the server refuses paths outside the atlas folder", status === 404, String(status)));
+  // -- everything drawn is data ---------------------------------------------------------
+  await page.evaluate(() => {
+    const d = window.codeatlas.debug();
+    d.api.stopFlow();
+    d.store.set({ strategy: "factory", motion: false, selection: null, filter: "", trace: null, info: true });
+    d.api.fit();
+  });
+  await settle(1500);
+  const inert = await page.evaluate(() => window.codeatlas.debug().scene.audit());
+  check("nothing drawn stands for nothing", inert.length === 0, JSON.stringify(inert));
+  // Sweep the pointer over the picture and note the first place each kind of thing answers.
+  const sweep = () => page.evaluate(() => {
+    const scene = window.codeatlas.debug().scene;
+    const rect = document.querySelector(".scene canvas").getBoundingClientRect();
+    const out = {};
+    for (let y = rect.top + 60; y < rect.bottom - 20; y += 6) {
+      for (let x = rect.left + 20; x < rect.right - 20; x += 6) {
+        const ref = scene.pick({ clientX: x, clientY: y });
+        if (!ref) continue;
+        const kind = `${ref.type}${ref.part ? "." + ref.part : ""}`;
+        // Keep a place that is not under a panel, so the mouse can reach it.
+        if (!out[kind] && document.elementFromPoint(x, y)?.tagName === "CANVAS") out[kind] = { x, y, ref };
+      }
+    }
+    return out;
+  });
+  // Small marks only draw when the camera is near enough to read them, so come closer first.
+  await page.mouse.move(700, 450);
+  for (let i = 0; i < 3; i++) await page.mouse.wheel(0, -120);
+  await settle(900);
+  let found = await sweep();
+  const kinds = Object.keys(found);
+  check("stations, belts, floors, notes, crates and ports all answer to the pointer", ["entity.body", "edge", "entity.floor", "entity.pip", "edge.crate", "edge.port"].every((k) => kinds.includes(k)), kinds.join(" "));
+
+  await page.mouse.move(found["entity.body"].x, found["entity.body"].y);
+  await settle(300);
+  check("the hover card says what the shape's channels stand for", (await page.locator(".card dl dt").count()) > 0, await page.locator(".card").innerText().catch(() => ""));
+  await page.mouse.move(found["entity.pip"].x, found["entity.pip"].y);
+  await settle(300);
+  const pipCard = await page.locator(".card").innerText().catch(() => "");
+  check("hovering a note's pip shows the note", pipCard.length > 20 && /Evidence/.test(pipCard), pipCard.replace(/\n/g, " / ").slice(0, 120));
+
+  await page.mouse.click(found["edge.crate"].x, found["edge.crate"].y);
+  await settle();
+  const played = await page.evaluate(() => window.codeatlas.debug().store.state.flow);
+  check("clicking a crate plays its flow from that step", played?.id === found["edge.crate"].ref.flow && played.step === found["edge.crate"].ref.index, JSON.stringify(played));
+  check("the flow marker stands for the step", (await page.evaluate(() => window.codeatlas.debug().scene.audit().length)) === 0);
+  // Playing a flow moves the camera, so look again for where things are.
+  await page.evaluate(() => { const d = window.codeatlas.debug(); d.api.stopFlow(); d.store.set({ selection: null }); d.api.fit(); });
+  await settle(1500);
+  found = await sweep();
+
+  await page.mouse.click(found["entity.body"].x, found["entity.body"].y, { button: "right" });
+  await settle(300);
+  const items = await page.locator(".menu .menu-item").allInnerTexts();
+  check("a right click offers what can be done with the thing", items.includes("Trace what this feeds"), items.join(" | "));
+  await page.locator(".menu .menu-item", { hasText: "Trace what this feeds" }).click();
+  await settle();
+  const traced = await page.evaluate(() => ({ focus: window.codeatlas.debug().frame().focus, trace: window.codeatlas.debug().store.state.trace }));
+  check("a trace follows the links from it", traced.focus === "trace" && traced.trace?.id === found["entity.body"].ref.id, JSON.stringify(traced));
+
+  await page.evaluate(() => window.codeatlas.debug().store.set({ trace: null, selection: null }));
+  await settle(600);
+  await page.locator(".bar .find").fill("kind:module");
+  await page.keyboard.press("Escape");
+  await settle(600);
+  const filtered = await page.evaluate(() => { const f = window.codeatlas.debug().frame(); return { focus: f.focus, matched: f.matched, glass: f.nodes.filter((n) => n.glass).length }; });
+  check("the filter bar keeps matches solid and counts them", filtered.focus === "filter" && filtered.matched > 0 && filtered.glass > 0, JSON.stringify(filtered));
+  await page.evaluate(() => window.codeatlas.debug().api.back());
+  await settle(600);
+  check("Back returns to the view before", (await page.evaluate(() => window.codeatlas.debug().store.state.filter)) === "");
+
+  await page.evaluate(() => window.codeatlas.debug().store.set({ colorBy: "kind" }));
+  await settle(600);
+  await page.locator('[data-tray="look"]').dispatchEvent("click");
+  await settle(300);
+  check("the Colour tray opens from the bar", await page.locator('.tray[data-kind="look"]').isVisible());
+  const entry = page.locator(".legend-entry").first();
+  // The tray may sit under the Stories dock, so press the entry without the pointer.
+  const value = (await entry.locator("span").first().textContent()).trim();
+  await entry.dispatchEvent("click");
+  await page.evaluate(() => document.activeElement?.blur());
+  await settle(600);
+  check("a legend entry is a filter", (await page.evaluate(() => window.codeatlas.debug().store.state.filter)) === `kind=${value}`, value);
+  await page.evaluate(() => window.codeatlas.debug().store.set({ colorBy: "atlas", filter: "", info: false, motion: true }));
+  await settle();
+
+  // -- explode ---------------------------------------------------------------------------
+  const levelsOf = () => page.evaluate(() => { const d = window.codeatlas.debug(); const f = d.frame(); return { shown: f.visible.size, all: d.world.entities.size, loose: f.edges.filter((e) => !e.path || e.path.length < 2).length, edges: f.edges.length }; });
+  await page.evaluate(() => window.codeatlas.debug().api.explodeTo(0));
+  await settle(800);
+  const closed = await levelsOf();
+  await page.evaluate(() => window.codeatlas.debug().api.explodeTo(99));
+  await settle(1200);
+  const apart = await levelsOf();
+  check("Explode opens the system into all its parts", closed.shown < apart.shown && apart.shown === apart.all, JSON.stringify({ closed, apart }));
+  check("every link stays attached and routed when exploded", apart.edges > 0 && apart.loose === 0, JSON.stringify(apart));
+  await page.locator(".scene canvas").focus().catch(() => {});
+  await page.keyboard.press("[");
+  await settle(800);
+  check("[ closes one level", (await levelsOf()).shown < apart.shown);
+  await page.keyboard.press("?");
+  await settle(300);
+  check("? lists the controls", (await page.locator(".keys dt").count()) > 10);
+  await page.keyboard.press("?");
+
+  // The answer card: who looks after it, how to reach them, links, and the run-it card.
+  await page.evaluate(() => window.codeatlas.debug().api.select({ type: "entity", id: "todo/server/mailer" }));
+  await settle(500);
+  const card = await page.evaluate(() => {
+    const sections = [...document.querySelectorAll(".panel .panel-section h3, .panel section h3")].map((x) => x.textContent);
+    return { sections, owner: document.querySelector(".team-section .owner-name")?.textContent, contact: document.querySelector(".team-section .contact button")?.textContent, links: document.querySelectorAll(".team-links a").length };
+  });
+  check("the panel names the owning team and how to reach it", card.owner === "Notifications" && card.contact === "#todo-notify", JSON.stringify(card));
+  check("the team comes first, right after the header", card.sections[0] === "Who looks after it", JSON.stringify(card.sections));
+  check("links open from the panel", card.links >= 1);
+  await page.screenshot({ path: resolve(repo, "examples/private/team-card.png") }).catch(() => {});
+  await page.locator(".team-section .owner-name").first().click();
+  await settle(300);
+  check("clicking the team filters to what it owns", (await page.evaluate(() => window.codeatlas.debug().store.state.filter)) === "owner=Notifications");
+  await page.evaluate(() => window.codeatlas.debug().store.set({ filter: "" }));
+  await page.evaluate(() => window.codeatlas.debug().api.select({ type: "entity", id: "todo/server" }));
+  await settle(500);
+  check("a repository shows its run-it card", (await page.locator(".run-it .command code").count()) === 3);
+
+  await page.evaluate(() => window.codeatlas.open({ text: '{"atlas_version":"0.1.0","meta":{"title":"x"},"entities":[{"id":"a","kind":"module","nam":"a"}]}', url: null, name: "broken.atlas.json" }));
+  await settle();
+  check("an invalid atlas shows its problems", (await page.locator(".welcome .problems li").count()) > 0);
+
+  check("no console errors", errors.length === 0, errors.join(" | "));
+} finally {
+  stop(server);
+  rmSync(sidecar, { force: true });
+}
+
+// -- a plugin, end to end: the neon example's shape, facet, layer and describers ----------
+const neonAtlas = resolve(repo, "examples/plugin/neon.atlas.json");
+const neonSidecar = resolve(repo, "examples/plugin/neon.layout.json");
+const neonPort = port + 100;
+const neonServer = spawn(
+  "uv",
+  ["run", "--quiet", "codeatlas", "view", neonAtlas, "--no-open", "--port", String(neonPort), "--pack", resolve(repo, "examples/plugin/neon"), "--plugin", resolve(repo, "examples/plugin/spire.plugin.js")],
+  { cwd: repo, stdio: "inherit" },
+);
+await new Promise((r) => setTimeout(r, 2500));
+try {
+  errors.length = 0;
+  await page.goto(`http://127.0.0.1:${neonPort}/`);
+  await ready();
+  await settle(600);
+  const toasts = await page.locator(".toast").allTextContents();
+  check("a plugin loads without a complaint", !toasts.some((t) => t.includes("Plugin")) && errors.length === 0, [...toasts, ...errors].join(" | "));
+  await page.evaluate(() => window.codeatlas.debug().store.set({ show: new Set(["neon:glow"]), sizeBy: "neon:shaders" }));
+  await settle(800);
+  const glow = await page.evaluate(() => {
+    const d = window.codeatlas.debug();
+    return { beams: d.frame().extras.filter((e) => e.ref.type === "neon:beam").map((b) => b.ref.id), height: d.frame().encoding.channels("renderer").map((c) => c.label) };
+  });
+  check("a plugin's layer draws parts that carry data, and its facet drives height", glow.beams.length > 0 && glow.height.includes("Shaders"), JSON.stringify(glow));
+  // Layer switches sit in the Layers tray on the bottom bar.
+  await page.locator('[data-tray="layers"]').dispatchEvent("click");
+  await settle(300);
+  const switches = await page.evaluate(() => [...document.querySelectorAll('.tray[data-kind="layers"] [aria-pressed]')].filter((el) => el.textContent?.trim() === "Glow").length);
+  check("a plugin's layer gets a Show switch", switches > 0);
+  check("no console errors with a plugin", errors.length === 0, errors.join(" | "));
+} finally {
+  await browser.close();
+  stop(neonServer);
+  rmSync(neonSidecar, { force: true });
+}
+console.log(failures.length ? `\n${failures.length} failed` : "\nAll checks passed");
+process.exit(failures.length ? 1 : 0);

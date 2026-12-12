@@ -1,0 +1,114 @@
+name = "dotnet_desktop"
+description = ".NET desktop and device apps (WPF, WinUI, MAUI, WinForms, Avalonia) and classic Windows services: which project is the app, where it starts, and which XAML view uses which class."
+requires = ["dotnet"]
+# Written by packaging. `*.Designer.cs` stays: the designer half of a form is generated, yet it
+# is the only place that says which handler a button calls.
+ignore = ["AppPackages", "BundleArtifacts"]
+# Written by the XAML compiler, when committed at all: kept so references resolve, never counted.
+generated = ["*.g.cs", "*.g.i.cs"]
+
+# The UI framework is a line in a project file: `<UseWPF>true`, `<UseWindowsForms>`, `<UseWinUI>`,
+# `<UseMaui>`, the old-style assembly references, the Windows App SDK or Avalonia package, or
+# `System.ServiceProcess` for a classic Windows service. A stray .xaml file is not enough.
+[[present]]
+file = "*.csproj"
+contains = '<Use(?:WPF|WindowsForms|WinUI|Maui)>\s*true|Include="(?:PresentationFramework|System\.Windows\.Forms|Microsoft\.WindowsAppSDK|Avalonia|System\.ServiceProcess)\b'
+
+[[present]]
+file = "*.fsproj"
+contains = '<Use(?:WPF|WindowsForms|WinUI|Maui)>\s*true|Include="(?:PresentationFramework|System\.Windows\.Forms|Microsoft\.WindowsAppSDK|Avalonia|System\.ServiceProcess)\b'
+
+[[present]]
+file = "*.vbproj"
+contains = '<Use(?:WPF|WindowsForms|WinUI|Maui)>\s*true|Include="(?:PresentationFramework|System\.Windows\.Forms|Microsoft\.WindowsAppSDK|Avalonia|System\.ServiceProcess)\b'
+
+[languages]
+# The same claim as the dotnet pack's. ".axaml" is Avalonia's spelling.
+".xaml" = { name = "xaml", role = "markup" }
+".axaml" = { name = "xaml", role = "markup" }
+".resx" = { name = "resx", role = "data" }
+".appxmanifest" = { name = "appx-manifest", role = "config" }
+
+# The dotnet pack already reports App.xaml (WPF, WinUI, MAUI) as "desktop-app". Event handlers,
+# commands and `InitializeComponent` are deliberately absent: every view has them.
+
+[[entries]]
+files = "**/app.axaml"
+what = "desktop-app"
+trigger = "The user opens the app."
+trigger_kind = "person"
+
+[[entries]]
+suffixes = [".cs"]
+pattern = '\bApplication\.Run\(\s*new\s+(\w+)'
+what = "desktop-app"
+trigger = "The user opens the app. This form is the main window."
+trigger_kind = "person"
+
+# The composition root of a MAUI app: services, pages and handlers are registered here. Each
+# platform's own bootstrap (Platforms/*/) calls it, so those are not separate starts.
+[[entries]]
+suffixes = [".cs"]
+pattern = '\bstatic\s+MauiApp\s+CreateMauiApp\s*\('
+what = "maui-app"
+trigger = "The user opens the app on a phone or desktop."
+trigger_kind = "person"
+
+# .NET Framework style service. Generic-host daemons (`UseWindowsService`) are in the aspnet pack.
+[[entries]]
+suffixes = [".cs"]
+pattern = '\bclass\s+(\w+)\s*:\s*(?:[\w.]+\.)?ServiceBase\b'
+what = "os-service"
+trigger = "The Windows service manager starts the service and calls OnStart."
+trigger_kind = "lifecycle"
+
+# A view names its code-behind class. The class is the sibling `View.xaml.cs` by convention.
+[[references]]
+suffixes = [".xaml", ".axaml"]
+pattern = '\bx:Class="([\w.]+)"'
+resolve = "xaml-class"
+basis = "name"
+
+# The first window, and merged dictionaries: a path to another XAML file. Images, fonts and
+# other `Source=` values are left out, they are assets.
+[[references]]
+suffixes = [".xaml", ".axaml"]
+pattern = '\b(?:StartupUri|Source)="([^"{]+\.a?xaml)"'
+resolve = "xaml-source"
+basis = "path"
+
+# A view placing another view or control of this codebase: `<views:SettingsView />`. Toolkit
+# controls resolve to nothing and are dropped. `x:`, `d:` and `mc:` are the XAML language itself.
+[[references]]
+suffixes = [".xaml", ".axaml"]
+pattern = '<(?!x:|d:|mc:)\w+:(\w+)[\s/>]'
+resolve = "xaml-type"
+basis = "name"
+
+# Compiled bindings name the view model class (MAUI, WinUI, Avalonia). A `DataContext` set in
+# code-behind or by a DI container is invisible here.
+[[references]]
+suffixes = [".xaml", ".axaml"]
+pattern = '\bx:DataType="(?:\w+:)?(\w+)"'
+resolve = "xaml-type"
+basis = "name"
+
+# `xmlns:vm="clr-namespace:App.ViewModels"` (WPF) and `using:App.ViewModels` (WinUI, Avalonia)
+# name a namespace. The dotnet pack's resolver turns it into the folder that declares it.
+[[references]]
+suffixes = [".xaml", ".axaml"]
+pattern = 'xmlns:\w+="(?:clr-namespace|using):([\w.]+)'
+resolve = "dotnet-namespace"
+basis = "name"
+
+# A URI scheme the operating system hands to the app: other programs and web pages use it.
+[[literals]]
+suffixes = [".appxmanifest"]
+pattern = '<(?:uap\d*:)?Protocol\s+Name="([^"]+)"'
+kind = "uri-scheme"
+
+# The name the service manager knows a classic service by (`sc start Name`).
+[[literals]]
+suffixes = [".cs"]
+pattern = '\bServiceName\s*=\s*"([^"]+)"'
+kind = "dotnet-windows-service"

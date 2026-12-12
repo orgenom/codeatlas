@@ -1,0 +1,382 @@
+{
+  "entities": {
+    "todo": {
+      "shape": "block",
+      "params": {},
+      "expanded": {
+        "shape": "plate",
+        "params": {}
+      }
+    },
+    "todo/server": {
+      "shape": "block",
+      "params": {},
+      "expanded": {
+        "shape": "plate",
+        "params": {
+          "padding": 1
+        }
+      }
+    },
+    "todo/server/app": {
+      "shape": "block",
+      "params": {},
+      "expanded": {
+        "shape": "plate",
+        "params": {}
+      }
+    },
+    "todo/server/tools": {
+      "shape": "block",
+      "params": {},
+      "expanded": {
+        "shape": "plate",
+        "params": {}
+      }
+    },
+    "todo/server/http": {
+      "shape": "gate",
+      "params": {
+        "lanes": 2
+      }
+    },
+    "todo/server/api": {
+      "shape": "block",
+      "params": {
+        "height": {
+          "bind": "metrics.loc",
+          "scale": "log",
+          "range": [
+            0.5,
+            4.0
+          ]
+        },
+        "color": {
+          "bind": "tech.0",
+          "scale": "categorical"
+        }
+      }
+    },
+    "todo/server/service": {
+      "shape": "hub",
+      "params": {
+        "height": {
+          "bind": "metrics.loc",
+          "scale": "log",
+          "range": [
+            0.5,
+            4.0
+          ]
+        },
+        "color": {
+          "bind": "tech.0",
+          "scale": "categorical"
+        },
+        "spokes": 4,
+        "speed": 0.5,
+        "emphasis": 0.6
+      },
+      "expanded": {
+        "shape": "plate",
+        "params": {}
+      }
+    },
+    "todo/server/service/add": {
+      "shape": "pebble",
+      "params": {
+        "symbol": "function",
+        "public": true
+      }
+    },
+    "todo/server/store": {
+      "shape": "block",
+      "params": {
+        "height": {
+          "bind": "metrics.loc",
+          "scale": "log",
+          "range": [
+            0.5,
+            4.0
+          ]
+        },
+        "color": {
+          "bind": "tech.0",
+          "scale": "categorical"
+        }
+      },
+      "expanded": {
+        "shape": "plate",
+        "params": {}
+      }
+    },
+    "todo/server/store/base": {
+      "shape": "pebble",
+      "params": {
+        "symbol": "type",
+        "public": true
+      }
+    },
+    "todo/server/store/sqlite": {
+      "shape": "pebble",
+      "params": {
+        "symbol": "class"
+      }
+    },
+    "todo/server/mailer": {
+      "shape": "block",
+      "params": {
+        "height": {
+          "bind": "metrics.loc",
+          "scale": "log",
+          "range": [
+            0.5,
+            4.0
+          ]
+        },
+        "color": {
+          "bind": "tech.0",
+          "scale": "categorical"
+        },
+        "animation": "pulse"
+      }
+    },
+    "todo/server/audit": {
+      "shape": "block",
+      "params": {
+        "height": {
+          "bind": "metrics.loc",
+          "scale": "log",
+          "range": [
+            0.5,
+            4.0
+          ]
+        },
+        "color": {
+          "bind": "tech.0",
+          "scale": "categorical"
+        }
+      }
+    },
+    "todo/server/models": {
+      "shape": "block",
+      "params": {
+        "height": {
+          "bind": "metrics.loc",
+          "scale": "log",
+          "range": [
+            0.5,
+            4.0
+          ]
+        },
+        "color": {
+          "bind": "tech.0",
+          "scale": "categorical"
+        },
+        "surface": "hologram"
+      }
+    },
+    "todo/server/gen": {
+      "shape": "beacon",
+      "params": {
+        "height": 1.5,
+        "color": {
+          "bind": "tech.0",
+          "scale": "categorical"
+        }
+      }
+    },
+    "todo/server/contract": {
+      "shape": "tablet",
+      "params": {}
+    },
+    "todo/db": {
+      "shape": "drum",
+      "params": {
+        "bands": 1,
+        "color": "accent-3"
+      },
+      "expanded": {
+        "shape": "plate",
+        "params": {}
+      }
+    },
+    "todo/outside": {
+      "shape": "block",
+      "params": {},
+      "expanded": {
+        "shape": "plate",
+        "params": {}
+      }
+    },
+    "todo/mail": {
+      "shape": "orb",
+      "params": {
+        "animation": "pulse",
+        "ring": true
+      }
+    },
+    "todo/client": {
+      "shape": "figure",
+      "params": {}
+    },
+    "todo/db/todo": {
+      "shape": "shelf",
+      "params": {
+        "columns": 3
+      }
+    },
+    "todo/server/tests": {
+      "shape": "block",
+      "params": {},
+      "expanded": {
+        "shape": "plate",
+        "params": {}
+      }
+    },
+    "todo/server/tests/service": {
+      "shape": "block",
+      "params": {
+        "height": {
+          "bind": "metrics.loc",
+          "scale": "log",
+          "range": [
+            0.5,
+            4.0
+          ]
+        },
+        "color": {
+          "bind": "tech.0",
+          "scale": "categorical"
+        }
+      }
+    }
+  },
+  "relationships": [
+    {
+      "shape": "pipe",
+      "params": {
+        "flow": "forward"
+      }
+    },
+    {
+      "shape": "line",
+      "params": {}
+    },
+    {
+      "shape": "line",
+      "params": {}
+    },
+    {
+      "shape": "line",
+      "params": {}
+    },
+    {
+      "shape": "pipe",
+      "params": {
+        "flow": "forward"
+      }
+    },
+    {
+      "shape": "pipe",
+      "params": {
+        "flow": "forward"
+      }
+    },
+    {
+      "shape": "pipe",
+      "params": {
+        "color": "accent-3"
+      }
+    },
+    {
+      "shape": "pipe",
+      "params": {
+        "color": "accent-3",
+        "flow": "forward",
+        "width": 2
+      }
+    },
+    {
+      "shape": "line",
+      "params": {
+        "paint": "dashed"
+      }
+    },
+    {
+      "shape": "arc",
+      "params": {}
+    },
+    {
+      "shape": "arc",
+      "params": {}
+    },
+    {
+      "shape": "arc",
+      "params": {
+        "dash": true
+      }
+    },
+    {
+      "shape": "line",
+      "params": {}
+    },
+    {
+      "shape": "pipe",
+      "params": {
+        "flow": "forward"
+      }
+    },
+    {
+      "shape": "line",
+      "params": {
+        "paint": "dashed"
+      }
+    },
+    {
+      "shape": "line",
+      "params": {
+        "paint": "double"
+      }
+    }
+  ],
+  "groups": {
+    "rt/host": {
+      "shape": "plate",
+      "params": {}
+    },
+    "rt/process": {
+      "shape": "dome",
+      "params": {
+        "wall": "solid"
+      }
+    },
+    "layer/edge": {
+      "shape": "fence",
+      "params": {
+        "terrace": true,
+        "color": "muted"
+      }
+    },
+    "layer/logic": {
+      "shape": "fence",
+      "params": {
+        "terrace": true,
+        "color": "muted"
+      }
+    },
+    "layer/data": {
+      "shape": "fence",
+      "params": {
+        "terrace": true,
+        "color": "muted"
+      }
+    },
+    "domain/reminders": {
+      "shape": "tint",
+      "params": {
+        "color": "accent-4",
+        "strength": 0.4
+      }
+    }
+  }
+}

@@ -1,0 +1,54 @@
+name = "neutralino"
+description = "Neutralinojs apps: neutralino.config.json, where the client library starts, the page the window loads, event names, extensions."
+markers = ["neutralino.config.json"]
+requires = ["node"]             # JS languages and relative imports (a package.json is optional)
+# The client library and the runtime binaries are downloaded by `neu update`, not written here.
+ignore = ["neutralino.js", "neutralino.mjs", "neutralino.d.ts", "**/bin/neutralino-*"]
+
+[languages]
+"neutralino.config.json" = { name = "neutralino-config", role = "config" }
+
+# `Neutralino.init()` connects the page to the native runtime. Before it no native call works,
+# so it marks the page script the app starts in.
+[[entries]]
+suffixes = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".vue", ".svelte", ".html"]
+pattern = '\bNeutralino\.init\('
+what = "desktop-app"
+trigger = "The user launches the app: the runtime opens the window and the page connects to it."
+trigger_kind = "lifecycle"
+
+# The page listening for runtime, window and extension events.
+[[entries]]
+suffixes = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".vue", ".svelte", ".html"]
+pattern = '\bNeutralino\.events\.on\('
+what = "ipc-listeners"
+trigger = "The runtime, another window or an extension dispatches an event."
+trigger_kind = "event"
+
+# The config names the page the window loads: `"url": "/resources/index.html"`, read from
+# the app's folder (or `documentRoot`).
+[[references]]
+suffixes = ["neutralino.config.json"]
+pattern = '"url"\s*:\s*"(/[^"]*)"'
+resolve = "neutralino-page"
+
+# Event names. Built-in ones (`windowClose`, `trayMenuItemClicked`) come from the runtime;
+# custom ones pair a `dispatch` / `broadcast` with an `on`, across windows and extensions.
+[[literals]]
+suffixes = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".vue", ".svelte", ".html"]
+pattern = '''\bNeutralino\.events\.(?P<via>on)\(\s*['"`](?P<value>[^'"`$]+)['"`]'''
+kind = "channel"
+role = "consumer"
+
+[[literals]]
+suffixes = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".vue", ".svelte", ".html"]
+pattern = '''\bNeutralino\.events\.(?P<via>dispatch|broadcast)\(\s*['"`](?P<value>[^'"`$]+)['"`]'''
+kind = "channel"
+role = "producer"
+
+# `extensions.dispatch('js.neutralino.sampleextension', 'eventToExtension', data)`.
+[[literals]]
+suffixes = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".vue", ".svelte", ".html"]
+pattern = '''\bNeutralino\.extensions\.(?P<via>dispatch|broadcast)\(\s*(?:['"`](?P<extension>[^'"`$]+)['"`]\s*,\s*)?['"`](?P<value>[^'"`$]+)['"`]'''
+kind = "channel"
+role = "producer"

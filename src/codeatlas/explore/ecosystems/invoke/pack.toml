@@ -1,0 +1,23 @@
+name = "invoke"
+description = "Invoke and Fabric: the `@task` functions of a tasks.py or fabfile.py as one entry surface."
+requires = ["python"]
+# `tasks.py` is also the usual name of a Celery tasks module, so the file name alone proves
+# nothing: the file must import invoke or fabric. A `tasks/` package is left out.
+markers = ["tasks.py", "fabfile.py"]
+
+[[present]]
+file = "tasks.py"
+contains = '^\s*(?:from\s+(?:invoke|fabric)\b|import\s+(?:invoke|fabric)\b)'
+
+[[present]]
+file = "fabfile.py"
+contains = '^\s*(?:from\s+(?:invoke|fabric)\b|import\s+(?:invoke|fabric)\b)'
+
+# One candidate per file with a count. The row cannot check the import, so in a repository
+# that has both an Invoke `tasks.py` and a Celery `tasks.py`, the Celery one is listed too.
+[[entries]]
+include = ["tasks.py", "fabfile.py"]
+pattern = '^@(?:invoke\.|fabric\.)?task\b'
+what = "task-pipeline"
+trigger = "Someone or CI runs `invoke <task>` (or `fab <task>`)."
+trigger_kind = "person"

@@ -1,0 +1,26 @@
+name = "taskfile"
+description = "Task (taskfile.dev): the tasks as one entry surface per Taskfile, task dependencies and calls, included Taskfiles, the scripts a task runs, and environment names."
+# Task looks for these names (and their `.dist` forms) in the folder it is run in.
+markers = ["Taskfile.yml", "Taskfile.yaml", "Taskfile.dist.yml", "Taskfile.dist.yaml"]
+# `.task/` holds Task's checksums of `sources:`; it is written by the tool.
+ignore = [".task"]
+
+# Entries, dependencies and environment names are in detect.py: they need the YAML nesting.
+#
+# Both reference rows look at every YAML file, because an included Taskfile may have any name
+# (`includes: {docker: ./ops/docker.yml}`) and a row cannot follow that. The resolvers answer
+# only for a Taskfile or a file one includes, so other YAML is never read as tasks.
+
+# `includes:` entries, short (`docs: ./docs`) and long (`taskfile: ./docs/Taskfile.yml`).
+# The resolver answers only for a value that is really under `includes:` in that file.
+[[references]]
+suffixes = [".yml", ".yaml"]
+pattern = '''^\s+[\w-]+:\s*["']?([^\s"'#{}\[\]|>]+)["']?\s*$'''
+resolve = "taskfile-include"
+
+# A script a command runs: `- ./scripts/build.sh`, `cmd: python tools/gen.py`,
+# `- '{{.ROOT_DIR}}/ci/test.sh'`. Left out: comment lines, a second script on one line.
+[[references]]
+suffixes = [".yml", ".yaml"]
+pattern = '''^(?!\s*#).*?(?:^|[\s"'=(;&|`@:\[])((?:\$\{[^}]+\}|\{\{[^}]*\}\}|\$\w+|\.{1,2})?/?[\w.-]+(?:/[\w.-]+)*\.(?:sh|bash|zsh|ps1|bat|cmd|py|rb|pl|js|mjs|cjs|ts))(?=$|[\s"';)&|<>`,\]])'''
+resolve = "taskfile-script"

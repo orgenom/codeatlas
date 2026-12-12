@@ -1,0 +1,25 @@
+name = "typeorm"
+description = "TypeORM: the data source that proves the engine, entity table names and migrations."
+requires = ["node", "datastore"]   # datastore: the engine names detect.py imports
+
+# The dependency, or ormconfig.*, the file TypeORM 0.2 read. The engine is then read from
+# wherever a data source is written: `data-source.ts` (the name the TypeORM 0.3 documentation
+# and CLI use), or any file with `new DataSource(` or NestJS's `TypeOrmModule.forRoot(`.
+# The value must look like a version, so a script of the same name does not count.
+[[present]]
+file = "package.json"
+contains = '''"(?:typeorm|@nestjs/typeorm)"\s*:\s*"(?:[~^<>=v ]*\d|\*|latest|next|workspace:|catalog:|npm:|file:|link:|git[+:]|github:|https?:)'''
+
+[[present]]
+file = "ormconfig.*"
+contains = '\S'
+
+# @Entity("users") and @Entity({ name: "users" }). A bare @Entity() takes its table name from
+# the class name through the naming strategy, which is not a literal, so it is left out.
+[[tables]]
+suffixes = [".ts", ".js"]
+pattern = '''@Entity\(\s*['"`](\w+)['"`]'''
+
+[[tables]]
+suffixes = [".ts", ".js"]
+pattern = '''@Entity\(\s*\{[^}]*\bname\s*:\s*['"`](\w+)['"`]'''

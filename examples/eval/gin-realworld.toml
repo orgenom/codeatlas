@@ -1,0 +1,120 @@
+# What a good atlas of gothinkster/golang-gin-realworld-example-app contains.
+# A small Go service: the go, go_web (gin), github_actions and shell_scripts packs.
+#
+#   git clone https://github.com/gothinkster/golang-gin-realworld-example-app rw
+#   git -C rw checkout de2be2ab883217c609a22b3872f200d9fad9cfb9
+#   (skill run, mapping rw as the source `realworld`)
+#   codeatlas eval <atlas> --expect examples/eval/gin-realworld.toml --root realworld=rw
+#
+# Paths are relative to the clone. Names are regular expressions, case-insensitive.
+
+name = "gin-realworld"
+
+[target]
+repo = "https://github.com/gothinkster/golang-gin-realworld-example-app"
+commit = "de2be2ab883217c609a22b3872f200d9fad9cfb9"
+source = "realworld"
+
+[entry_points]
+exhaustive = true
+also_ok = ["scripts/**", ".github/workflows/spec-*.yml"]
+
+[[entry_points.expect]]
+path = "hello.go"
+trigger_kind = "lifecycle"
+why = "main: opens the database, migrates, mounts the routes and listens."
+
+[[entry_points.expect]]
+path = "users/routers.go"
+trigger_kind = "request"
+why = "/api/users, /api/user, /api/profiles. An API interface linked to the users package counts."
+
+[[entry_points.expect]]
+path = "articles/routers.go"
+trigger_kind = "request"
+why = "/api/articles and /api/tags."
+
+[[entry_points.expect]]
+path = ".github/workflows/ci.yml"
+trigger_kind = "pipeline"
+why = "Tests and lint on every push and pull request."
+
+[[links.expect]]
+from = { path = "hello.go" }
+to = { path = "users" }
+
+[[links.expect]]
+from = { path = "hello.go" }
+to = { path = "articles" }
+
+[[links.expect]]
+from = { path = "hello.go" }
+to = { path = "common" }
+why = "common.Init opens the database."
+
+[[links.expect]]
+from = { path = "articles" }
+to = { path = "users" }
+why = "Articles carry their author and need the current user."
+
+[[links.expect]]
+from = { path = "users" }
+to = { path = "common" }
+
+[[links.expect]]
+from = { path = "articles" }
+to = { path = "common" }
+
+[[links.expect]]
+from = { path = "users" }
+to = { kind = ["datastore", "table"] }
+kind = ["reads", "writes"]
+
+[[links.expect]]
+from = { path = "articles" }
+to = { kind = ["datastore", "table"] }
+kind = ["reads", "writes"]
+
+[externals]
+exhaustive = true
+also_ok = ["realworld|spec|bruno|github|postman|client|browser|user"]
+
+[[externals.expect]]
+name = "sqlite|gorm|database|db"
+kind = "datastore"
+
+[[flows.expect]]
+trigger = "regist|sign ?up"
+visits = ["users/routers.go", "users/models.go"]
+
+[[flows.expect]]
+trigger = "log ?in|sign ?in"
+visits = ["users/routers.go"]
+
+[[flows.expect]]
+trigger = "article"
+visits = ["articles/routers.go", "articles/models.go"]
+
+[[flows.expect]]
+trigger = "start|launch|boot|serve|run"
+visits = ["hello.go", "common/database.go"]
+
+[[flows.expect]]
+trigger = "push|pull request|ci"
+visits = [".github/workflows/ci.yml"]
+
+[forbidden]
+entity_paths = ["data/**", "vendor/**"]
+
+[behaviour]
+# The API is used by a client; nothing in the code keeps named states.
+actors = ["client|user|reader|writer"]
+
+[[behaviour.verifies]]
+from = { path = "users/unit_test.go" }
+to = { path = "users" }
+why = "Each feature package has a unit_test.go beside it."
+
+[[behaviour.verifies]]
+from = { path = "articles/unit_test.go" }
+to = { path = "articles" }

@@ -1,0 +1,49 @@
+name = "react"
+description = "React apps: where the app mounts in the page, the client router table and its route paths."
+requires = ["node", "js_literals"]   # js_literals: `fetch("/api/x")` and env names
+
+# React has no file of its own: it is a dependency line. `react-dom` and `react-native`
+# always come with `react`, so one row is enough.
+# The value must look like a version, so a script of the same name does not count.
+[[present]]
+file = "package.json"
+contains = '''"react"\s*:\s*"(?:[~^<>=v ]*\d|\*|latest|next|workspace:|catalog:|npm:|file:|link:|git[+:]|github:|https?:)'''
+
+# Why so few rows: components and hooks are in nearly every file of a React codebase, so
+# they are not candidates. What a script can point at is the one place the app takes over
+# the page and the one place URLs are tied to components. These hold with any bundler
+# (Vite, webpack, Parcel, Create React App); under Next.js or Remix the framework mounts
+# and routes, the rows find nothing, and the framework's pack speaks.
+
+# React 18+ `createRoot` / `hydrateRoot`, and the legacy `ReactDOM.render`.
+[[entries]]
+suffixes = [".tsx", ".jsx", ".ts", ".js", ".mjs"]
+exclude = ["*.test.*", "*.spec.*", "*.stories.*", "**/__tests__/**", "**/__mocks__/**"]   # each test mounts its own tree
+pattern = '\b(?:createRoot|hydrateRoot|ReactDOM\.render)\('
+what = "spa-mount"
+trigger = "The browser runs the entry module and the app takes over the page."
+trigger_kind = "lifecycle"
+
+# The route table. React Router (data and JSX forms) and TanStack Router's root route.
+# `<Route` rows are not matched here, only the container, so a table is one candidate.
+[[entries]]
+suffixes = [".tsx", ".jsx", ".ts", ".js", ".mjs"]
+exclude = ["*.test.*", "*.spec.*", "*.stories.*", "**/__tests__/**", "**/__mocks__/**"]   # tests wrap components in a MemoryRouter
+pattern = '\b(?:createBrowserRouter|createHashRouter|createMemoryRouter|createRootRoute|createRootRouteWithContext)\(|<(?:Routes|BrowserRouter|HashRouter|RouterProvider)\b'
+what = "router"
+trigger = "The address changes (a link, the back button, first load) and the router picks a component."
+trigger_kind = "person"
+
+# Client route paths, where the path is on the line: `<Route path="/x">` and TanStack's
+# `createFileRoute("/x")`. The object form (`{ path: "/x", element }`) is the same line Vue
+# Router writes and is a row of the `vite` pack: without Vite it is missed.
+[[literals]]
+suffixes = [".tsx", ".jsx"]
+exclude = ["*.test.*", "*.spec.*", "*.stories.*", "**/__tests__/**"]
+pattern = '''<Route\b[^>]*\bpath=["']([^"']+)["']'''
+kind = "route"
+
+[[literals]]
+suffixes = [".ts", ".tsx", ".js", ".jsx"]
+pattern = '''\bcreate(?:Lazy)?FileRoute\(\s*['"]([^'"]+)['"]'''
+kind = "route"

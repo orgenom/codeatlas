@@ -1,0 +1,18 @@
+{
+  "atlas_version": "0.2.0",
+  "meta": { "title": "A loop between two packages", "description": "No two modules call each other, but web needs billing and billing needs web." },
+  "entities": [
+    { "id": "web", "kind": "package", "name": "web" },
+    { "id": "web/routes", "kind": "module", "name": "routes", "parent": "web" },
+    { "id": "web/format", "kind": "module", "name": "format", "parent": "web" },
+    { "id": "billing", "kind": "package", "name": "billing" },
+    { "id": "billing/invoice", "kind": "module", "name": "invoice", "parent": "billing" },
+    { "id": "billing/tax", "kind": "module", "name": "tax", "parent": "billing" }
+  ],
+  "relationships": [
+    { "kind": "calls", "from": "web/routes", "to": "billing/invoice" },
+    { "kind": "depends_on", "from": "billing/tax", "to": "web/format" },
+    { "kind": "calls", "from": "web/routes", "to": "web/format" },
+    { "kind": "calls", "from": "billing/invoice", "to": "billing/tax" }
+  ]
+}

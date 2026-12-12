@@ -1,0 +1,96 @@
+name = "ruby"
+description = "Ruby gems and applications: gemspecs, Gemfile dependencies, executables, Rack apps, Rake tasks and requires."
+# A Gemfile or a gemspec marks a Ruby project. A lone `.rb` script does not switch the pack on:
+# the base pack still counts it as Ruby.
+markers = ["Gemfile", "*.gemspec"]
+# Installed gems, bundler's own state, test coverage reports, runtime scratch and logs, and
+# built gem archives. `log` is written as `*.log` so a folder of code named `log` is kept.
+ignore = ["**/vendor/bundle", ".bundle", "coverage", "tmp", "*.log", "*.gem"]
+
+[languages]
+".rb" = "ruby"
+".rake" = "ruby"
+".ru" = "ruby"
+"rakefile" = "ruby"
+# Manifests are Ruby too, but they describe the build and do not count as code.
+".gemspec" = { name = "gemspec", role = "config" }
+"gemfile" = { name = "gemfile", role = "config" }
+"gemfile.lock" = { name = "gemfile-lock", role = "data" }
+".erb" = { name = "erb", role = "markup" }
+".haml" = { name = "haml", role = "markup" }
+".slim" = { name = "slim", role = "markup" }
+
+# Executables in bin/ and exe/, gem and app units, Gemfile dependencies, the whenever
+# schedule and namespaced Rake task names are in detect.py: they need a folder or a block.
+
+# `if __FILE__ == $0`: the file is also a program.
+[[entries]]
+suffixes = [".rb"]
+pattern = '^\s*if\s+(?:__FILE__\s*==\s*\$(?:0|PROGRAM_NAME)|\$(?:0|PROGRAM_NAME)\s*==\s*__FILE__)'
+what = "script"
+trigger = "Run as a program."
+trigger_kind = "person"
+
+# Thor, dry-cli and OptionParser. A bare ARGV read is left out: it is in too many files.
+[[entries]]
+suffixes = [".rb"]
+pattern = '^\s*class\s+\w+\s*<\s*(?:Thor|Dry::CLI::Command)\b|\bOptionParser\.new\b'
+what = "cli"
+trigger = "Someone runs the command."
+trigger_kind = "person"
+
+# One candidate per Rakefile or .rake file, with the number of tasks as its count.
+# `desc` lines are left out: a task without a description is still a task.
+[[entries]]
+suffixes = [".rake", "rakefile"]
+pattern = '''^\s*(?:Rake::)?task\s*\(?\s*[:"'\w]|\b(?:RakeTask|Rake::TestTask)\.new\b'''
+what = "task-pipeline"
+trigger = "Someone, cron or CI runs `rake <task>`."
+trigger_kind = "person"
+
+# The file a Rack server (puma, unicorn, passenger) loads. `run App` inside names the app.
+[[entries]]
+files = "**/config.ru"
+what = "http-app"
+trigger = "The Rack server loads config.ru and serves the app it runs."
+trigger_kind = "lifecycle"
+
+# `use Rack::Attack` in config.ru: middleware every request passes before the app.
+[[entries]]
+suffixes = [".ru"]
+pattern = '^\s*use\s+[A-Z]'
+what = "http-middleware"
+trigger = "Every request passes through the Rack middleware in front of the app."
+trigger_kind = "request"
+
+# Executables without an extension are not scanned for requires: a suffix cannot name them.
+[[references]]
+suffixes = [".rb", ".rake", ".ru", ".gemspec", "rakefile", "gemfile"]
+pattern = '''^\s*require_relative\s*\(?\s*["']([^"'#]+)["']'''
+resolve = "ruby-relative"
+
+# `require "foo/bar"` is looked up in the load path: every lib/, spec/ and test/ folder.
+# Gems and the standard library resolve to nothing and are dropped.
+[[references]]
+suffixes = [".rb", ".rake", ".ru", ".gemspec", "rakefile", "gemfile"]
+pattern = '''^\s*(?:require|load)\s*\(?\s*["']([^"'#]+)["']'''
+resolve = "ruby-require"
+
+# `autoload :Parser, "foo/parser"`: the same lookup, done lazily at run time.
+[[references]]
+suffixes = [".rb"]
+pattern = '''^\s*autoload\s*\(?\s*:\w+\s*,\s*["']([^"'#]+)["']'''
+resolve = "ruby-require"
+
+# `require File.expand_path("../config/environment", __dir__)`, and the older `__FILE__` form.
+[[references]]
+suffixes = [".rb", ".rake", ".ru", ".gemspec", "rakefile"]
+pattern = '''\brequire\s*\(?\s*File\.expand_path\(\s*["']([^"'#]+)["']\s*,\s*(__dir__|__FILE__)'''
+resolve = "ruby-expand"
+
+# ENV["X"], ENV.fetch("X"), ENV.key?("X"). YAML is included because Rails-style config files
+# are ERB: `password: <%= ENV["DB_PASSWORD"] %>`.
+[[literals]]
+suffixes = [".rb", ".rake", ".ru", ".erb", ".haml", ".slim", ".gemspec", ".yml", ".yaml", "rakefile", "gemfile"]
+pattern = '''\bENV(?:\[|\.(?:fetch|key\?|has_key\?|include\?)\s*\(?)\s*["'](\w+)["']'''
+kind = "env"

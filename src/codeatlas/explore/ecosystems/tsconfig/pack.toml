@@ -1,0 +1,37 @@
+name = "tsconfig"
+description = "TypeScript path aliases and project references: aliased imports resolve to files, and `tsc -b` projects are units."
+requires = ["node"]
+# Why its own pack: tsconfig.json exists with or without a monorepo, with or without Nx or
+# Turborepo, and what it adds (aliases, project references) is the same everywhere.
+# jsconfig.json is the same file for plain JavaScript and is read the same way.
+markers = ["tsconfig.json", "tsconfig.*.json", "jsconfig.json"]
+# `tsc -b` writes these beside the sources.
+ignore = ["*.tsbuildinfo"]
+
+# An import that does not start with `.` or `/`: `@/lib/db`, `~/utils`, `@acme/ui`, `src/x`.
+# The node pack resolves only `./` and `../`. The resolver finds the tsconfig that governs the
+# importing file, follows `extends`, and applies `paths` (then `baseUrl`) as the compiler
+# does. A specifier no alias matches (`react`) costs one loop over the alias table.
+# basis is "path": the config spells out the folder, the import spells out the rest.
+# This is the one alias row for JS and TS files: the web packs (astro, nextjs, vite) and
+# js_workspaces require this pack and write no resolver of their own, so an import is counted once.
+# Left out on purpose: aliases defined only in a bundler config (webpack `alias`); those are
+# code, not a table. Vite's `resolve.alias` is read by the vite pack, for what this row misses.
+[[references]]
+suffixes = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs", ".astro", ".vue", ".svelte", ".mdx"]
+pattern = '''(?:\bfrom\s+|\bimport\s*\(?\s*|\brequire\s*\(\s*)['"]([^./'"][^'"]*)['"]'''
+resolve = "tsconfig-alias"
+
+# One config building on another, and one project naming another. Both rows run over every
+# .json file; the resolvers answer only when the citing file is a tsconfig or jsconfig.
+# Only the one-line string form of `extends` is seen here (the array form is still followed
+# when aliases are resolved).
+[[references]]
+suffixes = [".json"]
+pattern = '"extends"\s*:\s*"([^"]+)"'
+resolve = "tsconfig-extends"
+
+[[references]]
+suffixes = [".json"]
+pattern = '"path"\s*:\s*"([^"]+)"'
+resolve = "tsconfig-project"

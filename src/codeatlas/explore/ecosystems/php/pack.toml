@@ -1,0 +1,79 @@
+name = "php"
+description = "PHP with Composer: packages, PSR-4 class names resolved to files, includes, front controller and console entry."
+# Composer is what makes a PHP tree a build unit and what maps class names to files. A tree of
+# loose .php files with no composer.json has no autoload map to read, so the pack stays off
+# there (the base pack still counts the files). WordPress and Drupal are out of scope.
+markers = ["composer.json"]
+# `vendor` is what `composer install` downloads. The three others are caches a framework writes
+# at run time (Laravel: compiled views, sessions, cached config; Symfony: the compiled container).
+ignore = ["vendor", "**/storage/framework", "**/bootstrap/cache", "**/var/cache"]
+
+# `.php` itself is counted by the base pack. It must NOT be repeated here: the loader tries a
+# pack's dotted keys before its globs, so `.php` would hide `*.blade.php` below.
+[languages]
+"*.blade.php" = { name = "blade", role = "markup" }
+".twig" = { name = "twig", role = "markup" }
+".phtml" = { name = "php-template", role = "markup" }
+
+# The web server hands every request to this one file (nginx `try_files ... /index.php`).
+# Only `public/`: a bare `index.php` exists in every folder of older code bases.
+[[entries]]
+files = "**/public/index.php"
+what = "http-app"
+trigger = "The web server passes a request to the front controller."
+trigger_kind = "request"
+
+# Laravel's and Symfony's console programs. Both names are fixed by the frameworks.
+[[entries]]
+files = "**/artisan"
+what = "cli"
+trigger = "Someone, cron or a supervisor runs `php artisan <command>`."
+trigger_kind = "person"
+
+[[entries]]
+files = "**/bin/console"
+what = "cli"
+trigger = "Someone, cron or a supervisor runs `php bin/console <command>`."
+trigger_kind = "person"
+
+# Composer `bin` programs and `scripts` are read from the JSON in detect.py.
+
+# `use App\Models\User;`, `use App\Models\{User, Post as P};` and a trait used by its full name
+# inside a class. `use function` and `use const` name no class file. A closure's `use ($x)`
+# does not match: it has no name after `use`.
+[[references]]
+suffixes = [".php"]
+pattern = '^\s*use\s+(?!function\b|const\b)\\?((?:\w+\\)*(?:\w+|\{[^}]+\}))'
+resolve = "php-use"
+
+# A fully qualified name written in place: `\App\Jobs\SendMail::dispatch()`. The lookbehind
+# leaves `use \App\X;` to the row above, so one line is one reference.
+[[references]]
+suffixes = [".php"]
+pattern = '(?<![\w\\])(?<!use )\\([A-Z]\w*(?:\\\w+)+)'
+resolve = "php-class"
+
+# Names used without a leading backslash: `new Foo(`, `Foo::bar`, `Foo $x` (a type hint, which
+# is how constructor injection is written), `extends` / `implements`. PHP resolves these against
+# the file's namespace, so a class in the same namespace needs no `use` and only this row sees
+# it. A name the file imports is skipped by the resolver: its `use` line already made the link.
+[[references]]
+suffixes = [".php"]
+pattern = '\bnew\s+([A-Z]\w*(?:\\\w+)*)\s*\(|(?<![\w\\$>:])([A-Z]\w*(?:\\\w+)*)::|(?<![\w\\$])(?<!@param )(?<!@var )([A-Z]\w*(?:\\\w+)*)\s+\$\w|\b(?:extends|implements)\s+([A-Z][\w\\]*(?:\s*,\s*[A-Z][\w\\]*)*)'
+resolve = "php-name"
+
+# `require __DIR__.'/../bootstrap/app.php';` and `include 'helpers.php';`. Only literal paths:
+# a path built from a variable or a helper (`base_path(...)`) is left out. Console programs
+# have no extension, so the row also reads `artisan` and whatever sits in a `bin` folder.
+[[references]]
+include = ["*.php", "*.phtml", "artisan", "**/bin/*"]
+pattern = '''\b(?:require|include)(?:_once)?\b\s*\(?\s*((?:dirname\(__DIR__\)|__DIR__)\s*\.\s*)?['"]([^'"$]+\.(?:php|phtml))['"]'''
+resolve = "php-include"
+
+# Process environment. `env('X')` is the Laravel helper, also shipped alone as
+# illuminate/support. `$_SERVER` is left out: it is mostly request data (REQUEST_URI).
+[[literals]]
+suffixes = [".php"]
+pattern = '''(?:\bgetenv\(|\$_ENV\[|(?<![\w>:$])env\()\s*['"]([A-Za-z_][A-Za-z0-9_]*)['"]'''
+kind = "env"
+role = "consumer"

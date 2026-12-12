@@ -1,0 +1,48 @@
+name = "terragrunt"
+description = "Terragrunt: units (a terragrunt.hcl that wraps one Terraform module), their `dependency` order, shared parent configs and where state is kept."
+requires = ["terraform"]
+markers = ["terragrunt.hcl"]
+# Terragrunt copies the module and runs Terraform inside this folder.
+ignore = [".terragrunt-cache"]
+
+[languages]
+".hcl" = { name = "hcl", role = "config" }
+
+# Units, the one entry candidate per unit and the dependencies are in detect.py: whether a
+# terragrunt.hcl is a unit or a shared parent config depends on who includes it.
+
+# `dependency "vpc" { config_path = "../vpc" }` and `dependencies { paths = ["../vpc"] }`:
+# another unit applied first. Resolved to that unit's terragrunt.hcl.
+[[references]]
+suffixes = [".hcl"]
+pattern = '^\s*config_path\s*=\s*"([^"$]+)"'
+resolve = "terragrunt-unit"
+
+[[references]]
+suffixes = [".hcl"]
+pattern = '^\s*paths\s*=\s*\[(.*)\]'
+resolve = "terragrunt-units"
+
+# `terraform { source = "../../modules//app" }`: the module this unit applies. Only a local
+# folder resolves, to that module's files. `${get_repo_root()}`, `${get_terragrunt_dir()}`,
+# `${get_parent_terragrunt_dir()}` and `${dirname(find_in_parent_folders(...))}` prefixes are
+# understood. Git and `tfr://` sources are dependencies, not references.
+[[references]]
+suffixes = [".hcl"]
+pattern = '^\s*source\s*=\s*"([^"]+)"'
+resolve = "terragrunt-source"
+
+# `find_in_parent_folders()` and `find_in_parent_folders("env.hcl")`, wherever written (an
+# include path, `read_terragrunt_config`): the nearest file of that name in a folder above.
+[[references]]
+suffixes = [".hcl"]
+pattern = 'find_in_parent_folders\(\s*(?:"([^"$]*)")?[^)]*\)'
+resolve = "terragrunt-parent"
+
+# `dependency.vpc.outputs.vpc_id`: an output of another unit's module. Resolved to the file
+# declaring that output when the other unit's module is a local folder.
+[[references]]
+suffixes = [".hcl"]
+pattern = '\bdependency\.([A-Za-z_][\w-]*)\.outputs\.([A-Za-z_][\w-]*)'
+resolve = "terragrunt-output"
+basis = "name"

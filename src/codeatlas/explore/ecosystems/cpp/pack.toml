@@ -1,0 +1,57 @@
+name = "cpp"
+description = "C and C++: build targets from CMake, Meson and SCons, where programs start, and includes."
+markers = ["CMakeLists.txt", "SConstruct", "meson.build", "*.c", "*.cc", "*.cpp", "*.cxx", "*.h", "*.hpp"]
+
+[[ignore_beside]]
+manifest = "CMakeLists.txt"
+paths = ["build"]
+
+[languages]
+".c" = "c"
+".h" = "c"
+".cc" = "cpp"
+".cpp" = "cpp"
+".cxx" = "cpp"
+".hpp" = "cpp"
+".hh" = "cpp"
+".hxx" = "cpp"
+".inl" = "cpp"
+".cmake" = { name = "cmake", role = "config" }
+"cmakelists.txt" = { name = "cmake", role = "config" }
+"sconstruct" = { name = "scons", role = "config" }
+"sconscript" = { name = "scons", role = "config" }
+"meson.build" = { name = "meson", role = "config" }
+"makefile" = { name = "make", role = "config" }
+
+[[units]]
+manifest = "SConstruct"
+kind = "scons-build"
+tech = ["cpp", "scons"]
+
+[[units]]
+manifest = "meson.build"
+kind = "meson-build"
+tech = ["cpp", "meson"]
+
+[[entries]]
+suffixes = [".c", ".cc", ".cpp", ".cxx"]
+pattern = '^\s*(?:int|void)\s+(?:w?main|wWinMain|WinMain)\s*\('
+what = "program"
+trigger = "The process starts."
+
+[[entries]]
+suffixes = [".c", ".cc", ".cpp", ".cxx"]
+pattern = '\bGDExtensionBool\s+(?:GDE_EXPORT\s+)?(\w+)\s*\('
+what = "native-extension"
+trigger = "The engine loads the library and calls its init function."
+
+[[entries]]
+suffixes = [".c", ".cc", ".cpp", ".cxx"]
+pattern = '\bBOOL\s+(?:WINAPI|APIENTRY)\s+DllMain\s*\('
+what = "library-load"
+trigger = "A process loads the library."
+
+[[references]]
+suffixes = [".c", ".cc", ".cpp", ".cxx", ".h", ".hpp", ".hh", ".hxx", ".inl"]
+pattern = '^\s*#\s*include\s*"([^"]+)"'
+resolve = "cpp-include"

@@ -1,0 +1,46 @@
+name = "go_cobra"
+description = "Cobra command-line programs in Go: command names and flags."
+requires = ["go"]
+# Cobra is a line in go.mod, whatever the layout of the commands.
+
+[[present]]
+file = "go.mod"
+contains = '\bgithub\.com/spf13/cobra\b'
+
+# Command literals. Usually one file per command under cmd/: the survey folds a folder of
+# them into one line.
+[[entries]]
+suffixes = [".go"]
+exclude = ["*_test.go"]
+pattern = '\bcobra\.Command\{'
+what = "cli"
+trigger = "Someone runs the command."
+trigger_kind = "person"
+
+# rootCmd.Execute(): where main hands over to the command tree. Receiver names ending in
+# Cmd / Command only, because a bare .Execute() is also templates and SQL.
+[[entries]]
+suffixes = [".go"]
+pattern = '\b\w*(?:[cC]md|[cC]ommand)\.Execute(?:Context)?\('
+what = "cli-start"
+trigger = "Someone runs the program. Cobra picks the command from the arguments."
+trigger_kind = "person"
+
+# `Use: "serve [flags]"`: the first word is what a person types.
+[[literals]]
+suffixes = [".go"]
+pattern = '^\s*Use:\s*"([\w-]+)'
+kind = "cobra-command"
+
+# Flags().StringVar(&x, "port", ...) and Flags().String("port", ...): the long flag name.
+# PersistentFlags are flags too.
+[[literals]]
+suffixes = [".go"]
+pattern = 'Flags\(\)\.\w+\(\s*(?:&[\w.]+\s*,\s*)?"([\w-]+)"'
+kind = "cobra-flag"
+
+# viper.BindEnv("key", "ENV_NAME"): an environment name that os.Getenv never shows.
+[[literals]]
+suffixes = [".go"]
+pattern = '\bviper\.BindEnv\(\s*"[^"]*"\s*,\s*"(\w+)"'
+kind = "env"

@@ -1,0 +1,16 @@
+name = "nox"
+description = "nox: the sessions of a noxfile.py as one entry surface."
+requires = ["python"]
+markers = ["noxfile.py"]
+# `.nox/` holds the virtual environments nox builds.
+ignore = [".nox"]
+
+# One candidate per noxfile with a count: forty sessions are one line. Imports and environment
+# reads in the noxfile are plain Python and come from the `python` pack.
+# Left out: `nox.options.sessions` (the default list) and sessions made by `@nox.parametrize`.
+[[entries]]
+include = ["noxfile.py"]
+pattern = '^@(?:nox\.)?session\b'
+what = "task-pipeline"
+trigger = "Someone or CI runs `nox -s <session>`; bare `nox` runs the default sessions."
+trigger_kind = "person"

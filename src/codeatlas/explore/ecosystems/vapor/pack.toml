@@ -1,0 +1,34 @@
+name = "vapor"
+description = "Vapor (server-side Swift): where the server starts, route groups and routes."
+requires = ["swift"]
+
+# Vapor is only a dependency line of the package manifest.
+[[present]]
+file = "Package.swift"
+contains = 'github\.com/vapor/vapor\b'
+
+# `configure(_ app: Application)` is where routes, middleware and databases are registered.
+[[entries]]
+suffixes = [".swift"]
+pattern = '\bfunc\s+configure\(\s*_\s+\w+\s*:\s*Application\b'
+what = "http-app"
+trigger = "The server process starts and configures the application."
+trigger_kind = "lifecycle"
+
+# `app.get("users", ":id") { ... }`, `routes.post(...)`, `todos.delete(use: ...)`. The receiver
+# is any name, so the HTTP verb with a string, a closure or `use:` is the test. One line per
+# file however many routes it holds. A `.get(` on a dictionary or a client call can match too.
+[[entries]]
+suffixes = [".swift"]
+exclude = ["**/Tests/**"]
+pattern = '\b(?!Environment\.|client\.)\w+\.(?:get|post|put|patch|delete|on)\(\s*(?:"|use:|\.(?:GET|POST|PUT|PATCH|DELETE)\b)|\b\w+\.(?:get|post|put|patch|delete)\s*\{'
+what = "http-routes"
+trigger = "An HTTP request matches a registered route."
+trigger_kind = "request"
+
+# Route paths are comma-separated components: detect.py joins them into one `route` literal.
+
+[[literals]]
+suffixes = [".swift"]
+pattern = '\bEnvironment\.get\(\s*"(\w+)"\s*\)'
+kind = "env"

@@ -1,0 +1,42 @@
+name = "sinatra"
+description = "Sinatra apps: the app class or classic top-level app, and its route blocks."
+requires = ["ruby"]
+
+[[present]]
+file = "Gemfile"
+contains = '''^\s*gem\s*\(?\s*["']sinatra(?:-contrib)?["']'''
+
+[[present]]
+file = "Gemfile.lock"
+contains = '^\s+sinatra \('
+
+[[present]]
+file = "*.gemspec"
+contains = '''add_(?:runtime_)?dependency\s*\(?\s*["']sinatra["']'''
+
+# Modular style is a class, classic style is a bare `require "sinatra"` and top-level routes.
+[[entries]]
+suffixes = [".rb", ".ru"]
+exclude = ["**/spec/**", "**/test/**"]
+pattern = '''^\s*class\s+\w[\w:]*\s*<\s*Sinatra::(?:Base|Application)\b|^\s*require\s+["']sinatra["']'''
+what = "http-app"
+trigger = "The Rack server starts the app."
+trigger_kind = "lifecycle"
+
+# `get "/orders/:id" do`. The block is required, so a Rails `get "/x", to: "a#b"` line in
+# another file does not match. One candidate per file, however many routes it has.
+[[entries]]
+suffixes = [".rb", ".ru"]
+exclude = ["**/spec/**", "**/test/**", "**/config/routes.rb"]
+pattern = '''^\s*(?:get|post|put|patch|delete|options|head)\s+(?:["']/|%r\{).*(?:\bdo\b|\{)'''
+what = "http-routes"
+trigger = "A client sends a request."
+trigger_kind = "request"
+
+# Regex routes (`get %r{/x/(\d+)}`) are counted above and not listed: they pair with nothing.
+[[literals]]
+suffixes = [".rb", ".ru"]
+exclude = ["**/spec/**", "**/test/**", "**/config/routes.rb"]
+pattern = '''^\s*(?P<method>get|post|put|patch|delete|options|head)\s+["'](?P<value>/[^"']*)["'].*(?:\bdo\b|\{)'''
+kind = "route"
+role = "producer"

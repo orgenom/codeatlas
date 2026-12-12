@@ -1,0 +1,98 @@
+name = "rust_web"
+description = "Rust web and RPC servers (axum, actix-web, Rocket, warp, tonic): routes, where the server starts, gRPC services and how a request reaches a handler."
+requires = ["rust"]
+# A framework is a dependency: the pack is on where a Cargo.toml names one of the crates, as
+# `axum = "0.7"`, `axum = { ... }`, `axum.workspace = true` or a `[dependencies.axum]` table
+# (also under `[workspace.dependencies]`). The rows below are short builder calls and
+# attributes that only mean a route where one of these crates is used.
+# The .proto contract of a tonic service is the protobuf pack's: it is on wherever a
+# .proto file is.
+
+[[present]]
+file = "Cargo.toml"
+contains = '^\s*(?:axum|actix-web|rocket|warp|tonic)\s*(?:=|\.)|^\[(?:[\w.-]+\.)?dependencies\.(?:axum|actix-web|rocket|warp|tonic)\]'
+
+[languages]
+"rocket.toml" = { name = "rocket-config", role = "config" }
+
+# axum and actix-web builders: `.route("/users", get(list))`, `.route("/x", web::get().to(h))`.
+[[entries]]
+suffixes = [".rs"]
+pattern = '\.route\(\s*"'
+what = "http-routes"
+trigger = "A client sends a request."
+trigger_kind = "request"
+
+# actix-web and Rocket attribute routes: `#[get("/users/{id}")]`, `#[rocket::post("/x")]`.
+[[entries]]
+suffixes = [".rs"]
+pattern = '^\s*#\[(?:\w+::)*(?:get|post|put|patch|delete|head|options|route)\(\s*"'
+what = "http-routes"
+trigger = "A client sends a request."
+trigger_kind = "request"
+
+# Where a server starts listening. `#[launch]` is Rocket's replacement for `fn main`.
+[[entries]]
+suffixes = [".rs"]
+pattern = '\baxum::serve\(|\baxum::Server::bind\(|\bHttpServer::new\(|\brocket::build\(\)|^\s*#\[(?:rocket::)?launch\]|\bwarp::serve\('
+what = "http-start"
+trigger = "The web server starts."
+trigger_kind = "lifecycle"
+
+# tonic: every service implementation carries this attribute on its `impl Greeter for X`.
+[[entries]]
+suffixes = [".rs"]
+pattern = '^\s*#\[tonic::async_trait\]'
+what = "grpc-service"
+trigger = "A client calls an RPC."
+trigger_kind = "request"
+
+# tonic: `Server::builder().add_service(GreeterServer::new(x))`. The name is the generated server.
+[[entries]]
+suffixes = [".rs"]
+pattern = '\.add_service\((?:\s*(?:\w+::)*(\w+Server)::)?'
+what = "grpc-start"
+trigger = "The gRPC server starts and registers its services."
+trigger_kind = "lifecycle"
+
+# Route paths as the framework writes them (`{id}` or `:id` in axum, `{id}` in actix-web,
+# `<id>` in Rocket). Builders first, then attribute routes with their method.
+[[literals]]
+suffixes = [".rs"]
+pattern = '\.(?:route|route_service)\(\s*"([^"]+)"'
+kind = "route"
+
+[[literals]]
+suffixes = [".rs"]
+pattern = '\bweb::resource\(\s*"([^"]+)"'
+kind = "route"
+
+[[literals]]
+suffixes = [".rs"]
+pattern = '^\s*#\[(?:\w+::)*(?P<method>get|post|put|patch|delete|head|options|route)\(\s*"(?P<value>[^"]+)"'
+kind = "route"
+
+# A prefix put before every path under it: axum `nest`, actix-web `scope`, Rocket `mount`.
+[[literals]]
+suffixes = [".rs"]
+pattern = '\.(?:nest|nest_service|mount)\(\s*"([^"]+)"'
+kind = "route-prefix"
+
+[[literals]]
+suffixes = [".rs"]
+pattern = '\bweb::scope\(\s*"([^"]+)"'
+kind = "route-prefix"
+
+# tonic: the protobuf package whose generated code is pulled in. The same kind and value as
+# the protobuf pack's literal on the `package` line of the .proto, so the two pair.
+[[literals]]
+suffixes = [".rs"]
+pattern = '\binclude_proto!\(\s*"([^"]+)"'
+kind = "proto-package"
+role = "consumer"
+
+# The port a server listens on, when it is written down and not read from the environment.
+[[literals]]
+suffixes = [".rs"]
+pattern = '\bbind\(\s*&?\(?"[^"]*:(\d+)"'
+kind = "port"

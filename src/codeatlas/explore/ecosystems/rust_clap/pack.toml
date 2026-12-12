@@ -1,0 +1,17 @@
+name = "rust_clap"
+description = "clap (and structopt) command lines in Rust: the derived parser as the command surface, and env names bound to arguments."
+requires = ["rust"]
+# clap is a dependency: the pack is on where a Cargo.toml names `clap` or `structopt`.
+# The `cli` entry is in detect.py, not here: `#[derive(Parser)]` is also pest's, so it is
+# looked for only in the crates that depend on clap, and a table row runs on the whole source.
+
+[[present]]
+file = "Cargo.toml"
+contains = '^\s*(?:clap|structopt)\s*(?:=|\.)|^\[(?:[\w.-]+\.)?dependencies\.(?:clap|structopt)\]'
+
+# `#[arg(long, env = "API_TOKEN")]`: an environment name that `env::var` never shows.
+[[literals]]
+suffixes = [".rs"]
+pattern = '#\[(?:arg|clap|structopt)\([^\]]*\benv\s*=\s*"(\w+)"'
+kind = "env"
+role = "consumer"

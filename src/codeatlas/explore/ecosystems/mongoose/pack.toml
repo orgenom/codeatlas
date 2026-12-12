@@ -1,0 +1,27 @@
+name = "mongoose"
+description = "Mongoose models on MongoDB: each model a collection, with the file that defines it."
+requires = ["node"]
+
+# Mongoose is only a dependency line. A `mongodb` driver alone is not Mongoose.
+[[present]]
+file = "package.json"
+contains = '"mongoose"\s*:'
+
+# `mongoose.model("User", userSchema)` and `model<IUser>("User", schema)` (named import).
+# The model name is what the code uses; MongoDB stores it in the lower-case plural
+# collection (`users`) unless the schema's `collection` option says otherwise. A model
+# looked up by name alone (`mongoose.model("User")`) is a use: left out.
+[[tables]]
+suffixes = [".js", ".ts", ".cjs", ".mjs"]
+exclude = ["**/node_modules/**", "*.test.*", "*.spec.*", "**/__tests__/**"]
+pattern = '''\b(?:mongoose\.)?model\s*(?:<[^>()]*>)?\(\s*['"`](\w+)['"`]\s*,\s*\w'''
+kind = "collection"
+store = "mongodb"
+
+# The schema's own collection name: `new Schema({...}, { collection: "people" })`.
+[[tables]]
+suffixes = [".js", ".ts", ".cjs", ".mjs"]
+exclude = ["**/node_modules/**", "*.test.*", "*.spec.*", "**/__tests__/**"]
+pattern = '''\bcollection\s*:\s*['"`]([\w.-]+)['"`]'''
+kind = "collection"
+store = "mongodb"

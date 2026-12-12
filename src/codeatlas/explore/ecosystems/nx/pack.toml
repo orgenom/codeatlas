@@ -1,0 +1,16 @@
+name = "nx"
+description = "Nx workspaces: projects from project.json, application or library, tags, targets and implicit dependencies."
+# Nx has its own idea of a project (a folder with project.json, which need not have a
+# package.json at all), its own proof of app versus library (`projectType`), and its own task
+# model, so it is not folded into `js_workspaces`. It does not require that pack: an
+# "integrated" Nx repository has one root package.json and no workspace list. Where both
+# exist, both packs speak, each citing its own file.
+# Nx links projects by imports through tsconfig `paths`; the `tsconfig` pack turns those into
+# file references. It is not required here because a repository may be plain JavaScript.
+requires = ["node"]
+markers = ["nx.json"]
+# The task cache and the project graph Nx writes.
+ignore = [".nx"]
+# No tables: everything is JSON, read in detect.py. Targets are one entry candidate for the
+# whole workspace (build x12, test x12 is one surface); the per-project list is in each
+# unit's detail.

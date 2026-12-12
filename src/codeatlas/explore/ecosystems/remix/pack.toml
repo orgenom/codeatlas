@@ -1,0 +1,38 @@
+name = "remix"
+description = "Remix and React Router framework-mode apps: route modules from app/routes file names or app/routes.ts, loaders and actions, resource routes, entry.server/entry.client."
+# Remix v2 on Vite has no config file of its own, and React Router's is optional, so
+# presence is the dependency. `react-router` alone (library mode) is not enough: the vite
+# pack covers that. `@react-router/dev` is the framework's build plugin.
+requires = ["node", "tsconfig"]   # package.json unit, relative imports; `~/x` is a tsconfig path
+# Generated route types (React Router 7).
+ignore = [".react-router"]
+
+[[present]]
+file = "package.json"
+contains = '"@remix-run/(?:dev|react|node|serve|cloudflare|deno|express)"\s*:|"@react-router/dev"\s*:'
+
+# Route modules, loaders, actions and the entry files are found in detect.py: by file name
+# under `app/routes`, or from `app/routes.ts`, with one candidate per surface.
+
+# `app/routes.ts` names each route module as a string: `route("about", "./routes/about.tsx")`,
+# `index("routes/home.tsx")`, `layout("routes/auth.tsx", [...])`. Paths are relative to the
+# app folder. The resolver answers only for the `routes.ts` of a Remix / React Router app.
+[[references]]
+suffixes = ["/routes.ts", "/routes.js", "/routes.mts", "/routes.mjs"]
+pattern = '''\broute\(\s*['"][^'"]*['"]\s*,\s*['"]([^'"]+)['"]'''
+resolve = "remix-route-file"
+
+[[references]]
+suffixes = ["/routes.ts", "/routes.js", "/routes.mts", "/routes.mjs"]
+pattern = '''\b(?:index|layout)\(\s*['"]([^'"]+)['"]'''
+resolve = "remix-route-file"
+
+# `<Form action="/logout">`, `<fetcher.Form action="/cart">`, `useSubmit` options and
+# `fetcher.load("/x")`: the route whose action or loader the browser calls. Pairs with a
+# route module's `route` literal. `<Link to>` is left out: navigation, and far too many.
+[[literals]]
+suffixes = [".tsx", ".jsx"]
+exclude = ["*.test.*", "*.spec.*"]
+pattern = '''(?:\baction[=:]\s*\{?|\bfetcher\.load\(\s*)['"](/[^'"?#\s]*)['"?#]'''
+kind = "route"
+role = "consumer"

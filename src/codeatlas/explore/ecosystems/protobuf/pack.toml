@@ -1,0 +1,73 @@
+name = "protobuf"
+description = "Protocol Buffers and gRPC: packages, services and their RPCs, imports between .proto files, buf modules, and who generates stubs."
+markers = ["*.proto", "buf.yaml", "buf.gen.yaml", "buf.work.yaml"]
+# What protoc and its plugins write. The names are fixed by the plugins, so they are safe to
+# leave out of the counts. detect.py still reads the list to say where stubs are checked in,
+# and the reference rows below point users of a stub at the .proto it came from.
+# Not covered: Java, Kotlin, C# and Swift outputs, whose file names are ordinary class names,
+# and connect-es `*_connect.ts`, which a hand-written file could also be called.
+# Go stubs (`*.pb.go`) are kept: a Go import names a package folder, so the import of a
+# generated package can only resolve if its files are listed (the go pack counts them as
+# generated). detect.py still reports the folder as a `generated-code` unit.
+ignore = [
+    "*_pb2.py", "*_pb2.pyi", "*_pb2_grpc.py", "*_pb2_grpc.pyi",
+    "*.pb.cc", "*.pb.h", "*_pb.js", "*_pb.d.ts", "*_pb.ts", "*_grpc_pb.js", "*_grpc_pb.d.ts",
+    "*_grpc_web_pb.js", "*.pb.ts", "*.pbjson.dart", "*.pb.dart",
+    "*.pbgrpc.dart", "*.pbenum.dart",
+]
+
+[languages]
+".proto" = { name = "protobuf", role = "data" }
+
+# Services and RPCs are read in detect.py: a method's wire name needs the package and the
+# service together, and one candidate per service is the right size.
+
+[[references]]
+suffixes = [".proto"]
+pattern = '^\s*import\s+(?:public\s+|weak\s+)?"([^"]+\.proto)"'
+resolve = "proto-import"
+
+# Code that uses a generated stub is using the contract. The stub's name gives the .proto:
+# `orders_pb2` / `orders_pb2_grpc` (Python), `./gen/orders_pb` (JS/TS), `orders.pb.h` (C++).
+# Matched by file name, so `basis = "name"`: two `orders.proto` in one source resolve to neither.
+# Go, Java and C# import by package, not by file, and are not covered.
+[[references]]
+suffixes = [".py"]
+pattern = '\b(\w+)_pb2(?:_grpc)?\b'
+resolve = "proto-stub"
+basis = "name"
+
+[[references]]
+suffixes = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"]
+pattern = '''['"][^'"]*?([\w.-]+?)_(?:grpc_web_|grpc_)?(?:pb|connect)(?:\.js|\.ts)?['"]'''
+resolve = "proto-stub"
+basis = "name"
+
+[[references]]
+suffixes = [".cc", ".cpp", ".cxx", ".h", ".hpp"]
+pattern = '^\s*#\s*include\s+["<](?:[^">]*/)?([\w.-]+?)(?:\.grpc)?\.pb\.h[">]'
+resolve = "proto-stub"
+basis = "name"
+
+# A .NET project names the .proto files it compiles, and says whether as server or client.
+[[references]]
+suffixes = [".csproj"]
+pattern = '<Protobuf\s+Include="([^"*]+\.proto)"'
+resolve = "proto-relative"
+
+# The package each language's generated code lands in: how code in that language names
+# the contract when it imports it.
+[[literals]]
+suffixes = [".proto"]
+pattern = '^\s*option\s+go_package\s*=\s*"([^";]+)'
+kind = "proto-go-package"
+
+[[literals]]
+suffixes = [".proto"]
+pattern = '^\s*option\s+java_package\s*=\s*"([^"]+)"'
+kind = "proto-java-package"
+
+[[literals]]
+suffixes = [".proto"]
+pattern = '^\s*option\s+csharp_namespace\s*=\s*"([^"]+)"'
+kind = "proto-csharp-namespace"

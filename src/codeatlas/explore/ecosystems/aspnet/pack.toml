@@ -1,0 +1,157 @@
+name = "aspnet"
+description = "ASP.NET Core and the generic host: web and worker projects, the request pipeline, SignalR hubs, gRPC services, pages, and route, config and contract names."
+requires = ["dotnet"]
+# Client libraries copied in by libman or the project templates (bootstrap, jquery).
+ignore = ["**/wwwroot/lib"]
+# The same, copied by hand as a package's `dist` folder (wwwroot/bootstrap/dist): kept, not counted.
+generated = ["**/wwwroot/**/dist/**"]
+
+# The framework is a line in a project file: the Web, Blazor, Worker or Razor SDK, a reference
+# to the ASP.NET Core shared framework or one of its packages (also `Grpc.AspNetCore`), or the
+# generic host (`Microsoft.Extensions.Hosting*`), which worker services are built on.
+# A console app that merely has an appsettings.json no longer switches the pack on.
+[[present]]
+file = "*.csproj"
+contains = 'Sdk="Microsoft\.NET\.Sdk\.(?:Web|BlazorWebAssembly|Worker|Razor)"|Include="(?:Microsoft\.AspNetCore\.|Grpc\.AspNetCore|Microsoft\.Extensions\.Hosting)'
+
+[[present]]
+file = "*.fsproj"
+contains = 'Sdk="Microsoft\.NET\.Sdk\.(?:Web|BlazorWebAssembly|Worker|Razor)"|Include="(?:Microsoft\.AspNetCore\.|Grpc\.AspNetCore|Microsoft\.Extensions\.Hosting)'
+
+[[present]]
+file = "*.vbproj"
+contains = 'Sdk="Microsoft\.NET\.Sdk\.(?:Web|BlazorWebAssembly|Worker|Razor)"|Include="(?:Microsoft\.AspNetCore\.|Grpc\.AspNetCore|Microsoft\.Extensions\.Hosting)'
+
+[languages]
+".cshtml" = { name = "razor", role = "markup" }
+".razor" = { name = "razor", role = "markup" }
+
+# The `dotnet` pack already finds `Main`/Program.cs, `[HttpGet]` and `.MapGet(` lines
+# ("http-routes") and BackgroundService classes ("background-service"). Nothing here repeats them.
+
+[[entries]]
+suffixes = [".cs"]
+pattern = '\bWebApplication\.Create(?:Slim|Empty)?Builder\(|\.ConfigureWebHostDefaults\(|\bWebHost\.CreateDefaultBuilder\('
+what = "http-app"
+trigger = "The web server starts."
+trigger_kind = "lifecycle"
+
+# One line per file for the whole pipeline: `count` is how many steps it has, and their order
+# in the file is the order requests pass through them. `.MapGet(` is left to the dotnet pack.
+[[entries]]
+suffixes = [".cs"]
+pattern = '\.Use(?:Routing|Authentication|Authorization|Cors|StaticFiles|HttpsRedirection|ExceptionHandler|RateLimiter|OutputCache|ResponseCompression|Session|WebSockets|Endpoints|Middleware<[\w.]+>)\(|\.Map(?:Controllers|ControllerRoute|DefaultControllerRoute|RazorPages|RazorComponents<[\w.]+>|BlazorHub|Hub<[\w.]+>|GrpcService<[\w.]+>|HealthChecks|FallbackToFile|FallbackToPage)\('
+what = "http-pipeline"
+trigger = "The host builds the request pipeline once at start-up. Every request then passes through these steps in this order."
+trigger_kind = "lifecycle"
+
+# A middleware class is found by convention (an Invoke method taking HttpContext), not by a base
+# class. Inline `app.Use(async (ctx, next) => ...)` lambdas are left out: they sit in the pipeline file.
+[[entries]]
+suffixes = [".cs"]
+pattern = '\bTask\s+Invoke(?:Async)?\s*\(\s*HttpContext\b|\bclass\s+(\w+)\s*:\s*(?:[\w.<>, ]+,\s*)?IMiddleware\b'
+what = "http-middleware"
+trigger = "Every request passes through it on the way to the endpoint."
+trigger_kind = "request"
+
+[[entries]]
+suffixes = [".cs"]
+pattern = '\bclass\s+(\w+)\s*(?:\([^)]*\))?\s*:\s*(?:[\w.]+\.)?Hub(?:<[\w.]+>)?\s*(?:$|[,{(])'
+what = "signalr-hub"
+trigger = "A connected client invokes a hub method over a socket. The hub can also push to clients."
+trigger_kind = "request"
+
+# The generated base class is always `Name.NameBase` (from `service Name` in the .proto).
+[[entries]]
+suffixes = [".cs"]
+pattern = '\bclass\s+(\w+)\s*(?:\([^)]*\))?\s*:\s*(?:[\w.]+\.)?(\w+)\.\2Base\b'
+what = "grpc-service"
+trigger = "A client calls an rpc of the service."
+trigger_kind = "request"
+
+# Razor Pages and routable Blazor components: the file is the endpoint. A folder of more than
+# five becomes one survey line. Partials, layouts and components without `@page` are not routes.
+[[entries]]
+suffixes = [".cshtml", ".razor"]
+pattern = '^@page\b'
+what = "pages"
+trigger = "A browser asks for the page's route."
+trigger_kind = "request"
+
+# The generic host run as a daemon. Classic `ServiceBase` services are in the dotnet_desktop pack.
+[[entries]]
+suffixes = [".cs"]
+pattern = '\.(?:UseWindowsService|AddWindowsService|UseSystemd|AddSystemd)\('
+what = "os-service"
+trigger = "The operating system's service manager starts the process."
+trigger_kind = "lifecycle"
+
+# Composition lines name a class as a type argument. That class's file is where the work is.
+# DI itself (`AddScoped<IFoo, Foo>` and constructor parameters) is deliberately not followed:
+# it would link nearly every file to nearly every other.
+[[references]]
+suffixes = [".cs"]
+pattern = '\.(?:MapHub|MapGrpcService|UseMiddleware|AddHostedService|MapRazorComponents)<(?:[\w.]+\.)?(\w+)>'
+resolve = "aspnet-type"
+basis = "name"
+
+# Route templates. A controller's `[Route("api/[controller]")]` prefix and an action's
+# `[HttpGet("{id}")]` are separate values: joining them needs the class, which a line cannot see.
+[[literals]]
+suffixes = [".cs"]
+pattern = '\.Map(?:Get|Post|Put|Patch|Delete|Methods|Group|HealthChecks|Hub<[\w.]+>)\(\s*"([^"]+)"'
+kind = "route"
+
+[[literals]]
+suffixes = [".cs"]
+pattern = '\[(?:Route|Http(?:Get|Post|Put|Patch|Delete))\(\s*"([^"]+)"'
+kind = "route"
+
+[[literals]]
+suffixes = [".cshtml", ".razor"]
+pattern = '^@page\s+"([^"]+)"'
+kind = "route"
+
+# Names a SignalR server and its clients must agree on. The JavaScript side spells them
+# `.on("Name"` and `.invoke("Name"`.
+# Group 1 is the value, so each spelling is its own row.
+[[literals]]
+suffixes = [".cs"]
+pattern = '\.SendAsync\(\s*"(\w+)"'
+kind = "signalr-method"
+
+[[literals]]
+suffixes = [".cs"]
+pattern = '\.On(?:<[^()]*>)?\(\s*"(\w+)"'
+kind = "signalr-method"
+
+# gRPC contract names (`grpc-service`, `grpc-method`) are the protobuf pack's, read from the
+# .proto files: it is on wherever one exists. The `grpc-service` entry above is the C# side.
+
+# Configuration keys: the same key is spelled `A:B` in code, `A__B` in an environment variable
+# and nested objects in appsettings.json. Only the code spelling is collected.
+[[literals]]
+suffixes = [".cs"]
+pattern = '(?:[Cc]onfiguration|[Cc]onfig)\["([\w:.-]+)"\]'
+kind = "config-key"
+
+[[literals]]
+suffixes = [".cs"]
+pattern = '\.(?:GetSection|GetRequiredSection)\(\s*"([\w:.-]+)"\)'
+kind = "config-key"
+
+[[literals]]
+suffixes = [".cs"]
+pattern = '\.GetValue<[\w.?]+>\(\s*"([\w:.-]+)"'
+kind = "config-key"
+
+[[literals]]
+suffixes = [".cs"]
+pattern = 'Environment\.GetEnvironmentVariable\(\s*"(\w+)"'
+kind = "env"
+
+# Where the dev server listens, as launchSettings.json says. Several URLs are one value, split by `;`.
+[[literals]]
+suffixes = [".json"]
+pattern = '"applicationUrl"\s*:\s*"([^"]+)"'
+kind = "aspnet-url"

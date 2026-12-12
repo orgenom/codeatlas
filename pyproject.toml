@@ -1,0 +1,57 @@
+[project]
+name = "codeatlas"
+version = "0.2.0"
+description = "Atlas schema, validator, viewer launcher and exploration skill for CodeAtlas, a 3D map of a codebase."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = ["pydantic>=2.7"]
+
+[project.optional-dependencies]
+# Protobuf OTLP for `codeatlas view --live`. JSON OTLP needs nothing extra.
+live-otlp = ["opentelemetry-proto>=1.20"]
+
+[project.scripts]
+codeatlas = "codeatlas.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.6", "pyright>=1.1.380"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/codeatlas"]
+
+# hatch_build.py adds the built viewer (viewer/dist) when it exists:
+# to the wheel as codeatlas/viewer_dist, to the sdist as viewer/dist.
+[tool.hatch.build.targets.wheel.hooks.custom]
+
+[tool.hatch.build.targets.sdist.hooks.custom]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+# The sample project is data for the tiny example. Its line numbers are referenced.
+extend-exclude = ["examples/tiny/project"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+# Pattern tables and inline fixtures read better on one line each.
+"src/codeatlas/explore/ecosystems/**/*.py" = ["E501"]
+"src/codeatlas/explore/stylesheet.py" = ["E501"]
+# Symbol patterns per language read better on one line each.
+"src/codeatlas/measure.py" = ["E501"]
+"tests/test_explore.py" = ["E501"]
+"tests/test_pack_*.py" = ["E501"]
+"tests/test_skill.py" = ["E501"]
+
+[tool.pyright]
+include = ["src"]
+pythonVersion = "3.11"

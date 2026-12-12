@@ -1,0 +1,82 @@
+{
+  "flows": [
+    {"id": "codeatlas/live-data-arrives", "name": "Live data arrives from a running program", "tags": ["live"],
+     "trigger": "An instrumented program exports a batch of spans over OTLP/HTTP.",
+     "summary": "OTLP in, events placed on boxes, rolling sums out to every open page as server-sent events.",
+     "steps": [
+       {"at": "codeatlas/py/live/otlp-in", "via": "codeatlas/program-sends-otlp", "caption": "POST /v1/traces arrives on 127.0.0.1:4318; a bearer token is checked when one is set.", "carries": "OTLP batch",
+        "evidence": [{"source": "codeatlas", "path": "src/codeatlas/live/adapters/otlp.py", "find": "if not self.authorised(auth):"}]},
+       {"at": "codeatlas/py/live/adapters", "via": "codeatlas/otlp-in-receives", "caption": "The OTLP receiver takes the body; a good one sets its status back to ok.", "state": {"to": "ok"}},
+       {"at": "codeatlas/py/live/otlp", "via": "codeatlas/py/live/adapters-uses-codeatlas/py/live/otlp", "caption": "JSON or protobuf is decoded into Events: spans, logs, errors and metrics.",
+        "evidence": [{"source": "codeatlas", "path": "src/codeatlas/live/adapters/otlp.py", "find": "events = decode(signal, body, content_type, encoding, source=self.id)"}]},
+       {"at": "codeatlas/py/live/hub", "via": "codeatlas/adapters-emit-to-hub", "caption": "The events are handed to the hub, which ingests them under its lock.", "carries": "Events"},
+       {"at": "codeatlas/py/live/resolve", "via": "codeatlas/py/live/hub-uses-codeatlas/py/live/resolve", "caption": "Each event is placed on an entity by service, route, span, logger or file name.",
+        "evidence": [{"source": "codeatlas", "path": "src/codeatlas/live/hub.py", "find": "def place(self, event: Event) -> Placement:"}]},
+       {"at": "codeatlas/py/live/aggregate", "via": "codeatlas/py/live/hub-uses-codeatlas/py/live/aggregate", "caption": "A span whose parent sat on another box counts as one call along that link.",
+        "evidence": [{"source": "codeatlas", "path": "src/codeatlas/live/hub.py", "find": "How a span becomes movement on the map: a span placed on B whose parent span", "until": "arriving at B. A span with no parent"}]},
+       {"at": "codeatlas/py/live/serve", "via": "codeatlas/hub-publishes-ticks", "caption": "Twice a second a tick with the delta goes to every subscribed page.", "carries": "tick delta",
+        "evidence": [{"source": "codeatlas", "path": "src/codeatlas/live/hub.py", "find": "while not self.stop_event.wait(self.tick):"}]},
+       {"at": "codeatlas/py/live/live-api", "via": "codeatlas/live-api-streams", "caption": "The tick is written to the open event stream, with a full state every few ticks."},
+       {"at": "codeatlas/viewer/live", "via": "codeatlas/viewer-live-subscribes", "caption": "The live store takes the tick; the Live bar says live.", "state": {"to": "live"},
+        "evidence": [{"source": "codeatlas", "path": "viewer/src/live/store.ts", "find": "if (this.status !== \"live\") {"}]},
+       {"at": "codeatlas/viewer/scene/sceneview", "via": "codeatlas/viewer/live-uses-codeatlas/viewer/scene", "caption": "Beads move along belts; meters, glow and error rings change with the traffic."}
+     ]},
+    {"id": "codeatlas/name-unplaced", "name": "A runtime name finds no box", "tags": ["live"],
+     "trigger": "An event's service, route or logger name matches no hint and no rule.",
+     "forks": {"flow": "codeatlas/live-data-arrives", "after": 5, "when": "No hint or rule places the name."},
+     "steps": [
+       {"at": "codeatlas/py/live/hub", "via": "codeatlas/py/live/hub-uses-codeatlas/py/live/resolve", "caption": "The event is counted as unplaced, never dropped silently.",
+        "evidence": [{"source": "codeatlas", "path": "src/codeatlas/live/resolve.py", "find": "self.unplaced[self._label(event)] += 1"}]},
+       {"at": "codeatlas/py/live/commands", "via": "codeatlas/py/live/commands-uses-codeatlas/py/live/hub", "caption": "codeatlas live unplaced lists the names that found no box, to add as hints or rules."}
+     ]},
+
+    {"id": "codeatlas/backend-polled", "name": "A monitoring backend is polled", "tags": ["live"],
+     "trigger": "An adapter's poll interval comes round: every 10 seconds unless the live file says otherwise.",
+     "summary": "Polling adapters read a window from a backend and feed the same placing and sums as OTLP.",
+     "steps": [
+       {"at": "codeatlas/py/live/adapters", "caption": "The adapter's thread wakes and asks for the window since its last read.",
+        "evidence": [{"source": "codeatlas", "path": "src/codeatlas/live/adapters/base.py", "find": "interval: ClassVar[float] = 10.0"}]},
+       {"at": "codeatlas/outside/monitoring/tempo", "via": "codeatlas/adapters-poll-tempo", "caption": "A TraceQL search finds recent trace ids; each trace is then read whole.", "carries": "traces"},
+       {"at": "codeatlas/py/live/adapters", "via": "codeatlas/adapters-poll-tempo", "caption": "Spans become Events with their service, route and parent.", "state": {"to": "ok"}},
+       {"at": "codeatlas/py/live/hub", "via": "codeatlas/adapters-emit-to-hub", "caption": "The events join the same ingest as OTLP.", "carries": "Events"},
+       {"at": "codeatlas/py/live/resolve", "via": "codeatlas/py/live/hub-uses-codeatlas/py/live/resolve", "caption": "Each is placed on a box."},
+       {"at": "codeatlas/py/live/aggregate", "via": "codeatlas/py/live/hub-uses-codeatlas/py/live/aggregate", "caption": "The rolling windows take the new numbers for the next tick."}
+     ]},
+    {"id": "codeatlas/backend-unreachable", "name": "A backend cannot be read", "tags": ["live"],
+     "trigger": "The backend refuses, times out or answers with something unreadable.",
+     "forks": {"flow": "codeatlas/backend-polled", "after": 2, "when": "The request fails."},
+     "steps": [
+       {"at": "codeatlas/py/live/adapters", "via": "codeatlas/adapters-poll-tempo", "caption": "The adapter's status turns error with the message; every other source goes on.", "state": {"to": "error"},
+        "evidence": [{"source": "codeatlas", "path": "src/codeatlas/live/hub.py", "find": "adapter.status, adapter.message = \"error\", str(exc)[:300]"}]}
+     ]},
+
+    {"id": "codeatlas/demo-traffic", "name": "Made-up traffic follows the flows", "tags": ["live"],
+     "trigger": "Someone runs codeatlas view <atlas> --demo.",
+     "summary": "The live layer without a program: a demo source walks the atlas's own flows.",
+     "steps": [
+       {"at": "codeatlas/py/cli", "via": "codeatlas/newcomer-runs-cli", "caption": "codeatlas view --demo starts."},
+       {"at": "codeatlas/py/view-server", "via": "codeatlas/py/cli-uses-codeatlas/py/view-server", "caption": "The server builds a live hub before it listens."},
+       {"at": "codeatlas/py/live/serve", "via": "codeatlas/py/view-server-uses-codeatlas/py/live/serve", "caption": "make_hub replaces every configured source with the demo source.",
+        "evidence": [{"source": "codeatlas", "path": "src/codeatlas/live/serve.py", "find": "live.sources = [SourceConfig(\"demo\", \"demo\", {})]"}]},
+       {"at": "codeatlas/py/live/hub/hub", "via": "codeatlas/serve-builds-hub", "caption": "The hub starts one thread per adapter, plus the ticker.",
+        "evidence": [{"source": "codeatlas", "path": "src/codeatlas/live/hub.py", "find": "thread = threading.Thread(target=self._ticker, daemon=True, name=\"live-tick\")"}]},
+       {"at": "codeatlas/py/live/adapters", "via": "codeatlas/py/live/hub-uses-codeatlas/py/live/adapters", "caption": "The demo adapter walks the atlas's flows with made-up timings and errors.", "state": {"to": "ok"}},
+       {"at": "codeatlas/py/live/hub", "via": "codeatlas/adapters-emit-to-hub", "caption": "Its events are placed and summed like real ones.", "carries": "Events"},
+       {"at": "codeatlas/py/live/serve", "via": "codeatlas/hub-publishes-ticks", "caption": "Ticks go to every open page."},
+       {"at": "codeatlas/py/live/live-api", "via": "codeatlas/live-api-streams", "caption": "The event stream carries them."},
+       {"at": "codeatlas/viewer/live", "via": "codeatlas/viewer-live-subscribes", "caption": "The map moves as if the program were running.", "state": {"to": "live"}}
+     ]},
+
+    {"id": "codeatlas/snapshot-frozen", "name": "A live window is frozen into a file", "tags": ["live"],
+     "trigger": "Someone runs codeatlas live snapshot <atlas>.",
+     "summary": "A window of live data saved beside the atlas, so the live layer can be shown with no server.",
+     "steps": [
+       {"at": "codeatlas/py/cli", "via": "codeatlas/newcomer-runs-cli", "caption": "codeatlas live snapshot starts with a window to read."},
+       {"at": "codeatlas/py/live/commands", "via": "codeatlas/py/cli-uses-codeatlas/py/live/commands", "caption": "The live file's sources are read for that past window."},
+       {"at": "codeatlas/py/live/hub/ingestor", "via": "codeatlas/snapshot-uses-ingestor", "caption": "An Ingestor places and sums the window with no threads."},
+       {"at": "codeatlas/beside/runtime", "via": "codeatlas/snapshot-writes-runtime", "caption": "<name>.runtime.json is written beside the atlas.", "carries": "runtime snapshot"},
+       {"at": "codeatlas/viewer/live", "via": "codeatlas/viewer-live-reads-snapshot", "caption": "With no live server, the page draws the snapshot and says so.", "state": {"to": "snapshot"},
+        "evidence": [{"source": "codeatlas", "path": "viewer/src/live/store.ts", "find": "this.status = \"snapshot\";"}]}
+     ]}
+  ]
+}

@@ -1,0 +1,39 @@
+name = "circleci"
+description = "CircleCI: the config file as an entry, cron-scheduled workflows, orbs, contexts and executor images."
+# Tables only. The `ci` pack reads only GitHub workflows, so nothing is repeated or required.
+markers = [".circleci/config.yml", ".circleci/config.yaml"]
+
+[[entries]]
+files = ".circleci/config.yml"
+what = "ci-pipeline"
+trigger = "CircleCI starts the workflows on a push, a tag, an API call or by hand: each workflow's job `filters:` decide which."
+trigger_kind = "pipeline"
+
+# `triggers: - schedule: cron: "0 3 * * *"` inside a workflow. The suffix is the file's own
+# path (suffixes are matched against the end of the path), so no other YAML is read.
+# Scheduled pipelines set in the CircleCI UI leave no trace in the repository.
+[[entries]]
+suffixes = ["circleci/config.yml", "circleci/config.yaml"]
+pattern = '''^\s*cron:\s*["']?([^"'#]+)'''
+what = "ci-schedule"
+trigger = "A cron trigger in a workflow fires (UTC)."
+trigger_kind = "timer"
+
+# `orbs: node: circleci/node@5.1`: shared config pulled from the orb registry.
+[[literals]]
+suffixes = ["circleci/config.yml", "circleci/config.yaml"]
+pattern = '''^\s+[\w-]+:\s*["']?([\w-]+/[\w-]+@[\w.]+)["']?\s*$'''
+kind = "circleci-orb"
+
+# A context is a named set of secrets kept in CircleCI. One-line form and list items of the
+# form `- org-global` are told apart only by position, so only `context: name` is read.
+[[literals]]
+suffixes = ["circleci/config.yml", "circleci/config.yaml"]
+pattern = '''^\s*(?:-\s*)?context:\s*["']?([\w.-]+)'''
+kind = "circleci-context"
+
+# `docker: - image: cimg/python:3.12` and service containers beside it (a database for tests).
+[[literals]]
+suffixes = ["circleci/config.yml", "circleci/config.yaml"]
+pattern = '''^\s*-\s*image:\s*["']?([^\s"'#]+)'''
+kind = "image"

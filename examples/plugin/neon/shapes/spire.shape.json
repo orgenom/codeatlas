@@ -1,0 +1,11 @@
+{
+  "name": "spire",
+  "category": "node",
+  "meaning": "Tall and thin, with a twist.",
+  "good_for": ["neon:shader"],
+  "fallback": "beacon",
+  "params": {
+    "height": { "type": "number", "default": 2.5, "min": 0.5, "max": 12, "bindable": true },
+    "twist": { "type": "number", "default": 0.5, "min": 0, "max": 2, "bindable": true }
+  }
+}

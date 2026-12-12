@@ -1,0 +1,397 @@
+/* The Stories dock: a storyboard along the bottom of the scene. */
+.stories-tab {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--bar-h, 0px) + 14px);
+  transform: translateX(-50%);
+  padding: 7px 16px;
+  border-radius: 18px;
+  font-weight: 600;
+  z-index: 2;
+}
+/* How much of the screen the open dock may take. Less on short screens, so the map keeps room. */
+:root {
+  --dock-h: 46%;
+}
+@media (max-height: 820px) {
+  :root {
+    --dock-h: 34%;
+  }
+}
+.stories {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: calc(var(--bar-h, 0px) + 12px);
+  max-height: var(--dock-h);
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  z-index: 2;
+  background: linear-gradient(var(--panel), var(--panel)), var(--bg);
+}
+/* While the dock is open it shows the step, so the strip above the bar steps aside. */
+.stories-open .strip {
+  display: none !important;
+}
+/* The bar has a Stories button, so the dock needs no tab of its own. */
+.stories-tab {
+  display: none !important;
+}
+.stories-open .controls {
+  display: none;
+}
+.stories-open .panel {
+  bottom: calc(var(--dock-h) + 20px);
+}
+.stories-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--panel-border);
+}
+.stories-head .spacer {
+  flex: 1;
+}
+.stories-title {
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stories-progress {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+.stories .play {
+  min-width: 82px;
+  font-weight: 600;
+}
+.stories .play[aria-pressed="true"] {
+  background: var(--warn);
+  border-color: var(--warn);
+  color: #111;
+}
+.stories .muted {
+  color: var(--muted);
+}
+.stories-body {
+  overflow: auto;
+  min-height: 0;
+  flex: 1;
+}
+
+/* Picking a story or a flow. */
+.stories-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 12px;
+}
+.stories-search {
+  max-width: 260px;
+}
+.story-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 8px;
+}
+.story-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 9px 12px;
+  text-align: left;
+  border-left: 3px solid var(--accent-1);
+  white-space: normal;
+}
+.story-card-summary {
+  font-size: 12px;
+  color: var(--muted);
+}
+.flow-group {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 8px;
+  align-items: start;
+}
+.flow-group-name {
+  font-size: 12px;
+  padding-top: 2px;
+}
+.flow-chip,
+.avenue,
+.crumb,
+.where {
+  cursor: pointer;
+}
+.flow-chip.in-story,
+.avenue.in-story {
+  border-color: var(--accent-1);
+}
+
+/* The board. */
+.story-stage {
+  display: grid;
+  grid-template-columns: 118px 1fr;
+}
+.story-lanes {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--panel-border);
+}
+.story-lane {
+  border: none;
+  background: none;
+  border-left: 4px solid var(--lane);
+  border-radius: 0;
+  margin-left: 8px;
+  padding: 0 8px;
+  text-align: left;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ink);
+}
+.story-lane:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+.story-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.story-board {
+  display: block;
+  font: 11.5px/1 inherit;
+  user-select: none;
+}
+.story-board text {
+  fill: var(--ink);
+  pointer-events: none;
+}
+.story-board .lane {
+  fill: color-mix(in srgb, var(--ink) 3%, transparent);
+}
+.story-board .lane.odd {
+  fill: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.story-board .rail {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2.5;
+}
+.story-board .dim {
+  opacity: 0.38;
+}
+.story-board .rail.dim {
+  stroke-dasharray: 3 5;
+}
+.story-board [role="button"],
+.story-board .pip,
+.story-board .region-button,
+.story-board .region-glyph,
+.story-board .region-label,
+.story-board .open-title {
+  cursor: pointer;
+  pointer-events: all;
+}
+.story-board .region-label,
+.story-board .open-title {
+  cursor: help;
+}
+
+.beat .capsule {
+  fill: var(--lane);
+  stroke: transparent;
+  stroke-width: 2;
+}
+.beat .beat-label {
+  fill: #0b0f18;
+  font-weight: 600;
+}
+.beat.moment .capsule {
+  fill: var(--bg);
+  stroke: var(--muted);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 3;
+}
+.beat.moment .beat-label {
+  fill: var(--ink);
+  font-weight: 400;
+}
+.beat:hover .capsule,
+.beat:focus-visible .capsule,
+.beat.current .capsule {
+  stroke: var(--ink);
+  stroke-dasharray: none;
+}
+.beat .touch {
+  fill: var(--lane);
+}
+.beat .touch-line {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 3;
+}
+
+.region-box {
+  fill: color-mix(in srgb, var(--region) 7%, transparent);
+  stroke: var(--region);
+  stroke-width: 1.2;
+  stroke-dasharray: 6 4;
+}
+.region.repeat {
+  --region: var(--good, #4ed38f);
+}
+.region.choice {
+  --region: var(--warn);
+}
+.region.together {
+  --region: var(--accent-1);
+}
+.region.current .region-box {
+  stroke-dasharray: none;
+  stroke-width: 2;
+}
+.story-board .region-label,
+.story-board .region-glyph,
+.story-board .region-button {
+  fill: var(--region);
+  font-weight: 600;
+}
+.story-board .region-button {
+  font-size: 14px;
+}
+.pip {
+  fill: transparent;
+  stroke: var(--region);
+  stroke-width: 1.4;
+}
+.pip.done {
+  fill: color-mix(in srgb, var(--region) 45%, transparent);
+}
+.pip.on {
+  fill: var(--region);
+}
+.column-line {
+  stroke: var(--region);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+  opacity: 0.6;
+}
+.column-chip rect {
+  fill: var(--bg);
+  stroke: var(--region);
+  stroke-width: 1;
+}
+.column-chip text {
+  fill: var(--region);
+}
+.column-chip.chosen rect {
+  fill: var(--region);
+}
+.column-chip.chosen text {
+  fill: #0b0f18;
+  font-weight: 600;
+}
+.region.together .column-chip {
+  cursor: help;
+}
+
+.open-box {
+  fill: color-mix(in srgb, var(--lane) 10%, transparent);
+  stroke: var(--lane);
+  stroke-width: 1.6;
+}
+.story-board .open-title {
+  fill: var(--lane);
+  font-weight: 700;
+}
+.open-line {
+  fill: none;
+  stroke: var(--lane);
+  stroke-width: 2;
+}
+.dot circle {
+  fill: var(--bg);
+  stroke: var(--lane);
+  stroke-width: 1.6;
+}
+.dot.conditional circle {
+  stroke-dasharray: 3 2;
+}
+.dot.done circle {
+  fill: color-mix(in srgb, var(--lane) 40%, var(--bg));
+}
+.dot.current circle {
+  fill: var(--warn);
+  stroke: var(--warn);
+}
+.story-board .dot.current text {
+  fill: #111;
+  font-weight: 700;
+}
+.dot:hover circle,
+.dot:focus-visible circle {
+  stroke: var(--ink);
+}
+
+/* What is happening right now, in words. */
+.stories-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 12px 10px;
+  border-top: 1px solid var(--panel-border);
+}
+.story-where,
+.story-avenues,
+.story-branches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.story-caption {
+  font-size: 15px;
+  line-height: 1.3;
+  margin: 0;
+}
+.stories-foot p {
+  margin: 0;
+}
+.chip.loop {
+  border-color: var(--good, #4ed38f);
+}
+.branch {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 6px 12px;
+  white-space: normal;
+  text-align: left;
+  max-width: 320px;
+}
+.branch[aria-pressed="true"] {
+  border-color: var(--warn);
+}
+.story-notes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12.5px;
+}
+@media (max-width: 900px) {
+  .stories-open .panel {
+    display: none;
+  }
+}

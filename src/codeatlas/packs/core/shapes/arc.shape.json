@@ -1,0 +1,35 @@
+{
+  "name": "arc",
+  "category": "connector",
+  "version": "0.1",
+  "meaning": "A link that jumps a boundary. On a factory floor it is a belt that passes through a lit portal, in the boundary's colour, where it crosses.",
+  "good_for": [
+    "publishes",
+    "consumes",
+    "generates"
+  ],
+  "fallback": "line",
+  "params": {
+    "dash": {
+      "type": "boolean",
+      "default": false,
+      "bindable": false
+    },
+    "lift": {
+      "type": "number",
+      "default": 1,
+      "min": 0,
+      "max": 10,
+      "bindable": false,
+      "description": "How high the arc rises."
+    },
+    "rate": {
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 20,
+      "bindable": true,
+      "description": "Publishes per second, shown as sparks riding the belt. 0 draws no sparks."
+    }
+  }
+}

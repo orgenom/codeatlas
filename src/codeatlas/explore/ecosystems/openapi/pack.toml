@@ -1,0 +1,76 @@
+name = "openapi"
+description = "OpenAPI 3 and Swagger 2 documents: the routes and operation ids they publish, their servers, and who generates code from them."
+# A document is known by its content: a top-level `openapi: 3.x` or `swagger: "2.0"` key in a
+# YAML or JSON file, whatever the file is called. The generators' own config files also count,
+# since they name a document that may live elsewhere. detect.py reads documents the same way.
+# `$ref` between files is the jsonschema pack's rule. It is required so the rule runs once.
+requires = ["jsonschema"]
+
+[[present]]
+file = "*.yaml"
+contains = '''^(?:["']?(?:openapi|swagger)["']?\s*:\s*["']?\d|\s*\{?\s*"(?:openapi|swagger)"\s*:\s*"\d)'''
+
+[[present]]
+file = "*.yml"
+contains = '''^(?:["']?(?:openapi|swagger)["']?\s*:\s*["']?\d|\s*\{?\s*"(?:openapi|swagger)"\s*:\s*"\d)'''
+
+[[present]]
+file = "*.json"
+contains = '''^(?:["']?(?:openapi|swagger)["']?\s*:\s*["']?\d|\s*\{?\s*"(?:openapi|swagger)"\s*:\s*"\d)'''
+
+[[present]]
+file = "openapitools.json"
+contains = '\S'
+
+[[present]]
+file = "orval.config.*"
+contains = '\S'
+
+[[present]]
+file = "openapi-ts.config.*"
+contains = '\S'
+
+[[present]]
+file = "nswag.json"
+contains = '\S'
+
+[[present]]
+file = "*.nswag"
+contains = '\S'
+
+[[present]]
+file = "kiota-lock.json"
+contains = '\S'
+
+[[present]]
+file = "redocly.yaml"
+contains = '\S'
+
+[[present]]
+file = ".redocly.yaml"
+contains = '\S'
+
+[[present]]
+file = ".openapi-generator-ignore"
+contains = '\S'
+
+[languages]
+"openapi.json" = { name = "openapi", role = "data" }
+"openapi.yaml" = { name = "openapi", role = "data" }
+"openapi.yml" = { name = "openapi", role = "data" }
+"*.openapi.json" = { name = "openapi", role = "data" }
+"*.openapi.yaml" = { name = "openapi", role = "data" }
+"*.openapi.yml" = { name = "openapi", role = "data" }
+"swagger.json" = { name = "openapi", role = "data" }
+"swagger.yaml" = { name = "openapi", role = "data" }
+"swagger.yml" = { name = "openapi", role = "data" }
+".nswag" = { name = "nswag-config", role = "config" }
+
+# Everything else is in detect.py: a document has to be read as a tree to tell a path under
+# `paths` from any other key, and one entry candidate per document is the right size.
+
+# A .NET project that consumes a document says so in its project file.
+[[references]]
+suffixes = [".csproj"]
+pattern = '<OpenApiReference\s+Include="([^"]+)"'
+resolve = "contract-ref"

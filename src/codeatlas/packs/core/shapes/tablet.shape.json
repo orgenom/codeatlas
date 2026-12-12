@@ -1,0 +1,34 @@
+{
+  "name": "tablet",
+  "category": "node",
+  "version": "0.1",
+  "meaning": "A written agreement or a produced file: a stack of ruled sheets.",
+  "good_for": [
+    "artifact"
+  ],
+  "fallback": "block",
+  "params": {
+    "width": {
+      "type": "number",
+      "default": 1,
+      "min": 0.2,
+      "max": 8,
+      "bindable": true
+    },
+    "height": {
+      "type": "number",
+      "default": 1.4,
+      "min": 0.2,
+      "max": 12,
+      "bindable": true
+    },
+    "pages": {
+      "type": "integer",
+      "default": 1,
+      "min": 1,
+      "max": 8,
+      "bindable": true,
+      "description": "One sheet per file in the artifact, or per version."
+    }
+  }
+}

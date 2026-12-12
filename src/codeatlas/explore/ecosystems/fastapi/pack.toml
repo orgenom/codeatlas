@@ -1,0 +1,101 @@
+name = "fastapi"
+description = "FastAPI services: app objects, routers mounted with include_router, dependencies, lifespan, background tasks and route paths."
+requires = ["python"]
+# FastAPI is a dependency, not a file. The pack is on where a Python manifest lists `fastapi`
+# (a name in a dependency list, with or without extras and a version), or where a module
+# imports it: a one-file `main.py` service with no manifest still switches it on.
+# `fastapi-users` and other plugins alone do not count: the name must end there.
+
+[[present]]
+file = "pyproject.toml"
+contains = '''(?i)(?:^|["',\[=])[ \t]*fastapi(?:\[[^\]]*\])?\s*(?:[=<>~!;@"',#]|$)'''
+
+[[present]]
+file = "requirements*.txt"
+contains = '''(?i)(?:^|["',\[=])[ \t]*fastapi(?:\[[^\]]*\])?\s*(?:[=<>~!;@"',#]|$)'''
+
+[[present]]
+file = "**/requirements/*.txt"
+contains = '''(?i)(?:^|["',\[=])[ \t]*fastapi(?:\[[^\]]*\])?\s*(?:[=<>~!;@"',#]|$)'''
+
+[[present]]
+file = "setup.cfg"
+contains = '''(?i)(?:^|["',\[=])[ \t]*fastapi(?:\[[^\]]*\])?\s*(?:[=<>~!;@"',#]|$)'''
+
+[[present]]
+file = "setup.py"
+contains = '''(?i)(?:^|["',\[=])[ \t]*fastapi(?:\[[^\]]*\])?\s*(?:[=<>~!;@"',#]|$)'''
+
+[[present]]
+file = "Pipfile"
+contains = '''(?i)(?:^|["',\[=])[ \t]*fastapi(?:\[[^\]]*\])?\s*(?:[=<>~!;@"',#]|$)'''
+
+[[present]]
+file = "*.py"
+contains = '^[ \t]*(?:from|import)[ \t]+(?:fastapi)\b'
+
+# The python pack already reports `x = FastAPI(` (http-app), route decorators (http-routes),
+# `uvicorn.run(` (http-start), and `@app.on_event(` / `async def lifespan(` (lifecycle-hook).
+# They are not repeated here. The rows below add what it lacks.
+
+# A lifespan function under another name (`FastAPI(lifespan=startup)`): the python pack's row
+# only knows `async def lifespan(`. `lifespan=lifespan` is left to it, so one file is one line.
+[[entries]]
+suffixes = [".py"]
+pattern = '\blifespan\s*=\s*(?!lifespan\b|None\b)\w'
+what = "lifecycle-hook"
+trigger = "The server starts or stops."
+trigger_kind = "lifecycle"
+
+# Matches the handler parameter (`tasks: BackgroundTasks`), not the import line and not
+# `.add_task(`, which other libraries (rich, anyio) also have.
+[[entries]]
+suffixes = [".py"]
+pattern = ':\s*BackgroundTasks\b|=\s*BackgroundTasks?\(|\bbackground_tasks\.add_task\('
+what = "background-task"
+trigger = "A handler hands over work that runs after the response is sent."
+trigger_kind = "event"
+
+[[entries]]
+suffixes = [".py"]
+pattern = '^\s*@\w+\.middleware\(|\.add_middleware\('
+what = "http-middleware"
+trigger = "Every request passes through on its way in and out."
+trigger_kind = "request"
+
+# `[tool.fastapi] entrypoint = "backend.main:app"` in pyproject.toml: where `fastapi run` and
+# `fastapi dev` find the app; the FastAPI CLI docs recommend it. Manifest to module.
+[[references]]
+include = ["pyproject.toml", "**/pyproject.toml"]
+pattern = '''^\s*entrypoint\s*=\s*["']([A-Za-z_][\w.]*):\w+["']'''
+resolve = "python-import"
+kind = "fastapi-entrypoint"
+
+# `app.include_router(users.router)`: the name is looked up in the file's own imports, so the
+# link is exact. It repeats the import's pair on purpose: the count shows what is mounted.
+[[references]]
+suffixes = [".py"]
+pattern = '\.include_router\(\s*([A-Za-z_][\w.]*)'
+resolve = "python-bound-name"
+
+# `Depends(get_db)` and `Security(get_user)`: handler to the module that provides the dependency.
+# `Depends()` with no argument and lambdas are left out: there is no name to follow.
+[[references]]
+suffixes = [".py"]
+pattern = '\b(?:Depends|Security)\(\s*([A-Za-z_][\w.]*)\s*[,)]'
+resolve = "python-bound-name"
+
+# The path as written on the decorator. The router's prefix is a separate literal: joining
+# the two needs the include_router chain, which is the model's job.
+[[literals]]
+suffixes = [".py"]
+pattern = '''(?:^\s*@\w+\.(?:get|post|put|patch|delete|head|options|websocket|api_route)|\.add_api_(?:websocket_)?route)\(\s*["']([^"']+)["']'''
+kind = "route"
+
+# Only values starting with `/`, so `prefix="tmp_"` elsewhere is not a route.
+[[literals]]
+suffixes = [".py"]
+pattern = '''\bprefix\s*=\s*["'](/[^"']*)["']'''
+kind = "route-prefix"
+
+# Environment reads (`os.getenv`, `os.environ`) are the python pack's `env` row.

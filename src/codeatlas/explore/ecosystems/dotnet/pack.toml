@@ -1,0 +1,58 @@
+name = "dotnet"
+description = ".NET projects, where .NET programs start, and which namespaces a file uses."
+markers = ["*.csproj", "*.fsproj", "*.vbproj", "*.sln", "*.cs"]
+
+# `bin` is build output only next to a project file.
+[[ignore_beside]]
+manifest = "*.csproj"
+paths = ["bin"]
+
+[languages]
+".cs" = "csharp"
+".xaml" = { name = "xaml", role = "markup" }
+".csproj" = { name = "msbuild", role = "config" }
+".props" = { name = "msbuild", role = "config" }
+".targets" = { name = "msbuild", role = "config" }
+
+[[entries]]
+suffixes = [".cs"]
+pattern = '\bstatic\s+(?:async\s+)?(?:void|int|Task(?:<int>)?)\s+Main\s*\('
+what = "program"
+trigger = "The process starts."
+
+[[entries]]
+suffixes = [".cs"]
+pattern = '\bclass\s+(\w+)\s*:\s*(?:[\w.<>, ]+,\s*)?(?:BackgroundService|IHostedService)\b'
+what = "background-service"
+trigger = "The host starts, then it runs on its own."
+
+[[entries]]
+suffixes = [".cs"]
+pattern = '^\s*\[Http(?:Get|Post|Put|Patch|Delete)\b|\.Map(?:Get|Post|Put|Patch|Delete|Methods)\('
+what = "http-routes"
+trigger = "A client sends a request."
+
+[[entries]]
+suffixes = [".cs"]
+pattern = '\bnew\s+NamedPipeServerStream\('
+what = "ipc-server"
+trigger = "Another process connects to the pipe."
+
+[[entries]]
+suffixes = [".cs"]
+pattern = '\bnew\s+(?:System\.Threading\.)?(?:Periodic)?Timer\(|\bnew\s+DispatcherTimer\('
+what = "schedule"
+trigger = "A timer fires."
+
+[[entries]]
+suffixes = [".cs"]
+pattern = '\bFileSystemWatcher\b\s*\('
+what = "file-watch"
+trigger = "A file changes on disk."
+
+# A `using` names a namespace, not a file, so the target is the folder that declares it.
+[[references]]
+suffixes = [".cs"]
+pattern = '^\s*(?:global\s+)?using\s+(?:static\s+)?([A-Z][\w.]*)\s*;'
+resolve = "dotnet-namespace"
+basis = "name"

@@ -1,0 +1,25 @@
+{
+  "name": "dome",
+  "category": "enclosure",
+  "version": "0.1",
+  "meaning": "A runtime boundary: things inside share a process or a network. On a factory floor it is a low ring wall, so nothing inside is hidden.",
+  "good_for": [
+    "process",
+    "container",
+    "network"
+  ],
+  "fallback": "plate",
+  "params": {
+    "wall": {
+      "type": "enum",
+      "default": "solid",
+      "values": [
+        "solid",
+        "striped",
+        "dashed"
+      ],
+      "bindable": false,
+      "description": "The ring wall's pattern, which says the runtime kind: solid for a process, striped for a container, dashed for a network."
+    }
+  }
+}

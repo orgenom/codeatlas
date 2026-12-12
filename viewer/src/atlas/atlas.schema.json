@@ -1,0 +1,3141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://codeatlas.dev/schema/atlas/v0.2/atlas.schema.json",
+  "title": "CodeAtlas atlas",
+  "$defs": {
+    "Allowance": {
+      "additionalProperties": false,
+      "description": "Links a rule allows on purpose. Fields combine with AND; give at least one of\n``relationship``, ``from`` and ``to``, and always ``why``.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "relationship": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "This relationship, by its id.",
+          "title": "Relationship"
+        },
+        "from": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Selector"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Links from something matching this..."
+        },
+        "to": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Selector"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "...to something matching this."
+        },
+        "why": {
+          "description": "Why the rule allows it. Budget: 240 characters.",
+          "minLength": 1,
+          "title": "Why",
+          "type": "string"
+        },
+        "evidence": {
+          "description": "Where the exception is stated or shown.",
+          "items": {
+            "$ref": "#/$defs/SourceRef"
+          },
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "why"
+      ],
+      "title": "Allowance",
+      "type": "object"
+    },
+    "AtlasLayout": {
+      "additionalProperties": false,
+      "description": "Scene-level layout hints. The viewer owns layout, so there are no coordinates.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "strategy": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Name in the viewer's layout registry.",
+          "title": "Strategy"
+        },
+        "seed": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Makes a layout reproducible.",
+          "title": "Seed"
+        },
+        "explode": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Explode"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "deprecated": true,
+          "description": "Deprecated since 0.2.0 and ignored. Validators report it as W103."
+        }
+      },
+      "title": "AtlasLayout",
+      "type": "object"
+    },
+    "Binding": {
+      "additionalProperties": false,
+      "description": "A param value computed from a fact about the thing it styles.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "bind": {
+          "description": "Field path to read, for example `metrics.loc`, `tech.0`, `kind`, `origin`.",
+          "minLength": 1,
+          "title": "Bind",
+          "type": "string"
+        },
+        "scale": {
+          "default": "linear",
+          "enum": [
+            "linear",
+            "log",
+            "sqrt",
+            "categorical"
+          ],
+          "title": "Scale",
+          "type": "string"
+        },
+        "range": {
+          "anyOf": [
+            {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Output range. Two numbers, or a list of colours.",
+          "title": "Range"
+        },
+        "domain": {
+          "anyOf": [
+            {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Input domain. Omit to let the viewer compute it across matched things.",
+          "title": "Domain"
+        }
+      },
+      "required": [
+        "bind"
+      ],
+      "title": "Binding",
+      "type": "object"
+    },
+    "Branch": {
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "when": {
+          "description": "The condition for taking this branch.",
+          "minLength": 1,
+          "title": "When",
+          "type": "string"
+        },
+        "beats": {
+          "description": "May be empty: 'otherwise nothing more happens'.",
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "choice": "#/$defs/ChoiceBeat",
+                "flow": "#/$defs/FlowBeat",
+                "moment": "#/$defs/MomentBeat",
+                "repeat": "#/$defs/RepeatBeat",
+                "together": "#/$defs/TogetherBeat"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/FlowBeat"
+              },
+              {
+                "$ref": "#/$defs/MomentBeat"
+              },
+              {
+                "$ref": "#/$defs/RepeatBeat"
+              },
+              {
+                "$ref": "#/$defs/ChoiceBeat"
+              },
+              {
+                "$ref": "#/$defs/TogetherBeat"
+              }
+            ]
+          },
+          "title": "Beats",
+          "type": "array"
+        }
+      },
+      "required": [
+        "when"
+      ],
+      "title": "Branch",
+      "type": "object"
+    },
+    "ChildAtlas": {
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "href": {
+          "description": "Relative path or URL of a complete child atlas.",
+          "minLength": 1,
+          "title": "Href",
+          "type": "string"
+        }
+      },
+      "required": [
+        "href"
+      ],
+      "title": "ChildAtlas",
+      "type": "object"
+    },
+    "ChoiceBeat": {
+      "additionalProperties": false,
+      "description": "The story forks on a condition and rejoins. Exactly one branch is taken.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "caption": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "One line saying what this beat means in the story. Budget: 120 characters.",
+          "title": "Caption"
+        },
+        "notes": {
+          "items": {
+            "$ref": "#/$defs/Note"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "kind": {
+          "const": "choice",
+          "default": "choice",
+          "title": "Kind",
+          "type": "string"
+        },
+        "branches": {
+          "items": {
+            "$ref": "#/$defs/Branch"
+          },
+          "minItems": 2,
+          "title": "Branches",
+          "type": "array"
+        }
+      },
+      "required": [
+        "branches"
+      ],
+      "title": "ChoiceBeat",
+      "type": "object"
+    },
+    "Command": {
+      "additionalProperties": false,
+      "description": "One command a person runs to work on a source: the run-it card.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "does": {
+          "description": "setup, build, test, run, lint, deploy or another verb.",
+          "maxLength": 80,
+          "pattern": "^([a-z0-9][a-z0-9_-]*:)?[a-z][a-z0-9_-]*$",
+          "title": "Does",
+          "type": "string"
+        },
+        "cmd": {
+          "description": "Exactly what to type.",
+          "minLength": 1,
+          "title": "Cmd",
+          "type": "string"
+        },
+        "cwd": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Folder to run it in, relative to the source root.",
+          "title": "Cwd"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Budget: 120 characters.",
+          "title": "Command note"
+        }
+      },
+      "required": [
+        "does",
+        "cmd"
+      ],
+      "title": "Command",
+      "type": "object"
+    },
+    "Constraint": {
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "text": {
+          "description": "The rule in one sentence. Budget: 160 characters.",
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "forbid_from": {
+          "$ref": "#/$defs/Selector",
+          "description": "Nothing matching this..."
+        },
+        "forbid_to": {
+          "$ref": "#/$defs/Selector",
+          "description": "...may have a relationship to anything matching this."
+        },
+        "kinds": {
+          "description": "Relationship kinds it covers. Empty means every kind.",
+          "items": {
+            "maxLength": 80,
+            "pattern": "^([a-z0-9][a-z0-9_-]*:)?[a-z][a-z0-9_-]*$",
+            "type": "string"
+          },
+          "title": "Kinds",
+          "type": "array"
+        },
+        "except": {
+          "description": "Links the rule allows on purpose. `codeatlas health` does not report them.",
+          "items": {
+            "$ref": "#/$defs/Allowance"
+          },
+          "title": "Except",
+          "type": "array"
+        },
+        "evidence": {
+          "description": "Where the rule is written: a doc, a lint config.",
+          "items": {
+            "$ref": "#/$defs/SourceRef"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "notes": {
+          "items": {
+            "$ref": "#/$defs/Note"
+          },
+          "title": "Notes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "forbid_from",
+        "forbid_to"
+      ],
+      "title": "Constraint",
+      "type": "object"
+    },
+    "Entity": {
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "maxLength": 80,
+          "pattern": "^([a-z0-9][a-z0-9_-]*:)?[a-z][a-z0-9_-]*$",
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "description": "The label. Budget: 40 characters.",
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "One sentence saying what this is. Budget: 160 characters.",
+          "title": "Summary"
+        },
+        "notes": {
+          "items": {
+            "$ref": "#/$defs/Note"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "parent": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Containment. Gives exactly one tree.",
+          "title": "Parent"
+        },
+        "origin": {
+          "default": "authored",
+          "enum": [
+            "authored",
+            "generated",
+            "vendored",
+            "external"
+          ],
+          "title": "Origin",
+          "type": "string"
+        },
+        "tech": {
+          "description": "Language, runtime, frameworks.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Tech",
+          "type": "array"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "metrics": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Metrics",
+          "type": "object"
+        },
+        "attrs": {
+          "additionalProperties": true,
+          "title": "Attrs",
+          "type": "object"
+        },
+        "source": {
+          "items": {
+            "$ref": "#/$defs/SourceRef"
+          },
+          "title": "Source",
+          "type": "array"
+        },
+        "visual": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Visual"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "layout": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EntityLayout"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "child_atlas": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ChildAtlas"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "lifecycle": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Lifecycle"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The states of the thing this entity looks after."
+        },
+        "runtime": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RuntimeHints"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How the running system names this, so live data can be placed."
+        },
+        "owners": {
+          "description": "Written by codeatlas from CODEOWNERS and the team file. Not for hand edits.",
+          "items": {
+            "$ref": "#/$defs/Ownership"
+          },
+          "title": "Owners",
+          "type": "array"
+        },
+        "links": {
+          "items": {
+            "$ref": "#/$defs/Link"
+          },
+          "title": "Links",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "name"
+      ],
+      "title": "Entity",
+      "type": "object"
+    },
+    "EntityLayout": {
+      "additionalProperties": false,
+      "description": "Per-entity layout hints.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "arrangement": {
+          "anyOf": [
+            {
+              "enum": [
+                "grid",
+                "ring",
+                "row",
+                "layers",
+                "free"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How this entity's children sit.",
+          "title": "Arrangement"
+        },
+        "order": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Position among siblings.",
+          "title": "Order"
+        },
+        "importance": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Drives prominence and what is hidden first.",
+          "title": "Importance"
+        },
+        "near": {
+          "description": "Entities this should sit close to.",
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+            "type": "string"
+          },
+          "title": "Near",
+          "type": "array"
+        }
+      },
+      "title": "EntityLayout",
+      "type": "object"
+    },
+    "Explode": {
+      "additionalProperties": false,
+      "description": "Deprecated since format 0.2.0. Still accepted, but no viewer reads it.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "by": {
+          "default": "layer",
+          "deprecated": true,
+          "description": "Deprecated since 0.2.0 and ignored: the viewer's explode opens one more level per notch. Was: what an exploded view separates (`layer`, `tier` or a group kind).",
+          "minLength": 1,
+          "title": "By",
+          "type": "string"
+        }
+      },
+      "title": "Explode",
+      "type": "object"
+    },
+    "Flow": {
+      "additionalProperties": false,
+      "description": "A named scenario: a trigger, then ordered steps across the structure.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "trigger": {
+          "description": "What sets the flow off. The 'when'.",
+          "minLength": 1,
+          "title": "Trigger",
+          "type": "string"
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Summary"
+        },
+        "steps": {
+          "items": {
+            "$ref": "#/$defs/Step"
+          },
+          "minItems": 1,
+          "title": "Steps",
+          "type": "array"
+        },
+        "forks": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Fork"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Set when this flow is a branch of another flow."
+        },
+        "rejoins": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Rejoin"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Set when this flow ends by running back into another."
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "trigger",
+        "steps"
+      ],
+      "title": "Flow",
+      "type": "object"
+    },
+    "FlowBeat": {
+      "additionalProperties": false,
+      "description": "Play one flow from its first step to its last.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "caption": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "One line saying what this beat means in the story. Budget: 120 characters.",
+          "title": "Caption"
+        },
+        "notes": {
+          "items": {
+            "$ref": "#/$defs/Note"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "kind": {
+          "const": "flow",
+          "default": "flow",
+          "title": "Kind",
+          "type": "string"
+        },
+        "flow": {
+          "description": "Id of an entry in the atlas's `flows` list.",
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+          "title": "Flow",
+          "type": "string"
+        }
+      },
+      "required": [
+        "flow"
+      ],
+      "title": "FlowBeat",
+      "type": "object"
+    },
+    "Fork": {
+      "additionalProperties": false,
+      "description": "Says a flow is the same journey as another one up to a step, then takes a different turn.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "flow": {
+          "description": "The flow this one branches off.",
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+          "title": "Flow",
+          "type": "string"
+        },
+        "after": {
+          "description": "The last step (from 1) the two flows share.",
+          "minimum": 1,
+          "title": "After",
+          "type": "integer"
+        },
+        "when": {
+          "description": "The condition for taking this branch. Budget: 120.",
+          "minLength": 1,
+          "title": "When",
+          "type": "string"
+        }
+      },
+      "required": [
+        "flow",
+        "after",
+        "when"
+      ],
+      "title": "Fork",
+      "type": "object"
+    },
+    "Generator": {
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version"
+        },
+        "model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model"
+        },
+        "profile": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Profile"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "Generator",
+      "type": "object"
+    },
+    "Group": {
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "maxLength": 80,
+          "pattern": "^([a-z0-9][a-z0-9_-]*:)?[a-z][a-z0-9_-]*$",
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Summary"
+        },
+        "notes": {
+          "items": {
+            "$ref": "#/$defs/Note"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "members": {
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+            "type": "string"
+          },
+          "title": "Members",
+          "type": "array"
+        },
+        "parent": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A containing group, not an entity.",
+          "title": "Parent"
+        },
+        "order": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Position among sibling groups. What an exploded view sorts by.",
+          "title": "Order"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "metrics": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Metrics",
+          "type": "object"
+        },
+        "attrs": {
+          "additionalProperties": true,
+          "title": "Attrs",
+          "type": "object"
+        },
+        "visual": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Visual"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "links": {
+          "items": {
+            "$ref": "#/$defs/Link"
+          },
+          "title": "Links",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "name"
+      ],
+      "title": "Group",
+      "type": "object"
+    },
+    "Lifecycle": {
+      "additionalProperties": false,
+      "description": "A small state machine for the thing an entity looks after.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "of": {
+          "description": "What has these states: 'an order', 'a connection'.",
+          "minLength": 1,
+          "title": "Of",
+          "type": "string"
+        },
+        "states": {
+          "items": {
+            "$ref": "#/$defs/State"
+          },
+          "minItems": 2,
+          "title": "States",
+          "type": "array"
+        },
+        "transitions": {
+          "items": {
+            "$ref": "#/$defs/Transition"
+          },
+          "title": "Transitions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "of",
+        "states"
+      ],
+      "title": "Lifecycle",
+      "type": "object"
+    },
+    "Link": {
+      "additionalProperties": false,
+      "description": "A way out of the map: docs, a design file, a runbook, a dashboard, a board, a chat.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "kind": {
+          "description": "docs, design, runbook, dashboard, board, chat, repo, or a pack's own kind.",
+          "maxLength": 80,
+          "pattern": "^([a-z0-9][a-z0-9_-]*:)?[a-z][a-z0-9_-]*$",
+          "title": "Kind",
+          "type": "string"
+        },
+        "url": {
+          "minLength": 1,
+          "title": "Url",
+          "type": "string"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Budget: 40 characters.",
+          "title": "Label"
+        }
+      },
+      "required": [
+        "kind",
+        "url"
+      ],
+      "title": "Link",
+      "type": "object"
+    },
+    "Match": {
+      "additionalProperties": false,
+      "description": "Which things a style rule applies to. Fields combine with AND.\n\nA list inside one field means any of its values. An empty match selects everything.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "kind": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Kind"
+        },
+        "origin": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Origin"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tags"
+        },
+        "tech": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tech"
+        },
+        "group": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Entity is a member of the group.",
+          "title": "Group"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Entity has a reference into it.",
+          "title": "Source"
+        }
+      },
+      "title": "Match",
+      "type": "object"
+    },
+    "Meta": {
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "generated_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "ISO 8601 timestamp.",
+          "title": "Generated At"
+        },
+        "generator": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Generator"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "title": "Meta",
+      "type": "object"
+    },
+    "MetricDef": {
+      "additionalProperties": false,
+      "description": "Display metadata for a metric, so the viewer can show it as a gauge.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "better": {
+          "anyOf": [
+            {
+              "enum": [
+                "low",
+                "high"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Which way is good. The viewer colours the bad end warm. Absent: neither.",
+          "title": "Better"
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "enum": [
+                "count",
+                "ratio",
+                "duration",
+                "date"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What sort of number it is, for formatting.",
+          "title": "Kind"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Where the number comes from: `code`, `git`, `runtime`, `derived` or a tool.",
+          "title": "Source"
+        },
+        "formula": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Work the value out from other metrics, for example `churn * log2(complexity + 2)`. Operators + - * / and log10, log2, ln, sqrt, abs, min, max.",
+          "title": "Formula"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "title": "MetricDef",
+      "type": "object"
+    },
+    "MomentBeat": {
+      "additionalProperties": false,
+      "description": "Something that happens outside the code: a person waits, plays, reads, decides.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "caption": {
+          "description": "What happens. Budget: 120 characters.",
+          "minLength": 1,
+          "title": "Caption",
+          "type": "string"
+        },
+        "notes": {
+          "items": {
+            "$ref": "#/$defs/Note"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "kind": {
+          "const": "moment",
+          "default": "moment",
+          "title": "Kind",
+          "type": "string"
+        },
+        "at": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The entity it happens at or in front of, if any.",
+          "title": "At"
+        }
+      },
+      "required": [
+        "caption"
+      ],
+      "title": "MomentBeat",
+      "type": "object"
+    },
+    "Note": {
+      "additionalProperties": false,
+      "description": "One short, typed explanation attached to one thing in the scene.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "aspect": {
+          "description": "What the note answers: why, how, when, rule, risk...",
+          "maxLength": 80,
+          "pattern": "^([a-z0-9][a-z0-9_-]*:)?[a-z][a-z0-9_-]*$",
+          "title": "Aspect",
+          "type": "string"
+        },
+        "text": {
+          "description": "One statement. Budget: 240 characters.",
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "evidence": {
+          "description": "Where this was read. A note without evidence counts as inferred.",
+          "items": {
+            "$ref": "#/$defs/SourceRef"
+          },
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "aspect",
+        "text"
+      ],
+      "title": "Note",
+      "type": "object"
+    },
+    "OwnerRule": {
+      "additionalProperties": false,
+      "description": "One rule that was read: a CODEOWNERS line or a team file entry.\n\nA rule picks files with ``path`` (CODEOWNERS pattern rules) or picks entities with\n``entity``, ``group`` or ``tag``. An empty ``teams`` list means \"nobody\", as a CODEOWNERS\nline with no owners does.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "origin": {
+          "enum": [
+            "codeowners",
+            "team-file",
+            "proposed"
+          ],
+          "title": "Origin",
+          "type": "string"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The source whose files `path` matches.",
+          "title": "Source"
+        },
+        "path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A CODEOWNERS-style pattern.",
+          "title": "Path"
+        },
+        "entity": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "This entity and everything inside it.",
+          "title": "Entity"
+        },
+        "group": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Group"
+        },
+        "tag": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tag"
+        },
+        "teams": {
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+            "type": "string"
+          },
+          "title": "Teams",
+          "type": "array"
+        },
+        "file": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The file the rule was read from.",
+          "title": "File"
+        },
+        "line": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Line"
+        }
+      },
+      "required": [
+        "origin"
+      ],
+      "title": "OwnerRule",
+      "type": "object"
+    },
+    "Ownership": {
+      "additionalProperties": false,
+      "description": "Which team looks after an entity, and how much of it.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "team": {
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+          "title": "Team",
+          "type": "string"
+        },
+        "share": {
+          "description": "Fraction of the entity's files this team owns. 1 for all of it.",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Share",
+          "type": "number"
+        },
+        "origin": {
+          "enum": [
+            "codeowners",
+            "team-file",
+            "proposed"
+          ],
+          "title": "Origin",
+          "type": "string"
+        }
+      },
+      "required": [
+        "team",
+        "share",
+        "origin"
+      ],
+      "title": "Ownership",
+      "type": "object"
+    },
+    "PackUse": {
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "pack": {
+          "minLength": 1,
+          "title": "Pack",
+          "type": "string"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version"
+        }
+      },
+      "required": [
+        "pack"
+      ],
+      "title": "PackUse",
+      "type": "object"
+    },
+    "Rejoin": {
+      "additionalProperties": false,
+      "description": "Where a branch comes back to the flow it left.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "flow": {
+          "description": "The flow this one runs back into.",
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+          "title": "Flow",
+          "type": "string"
+        },
+        "at": {
+          "description": "The step (from 1) of that flow where it carries on.",
+          "minimum": 1,
+          "title": "At",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "flow",
+        "at"
+      ],
+      "title": "Rejoin",
+      "type": "object"
+    },
+    "Relationship": {
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "id": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Needed only if a flow step refers to it.",
+          "title": "Id"
+        },
+        "kind": {
+          "maxLength": 80,
+          "pattern": "^([a-z0-9][a-z0-9_-]*:)?[a-z][a-z0-9_-]*$",
+          "title": "Kind",
+          "type": "string"
+        },
+        "from": {
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+          "title": "From",
+          "type": "string"
+        },
+        "to": {
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+          "title": "To",
+          "type": "string"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Budget: 40 characters.",
+          "title": "Label"
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Summary"
+        },
+        "notes": {
+          "items": {
+            "$ref": "#/$defs/Note"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "directed": {
+          "default": true,
+          "title": "Directed",
+          "type": "boolean"
+        },
+        "weight": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Weight"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "metrics": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Metrics",
+          "type": "object"
+        },
+        "attrs": {
+          "additionalProperties": true,
+          "title": "Attrs",
+          "type": "object"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/SourceRef"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "visual": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Visual"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "kind",
+        "from",
+        "to"
+      ],
+      "title": "Relationship",
+      "type": "object"
+    },
+    "RepeatBeat": {
+      "additionalProperties": false,
+      "description": "The beats inside happen again and again.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "caption": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "One line saying what this beat means in the story. Budget: 120 characters.",
+          "title": "Caption"
+        },
+        "notes": {
+          "items": {
+            "$ref": "#/$defs/Note"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "kind": {
+          "const": "repeat",
+          "default": "repeat",
+          "title": "Kind",
+          "type": "string"
+        },
+        "label": {
+          "description": "What one pass is: 'once per game', 'every hour'.",
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "times": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A typical number of passes, for playback. Leave out when it is open-ended.",
+          "title": "Times"
+        },
+        "beats": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "choice": "#/$defs/ChoiceBeat",
+                "flow": "#/$defs/FlowBeat",
+                "moment": "#/$defs/MomentBeat",
+                "repeat": "#/$defs/RepeatBeat",
+                "together": "#/$defs/TogetherBeat"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/FlowBeat"
+              },
+              {
+                "$ref": "#/$defs/MomentBeat"
+              },
+              {
+                "$ref": "#/$defs/RepeatBeat"
+              },
+              {
+                "$ref": "#/$defs/ChoiceBeat"
+              },
+              {
+                "$ref": "#/$defs/TogetherBeat"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "Beats",
+          "type": "array"
+        }
+      },
+      "required": [
+        "label",
+        "beats"
+      ],
+      "title": "RepeatBeat",
+      "type": "object"
+    },
+    "RuntimeHints": {
+      "additionalProperties": false,
+      "description": "Names this thing goes by at runtime. Every list is matched as globs (`*`, `?`).",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "service": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "`service.name` of the process this thing runs as. Usually on a repository or deployable.",
+          "title": "Service"
+        },
+        "routes": {
+          "description": "HTTP routes it serves, as `METHOD /path/{param}`, or `/path` for any method.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Routes",
+          "type": "array"
+        },
+        "loggers": {
+          "description": "Logger names or prefixes, such as `app.routes.games` or `MyApp.Games.*`.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Loggers",
+          "type": "array"
+        },
+        "functions": {
+          "description": "Fully qualified function names or prefixes, as in `code.function.name` and stack frames.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Functions",
+          "type": "array"
+        },
+        "spans": {
+          "description": "Span names it produces, such as `games.fetch_*`.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Spans",
+          "type": "array"
+        },
+        "attributes": {
+          "additionalProperties": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "description": "Any other attribute to match, name to glob, such as `messaging.destination.name`.",
+          "title": "Attributes",
+          "type": "object"
+        }
+      },
+      "title": "RuntimeHints",
+      "type": "object"
+    },
+    "Selector": {
+      "additionalProperties": false,
+      "description": "Picks entities. Fields combine with AND. An entity also matches through any ancestor.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "entity": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "This entity and everything inside it.",
+          "title": "Entity"
+        },
+        "group": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Members of this group.",
+          "title": "Group"
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "pattern": "^([a-z0-9][a-z0-9_-]*:)?[a-z][a-z0-9_-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Kind"
+        },
+        "tag": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tag"
+        }
+      },
+      "title": "Selector",
+      "type": "object"
+    },
+    "ShapeUse": {
+      "additionalProperties": false,
+      "description": "A shape name with its params.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "shape": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "pattern": "^([a-z0-9][a-z0-9_-]*:)?[a-z][a-z0-9_-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Shape"
+        },
+        "params": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/Binding"
+              }
+            ]
+          },
+          "title": "Params",
+          "type": "object"
+        }
+      },
+      "title": "ShapeUse",
+      "type": "object"
+    },
+    "Source": {
+      "additionalProperties": false,
+      "description": "One root of code, usually a repository.\n\nAbsolute local paths never appear here. Tools take a local mapping at\nlaunch instead (``--root <id>=<path>``), which keeps atlases portable.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "default": "git",
+          "enum": [
+            "git",
+            "dir"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Public home of the source, if any.",
+          "title": "Url"
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Commit that every line range in the atlas is pinned to.",
+          "title": "Revision"
+        },
+        "url_template": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Link template using {url}, {revision}, {path}, {start} and {end}.",
+          "title": "Url Template"
+        },
+        "ignore": {
+          "description": "Globs left out of coverage: build output, dependencies, caches.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Ignore",
+          "type": "array"
+        },
+        "depth": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "pattern": "^([a-z0-9][a-z0-9_-]*:)?[a-z][a-z0-9_-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Deepest entity kind the explorer went to in this source.",
+          "title": "Depth"
+        },
+        "commands": {
+          "description": "How to set up, build, test and run it.",
+          "items": {
+            "$ref": "#/$defs/Command"
+          },
+          "title": "Commands",
+          "type": "array"
+        },
+        "needs": {
+          "description": "Tools it needs, with versions: `python>=3.11`.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Needs",
+          "type": "array"
+        },
+        "links": {
+          "items": {
+            "$ref": "#/$defs/Link"
+          },
+          "title": "Links",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "Source",
+      "type": "object"
+    },
+    "SourceRef": {
+      "additionalProperties": false,
+      "description": "A pointer back into the code: the evidence for a claim.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "source": {
+          "description": "Id of an entry in the atlas's `sources` list.",
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+          "title": "Source",
+          "type": "string"
+        },
+        "path": {
+          "description": "POSIX path relative to the source root. A file, a directory or a glob.",
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "lines": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Inclusive 1-based line range. Only valid for a single file.",
+          "title": "Lines"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What this reference shows.",
+          "title": "Note"
+        }
+      },
+      "required": [
+        "source",
+        "path"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    },
+    "State": {
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "id": {
+          "description": "Unique within this lifecycle.",
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "description": "The label. Budget: 40 characters.",
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What being in this state means.",
+          "title": "Summary"
+        },
+        "initial": {
+          "default": false,
+          "description": "Where the thing starts.",
+          "title": "Initial",
+          "type": "boolean"
+        },
+        "final": {
+          "default": false,
+          "description": "Nothing leaves this state.",
+          "title": "Final",
+          "type": "boolean"
+        },
+        "notes": {
+          "items": {
+            "$ref": "#/$defs/Note"
+          },
+          "title": "Notes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "title": "State",
+      "type": "object"
+    },
+    "StateChange": {
+      "additionalProperties": false,
+      "description": "The state a step leaves something in. Ties a flow to a lifecycle.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "of": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The entity whose state changes. Defaults to the entity the step is at.",
+          "title": "Of"
+        },
+        "to": {
+          "description": "Id of a state in that entity's `lifecycle`.",
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+          "title": "To",
+          "type": "string"
+        }
+      },
+      "required": [
+        "to"
+      ],
+      "title": "StateChange",
+      "type": "object"
+    },
+    "Step": {
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "at": {
+          "description": "The entity this step happens in.",
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+          "title": "At",
+          "type": "string"
+        },
+        "via": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Id of the relationship the step arrives by.",
+          "title": "Via"
+        },
+        "caption": {
+          "description": "The one line shown during playback. Budget: 120 characters.",
+          "minLength": 1,
+          "title": "Caption",
+          "type": "string"
+        },
+        "condition": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "When this step happens, if not always.",
+          "title": "Condition"
+        },
+        "carries": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What moves in this step: 'the new to-do', 'a signed token'. Budget: 40.",
+          "title": "Carries"
+        },
+        "state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StateChange"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The lifecycle state this step leaves something in."
+        },
+        "notes": {
+          "items": {
+            "$ref": "#/$defs/Note"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/SourceRef"
+          },
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "at",
+        "caption"
+      ],
+      "title": "Step",
+      "type": "object"
+    },
+    "Story": {
+      "additionalProperties": false,
+      "description": "An end-to-end scenario: who does what, and every flow that sets off, in order.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "actor": {
+          "description": "Who lives through it: 'a player', 'a developer'.",
+          "minLength": 1,
+          "title": "Actor",
+          "type": "string"
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Summary"
+        },
+        "beats": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "choice": "#/$defs/ChoiceBeat",
+                "flow": "#/$defs/FlowBeat",
+                "moment": "#/$defs/MomentBeat",
+                "repeat": "#/$defs/RepeatBeat",
+                "together": "#/$defs/TogetherBeat"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/FlowBeat"
+              },
+              {
+                "$ref": "#/$defs/MomentBeat"
+              },
+              {
+                "$ref": "#/$defs/RepeatBeat"
+              },
+              {
+                "$ref": "#/$defs/ChoiceBeat"
+              },
+              {
+                "$ref": "#/$defs/TogetherBeat"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "Beats",
+          "type": "array"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "actor",
+        "beats"
+      ],
+      "title": "Story",
+      "type": "object"
+    },
+    "StyleRule": {
+      "additionalProperties": false,
+      "description": "An atlas-level rule mapping facts to looks. Rules apply in order, later wins.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "applies_to": {
+          "default": "entities",
+          "enum": [
+            "entities",
+            "relationships",
+            "groups"
+          ],
+          "title": "Applies To",
+          "type": "string"
+        },
+        "match": {
+          "$ref": "#/$defs/Match"
+        },
+        "visual": {
+          "$ref": "#/$defs/Visual"
+        }
+      },
+      "required": [
+        "visual"
+      ],
+      "title": "StyleRule",
+      "type": "object"
+    },
+    "Team": {
+      "additionalProperties": false,
+      "description": "A group of people who look after part of the code. Never one person's metrics.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "description": "Budget: 40 characters.",
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Budget: 160 characters.",
+          "title": "Summary"
+        },
+        "contact": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Where to ask: a chat channel, a mailing list, an on-call alias. Shown on every answer that names this team.",
+          "title": "Contact"
+        },
+        "handles": {
+          "description": "CODEOWNERS owners this team stands for, such as `@org/audio`.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Handles",
+          "type": "array"
+        },
+        "links": {
+          "items": {
+            "$ref": "#/$defs/Link"
+          },
+          "title": "Links",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "title": "Team",
+      "type": "object"
+    },
+    "Theme": {
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "tokens": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Overrides for theme colour tokens, as hex values.",
+          "title": "Tokens",
+          "type": "object"
+        }
+      },
+      "title": "Theme",
+      "type": "object"
+    },
+    "TogetherBeat": {
+      "additionalProperties": false,
+      "description": "Several things happen at the same time. Every track runs.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "caption": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "One line saying what this beat means in the story. Budget: 120 characters.",
+          "title": "Caption"
+        },
+        "notes": {
+          "items": {
+            "$ref": "#/$defs/Note"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "kind": {
+          "const": "together",
+          "default": "together",
+          "title": "Kind",
+          "type": "string"
+        },
+        "tracks": {
+          "items": {
+            "$ref": "#/$defs/Track"
+          },
+          "minItems": 2,
+          "title": "Tracks",
+          "type": "array"
+        }
+      },
+      "required": [
+        "tracks"
+      ],
+      "title": "TogetherBeat",
+      "type": "object"
+    },
+    "Track": {
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Who or what runs this track.",
+          "title": "Label"
+        },
+        "beats": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "choice": "#/$defs/ChoiceBeat",
+                "flow": "#/$defs/FlowBeat",
+                "moment": "#/$defs/MomentBeat",
+                "repeat": "#/$defs/RepeatBeat",
+                "together": "#/$defs/TogetherBeat"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/FlowBeat"
+              },
+              {
+                "$ref": "#/$defs/MomentBeat"
+              },
+              {
+                "$ref": "#/$defs/RepeatBeat"
+              },
+              {
+                "$ref": "#/$defs/ChoiceBeat"
+              },
+              {
+                "$ref": "#/$defs/TogetherBeat"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "Beats",
+          "type": "array"
+        }
+      },
+      "required": [
+        "beats"
+      ],
+      "title": "Track",
+      "type": "object"
+    },
+    "Transition": {
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "from": {
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+          "title": "From",
+          "type": "string"
+        },
+        "to": {
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+          "title": "To",
+          "type": "string"
+        },
+        "trigger": {
+          "description": "What causes the move. Budget: 120 characters.",
+          "minLength": 1,
+          "title": "Trigger",
+          "type": "string"
+        },
+        "guard": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A condition that must also hold.",
+          "title": "Guard"
+        },
+        "notes": {
+          "items": {
+            "$ref": "#/$defs/Note"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/SourceRef"
+          },
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "trigger"
+      ],
+      "title": "Transition",
+      "type": "object"
+    },
+    "Visual": {
+      "additionalProperties": false,
+      "description": "How one thing looks. Every field is optional and merges over earlier layers.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "shape": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "pattern": "^([a-z0-9][a-z0-9_-]*:)?[a-z][a-z0-9_-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Shape"
+        },
+        "params": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/Binding"
+              }
+            ]
+          },
+          "title": "Params",
+          "type": "object"
+        },
+        "expanded": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ShapeUse"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Enclosure drawn when an entity with children is opened. Entities only."
+        }
+      },
+      "title": "Visual",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A versioned description of one or more codebases, ready for a viewer to render.",
+  "patternProperties": {
+    "^x-": {}
+  },
+  "properties": {
+    "$schema": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "$Schema"
+    },
+    "atlas_version": {
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Atlas Version",
+      "type": "string"
+    },
+    "meta": {
+      "$ref": "#/$defs/Meta"
+    },
+    "extensions": {
+      "items": {
+        "$ref": "#/$defs/PackUse"
+      },
+      "title": "Extensions",
+      "type": "array"
+    },
+    "sources": {
+      "items": {
+        "$ref": "#/$defs/Source"
+      },
+      "title": "Sources",
+      "type": "array"
+    },
+    "entities": {
+      "items": {
+        "$ref": "#/$defs/Entity"
+      },
+      "minItems": 1,
+      "title": "Entities",
+      "type": "array"
+    },
+    "relationships": {
+      "items": {
+        "$ref": "#/$defs/Relationship"
+      },
+      "title": "Relationships",
+      "type": "array"
+    },
+    "groups": {
+      "items": {
+        "$ref": "#/$defs/Group"
+      },
+      "title": "Groups",
+      "type": "array"
+    },
+    "flows": {
+      "items": {
+        "$ref": "#/$defs/Flow"
+      },
+      "title": "Flows",
+      "type": "array"
+    },
+    "stories": {
+      "items": {
+        "$ref": "#/$defs/Story"
+      },
+      "title": "Stories",
+      "type": "array"
+    },
+    "constraints": {
+      "items": {
+        "$ref": "#/$defs/Constraint"
+      },
+      "title": "Constraints",
+      "type": "array"
+    },
+    "teams": {
+      "items": {
+        "$ref": "#/$defs/Team"
+      },
+      "title": "Teams",
+      "type": "array"
+    },
+    "owner_rules": {
+      "description": "The ownership rules that were read, in the order read.",
+      "items": {
+        "$ref": "#/$defs/OwnerRule"
+      },
+      "title": "Owner Rules",
+      "type": "array"
+    },
+    "metric_defs": {
+      "additionalProperties": {
+        "$ref": "#/$defs/MetricDef"
+      },
+      "title": "Metric Defs",
+      "type": "object"
+    },
+    "styles": {
+      "items": {
+        "$ref": "#/$defs/StyleRule"
+      },
+      "title": "Styles",
+      "type": "array"
+    },
+    "layout": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AtlasLayout"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "theme": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Theme"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "atlas_version",
+    "meta",
+    "entities"
+  ],
+  "type": "object"
+}

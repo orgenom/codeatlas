@@ -1,0 +1,110 @@
+name = "python"
+description = "Python packages, where Python programs start, and imports between modules."
+markers = ["pyproject.toml", "*.py"]
+
+[[ignore_beside]]
+manifest = "pyproject.toml"
+paths = ["build"]
+
+[[ignore_beside]]
+manifest = "setup.py"
+paths = ["build"]
+
+[languages]
+".py" = "python"
+
+# Add a row to teach the survey a new framework.
+[[entries]]
+suffixes = [".py"]
+pattern = '''^if __name__ == ['"]__main__['"]'''
+what = "script"
+trigger = "Run as a program."
+
+[[entries]]
+suffixes = [".py"]
+pattern = '^\s*(\w+)\s*=\s*FastAPI\('
+what = "http-app"
+trigger = "The web server starts."
+
+[[entries]]
+suffixes = [".py"]
+pattern = '^\s*(\w+)\s*=\s*(?:Flask|Starlette|Quart)\('
+what = "http-app"
+trigger = "The web server starts."
+
+[[entries]]
+suffixes = [".py"]
+pattern = '^\s*@\w+\.(?:get|post|put|patch|delete|websocket|route)\('
+what = "http-routes"
+trigger = "A client sends a request."
+
+[[entries]]
+suffixes = [".py"]
+pattern = '^\s*@(?:\w+\.)*(?:app_commands|commands|tree|bot)\.(?:hybrid_)?command\('
+what = "bot-commands"
+trigger = "A member runs a command."
+
+[[entries]]
+suffixes = [".py"]
+pattern = '^\s*@(?:\w+\.)*listener\(|^\s*@\w+\.event\b'
+what = "bot-events"
+trigger = "The chat service sends an event."
+
+[[entries]]
+suffixes = [".py"]
+pattern = '^\s*@tasks\.loop\('
+what = "schedule"
+trigger = "A timer fires."
+
+[[entries]]
+suffixes = [".py"]
+pattern = '^\s*@\w+\.scheduled_job\(|\.add_job\('
+what = "schedule"
+trigger = "A timer fires."
+
+[[entries]]
+suffixes = [".py"]
+pattern = '^\s*@\w+\.on_event\(|^\s*async def lifespan\('
+what = "lifecycle-hook"
+trigger = "The app starts or stops."
+
+[[entries]]
+suffixes = [".py"]
+pattern = '^\s*@(?:\w+\.)?(?:task|shared_task)\b'
+what = "queue-task"
+trigger = "A queued job is picked up."
+
+[[entries]]
+suffixes = [".py"]
+pattern = '^\s*@click\.(?:command|group)\(|^\s*@(?:\w+\.)?cli\.command\(|^\s*@(?:app|cli|main|typer_app)\.command\(\)|ArgumentParser\('
+what = "cli"
+trigger = "Someone runs the command."
+
+[[entries]]
+suffixes = [".py"]
+pattern = '\b(?:bot|client)\.run\('
+what = "bot-start"
+trigger = "The bot process starts."
+
+[[entries]]
+suffixes = [".py"]
+pattern = '\buvicorn\.run\('
+what = "http-start"
+trigger = "The web server starts."
+
+[[references]]
+suffixes = [".py"]
+pattern = '^\s*from\s+(\.*[\w.]*)\s+import\s+(?:\(\s*)?([\w*]+(?:\s*,\s*\w+)*)?'
+resolve = "python-from"
+
+[[references]]
+suffixes = [".py"]
+pattern = '^\s*import\s+([\w.]+)'
+resolve = "python-import"
+
+# A name read from the environment is something the deployment must supply.
+[[literals]]
+suffixes = [".py"]
+pattern = '''os\.(?:getenv\(|environ\.get\(|environ\[)\s*['"](?P<value>\w+)['"]'''
+kind = "env"
+role = "consumer"

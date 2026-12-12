@@ -1,0 +1,39 @@
+name = "js_literals"
+description = "Environment names that JavaScript and TypeScript code reads, and root-relative paths it fetches."
+# The one owner of these rows, so that two JS packs present in one source (a Next.js app beside
+# an Express API, Astro on top of Vite) do not list every value twice. It has no marker, no
+# content test and no language of its own, so it is never on by itself: the server and web
+# framework packs switch it on with `requires`. Once it is on, the rows run over every JS file
+# of the source, not only over the package that depends on the framework: a table row cannot be
+# limited to a folder. The rows belong in the `node` pack; they live here until it takes them.
+requires = ["node"]
+
+# `process.env.NAME` and `process.env["NAME"]`. NODE_ENV is left out: tools set it, nobody
+# configures it. Destructuring (`const { PORT } = process.env`) and computed names are missed:
+# nothing on the line ties the name to the environment.
+[[literals]]
+suffixes = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs", ".astro", ".vue", ".svelte"]
+pattern = '\bprocess\.env\.(?!NODE_ENV\b)([A-Za-z_]\w*)'
+kind = "env"
+
+[[literals]]
+suffixes = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs", ".astro", ".vue", ".svelte"]
+pattern = '''\bprocess\.env\[\s*['"](?!NODE_ENV\b)([A-Za-z_]\w*)['"]\s*\]'''
+kind = "env"
+
+# What a bundler (Vite, and Astro on top of it) puts in place of `import.meta.env.NAME`.
+# The built-in flags are not configuration and are left out.
+[[literals]]
+suffixes = [".ts", ".tsx", ".mts", ".js", ".jsx", ".mjs", ".astro", ".vue", ".svelte"]
+pattern = 'import\.meta\.env\.(?!(?:MODE|DEV|PROD|SSR|BASE_URL|SITE|ASSETS_PREFIX)\b)([A-Z_][A-Z0-9_]*)'
+kind = "env"
+
+# Code calling a path on its own origin: `fetch("/api/users")`. Pairs with a server's `route`
+# literal (through a dev proxy, for a single-page app). Only a plain root-relative string:
+# a template with `${}` is not a value to pair, and a full URL names another system.
+# Other clients (`axios.get("/x")`) are left out: `.get("/x")` is also how a route is declared.
+[[literals]]
+suffixes = [".ts", ".tsx", ".mts", ".js", ".jsx", ".mjs", ".cjs", ".astro", ".vue", ".svelte"]
+pattern = '''\bfetch\(\s*['"`](/[^'"`?#$\s]*)(?=['"`?#])'''
+kind = "route"
+role = "consumer"

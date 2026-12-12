@@ -1,0 +1,35 @@
+name = "azure_pipelines"
+description = "Azure Pipelines: pipeline files as entries, cron schedules, templates as references, deployment jobs, environments, variable groups and service connections."
+# The `ci` pack reads only GitHub workflows, so nothing here repeats it and nothing is required.
+# Azure lets a pipeline file have any name (the path is set in the project). These are the
+# default name, its common variants and the conventional folder. A pipeline under another name
+# is found only if one of these names it as a template.
+markers = [
+    "azure-pipelines.yml", "azure-pipelines.yaml", "azure-pipelines-*.yml", "azure-pipelines.*.yml",
+    ".azure-pipelines/*.yml", ".azure-pipelines/*.yaml", ".azuredevops/*.yml",
+]
+
+# The file is the surface: one candidate per pipeline file, whatever the number of stages.
+[[entries]]
+files = "**/azure-pipelines*.yml"
+what = "ci-pipeline"
+trigger = "Azure Pipelines starts it: `trigger:` (push), `pr:`, `schedules:`, a `resources:` pipeline finishing, or a person."
+trigger_kind = "pipeline"
+
+[[entries]]
+files = "**/azure-pipelines*.yaml"
+what = "ci-pipeline"
+trigger = "Azure Pipelines starts it: `trigger:` (push), `pr:`, `schedules:`, a `resources:` pipeline finishing, or a person."
+trigger_kind = "pipeline"
+
+# `- template: steps/build.yml` and `extends: template: x.yml`. Relative to the file that
+# says it, or to the root with a leading `/`. `x.yml@other` is another repository.
+# All YAML is searched because templates include templates: the resolver answers only for
+# pipeline files and the templates they reach.
+[[references]]
+suffixes = [".yml", ".yaml"]
+pattern = '''^\s*(?:-\s*)?template:\s*["']?([^\s"'#]+)'''
+resolve = "azure-template"
+# Schedules, deployment jobs, environments, variable groups and service connections are read
+# in detect.py, not here: they sit in templates as often as in the main file, and a table row
+# cannot be limited to "pipeline files and the templates they reach".

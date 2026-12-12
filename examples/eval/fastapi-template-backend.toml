@@ -1,0 +1,108 @@
+# What a good atlas of the backend of fastapi/full-stack-fastapi-template contains.
+# Exercises the python, fastapi, sqlalchemy/alembic and docker packs.
+#
+#   git clone https://github.com/fastapi/full-stack-fastapi-template ft
+#   git -C ft checkout a79cf1cd4c4b3884b24a9361844726736ae423fb
+#   (skill run, mapping ft/backend as the source `backend`)
+#   codeatlas eval <atlas> --expect examples/eval/fastapi-template-backend.toml --root backend=ft/backend
+#
+# Paths are relative to ft/backend. Names are regular expressions, case-insensitive.
+
+name = "fastapi-template-backend"
+
+[target]
+repo = "https://github.com/fastapi/full-stack-fastapi-template"
+commit = "a79cf1cd4c4b3884b24a9361844726736ae423fb"
+source = "backend"
+fetch = "Map only the backend/ folder of the clone, as the source `backend`."
+
+[entry_points]
+exhaustive = true
+# Real starts that are fine to mark, and not required.
+also_ok = ["scripts/**", "app/alembic/**", "alembic.ini", "Dockerfile", "tests/**"]
+
+[[entry_points.expect]]
+path = "app/main.py"
+trigger_kind = "lifecycle"
+why = "The FastAPI app object: the process that serves the API. An interface linked to it counts."
+
+[[entry_points.expect]]
+path = "app/api/routes"
+trigger_kind = "request"
+why = "The routes: login, users, items, utils, private. One API interface reaching them is enough."
+
+[[entry_points.expect]]
+path = "app/initial_data.py"
+trigger_kind = "person"
+why = "Run by scripts/prestart.sh before the server starts: seeds the first superuser."
+
+[[links.expect]]
+from = { path = "app/api/routes" }
+to = { path = "app/crud.py" }
+why = "Routes create and read users and items through crud."
+
+[[links.expect]]
+from = { path = "app/api" }
+to = { path = "app/core/security.py" }
+why = "Login issues tokens; deps.py decodes them."
+
+[[links.expect]]
+from = { path = "app/api/routes" }
+to = { path = "app/utils.py" }
+why = "Password recovery and test e-mails are rendered and sent by utils."
+
+[[links.expect]]
+from = { path = "app/utils.py" }
+to = { name = "smtp|mail|e-?mail", kind = "external_service" }
+why = "send_email talks to the configured SMTP server."
+
+[[links.expect]]
+from = { path = "app" }
+to = { kind = ["datastore", "table"] }
+kind = ["reads", "writes"]
+why = "Postgres, through SQLModel sessions in crud and the routes."
+
+[[links.expect]]
+from = { path = "app/alembic" }
+to = { kind = ["datastore", "table"] }
+why = "Migrations change the schema."
+
+[[links.expect]]
+from = { path = "app/core/db.py" }
+to = { path = "app/crud.py" }
+why = "init_db creates the first superuser with crud."
+
+[externals]
+exhaustive = true
+also_ok = ["sentry", "frontend|browser|client|user", "github|copier"]
+
+[[externals.expect]]
+name = "postgres|database|db"
+kind = "datastore"
+
+[[externals.expect]]
+name = "smtp|mail|e-?mail"
+kind = "external_service"
+
+[[flows.expect]]
+trigger = "log ?in|access.token|sign ?in"
+visits = ["app/api/routes/login.py", "app/core/security.py"]
+
+[[flows.expect]]
+trigger = "sign ?up|regist|creat.*user|new user"
+visits = ["app/api/routes/users.py", "app/crud.py"]
+
+[[flows.expect]]
+trigger = "item"
+visits = ["app/api/routes/items.py"]
+
+[[flows.expect]]
+trigger = "password|recover|reset"
+visits = ["app/api/routes/login.py", "app/utils.py"]
+
+[[flows.expect]]
+trigger = "start|prestart|initial|seed|migrat"
+visits = ["app/initial_data.py"]
+
+[forbidden]
+entity_paths = [".venv/**", "**/__pycache__/**", "htmlcov/**", "app/frontend/**"]

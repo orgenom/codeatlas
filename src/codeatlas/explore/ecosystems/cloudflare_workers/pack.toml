@@ -1,0 +1,23 @@
+name = "cloudflare_workers"
+description = "Cloudflare Workers: each worker with its entry module, routes, cron triggers and queue consumers, and its bindings (KV, D1, R2, Durable Objects, Queues, services)."
+markers = ["wrangler.toml", "wrangler.json", "wrangler.jsonc"]
+# Local state and build output of `wrangler dev` / `wrangler deploy`.
+ignore = [".wrangler"]
+
+# The config is TOML or JSON with comments: read as a tree in detect.py. One entry candidate
+# per way in (requests, cron, each consumed queue), at the config line, and one runtime row per
+# bound store.
+
+# `main = "src/index.ts"`: the module whose default export the platform calls.
+[[references]]
+include = ["wrangler.toml", "wrangler.json", "wrangler.jsonc"]
+pattern = '''^\s*["']?main["']?\s*[=:]\s*["']([^"']+)["']'''
+resolve = "wrangler-main"
+
+# `class_name = "Counter"`: a Durable Object or Workflow class the worker must export. The
+# resolver finds the one file under the worker's folder that declares `export class Counter`.
+[[references]]
+include = ["wrangler.toml", "wrangler.json", "wrangler.jsonc"]
+pattern = '''["']?class_name["']?\s*[=:]\s*["'](\w+)["']'''
+resolve = "wrangler-class"
+basis = "name"

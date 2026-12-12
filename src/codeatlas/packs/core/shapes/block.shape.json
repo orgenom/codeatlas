@@ -1,0 +1,51 @@
+{
+  "name": "block",
+  "category": "node",
+  "version": "0.1",
+  "meaning": "A unit of code. The neutral default: floors for its children, with an optional gauge.",
+  "good_for": [
+    "system",
+    "repository",
+    "package",
+    "module"
+  ],
+  "params": {
+    "width": {
+      "type": "number",
+      "default": 1,
+      "min": 0.2,
+      "max": 12,
+      "bindable": true
+    },
+    "depth": {
+      "type": "number",
+      "default": 1,
+      "min": 0.2,
+      "max": 12,
+      "bindable": true
+    },
+    "height": {
+      "type": "number",
+      "default": 1,
+      "min": 0.2,
+      "max": 20,
+      "bindable": true
+    },
+    "floors": {
+      "type": "integer",
+      "default": 1,
+      "min": 1,
+      "max": 20,
+      "bindable": true,
+      "description": "One floor per child. The viewer counts children when this is unset."
+    },
+    "fill": {
+      "type": "number",
+      "default": 1,
+      "min": 0,
+      "max": 1,
+      "bindable": true,
+      "description": "A gauge for any 0 to 1 measure (coverage, health): floors above the level turn to glass. 1 shows no gauge."
+    }
+  }
+}

@@ -1,0 +1,120 @@
+# Publishes a GitHub release: the wheel (with the built viewer inside), the
+# sdist, and CodeAtlas-windows.zip (the wheel, CodeAtlas.cmd and a note), for
+# people who only want to look at a map.
+#
+# Runs on a pushed tag v<version>, where <version> must be the one in
+# pyproject.toml. Run by hand (workflow_dispatch), it releases the chosen
+# branch as v<version>, creating the tag at that commit if it does not exist.
+# Running it again for the same tag replaces the files.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Work out the version and the tag
+        run: |
+          version=$(python3 -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
+          tag="v$version"
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "$tag" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match the version in pyproject.toml ($version). Tag v$version, or change the version."
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: viewer/package-lock.json
+
+      - name: Build the viewer
+        working-directory: viewer
+        run: |
+          npm ci
+          npm run build
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Build the wheel and the sdist
+        run: uv build
+
+      - name: Check the wheel works on its own
+        run: |
+          wheel="$PWD/dist/codeatlas-$VERSION-py3-none-any.whl"
+          uv venv --quiet "$RUNNER_TEMP/try"
+          uv pip install --quiet --python "$RUNNER_TEMP/try" "$wheel"
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/try/bin/codeatlas" --version
+          "$RUNNER_TEMP/try/bin/codeatlas" demo --help > /dev/null
+          "$RUNNER_TEMP/try/bin/python" -I -c "
+          from codeatlas.viewer import find_viewer_dir
+          from codeatlas.demo import showcase_folder, SHOWCASE_ATLAS
+          viewer = find_viewer_dir()
+          assert 'site-packages' in str(viewer), viewer
+          assert (showcase_folder() / SHOWCASE_ATLAS).is_file()
+          print('viewer:', viewer)
+          "
+
+      - name: Make the Windows zip
+        run: |
+          # cmd.exe needs CRLF; .gitattributes asks checkout for it.
+          if ! grep -q $'\r$' launch/CodeAtlas.cmd; then
+            echo "::error::launch/CodeAtlas.cmd was checked out without CRLF line endings."
+            exit 1
+          fi
+          zip -j dist/CodeAtlas-windows.zip \
+            "dist/codeatlas-$VERSION-py3-none-any.whl" \
+            launch/CodeAtlas.cmd \
+            "launch/READ ME FIRST.txt"
+          unzip -l dist/CodeAtlas-windows.zip
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          files=(
+            "dist/codeatlas-$VERSION-py3-none-any.whl"
+            "dist/codeatlas-$VERSION.tar.gz"
+            dist/CodeAtlas-windows.zip
+          )
+          base="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG"
+          cat > "$RUNNER_TEMP/notes.md" <<EOF
+          **Try it on Windows:** download \`CodeAtlas-windows.zip\` below, unzip it, and double-click \`CodeAtlas.cmd\`. Nothing else is needed.
+
+          **With [uv](https://docs.astral.sh/uv/):**
+
+          \`\`\`
+          uv tool install $base/codeatlas-$VERSION-py3-none-any.whl
+          codeatlas demo
+          \`\`\`
+
+          What changed: see [CHANGELOG.md](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/CHANGELOG.md).
+          EOF
+          prerelease=()
+          case "$VERSION" in *[a-z]*) prerelease=(--prerelease) ;; esac
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "${files[@]}" --clobber
+          else
+            gh release create "$TAG" "${files[@]}" \
+              --target "$GITHUB_SHA" \
+              --title "CodeAtlas $VERSION" \
+              --notes-file "$RUNNER_TEMP/notes.md" \
+              "${prerelease[@]}"
+          fi

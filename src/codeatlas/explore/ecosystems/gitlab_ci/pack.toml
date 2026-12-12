@@ -1,0 +1,64 @@
+name = "gitlab_ci"
+description = "GitLab CI: the pipeline file as an entry, schedule-only rules, local includes and scripts as references, images, environments and downstream projects."
+# The `ci` pack reads only GitHub workflows, so nothing here repeats it and nothing is required.
+markers = [".gitlab-ci.yml", ".gitlab-ci.yaml"]
+
+# The file is the surface: one candidate per pipeline file, whatever the number of jobs.
+[[entries]]
+files = "**/.gitlab-ci.yml"
+what = "ci-pipeline"
+trigger = "GitLab starts the pipeline on a push, merge request, tag, schedule, API call or by hand: `workflow:` and each job's `rules:` decide which."
+trigger_kind = "pipeline"
+
+# GitLab keeps the cron itself in the project settings, never in the repository. These two
+# spellings are the only proof in the files that some jobs exist for a schedule.
+# All YAML is searched because included files (`ci/*.yml`) carry rules too: the variable name
+# is GitLab's own, so other YAML cannot match.
+[[entries]]
+suffixes = [".yml", ".yaml"]
+pattern = '''CI_PIPELINE_SOURCE\s*==\s*["']schedule["']'''
+what = "ci-schedule"
+trigger = "A pipeline schedule fires. Its cron is set in GitLab, not in the repository."
+trigger_kind = "timer"
+
+# The legacy `only: [schedules]` form. Limited to the main file: a bare `- schedules` item
+# is not distinctive enough to search every YAML file for.
+[[entries]]
+suffixes = [".gitlab-ci.yml"]
+pattern = '^\s*-\s*schedules\s*$|^\s*only:\s*\[[^\]]*\bschedules\b'
+what = "ci-schedule"
+trigger = "A pipeline schedule fires. Its cron is set in GitLab, not in the repository."
+trigger_kind = "timer"
+
+# `include: - local: /ci/build.yml` and the short `include: ci/build.yml`. Always from the root.
+# `project:`, `remote:` and `template:` includes live elsewhere and are not references.
+[[references]]
+suffixes = [".yml", ".yaml"]
+pattern = '''^\s*(?:-\s*)?(?:local|include):\s*["']?([^\s"'#]+\.ya?ml)'''
+resolve = "gitlab-local"
+
+# A script a job runs: `- ./scripts/deploy.sh prod`, `- python tools/gen.py`.
+[[references]]
+suffixes = [".yml", ".yaml"]
+pattern = '''(?:^|[\s"'=(])(\.?/?[\w-][\w./-]*\.(?:sh|bash|py|ps1|rb|js|mjs))(?=$|[\s"';)])'''
+resolve = "gitlab-script"
+
+# One-line `image: name:tag`. The `image:` / `name:` two-line form is left out: `name:` alone
+# means too many things.
+[[literals]]
+suffixes = [".gitlab-ci.yml"]
+pattern = '''^\s*image:\s*["']?([^\s"'#]+)'''
+kind = "image"
+
+# A job with `environment:` deploys. Both `environment: production` and the nested
+# `environment:` / `name: production` (the name on the next line is not read).
+[[literals]]
+suffixes = [".gitlab-ci.yml"]
+pattern = '''^\s+environment:\s*["']?([^\s"'#]+)'''
+kind = "deploy-environment"
+
+# `trigger: project: group/other` and `include: - project: group/templates`: another repository.
+[[literals]]
+suffixes = [".gitlab-ci.yml"]
+pattern = '''^\s*(?:-\s*)?project:\s*["']?([\w.-]+(?:/[\w.-]+)+)'''
+kind = "gitlab-project"

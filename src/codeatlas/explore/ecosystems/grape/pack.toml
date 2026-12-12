@@ -1,0 +1,42 @@
+name = "grape"
+description = "Grape REST APIs: API classes, their endpoints and path prefixes."
+requires = ["ruby"]
+
+[[present]]
+file = "Gemfile"
+contains = '''^\s*gem\s*\(?\s*["']grape["']'''
+
+[[present]]
+file = "Gemfile.lock"
+contains = '^\s+grape \('
+
+[[present]]
+file = "*.gemspec"
+contains = '''add_(?:runtime_)?dependency\s*\(?\s*["']grape["']'''
+
+# One candidate per API class. Endpoints inside it are `get do` blocks with no name of their
+# own, so the class is the surface.
+[[entries]]
+suffixes = [".rb"]
+exclude = ["**/spec/**", "**/test/**"]
+pattern = '^\s*class\s+\w[\w:]*\s*<\s*Grape::API\b'
+what = "http-routes"
+trigger = "A client calls the API."
+trigger_kind = "request"
+
+# `get :status do`, `post "/orders" do`. The value is one segment: the full path is the chain
+# of `prefix`, `version` and `resource` blocks above it. A bare `get do` has no segment.
+# Rails route files are excluded so a Rails app that mounts Grape is not read twice.
+[[literals]]
+suffixes = [".rb"]
+exclude = ["**/spec/**", "**/test/**", "**/config/routes.rb", "**/config/routes/**"]
+pattern = '''^\s*(?P<method>get|post|put|patch|delete)\s+["':](?P<value>[\w/:.-]+)["']?.*\bdo\b'''
+kind = "route"
+role = "producer"
+
+[[literals]]
+suffixes = [".rb"]
+exclude = ["**/spec/**", "**/test/**", "**/config/routes.rb", "**/config/routes/**"]
+pattern = '''^\s*(?:prefix\s+|(?:resources?|namespace|group|segment)\s+(?=.*\bdo\b))["':](?P<value>[\w/:.-]+)'''
+kind = "route-prefix"
+role = "producer"

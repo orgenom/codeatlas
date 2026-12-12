@@ -1,0 +1,27 @@
+name = "netlify"
+description = "Netlify sites: `netlify.toml` build, redirects and contexts, the functions and edge functions folders, scheduled and background functions."
+# A site configured only in the Netlify UI has no marker file and is not detected.
+markers = ["netlify.toml"]
+# Local state of `netlify dev` / `netlify build`.
+ignore = [".netlify"]
+
+# Functions are files in a folder the config names (default `netlify/functions`): found in
+# detect.py, one candidate for the folder with a count, plus one per scheduled function.
+
+# A redirect to a function (`to = "/.netlify/functions/api/:splat"`) is how a clean URL
+# reaches code. Also read from `_redirects`, the same rules as plain lines.
+[[references]]
+include = ["netlify.toml", "_redirects"]
+pattern = '''/\.netlify/functions/([\w-]+)'''
+resolve = "netlify-function"
+
+# `[[edge_functions]] function = "geo"` and `[functions."nightly"]`: config naming a function.
+[[references]]
+include = ["netlify.toml"]
+pattern = '''^\s*function\s*=\s*["']([\w-]+)["']'''
+resolve = "netlify-edge-function"
+
+[[references]]
+include = ["netlify.toml"]
+pattern = '''^\s*\[functions\.["']?([\w-]+)["']?\]'''
+resolve = "netlify-function"

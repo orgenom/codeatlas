@@ -1,0 +1,48 @@
+name = "liquibase"
+description = "Liquibase changelogs: the root changelog, what it includes, change set counts and created tables."
+# A changelog may have any name, so it is known by its content: `databaseChangeLog` as the top
+# element or key (XML, YAML, JSON), or `--liquibase formatted sql` on the first line of a SQL
+# file. `liquibase.properties` also counts. detect.py finds changelogs the same way.
+[[present]]
+file = "*.xml"
+contains = '''(?i)^\s*<databaseChangeLog\b|^\s*["']?databaseChangeLog["']?\s*:|^--\s*liquibase formatted sql'''
+
+[[present]]
+file = "*.yaml"
+contains = '''(?i)^\s*<databaseChangeLog\b|^\s*["']?databaseChangeLog["']?\s*:|^--\s*liquibase formatted sql'''
+
+[[present]]
+file = "*.yml"
+contains = '''(?i)^\s*<databaseChangeLog\b|^\s*["']?databaseChangeLog["']?\s*:|^--\s*liquibase formatted sql'''
+
+[[present]]
+file = "*.json"
+contains = '''(?i)^\s*<databaseChangeLog\b|^\s*["']?databaseChangeLog["']?\s*:|^--\s*liquibase formatted sql'''
+
+[[present]]
+file = "*.sql"
+contains = '''(?i)^\s*<databaseChangeLog\b|^\s*["']?databaseChangeLog["']?\s*:|^--\s*liquibase formatted sql'''
+
+[[present]]
+file = "liquibase.properties"
+contains = '\S'
+
+# XML: <include file="..."/> names another changelog. The resolver tries the path beside the
+# citing file, then from the source root, then as a classpath tail (src/main/resources/...).
+[[references]]
+suffixes = [".xml"]
+pattern = '<include\b[^>]*\bfile="([^"]+)"'
+resolve = "liquibase-include"
+
+# YAML: `file: db/changelog/001.yaml` under `- include:`, and `path:` under `- sqlFile:`.
+# The key is common in other YAML, so the resolver answers only for changelog files.
+[[references]]
+suffixes = [".yaml", ".yml"]
+pattern = '''^\s*(?:-\s*)?(?:file|path):\s*['"]?([^'"\s]+)'''
+resolve = "liquibase-include"
+
+# XML createTable. YAML and JSON put the name on a later line, so detect.py reads those.
+# Formatted SQL changelogs get their tables from the sql pack's CREATE TABLE row.
+[[tables]]
+suffixes = [".xml"]
+pattern = '<createTable\b[^>]*\btableName="([\w.]+)"'

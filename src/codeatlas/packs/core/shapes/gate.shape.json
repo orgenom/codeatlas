@@ -1,0 +1,34 @@
+{
+  "name": "gate",
+  "category": "node",
+  "version": "0.1",
+  "meaning": "A way in: an API surface, a pipe, a CLI. One arch per lane.",
+  "good_for": [
+    "interface"
+  ],
+  "fallback": "block",
+  "params": {
+    "width": {
+      "type": "number",
+      "default": 1.5,
+      "min": 0.3,
+      "max": 12,
+      "bindable": true
+    },
+    "height": {
+      "type": "number",
+      "default": 1.5,
+      "min": 0.3,
+      "max": 12,
+      "bindable": true
+    },
+    "lanes": {
+      "type": "integer",
+      "default": 1,
+      "min": 1,
+      "max": 12,
+      "bindable": true,
+      "description": "Openings, for example one per resource group."
+    }
+  }
+}

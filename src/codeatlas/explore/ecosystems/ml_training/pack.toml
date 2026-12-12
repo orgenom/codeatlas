@@ -1,0 +1,170 @@
+name = "ml_training"
+description = "Machine learning repositories: the scripts that prepare data, train, evaluate, export and serve a model, and the datasets, checkpoints and model ids that chain them."
+requires = ["python"]
+# Run output and data, not source. Suffixes are safe anywhere. Folder names are only the ones a
+# tool writes: a bare `data` would also drop `src/data/` (dataset code), so only the usual data
+# subfolders and data files under the root `data/` are left out. Add `data` to the source's own
+# ignore when the whole folder is data.
+ignore = [
+    "*.pt", "*.pth", "*.ckpt", "*.safetensors", "*.onnx", "*.pkl", "*.pickle", "*.joblib",
+    "*.h5", "*.hdf5", "*.keras", "*.tflite", "*.gguf", "*.parquet", "*.feather", "*.arrow",
+    "*.npy", "*.npz", "*.tfrecord", "pytorch_model.bin",
+    "data/raw", "data/processed", "data/interim", "data/external",
+    "data/**/*.csv", "data/**/*.tsv", "data/**/*.jsonl", "data/**/*.json", "data/**/*.txt",
+    "data/**/*.zip", "data/**/*.gz", "data/**/*.png", "data/**/*.jpg", "data/**/*.jpeg",
+    "wandb", "mlruns", "outputs", "lightning_logs", "tb_logs",
+]
+
+# A framework is a dependency line. `N` below is always the same list of package names.
+[[present]]
+file = "requirements*.txt"
+contains = '''(?i)^\s*(?:torch|pytorch|tensorflow(?:-[\w-]+)?|keras|jax|flax|scikit-learn|sklearn|lightning|pytorch-lightning|transformers|xgboost|lightgbm|catboost)\s*(?:[<>=!~\[;#@]|$)'''
+
+[[present]]
+file = "**/requirements/*.txt"
+contains = '''(?i)^\s*(?:torch|pytorch|tensorflow(?:-[\w-]+)?|keras|jax|flax|scikit-learn|sklearn|lightning|pytorch-lightning|transformers|xgboost|lightgbm|catboost)\s*(?:[<>=!~\[;#@]|$)'''
+
+# PEP 621 / dependency groups / setup.py: the name opens a quoted requirement string.
+[[present]]
+file = "pyproject.toml"
+contains = '''(?i)["'](?:torch|pytorch|tensorflow(?:-[\w-]+)?|keras|jax|flax|scikit-learn|sklearn|lightning|pytorch-lightning|transformers|xgboost|lightgbm|catboost)\s*(?:[<>=!~\[;@]|["'])'''
+
+[[present]]
+file = "setup.py"
+contains = '''(?i)["'](?:torch|pytorch|tensorflow(?:-[\w-]+)?|keras|jax|flax|scikit-learn|sklearn|lightning|pytorch-lightning|transformers|xgboost|lightgbm|catboost)\s*(?:[<>=!~\[;@]|["'])'''
+
+# Poetry and Pipfile: `torch = "^2.3"` or `torch = { version = ... }`.
+[[present]]
+file = "pyproject.toml"
+contains = '''(?i)^\s*["']?(?:torch|pytorch|tensorflow(?:-[\w-]+)?|keras|jax|flax|scikit-learn|sklearn|lightning|pytorch-lightning|transformers|xgboost|lightgbm|catboost)["']?\s*=\s*["'{]'''
+
+[[present]]
+file = "Pipfile"
+contains = '''(?i)^\s*["']?(?:torch|pytorch|tensorflow(?:-[\w-]+)?|keras|jax|flax|scikit-learn|sklearn|lightning|pytorch-lightning|transformers|xgboost|lightgbm|catboost)["']?\s*=\s*["'{]'''
+
+# setup.cfg and conda environment files: one requirement per line, indented or as a list item.
+[[present]]
+file = "setup.cfg"
+contains = '''(?i)^\s+(?:torch|pytorch|tensorflow(?:-[\w-]+)?|keras|jax|flax|scikit-learn|sklearn|lightning|pytorch-lightning|transformers|xgboost|lightgbm|catboost)\s*(?:[<>=!~\[;]|$)'''
+
+[[present]]
+file = "environment*.y*ml"
+contains = '''(?i)^\s*-\s*(?:torch|pytorch|tensorflow(?:-[\w-]+)?|keras|jax|flax|scikit-learn|sklearn|lightning|pytorch-lightning|transformers|xgboost|lightgbm|catboost)\s*(?:[<>=!~\[]|$)'''
+
+# Research repositories often have no manifest at all. Then the import in a script with one of
+# the conventional names decides. Reading every `*.py` for an import would cost a full pass
+# over sources that are not ML, so only these names are read.
+[[present]]
+file = "*train*.py"
+contains = '''^\s*(?:import|from)\s+(?:torch|tensorflow|keras|jax|flax|sklearn|lightning|pytorch_lightning|transformers|xgboost|lightgbm|catboost)\b'''
+
+[[present]]
+file = "model*.py"
+contains = '''^\s*(?:import|from)\s+(?:torch|tensorflow|keras|jax|flax|sklearn|lightning|pytorch_lightning|transformers|xgboost|lightgbm|catboost)\b'''
+
+[[present]]
+file = "main.py"
+contains = '''^\s*(?:import|from)\s+(?:torch|tensorflow|keras|jax|flax|sklearn|lightning|pytorch_lightning|transformers|xgboost|lightgbm|catboost)\b'''
+
+# Entry candidates come from detect.py: a stage needs two facts in one file (it can be run, and
+# it holds stage evidence), which one line pattern cannot say. `.backward()` alone would fire
+# in every helper that holds a training loop.
+
+
+# Model definitions are names, not starts: a literal per class, with the base it extends.
+# They are deliberately not `[[declarations]]`. Python always imports a name before using it,
+# so the python pack already has the reference; a declaration row on top of it turned those
+# pairs from basis `path` into `name` and inflated their counts.
+# Leaves out classes whose base is itself a project class (`class Big(Base)`).
+[[literals]]
+suffixes = [".py"]
+exclude = ["**/tests/**", "test_*.py", "*_test.py"]
+pattern = '^class\s+(?P<value>\w+)\((?:[\w.]+\s*,\s*)*(?P<base>(?:torch\.)?nn\.Module|(?:pl|L|lightning|pytorch_lightning)\.LightningModule|LightningModule|(?:tf\.)?keras\.(?:models\.)?Model|PreTrainedModel|BaseEstimator|flax\.linen\.Module|nnx\.Module)\b'
+kind = "ml-model-class"
+role = "producer"
+
+# -- artifacts: checkpoints and serialised models, by the path the code writes -------------
+# The value is as written (relative to the working directory, usually the root). A path built
+# at run time (`args.out`, `os.path.join`) is not a literal and is not listed.
+[[literals]]
+suffixes = [".py"]
+exclude = ["**/tests/**", "test_*.py", "*_test.py"]
+pattern = '''\b(?:torch\.load|torch\.jit\.load|joblib\.load|load_from_checkpoint|load_checkpoint|load_model|load_weights|load_file|InferenceSession)\(\s*f?["'](?P<value>(?!models:/|runs:/)[^"']+)["']'''
+kind = "ml-artifact"
+role = "consumer"
+
+[[literals]]
+suffixes = [".py"]
+exclude = ["**/tests/**", "test_*.py", "*_test.py"]
+pattern = '''\b(?:torch\.save|torch\.jit\.save|joblib\.dump|save_file)\([^,]+,\s*f?["'](?P<value>[^"']+)["']'''
+kind = "ml-artifact"
+role = "producer"
+
+# `model.save("m.keras")`, `booster.save_model("m.json")`, `torch.onnx.export(m, x, "m.onnx")`.
+# The saved name must have an extension, so `.save("x")` on unrelated objects stays out.
+[[literals]]
+suffixes = [".py"]
+exclude = ["**/tests/**", "test_*.py", "*_test.py"]
+pattern = '''(?:\.(?:save|save_model|save_weights|save_checkpoint)\(\s*|onnx\.export\([^"']*)f?["'](?P<value>[^"'\s]+\.\w+)["']'''
+kind = "ml-artifact"
+role = "producer"
+
+# Any other string that ends like an artifact: an argparse default, `open("model.pkl", "rb")`.
+# No role: the line does not say which end it is. The rows above win on the same line.
+[[literals]]
+suffixes = [".py"]
+exclude = ["**/tests/**", "test_*.py", "*_test.py"]
+pattern = '''["'](?P<value>[^"'\s]+\.(?:pt|pth|ckpt|safetensors|onnx|pkl|pickle|joblib|h5|keras|tflite))["']'''
+kind = "ml-artifact"
+
+# -- models by id: a hub repository (`org/name`) or a folder a previous stage saved --------
+[[literals]]
+suffixes = [".py"]
+exclude = ["**/tests/**", "test_*.py", "*_test.py"]
+pattern = '''(?:\.from_pretrained|\b(?:timm\.create_model|torch\.hub\.load|hf_hub_download|snapshot_download|SentenceTransformer))\(\s*(?:\w+\s*=\s*)?f?["'](?P<value>[^"']+)["']'''
+kind = "ml-model"
+role = "consumer"
+
+[[literals]]
+suffixes = [".py"]
+exclude = ["**/tests/**", "test_*.py", "*_test.py"]
+pattern = '''\bpipeline\([^)]*\bmodel\s*=\s*["'](?P<value>[^"']+)["']'''
+kind = "ml-model"
+role = "consumer"
+
+[[literals]]
+suffixes = [".py"]
+exclude = ["**/tests/**", "test_*.py", "*_test.py"]
+pattern = '''\.(?:save_pretrained|push_to_hub)\(\s*(?:\w+\s*=\s*)?f?["'](?P<value>[^"']+)["']'''
+kind = "ml-model"
+role = "producer"
+
+# -- datasets: a hub name or a data file -----------------------------------------------------
+[[literals]]
+suffixes = [".py"]
+exclude = ["**/tests/**", "test_*.py", "*_test.py"]
+pattern = '''\b(?:load_dataset|load_from_disk|np\.load|numpy\.load|read_(?:csv|parquet|json|feather|table))\(\s*f?["'](?P<value>[^"']+)["']'''
+kind = "ml-dataset"
+role = "consumer"
+
+[[literals]]
+suffixes = [".py"]
+exclude = ["**/tests/**", "test_*.py", "*_test.py"]
+pattern = '''(?:\.(?:save_to_disk|to_csv|to_parquet|to_json|to_feather)|\bnp\.savez?(?:_compressed)?)\(\s*f?["'](?P<value>[^"']+)["']'''
+kind = "ml-dataset"
+role = "producer"
+
+[[literals]]
+suffixes = [".py"]
+exclude = ["**/tests/**", "test_*.py", "*_test.py"]
+pattern = '''["'](?P<value>[^"'\s]+\.(?:parquet|csv|tsv|jsonl|npy|npz|feather|arrow|tfrecord))["']'''
+kind = "ml-dataset"
+
+# -- command-line arguments: what a pipeline file, a sweep or a README passes to a stage ----
+# Long options only (`--lr`); a short alias before it is skipped. Hydra overrides (`lr=0.1`)
+# are config keys, not arguments, and are not here.
+[[literals]]
+suffixes = [".py"]
+exclude = ["**/tests/**", "test_*.py", "*_test.py"]
+pattern = '''(?:add_argument|click\.option|typer\.Option)\(\s*(?:["']-\w["']\s*,\s*)?["'](?P<value>--[\w-]+)["']'''
+kind = "ml-cli-arg"

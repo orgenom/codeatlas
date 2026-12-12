@@ -1,0 +1,13 @@
+name = "turborepo"
+description = "Turborepo: the task pipeline in turbo.json, cross-package task links, and the environment names tasks depend on."
+# Turborepo runs package.json scripts across the members of an npm, Yarn or pnpm workspace,
+# so the workspace pack comes with it: members, roles and member links are found there and
+# not repeated here. This pack adds only what turbo.json knows.
+# Why separate from `nx`: a different file, a different task model (Turborepo has no projects
+# of its own, Nx does), and a different field guide.
+requires = ["node", "js_workspaces"]
+markers = ["turbo.json", "turbo.jsonc"]
+# The local task cache and run logs.
+ignore = [".turbo"]
+# No tables: turbo.json is JSON with comments, read in detect.py. One entry candidate per
+# turbo.json (the whole pipeline is one surface), not one per task.

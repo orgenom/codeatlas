@@ -1,0 +1,16 @@
+{
+  "atlas_version": "0.2.0",
+  "meta": { "title": "A loop between two modules", "description": "store and service call each other. The package they share holds the loop, so only the modules are reported." },
+  "entities": [
+    { "id": "app", "kind": "package", "name": "app" },
+    { "id": "app/service", "kind": "module", "name": "service", "parent": "app" },
+    { "id": "app/store", "kind": "module", "name": "store", "parent": "app" },
+    { "id": "app/log", "kind": "module", "name": "log", "parent": "app" }
+  ],
+  "relationships": [
+    { "kind": "calls", "from": "app/service", "to": "app/store" },
+    { "kind": "calls", "from": "app/store", "to": "app/service" },
+    { "kind": "calls", "from": "app/service", "to": "app/log" },
+    { "kind": "publishes", "from": "app/log", "to": "app/service" }
+  ]
+}

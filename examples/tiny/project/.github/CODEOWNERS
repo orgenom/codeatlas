@@ -1,0 +1,7 @@
+# Example ownership for the tiny atlas. The last matching line wins.
+*                     @tinytodo/core
+/app/mailer.py        @tinytodo/notify
+/contract/            @tinytodo/api-guild
+/tests/               @tinytodo/qa
+# Generated: no review needed, so nobody owns it.
+/app/models_gen.py

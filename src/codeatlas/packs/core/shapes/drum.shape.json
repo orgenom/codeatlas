@@ -1,0 +1,66 @@
+{
+  "name": "drum",
+  "category": "node",
+  "version": "0.1",
+  "meaning": "A place where state lives: one stack of platters per schema, one platter per table.",
+  "good_for": [
+    "datastore"
+  ],
+  "fallback": "block",
+  "params": {
+    "radius": {
+      "type": "number",
+      "default": 1,
+      "min": 0.2,
+      "max": 10,
+      "bindable": true
+    },
+    "height": {
+      "type": "number",
+      "default": 1,
+      "min": 0.2,
+      "max": 20,
+      "bindable": true
+    },
+    "bands": {
+      "type": "integer",
+      "default": 1,
+      "min": 1,
+      "max": 12,
+      "bindable": true,
+      "description": "Schemas: one stack each."
+    },
+    "tables": {
+      "type": "integer",
+      "default": 1,
+      "min": 1,
+      "max": 60,
+      "bindable": true,
+      "description": "Platters, shared evenly between schemas. The viewer counts children when this is unset."
+    },
+    "arrange": {
+      "type": "enum",
+      "default": "column",
+      "values": [
+        "column",
+        "row"
+      ],
+      "bindable": false,
+      "description": "Schemas one above the other, or side by side."
+    },
+    "monitored": {
+      "type": "boolean",
+      "default": false,
+      "bindable": false,
+      "description": "Show a glass tank with `fill` as its level. Turn on when monitoring data is plugged in."
+    },
+    "fill": {
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 1,
+      "bindable": true,
+      "description": "How full the store is, when monitored."
+    }
+  }
+}

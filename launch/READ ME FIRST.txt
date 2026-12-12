@@ -1,0 +1,30 @@
+CodeAtlas: a 3D map of a codebase, in your browser.
+
+TO START
+
+1. Unzip this whole zip file first (right-click it, then Extract All).
+2. In the folder that makes, double-click CodeAtlas.cmd.
+3. A window opens. The first time, it may ask to install a small free
+   tool called uv (from https://astral.sh/uv). Press a key to say yes.
+   It installs for your user only and needs no administrator rights.
+4. Your browser opens with an example map. Drag to turn it, scroll to
+   zoom, click anything to read about it.
+
+Keep the black window open while you look around. Close it to stop.
+
+TO OPEN YOUR OWN MAP
+
+Drag a file whose name ends in .atlas.json onto CodeAtlas.cmd.
+
+IF WINDOWS ASKS WHETHER TO RUN IT
+
+The file is not signed, so Windows may ask. Click "Run". If it says
+"Windows protected your PC", click "More info", then "Run anyway".
+
+IF SOMETHING GOES WRONG
+
+The window stays open and says what happened. The first start needs an
+internet connection; after that, CodeAtlas works offline.
+
+To remove CodeAtlas later, open a terminal and run:
+   uv tool uninstall codeatlas

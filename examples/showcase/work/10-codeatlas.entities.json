@@ -1,0 +1,675 @@
+{
+ "entities": [
+  {
+   "id": "codeatlas",
+   "summary": "Turns a codebase into a 3D map: an agent writes an atlas (JSON), Python checks it, a Three.js viewer draws it.",
+   "source": [
+    {
+     "source": "codeatlas",
+     "path": "pyproject.toml"
+    }
+   ],
+   "layout": {
+    "importance": 1
+   }
+  },
+  {
+   "id": "codeatlas/outside",
+   "kind": "cluster",
+   "name": "Outside",
+   "parent": "codeatlas",
+   "summary": "The people, agents and outside systems that use CodeAtlas or that it talks to."
+  },
+  {
+   "id": "codeatlas/outside/newcomer",
+   "kind": "actor",
+   "name": "A newcomer",
+   "parent": "codeatlas/outside",
+   "summary": "Someone opening a map to learn a codebase they do not know yet."
+  },
+  {
+   "id": "codeatlas/outside/agent",
+   "kind": "actor",
+   "name": "An exploring agent",
+   "parent": "codeatlas/outside",
+   "summary": "An LLM agent host, such as Claude Code, running the exploration skill to write an atlas."
+  },
+  {
+   "id": "codeatlas/outside/contributor",
+   "kind": "actor",
+   "name": "A contributor",
+   "parent": "codeatlas/outside",
+   "summary": "Someone changing CodeAtlas itself: the format, a shape, the viewer or the skill."
+  },
+  {
+   "id": "codeatlas/outside/program",
+   "kind": "actor",
+   "name": "An instrumented program",
+   "parent": "codeatlas/outside",
+   "summary": "A running system that sends OpenTelemetry traces, logs and metrics to the map."
+  },
+  {
+   "id": "codeatlas/outside/git",
+   "kind": "external_service",
+   "name": "git",
+   "parent": "codeatlas/outside",
+   "origin": "external",
+   "summary": "The repository's history and checkout, read for revisions, file lists and change history.",
+   "tech": [
+    "git"
+   ]
+  },
+  {
+   "id": "codeatlas/outside/editor",
+   "kind": "external_service",
+   "name": "Code editor",
+   "parent": "codeatlas/outside",
+   "origin": "external",
+   "summary": "The reader's editor, started at a cited line. VS Code (`code -g`) unless --editor says otherwise."
+  },
+  {
+   "id": "codeatlas/outside/monitoring",
+   "kind": "cluster",
+   "name": "Monitoring stack",
+   "parent": "codeatlas/outside",
+   "summary": "Backends the live adapters poll for traces, metrics, logs and errors."
+  },
+  {
+   "id": "codeatlas/outside/monitoring/tempo",
+   "kind": "external_service",
+   "name": "Tempo",
+   "parent": "codeatlas/outside/monitoring",
+   "origin": "external",
+   "summary": "Grafana Tempo: recent traces found with TraceQL, then read whole.",
+   "tech": [
+    "traceql"
+   ]
+  },
+  {
+   "id": "codeatlas/outside/monitoring/prometheus",
+   "kind": "external_service",
+   "name": "Prometheus",
+   "parent": "codeatlas/outside/monitoring",
+   "origin": "external",
+   "summary": "Prometheus or a compatible store (Mimir, Thanos, VictoriaMetrics): numbers per thing from PromQL.",
+   "tech": [
+    "promql"
+   ]
+  },
+  {
+   "id": "codeatlas/outside/monitoring/loki",
+   "kind": "external_service",
+   "name": "Loki",
+   "parent": "codeatlas/outside/monitoring",
+   "origin": "external",
+   "summary": "Grafana Loki: log lines from a LogQL query.",
+   "tech": [
+    "logql"
+   ]
+  },
+  {
+   "id": "codeatlas/outside/monitoring/sentry",
+   "kind": "external_service",
+   "name": "Sentry",
+   "parent": "codeatlas/outside/monitoring",
+   "origin": "external",
+   "summary": "Sentry issues, each placed by the stack frames of its latest event."
+  },
+  {
+   "id": "codeatlas/outside/monitoring/grafana",
+   "kind": "external_service",
+   "name": "Grafana",
+   "parent": "codeatlas/outside/monitoring",
+   "origin": "external",
+   "summary": "Grafana as one door to Tempo, Loki and Prometheus, with one service account token."
+  },
+  {
+   "id": "codeatlas/outside/monitoring/logfiles",
+   "kind": "external_service",
+   "name": "Log files",
+   "parent": "codeatlas/outside/monitoring",
+   "origin": "external",
+   "summary": "Plain log files on disk, followed as they grow: no agent and no backend needed."
+  },
+  {
+   "id": "codeatlas/contracts",
+   "kind": "cluster",
+   "name": "Contracts and products",
+   "parent": "codeatlas",
+   "summary": "The files CodeAtlas defines or produces that other tools and people rely on."
+  },
+  {
+   "id": "codeatlas/contracts/schema",
+   "kind": "artifact",
+   "name": "JSON Schemas",
+   "parent": "codeatlas/contracts",
+   "origin": "generated",
+   "summary": "The atlas and overlay JSON Schemas, one folder per format version, exported from the pydantic models.",
+   "tech": [
+    "json-schema"
+   ],
+   "source": [
+    {
+     "source": "codeatlas",
+     "path": "schema"
+    }
+   ],
+   "layout": {
+    "importance": 1
+   }
+  },
+  {
+   "id": "codeatlas/contracts/atlas",
+   "kind": "artifact",
+   "name": "An atlas file",
+   "parent": "codeatlas/contracts",
+   "summary": "A `<name>.atlas.json`: entities, links, groups, flows, stories and notes with evidence. The thing every tool reads.",
+   "tech": [
+    "json"
+   ],
+   "source": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/model/atlas.py",
+     "lines": [
+      42,
+      42
+     ],
+     "x-quote": "class Atlas(AtlasModel):"
+    }
+   ],
+   "layout": {
+    "importance": 1
+   }
+  },
+  {
+   "id": "codeatlas/contracts/reference-docs",
+   "kind": "artifact",
+   "name": "Generated references",
+   "parent": "codeatlas/contracts",
+   "origin": "generated",
+   "summary": "The vocabulary and viewer references in docs/, written from the packs and the viewer's registries so they cannot drift.",
+   "tech": [
+    "markdown"
+   ],
+   "source": [
+    {
+     "source": "codeatlas",
+     "path": "docs/vocabulary.md"
+    },
+    {
+     "source": "codeatlas",
+     "path": "docs/viewer-reference.md"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/contracts/installed-skill",
+   "kind": "artifact",
+   "name": "Installed skill",
+   "parent": "codeatlas/contracts",
+   "origin": "generated",
+   "summary": "The instructions rendered for one agent host, such as .claude/skills/codeatlas/ with SKILL.md and one file per phase.",
+   "tech": [
+    "markdown"
+   ],
+   "source": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/skill/profiles/claude/profile.toml",
+     "lines": [
+      4,
+      4
+     ],
+     "x-quote": "default_target = \".claude/skills/codeatlas\""
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/contracts/viewer-dist",
+   "kind": "artifact",
+   "name": "Built viewer",
+   "parent": "codeatlas/contracts",
+   "origin": "generated",
+   "summary": "viewer/dist: the static app Vite builds, with two pages (the map and the gallery). Served by codeatlas view or any web host.",
+   "tech": [
+    "javascript"
+   ],
+   "source": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/vite.config.ts",
+     "lines": [
+      13,
+      15
+     ],
+     "x-quote": "input: {"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/work",
+   "kind": "datastore",
+   "name": "Work folder",
+   "parent": "codeatlas",
+   "summary": "Where an exploration writes: the survey of each source, the fragments the agent writes, and local folder paths.",
+   "tech": [
+    "json"
+   ],
+   "source": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/explore/workspace.py",
+     "lines": [
+      6,
+      8
+     ],
+     "x-quote": "workspace.json title"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/work/fragments",
+   "kind": "table",
+   "name": "fragments/",
+   "parent": "codeatlas/work",
+   "summary": "Small JSON pieces of an atlas, merged in file-name order by id.",
+   "source": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/explore/workspace.py",
+     "lines": [
+      35,
+      35
+     ],
+     "x-quote": "return self.path / \"fragments\""
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/work/survey",
+   "kind": "table",
+   "name": "survey/",
+   "parent": "codeatlas/work",
+   "summary": "One JSON file per source with what the survey measured: files, units, entry candidates, guidance.",
+   "source": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/explore/workspace.py",
+     "lines": [
+      39,
+      39
+     ],
+     "x-quote": "return self.path / \"survey\""
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/work/workspace",
+   "kind": "table",
+   "name": "workspace.json",
+   "parent": "codeatlas/work",
+   "summary": "The title and the local folder of each source. Local only, never shared.",
+   "source": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/explore/workspace.py",
+     "lines": [
+      21,
+      21
+     ],
+     "x-quote": "FILE = \"workspace.json\""
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/beside",
+   "kind": "datastore",
+   "name": "Files beside the atlas",
+   "parent": "codeatlas",
+   "summary": "The folder holding an atlas, where the tools keep everything that changes faster than it, named after the atlas.",
+   "tech": [
+    "json"
+   ],
+   "source": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/viewer.py",
+     "lines": [
+      156,
+      168
+     ],
+     "x-quote": "def overlay_kinds(self)"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/beside/layout",
+   "kind": "table",
+   "name": "<name>.layout.json",
+   "parent": "codeatlas/beside",
+   "summary": "The sidecar: positions a person dragged and how they left the view. Gitignored and safe to delete.",
+   "source": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/viewer.py",
+     "lines": [
+      90,
+      96
+     ],
+     "x-quote": "def sidecar_path(atlas: Path) -> Path:"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/beside/overlays",
+   "kind": "table",
+   "name": "<name>.*overlay.json",
+   "parent": "codeatlas/beside",
+   "summary": "Overlays: git history (`<name>.overlay.json`) and code metrics (`<name>.metrics.overlay.json`), merged by the viewer.",
+   "source": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/history.py",
+     "lines": [
+      380,
+      383
+     ],
+     "x-quote": "def overlay_path(atlas_file: Path) -> Path:"
+    },
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/measure.py",
+     "lines": [
+      383,
+      386
+     ],
+     "x-quote": "def metrics_path(atlas_file: Path) -> Path:"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/beside/runtime",
+   "kind": "table",
+   "name": "<name>.runtime.json",
+   "parent": "codeatlas/beside",
+   "summary": "A frozen window of live data, drawn by the live layer when no server is running.",
+   "source": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/live/snapshot.py",
+     "lines": [
+      21,
+      21
+     ],
+     "x-quote": "def snapshot_path(atlas: Path) -> Path:"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/beside/live-file",
+   "kind": "table",
+   "name": "<name>.live.json",
+   "parent": "codeatlas/beside",
+   "summary": "Where live data comes from (sources, adapters, options) and the rules that place names on entities.",
+   "source": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/live/config.py",
+     "lines": [
+      59,
+      59
+     ],
+     "x-quote": "def config_path(atlas: Path) -> Path:"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/browser-storage",
+   "kind": "datastore",
+   "name": "Browser storage",
+   "parent": "codeatlas",
+   "summary": "localStorage, where the viewer keeps the sidecar when it runs as plain static files with no server.",
+   "tech": [
+    "localstorage"
+   ],
+   "source": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/host.ts",
+     "lines": [
+      211,
+      212
+     ],
+     "x-quote": "loadSidecar: async (atlas) => JSON.parse(localStorage.getItem(key(atlas))"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/examples",
+   "kind": "cluster",
+   "name": "Examples",
+   "parent": "codeatlas",
+   "summary": "Worked examples and fixtures: a tiny atlas with its project, one broken atlas per code, a plugin, eval expectations."
+  },
+  {
+   "id": "codeatlas/examples/tiny",
+   "kind": "package",
+   "name": "Tiny example",
+   "parent": "codeatlas/examples",
+   "summary": "A small, complete atlas of a to-do service, with the sample project it describes and the scripts that write it.",
+   "tech": [
+    "python",
+    "json"
+   ],
+   "source": [
+    {
+     "source": "codeatlas",
+     "path": "examples/tiny"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/examples/tiny/build",
+   "kind": "module",
+   "name": "Fixture builders",
+   "parent": "codeatlas/examples/tiny",
+   "summary": "Writes tiny.atlas.json and mailer.atlas.json from code: the conformance fixture that uses every format feature.",
+   "tech": [
+    "python"
+   ],
+   "source": [
+    {
+     "source": "codeatlas",
+     "path": "examples/tiny/build_tiny.py"
+    },
+    {
+     "source": "codeatlas",
+     "path": "examples/tiny/build_history.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/examples/invalid",
+   "kind": "package",
+   "name": "Broken atlases",
+   "parent": "codeatlas/examples",
+   "summary": "One small broken atlas per diagnostic code, named after the code, written by build_invalid.py.",
+   "tech": [
+    "json",
+    "python"
+   ],
+   "source": [
+    {
+     "source": "codeatlas",
+     "path": "examples/invalid"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/examples/plugin",
+   "kind": "package",
+   "name": "Example plugin",
+   "parent": "codeatlas/examples",
+   "summary": "A third-party pack (a `neon:spire` shape) and the viewer plugin that builds it, plus a `neon:glow` layer.",
+   "tech": [
+    "javascript",
+    "json"
+   ],
+   "source": [
+    {
+     "source": "codeatlas",
+     "path": "examples/plugin"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/examples/eval",
+   "kind": "package",
+   "name": "Eval expectations",
+   "parent": "codeatlas/examples",
+   "summary": "Expectation files: what a good atlas of a known repository must contain, for scoring skill runs.",
+   "tech": [
+    "toml"
+   ],
+   "source": [
+    {
+     "source": "codeatlas",
+     "path": "examples/eval"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/tests",
+   "kind": "package",
+   "name": "Python tests",
+   "parent": "codeatlas",
+   "tags": [
+    "tests"
+   ],
+   "summary": "pytest suite: the validator on every example, each ecosystem pack, gates, live, team, history and the CLI.",
+   "tech": [
+    "python",
+    "pytest"
+   ],
+   "source": [
+    {
+     "source": "codeatlas",
+     "path": "tests"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/ci",
+   "kind": "package",
+   "name": "CI and checks",
+   "parent": "codeatlas",
+   "tags": [
+    "ci"
+   ],
+   "summary": "The GitHub workflow and the one script it runs, which a contributor can also run locally.",
+   "tech": [
+    "yaml",
+    "python"
+   ],
+   "source": [
+    {
+     "source": "codeatlas",
+     "path": ".github"
+    },
+    {
+     "source": "codeatlas",
+     "path": "scripts"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/ci/workflow",
+   "kind": "module",
+   "name": "CI workflow",
+   "parent": "codeatlas/ci",
+   "tags": [
+    "ci"
+   ],
+   "summary": "Runs scripts/check.py on Linux and Windows, Python 3.11 and 3.13; the browser smoke test on one Linux job.",
+   "tech": [
+    "yaml",
+    "github-actions"
+   ],
+   "source": [
+    {
+     "source": "codeatlas",
+     "path": ".github/workflows/check.yml"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/ci/check-script",
+   "kind": "module",
+   "name": "Check script",
+   "parent": "codeatlas/ci",
+   "tags": [
+    "tooling"
+   ],
+   "summary": "Every check in order (ruff, pyright, pytest, drift, viewer typecheck, tests, build, smoke), each pass or FAIL with its time.",
+   "tech": [
+    "python"
+   ],
+   "source": [
+    {
+     "source": "codeatlas",
+     "path": "scripts/check.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/proposals",
+   "kind": "package",
+   "name": "Shape proposals",
+   "parent": "codeatlas",
+   "summary": "A staging pack of candidate shapes, judged in the gallery before one replaces a core shape. Never loaded by default.",
+   "tech": [
+    "json",
+    "python"
+   ],
+   "source": [
+    {
+     "source": "codeatlas",
+     "path": "proposals"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/proposals/tool",
+   "kind": "module",
+   "name": "Proposals tool",
+   "parent": "codeatlas/proposals",
+   "summary": "check, export and promote: validates the proposals, refreshes the gallery's copy, and shows or applies a promotion.",
+   "tech": [
+    "python"
+   ],
+   "source": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/proposals.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/proposals/sdf",
+   "kind": "module",
+   "name": "SDF drum experiment",
+   "parent": "codeatlas/proposals",
+   "summary": "A one-off experiment: a grooved drum as a signed distance field, meshed and saved as GLB to compare with a hand-written builder.",
+   "tech": [
+    "python"
+   ],
+   "source": [
+    {
+     "source": "codeatlas",
+     "path": "proposals/experiments/sdf_drum.py"
+    }
+   ]
+  }
+ ]
+}

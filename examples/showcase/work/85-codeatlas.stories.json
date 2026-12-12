@@ -1,0 +1,92 @@
+{
+  "stories": [
+    {"id": "codeatlas/a-codebase-gets-mapped", "name": "A newcomer has an agent map a codebase",
+     "actor": "a newcomer and their agent",
+     "summary": "From installing the skill to a checked atlas with history and metrics beside it: the agent judges, the tool measures.",
+     "tags": ["exploration"],
+     "beats": [
+       {"kind": "flow", "flow": "codeatlas/skill-installed", "caption": "The newcomer installs the skill into their agent host."},
+       {"kind": "moment", "caption": "The newcomer asks the agent to map the codebase.", "at": "codeatlas/outside/agent"},
+       {"kind": "flow", "flow": "codeatlas/codebase-surveyed"},
+       {"kind": "flow", "flow": "codeatlas/refs-proposed", "caption": "Candidate links between the entities the agent sketched."},
+       {"kind": "repeat", "label": "once per pass over the phases", "times": 3,
+        "notes": [{"aspect": "how", "text": "The agent does not decide it is done: it assembles, runs check, and works on whatever gate is still open.",
+                   "evidence": [{"source": "codeatlas", "path": "src/codeatlas/explore/gates.py", "find": "An agent does not decide for itself that it is done. It runs ``codeatlas"}]}],
+        "beats": [
+          {"kind": "moment", "caption": "The agent reads code and writes fragments: entities, links, flows, notes, groups.", "at": "codeatlas/work/fragments"},
+          {"kind": "flow", "flow": "codeatlas/atlas-assembled"},
+          {"kind": "choice", "branches": [
+            {"when": "if a gate is still open", "beats": [{"kind": "flow", "flow": "codeatlas/gate-open", "caption": "The agent is told what to fix and goes round again."}]},
+            {"when": "if every gate passes", "beats": []}
+          ]}
+        ]},
+       {"kind": "flow", "flow": "codeatlas/hints-read", "caption": "Runtime names from the code, so live data will land on the right entity."},
+       {"kind": "flow", "flow": "codeatlas/overlays-written", "caption": "Git history and code metrics are written beside the atlas."},
+       {"kind": "moment", "caption": "The newcomer opens the finished atlas with codeatlas view.", "at": "codeatlas/py/cli"}
+     ]},
+
+    {"id": "codeatlas/a-newcomer-reads-the-map", "name": "A newcomer reads the map",
+     "actor": "a newcomer",
+     "summary": "Opening a map, exploding it level by level, playing a story, reading the evidence, then watching the system run.",
+     "tags": ["viewer"],
+     "beats": [
+       {"kind": "choice", "branches": [
+         {"when": "if served by codeatlas view", "beats": [
+           {"kind": "flow", "flow": "codeatlas/view-starts"},
+           {"kind": "flow", "flow": "codeatlas/map-opens"}]},
+         {"when": "if opened as static files", "beats": [
+           {"kind": "flow", "flow": "codeatlas/map-opens-static", "caption": "No server: the atlas comes from ?atlas= or a dropped file."}]}
+       ]},
+       {"kind": "repeat", "label": "once per question about the code", "times": 3,
+        "notes": [{"aspect": "how", "text": "Every control changes view state, and each change composes and draws a new frame.",
+                   "evidence": [{"source": "codeatlas", "path": "viewer/src/app.ts", "find": "// Data flows one way. Controls change view state, a change composes a new"}]}],
+        "beats": [
+          {"kind": "flow", "flow": "codeatlas/frame-drawn", "caption": "The newcomer explodes a level or opens a container."},
+          {"kind": "choice", "branches": [
+            {"when": "if they want to see behaviour", "beats": [{"kind": "flow", "flow": "codeatlas/story-plays"}]},
+            {"when": "if they want to know why", "beats": [{"kind": "flow", "flow": "codeatlas/evidence-opened"}]}
+          ]}
+        ]},
+       {"kind": "choice",
+        "notes": [{"aspect": "when", "text": "Live data comes from codeatlas view --live, from made-up traffic with live demo, or from a frozen snapshot file.",
+                   "evidence": [{"source": "codeatlas", "path": "src/codeatlas/live/cli.py", "find": "live demo       send made-up OTLP traffic along an atlas's flows to a receiver"}]}],
+        "branches": [
+          {"when": "if a running program sends telemetry", "beats": [
+            {"kind": "together", "tracks": [
+              {"label": "the running program", "beats": [
+                {"kind": "repeat", "label": "every request", "beats": [{"kind": "flow", "flow": "codeatlas/live-data-arrives"}]}]},
+              {"label": "the hub's adapters", "beats": [
+                {"kind": "flow", "flow": "codeatlas/backend-polled"},
+                {"kind": "choice", "branches": [
+                  {"when": "if a backend cannot be reached", "beats": [{"kind": "flow", "flow": "codeatlas/backend-unreachable"}]},
+                  {"when": "otherwise", "beats": []}]}]}
+            ]},
+            {"kind": "choice", "branches": [
+              {"when": "if some runtime names match no entity", "beats": [{"kind": "flow", "flow": "codeatlas/name-unplaced"}]},
+              {"when": "otherwise", "beats": []}]}
+          ]},
+          {"when": "if they only want to try it", "beats": [{"kind": "flow", "flow": "codeatlas/demo-traffic"}]},
+          {"when": "if a past window was frozen", "beats": [{"kind": "flow", "flow": "codeatlas/snapshot-frozen"}]}
+        ]},
+       {"kind": "moment", "caption": "The newcomer knows where work enters, where it goes and which parts are busy or failing.", "at": "codeatlas/viewer/page"}
+     ]},
+
+    {"id": "codeatlas/a-contributor-changes-codeatlas", "name": "A contributor changes CodeAtlas",
+     "actor": "a contributor",
+     "summary": "A change to the format, a shape, a plugin or the skill, carried from Python to the viewer and checked before it lands.",
+     "tags": ["contributing"],
+     "beats": [
+       {"kind": "moment", "caption": "The contributor decides what to change.", "at": "codeatlas/outside/contributor"},
+       {"kind": "choice", "branches": [
+         {"when": "if the format changes", "beats": [{"kind": "flow", "flow": "codeatlas/format-changes"}]},
+         {"when": "if a shape changes", "beats": [
+           {"kind": "flow", "flow": "codeatlas/gallery-opens"},
+           {"kind": "flow", "flow": "codeatlas/proposal-judged", "caption": "The candidate is compared with today's shape before it is promoted."}]},
+         {"when": "if the viewer gains a plugin", "beats": [{"kind": "flow", "flow": "codeatlas/plugin-loaded"}]},
+         {"when": "if the skill's instructions change", "beats": [
+           {"kind": "repeat", "label": "once per known repository", "times": 3, "beats": [{"kind": "flow", "flow": "codeatlas/skill-scored"}]}]}
+       ]},
+       {"kind": "flow", "flow": "codeatlas/ci-checks", "caption": "The same checks run on the contributor's machine and in CI."}
+     ]}
+  ]
+}

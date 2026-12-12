@@ -1,0 +1,165 @@
+name = "spring"
+description = "Spring Boot applications: the application class, routes, scheduled jobs, message and event listeners, bean wiring, and application configuration."
+requires = ["jvm", "datastore"]
+# Spring is a dependency, not a file: the pack is on where a build file names it. Every Spring
+# artifact and the Boot Gradle plugin carry `springframework` in their coordinates
+# (`org.springframework.boot`), so that one word is the test. Quarkus and Micronaut projects,
+# which also keep an `application.properties`, stay off.
+
+[[present]]
+file = "pom.xml"
+contains = 'springframework'
+
+[[present]]
+file = "build.gradle"
+contains = 'springframework'
+
+[[present]]
+file = "build.gradle.kts"
+contains = 'springframework'
+
+[[present]]
+file = "*.versions.toml"
+contains = 'springframework'
+
+# HTTP routes are in detect.py, not here: a `@FeignClient` interface carries the same
+# `@GetMapping` annotations for calls going out, and a line pattern cannot tell the two apart.
+# `@Component`, `@Service`, `@Autowired` and `@PostConstruct` are deliberately absent: they are
+# on nearly every class and start nothing.
+
+[[entries]]
+exclude = ["**/src/test/**", "**/src/testFixtures/**", "**/src/integrationTest/**"]   # test sources start nothing
+suffixes = [".java", ".kt"]
+pattern = '^\s*@SpringBootApplication\b'
+what = "spring-boot-app"
+trigger = "The application starts: the context is built by scanning this class's package and everything below it."
+trigger_kind = "lifecycle"
+
+[[entries]]
+exclude = ["**/src/test/**", "**/src/testFixtures/**", "**/src/integrationTest/**"]   # test sources start nothing
+suffixes = [".java", ".kt"]
+pattern = '^\s*@Scheduled\('
+what = "schedule"
+trigger = "A timer fires (fixed rate, fixed delay or cron)."
+trigger_kind = "timer"
+
+# Messages from a broker, outside the process.
+[[entries]]
+exclude = ["**/src/test/**", "**/src/testFixtures/**", "**/src/integrationTest/**"]   # test sources start nothing
+suffixes = [".java", ".kt"]
+pattern = '^\s*@(?:Kafka|Rabbit|Jms)Listener\b'
+what = "message-listener"
+trigger = "A message arrives on a topic or queue."
+trigger_kind = "event"
+
+# Events published inside the same process with `ApplicationEventPublisher`, and Boot's own
+# lifecycle events (`ApplicationReadyEvent`). Kept apart from broker messages on purpose.
+[[entries]]
+exclude = ["**/src/test/**", "**/src/testFixtures/**", "**/src/integrationTest/**"]   # test sources start nothing
+suffixes = [".java", ".kt"]
+pattern = '^\s*@(?:Transactional)?EventListener\b'
+what = "app-event-listener"
+trigger = "A bean publishes an application event in the same process, or the context reaches a lifecycle stage."
+trigger_kind = "event"
+
+# A class that implements a runner (Java `implements`, Kotlin `:`), or a Kotlin function or
+# property typed as one. An import line has neither before the name, so it does not match.
+[[entries]]
+exclude = ["**/src/test/**", "**/src/testFixtures/**", "**/src/integrationTest/**"]   # test sources start nothing
+suffixes = [".java", ".kt"]
+pattern = '(?:\bimplements\s|:\s)[^;{]*\b(?:CommandLineRunner|ApplicationRunner)\b'
+what = "startup-runner"
+trigger = "The application has started and runs this once."
+trigger_kind = "lifecycle"
+
+# Not a trigger of its own. A file of `@Bean` methods is the one place where wiring is written
+# down as code, so it is listed once per file as the thing to open to see what is connected.
+[[entries]]
+exclude = ["**/src/test/**", "**/src/testFixtures/**", "**/src/integrationTest/**"]   # test sources start nothing
+suffixes = [".java", ".kt"]
+pattern = '^\s*@Bean\b'
+what = "bean-wiring"
+trigger = "The application starts: the context calls each @Bean method once to build the object graph."
+trigger_kind = "lifecycle"
+
+# Listener and sender names. Only a quoted literal on the annotation's own line is read, and
+# only the first of a list. A `${...}` placeholder is kept as written: look it up in the
+# application configuration (Kotlin's `\$` escape is dropped). Constants (`topics = Topics.ORDERS`)
+# are left out.
+[[literals]]
+suffixes = [".java", ".kt"]
+pattern = '@KafkaListener\(.*\btopics\s*=\s*[\[{]?\s*"\\?([^"]+)"'
+kind = "topic"
+
+[[literals]]
+suffixes = [".java", ".kt"]
+pattern = '\b\w*[kK]afkaTemplate\w*\.send\(\s*"([^"]+)"'
+kind = "topic"
+
+[[literals]]
+suffixes = [".java", ".kt"]
+pattern = '@RabbitListener\(.*\bqueues\s*=\s*[\[{]?\s*"\\?([^"]+)"'
+kind = "queue"
+
+[[literals]]
+suffixes = [".java", ".kt"]
+pattern = '@JmsListener\(.*\bdestination\s*=\s*"\\?([^"]+)"'
+kind = "queue"
+
+# The first argument is the destination for JMS. For RabbitMQ it is an exchange when three
+# arguments are given and a routing key when two are: open the line before pairing it.
+[[literals]]
+suffixes = [".java", ".kt"]
+pattern = '\b\w*(?:[jJ]ms|[rR]abbit)Template\w*\.convertAndSend\(\s*"([^"]+)"'
+kind = "queue"
+
+# Explicit names only. An `@Entity` without `@Table` gets its table name by convention
+# (class name in snake case), which no line states.
+[[tables]]
+suffixes = [".java", ".kt"]
+pattern = '@Table\(.*\bname\s*=\s*"([^"]+)"'
+
+[[tables]]
+suffixes = [".java", ".kt"]
+pattern = '@Document\(.*\bcollection\s*=\s*"([^"]+)"'
+kind = "collection"
+store = "mongodb"
+
+# The name of the service a Feign client calls. It pairs with another application's
+# `spring.application.name`, which detect.py lists under the same kind.
+[[literals]]
+suffixes = [".java", ".kt"]
+pattern = '@FeignClient\(\s*(?:.*\b(?:name|value)\s*=\s*)?"([^"]+)"'
+kind = "spring-service"
+
+# Calls going out. These method names belong to RestTemplate, and `baseUrl` to the
+# WebClient and RestClient builders. `.uri("...")` is left out: test clients use it too.
+[[literals]]
+suffixes = [".java", ".kt"]
+pattern = '\.(?:getForObject|getForEntity|postForObject|postForEntity|postForLocation|baseUrl)\(\s*"([^"]+)"'
+kind = "http-call"
+
+# HTTP service clients (Spring Framework 6+, auto-configured in Boot 4): an interface whose
+# methods carry `@GetExchange("/x")`, with the base URL on `@HttpExchange` or in properties.
+# The paths are calls going out. A controller may implement such an interface to serve
+# them instead: rare, and the guide says so.
+[[literals]]
+suffixes = [".java", ".kt"]
+pattern = '@(?:Http|Get|Post|Put|Patch|Delete)Exchange\(\s*(?:(?:url|value)\s*=\s*)?"([^"]+)"'
+kind = "http-call"
+
+# Property keys the code reads. They pair with the keys of application.properties / .yml.
+[[literals]]
+suffixes = [".java", ".kt"]
+pattern = '@Value\(\s*"\\?\$\{([^}:"]+)'
+kind = "config-key"
+
+[[literals]]
+suffixes = [".java", ".kt"]
+pattern = '@ConfigurationProperties\(\s*(?:(?:prefix|value)\s*=\s*)?"([^"]+)"'
+kind = "config-key"
+
+[[literals]]
+suffixes = [".java", ".kt"]
+pattern = '@Profile\(\s*[\[{]?\s*"([^"]+)"'
+kind = "spring-profile"

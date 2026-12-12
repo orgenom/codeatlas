@@ -1,0 +1,21 @@
+name = "dockerfile"
+description = "Dockerfile details: one `container-image` row per file, build stages and the final one, base images, exposed ports, ENV and ARG names, and the files COPY brings in."
+# `docker` already reports CMD and ENTRYPOINT of `Dockerfile` and `Dockerfile.*` as
+# `container-start`. This pack does not repeat them: it adds the same for the names `docker`
+# does not read (`*.dockerfile`, `Containerfile`) and says which stage is the final one.
+requires = ["docker"]
+markers = ["dockerfile", "dockerfile.*", "*.dockerfile", "containerfile", "containerfile.*"]
+
+[languages]
+"*.dockerfile" = { name = "docker", role = "config" }
+"containerfile" = { name = "docker", role = "config" }
+"containerfile.*" = { name = "docker", role = "config" }
+
+# COPY and ADD of files that exist in the source: the image is built from them.
+# No suffixes, because Dockerfiles have no extension and a row cannot take a file-name glob:
+# the resolver answers only when the citing file is a Dockerfile. `--from=` copies come from
+# another stage or image, not from the source, and the resolver drops them.
+# Folders (`COPY src/ ./`) and globs resolve to nothing: a reference is file to file.
+[[references]]
+pattern = '^\s*(?:COPY|ADD|copy|add)\s+(.+)$'
+resolve = "dockerfile-copy"

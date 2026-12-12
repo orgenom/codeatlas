@@ -1,0 +1,124 @@
+{
+  "$schema": "https://codeatlas.dev/schema/atlas/v0.2/atlas.schema.json",
+  "atlas_version": "0.2.0",
+  "meta": {
+    "title": "tinytodo: mailer.py",
+    "description": "Child atlas linked from the tiny example."
+  },
+  "sources": [
+    {
+      "id": "tinytodo",
+      "kind": "dir",
+      "name": "tinytodo",
+      "url": "https://example.invalid/tinytodo",
+      "revision": "0000000",
+      "url_template": "{url}/blob/{revision}/{path}#L{start}-L{end}",
+      "ignore": [
+        "*.md",
+        ".github"
+      ],
+      "depth": "symbol",
+      "commands": [
+        {
+          "does": "setup",
+          "cmd": "pip install -e ."
+        },
+        {
+          "does": "test",
+          "cmd": "pytest tests"
+        },
+        {
+          "does": "run",
+          "cmd": "python -m app.api",
+          "note": "Example data: nothing here really runs."
+        }
+      ],
+      "needs": [
+        "python>=3.11"
+      ]
+    }
+  ],
+  "entities": [
+    {
+      "id": "mailer/render",
+      "kind": "symbol",
+      "name": "render",
+      "summary": "Builds the reminder text.",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "A single formatted line, encoded as bytes.",
+          "evidence": [
+            {
+              "source": "tinytodo",
+              "path": "app/mailer.py",
+              "lines": [
+                8,
+                9
+              ]
+            }
+          ]
+        }
+      ],
+      "source": [
+        {
+          "source": "tinytodo",
+          "path": "app/mailer.py",
+          "lines": [
+            8,
+            9
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mailer/send",
+      "kind": "symbol",
+      "name": "send_reminder",
+      "summary": "Posts the rendered reminder to the provider.",
+      "notes": [
+        {
+          "aspect": "risk",
+          "text": "No timeout is set on the request.",
+          "evidence": [
+            {
+              "source": "tinytodo",
+              "path": "app/mailer.py",
+              "lines": [
+                12,
+                13
+              ]
+            }
+          ]
+        }
+      ],
+      "source": [
+        {
+          "source": "tinytodo",
+          "path": "app/mailer.py",
+          "lines": [
+            12,
+            13
+          ]
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "kind": "depends_on",
+      "from": "mailer/send",
+      "to": "mailer/render",
+      "evidence": [
+        {
+          "source": "tinytodo",
+          "path": "app/mailer.py",
+          "lines": [
+            13,
+            13
+          ]
+        }
+      ]
+    }
+  ]
+}

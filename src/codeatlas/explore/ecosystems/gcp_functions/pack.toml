@@ -1,0 +1,146 @@
+name = "gcp_functions"
+description = "Google Cloud Functions (Functions Framework): HTTP and CloudEvent functions by their registered name, and the trigger flags of the deploy command."
+# The framework is only a dependency line: one row per language's manifest.
+[[present]]
+file = "package.json"
+contains = '"@google-cloud/functions-framework"\s*:'
+[[present]]
+file = "requirements*.txt"
+contains = '(?i)^functions[-_]framework\b'
+[[present]]
+file = "pyproject.toml"
+contains = '''(?i)["']functions[-_]framework\b'''
+[[present]]
+file = "go.mod"
+contains = 'github\.com/GoogleCloudPlatform/functions-framework-go'
+[[present]]
+file = "pom.xml"
+contains = '<artifactId>functions-framework-api</artifactId>'
+[[present]]
+file = "build.gradle*"
+contains = 'com\.google\.cloud\.functions:functions-framework-api'
+[[present]]
+file = "*.csproj"
+contains = 'Google\.Cloud\.Functions\.(?:Framework|Hosting)'
+[[present]]
+file = "Gemfile"
+contains = '''["']functions_framework["']'''
+
+# A function is registered under a name; the deploy command picks one by that name
+# (`--entry-point`, or `--target` locally). What sets a CloudEvent function off is NOT in the
+# code: it is a flag of `gcloud functions deploy` (see the literals below and the guide).
+
+# Node: `functions.http('helloHttp', ...)`, or the named import `http('helloHttp', ...)`.
+[[entries]]
+suffixes = [".js", ".ts", ".mjs", ".cjs"]
+exclude = ["**/node_modules/**", "*.test.*", "*.spec.*"]
+pattern = '''^\s*(?:(?:functions|ff|functionsFramework)\.)?http\(\s*['"]([\w-]+)['"]\s*,'''
+what = "http-routes"
+trigger = "An HTTP request to the function's URL: one function answers every path and method."
+trigger_kind = "request"
+
+[[entries]]
+suffixes = [".js", ".ts", ".mjs", ".cjs"]
+exclude = ["**/node_modules/**", "*.test.*", "*.spec.*"]
+pattern = '''^\s*(?:(?:functions|ff|functionsFramework)\.)?cloudEvent(?:<[^>]*>)?\(\s*['"]([\w-]+)['"]\s*,'''
+what = "event-function"
+trigger = "A CloudEvent (Pub/Sub message, Storage object, Firestore change): which one is set by the deploy command, not here."
+trigger_kind = "event"
+
+# Python decorators.
+[[entries]]
+suffixes = [".py"]
+exclude = ["test_*.py", "*_test.py"]
+pattern = '^@functions_framework\.(?:http|typed)\b'
+what = "http-routes"
+trigger = "An HTTP request to the function's URL: one function answers every path and method."
+trigger_kind = "request"
+
+[[entries]]
+suffixes = [".py"]
+exclude = ["test_*.py", "*_test.py"]
+pattern = '^@functions_framework\.cloud_event\b'
+what = "event-function"
+trigger = "A CloudEvent (Pub/Sub message, Storage object, Firestore change): which one is set by the deploy command, not here."
+trigger_kind = "event"
+
+# Go: registered in `init()`.
+[[entries]]
+suffixes = [".go"]
+exclude = ["*_test.go"]
+pattern = '\bfunctions\.HTTP\(\s*"([\w-]+)"'
+what = "http-routes"
+trigger = "An HTTP request to the function's URL: one function answers every path and method."
+trigger_kind = "request"
+
+[[entries]]
+suffixes = [".go"]
+exclude = ["*_test.go"]
+pattern = '\bfunctions\.CloudEvent\(\s*"([\w-]+)"'
+what = "event-function"
+trigger = "A CloudEvent: which one is set by the deploy command, not here."
+trigger_kind = "event"
+
+# Java, Kotlin and C#: the class implements the framework's interface; the class is the entry point.
+[[entries]]
+suffixes = [".java", ".kt", ".cs"]
+exclude = ["**/src/test/**", "*Test.java", "*Tests.cs"]
+pattern = '\bclass\s+(\w+)\b[^{]*(?:\bimplements\s+|:\s*)(?:[\w.]+\s*,\s*)*I?HttpFunction\b'
+what = "http-routes"
+trigger = "An HTTP request to the function's URL: one function answers every path and method."
+trigger_kind = "request"
+
+[[entries]]
+suffixes = [".java", ".kt", ".cs"]
+exclude = ["**/src/test/**", "*Test.java", "*Tests.cs"]
+pattern = '\bclass\s+(\w+)\b[^{]*(?:\bimplements\s+|:\s*)(?:[\w.]+\s*,\s*)*(?:CloudEventsFunction|(?:Raw)?BackgroundFunction|ICloudEventFunction)\b'
+what = "event-function"
+trigger = "A CloudEvent: which one is set by the deploy command, not here."
+trigger_kind = "event"
+
+# Ruby.
+[[entries]]
+suffixes = [".rb"]
+pattern = '''^\s*FunctionsFramework\.http\b'''
+what = "http-routes"
+trigger = "An HTTP request to the function's URL."
+trigger_kind = "request"
+
+[[entries]]
+suffixes = [".rb"]
+pattern = '''^\s*FunctionsFramework\.cloud_event\b'''
+what = "event-function"
+trigger = "A CloudEvent: which one is set by the deploy command, not here."
+trigger_kind = "event"
+
+# The registered name, as code writes it. It pairs with `--entry-point` / `--target` below.
+[[literals]]
+suffixes = [".js", ".ts", ".mjs", ".cjs"]
+exclude = ["**/node_modules/**", "*.test.*", "*.spec.*"]
+pattern = '''^\s*(?:(?:functions|ff|functionsFramework)\.)?(?:http|cloudEvent)(?:<[^>]*>)?\(\s*['"](?P<value>[\w-]+)['"]\s*,'''
+kind = "gcp-function-target"
+
+[[literals]]
+suffixes = [".go"]
+exclude = ["*_test.go"]
+pattern = '\bfunctions\.(?:HTTP|CloudEvent)\(\s*"(?P<value>[\w-]+)"'
+kind = "gcp-function-target"
+
+# The other end: scripts, CI files and manifests that deploy or start a function by name.
+[[literals]]
+suffixes = ["package.json", ".sh", ".yml", ".yaml", "makefile", "procfile", ".tf"]
+pattern = '''(?:--entry-point|--target|entry_point)\s*[= ]\s*["']?(?P<value>[\w.-]+)'''
+kind = "gcp-function-target"
+
+# What sets an event function off, as the deploy command says it.
+[[literals]]
+suffixes = ["package.json", ".sh", ".yml", ".yaml", "makefile"]
+pattern = '''--trigger-topic[= ]["']?(?P<value>[\w.-]+)'''
+kind = "topic"
+role = "consumer"
+
+[[literals]]
+suffixes = ["package.json", ".sh", ".yml", ".yaml", "makefile"]
+pattern = '''--trigger-bucket[= ]["']?(?:gs://)?(?P<value>[\w.-]+)'''
+kind = "bucket"
+role = "consumer"

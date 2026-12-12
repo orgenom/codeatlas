@@ -1,0 +1,132 @@
+name = "nestjs"
+description = "NestJS applications: the module graph, controllers and their routes, scheduled jobs, message, event and socket handlers, bootstrap."
+requires = ["node", "js_literals"]   # `process.env.X` is collected by js_literals
+
+# The dependency, or the file the Nest CLI writes into every project it creates.
+# The value must look like a version, so a script of the same name does not count.
+[[present]]
+file = "package.json"
+contains = '''"@nestjs/core"\s*:\s*"(?:[~^<>=v ]*\d|\*|latest|next|workspace:|catalog:|npm:|file:|link:|git[+:]|github:|https?:)'''
+
+[[present]]
+file = "nest-cli.json"
+contains = '\S'
+
+# Decorators are the whole surface of a Nest app, and each starts its own line. Every row
+# anchors on `@Name(` so that a mention in a comment or a string does not count. One
+# candidate per file and kind: a controller with twenty routes is one line.
+# `@Module`, `@Injectable`, `@UseGuards` and `@UseInterceptors` are deliberately absent:
+# they wire things together and start nothing. detect.py reads `@Module` as the unit graph.
+
+[[entries]]
+suffixes = [".ts"]
+pattern = '\bNestFactory\.(create\w*)\('
+what = "nestjs-bootstrap"
+trigger = "The process starts: Nest builds the module graph, then listens."
+trigger_kind = "lifecycle"
+
+[[entries]]
+suffixes = [".ts"]
+pattern = '^\s*@(?:Get|Post|Put|Patch|Delete|All|Head|Options|Sse)\('
+what = "http-routes"
+trigger = "A client sends a request."
+trigger_kind = "request"
+
+# GraphQL resolvers answer requests as controllers do. `@Query(` is also the REST parameter
+# decorator, but that one sits inside a parameter list, never at the start of a line.
+[[entries]]
+suffixes = [".ts"]
+pattern = '^\s*@(?:Query|Mutation|Subscription)\('
+what = "graphql-resolvers"
+trigger = "A client sends a GraphQL operation."
+trigger_kind = "request"
+
+[[entries]]
+suffixes = [".ts"]
+pattern = '^\s*@(?:Cron|Interval|Timeout)\('
+what = "schedule"
+trigger = "The clock reaches the schedule (@nestjs/schedule)."
+trigger_kind = "timer"
+
+# Microservice handlers: a request-reply pattern or a one-way event from the transport.
+[[entries]]
+suffixes = [".ts"]
+pattern = '^\s*@(?:MessagePattern|EventPattern)\('
+what = "message-handlers"
+trigger = "A message arrives over the microservice transport."
+trigger_kind = "event"
+
+[[entries]]
+suffixes = [".ts"]
+pattern = '^\s*@SubscribeMessage\('
+what = "socket-messages"
+trigger = "A connected client sends a WebSocket message."
+trigger_kind = "event"
+
+# @nestjs/bullmq and @nestjs/bull: the class works on the jobs of the named queue.
+[[entries]]
+suffixes = [".ts"]
+pattern = '^\s*@Processor\('
+what = "queue-worker"
+trigger = "A job is taken from the queue."
+trigger_kind = "event"
+
+# @nestjs/event-emitter: in-process events. The emitter is some `emit("name")` elsewhere.
+[[entries]]
+suffixes = [".ts"]
+pattern = '^\s*@OnEvent\('
+what = "event-listeners"
+trigger = "Code in the same process emits the event."
+trigger_kind = "event"
+
+# Paths are kept as written. Nest joins the controller prefix and the method path with
+# a slash, so `@Controller("users")` and `@Get(":id")` serve `/users/:id`.
+[[literals]]
+suffixes = [".ts"]
+pattern = '''^\s*@Controller\(\s*['"`]([^'"`]+)['"`]'''
+kind = "route-prefix"
+
+[[literals]]
+suffixes = [".ts"]
+pattern = '''^\s*@(?P<method>Get|Post|Put|Patch|Delete|All|Head|Options|Sse)\(\s*['"`](?P<value>[^'"`]+)['"`]'''
+kind = "route"
+
+# The pattern both sides of a transport must agree on: a string, or `{ cmd: "name" }`.
+# The sending side (`client.send(...)`, `client.emit(...)`) is left out: `emit(` is every
+# event emitter in the codebase.
+[[literals]]
+suffixes = [".ts"]
+pattern = '''^\s*@(?:MessagePattern|EventPattern)\(\s*(?:\{\s*cmd:\s*)?['"`]([^'"`]+)['"`]'''
+kind = "nestjs-message-pattern"
+
+[[literals]]
+suffixes = [".ts"]
+pattern = '''^\s*@SubscribeMessage\(\s*['"`]([^'"`]+)['"`]'''
+kind = "nestjs-socket-message"
+
+# Queue names at the worker (`@Processor`), the producer (`@InjectQueue`) and the
+# registration (`registerQueue({ name: ... })`), so the ends can be paired.
+[[literals]]
+suffixes = [".ts"]
+pattern = '''@Processor\(\s*['"`]([^'"`]+)['"`]'''
+kind = "queue"
+role = "consumer"
+
+[[literals]]
+suffixes = [".ts"]
+pattern = '''@InjectQueue\(\s*['"`]([^'"`]+)['"`]'''
+kind = "queue"
+role = "producer"
+
+[[literals]]
+suffixes = [".ts"]
+pattern = '''\bregisterQueue(?:Async)?\(\s*\{\s*name:\s*['"`]([^'"`]+)['"`]'''
+kind = "queue"
+
+# ConfigService reads the environment by name. Only names in capitals: a dotted or
+# lower-case key (`database.host`) is a path into a config object, not a variable.
+# `process.env.X` is collected by the js_literals pack.
+[[literals]]
+suffixes = [".ts"]
+pattern = '''\bconfig\w*\.get(?:OrThrow)?(?:<[^()]*>)?\(\s*['"`]([A-Z][A-Z0-9_]*)['"`]'''
+kind = "env"

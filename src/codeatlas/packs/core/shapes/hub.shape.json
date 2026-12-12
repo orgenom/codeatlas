@@ -1,0 +1,36 @@
+{
+  "name": "hub",
+  "category": "node",
+  "version": "0.1",
+  "meaning": "A coordinator that many things route through: a turntable, one rail per connection.",
+  "good_for": [
+    "package",
+    "module",
+    "symbol"
+  ],
+  "fallback": "block",
+  "params": {
+    "size": {
+      "type": "number",
+      "default": 1,
+      "min": 0.2,
+      "max": 8,
+      "bindable": true
+    },
+    "spokes": {
+      "type": "integer",
+      "default": 6,
+      "min": 3,
+      "max": 24,
+      "bindable": true
+    },
+    "speed": {
+      "type": "number",
+      "default": 1,
+      "min": 0,
+      "max": 5,
+      "bindable": true,
+      "description": "Dispatches per second at normal speed: how often the bridge swings. 0 holds it still."
+    }
+  }
+}

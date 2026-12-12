@@ -1,0 +1,34 @@
+{
+  "name": "pipe",
+  "category": "connector",
+  "version": "0.1",
+  "meaning": "A live channel that carries traffic. On a factory floor it is a dark conveyor between rails in the link's colour.",
+  "good_for": [
+    "calls",
+    "reads",
+    "writes",
+    "notifies"
+  ],
+  "fallback": "line",
+  "params": {
+    "flow": {
+      "type": "enum",
+      "default": "none",
+      "values": [
+        "none",
+        "forward",
+        "both"
+      ],
+      "bindable": false,
+      "description": "Whether loads ride it: none, forward (requests the way the link points) or both (answers come back)."
+    },
+    "flow_speed": {
+      "type": "number",
+      "default": 1,
+      "min": 0.1,
+      "max": 5,
+      "bindable": false,
+      "description": "The call rate: more loads, moving faster, as it rises."
+    }
+  }
+}

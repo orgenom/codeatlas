@@ -1,0 +1,49 @@
+{
+  "name": "orb--faceted",
+  "category": "node",
+  "version": "0.1",
+  "meaning": "Something outside your control.",
+  "good_for": [
+    "external_service"
+  ],
+  "fallback": "orb",
+  "params": {
+    "radius": {
+      "type": "number",
+      "default": 1,
+      "min": 0.2,
+      "max": 10,
+      "bindable": true
+    },
+    "ring": {
+      "type": "boolean",
+      "default": false,
+      "bindable": false,
+      "description": "An orbiting ring, for services many things depend on."
+    },
+    "detail": {
+      "type": "integer",
+      "default": 1,
+      "min": 0,
+      "max": 3,
+      "bindable": false,
+      "description": "Facet level. 0 is twenty faces, 3 is nearly round. Higher costs more triangles."
+    },
+    "callers": {
+      "type": "integer",
+      "default": 0,
+      "min": 0,
+      "max": 8,
+      "bindable": true,
+      "description": "Moons, one per caller. The viewer counts incoming links when this is unset."
+    },
+    "endpoints": {
+      "type": "integer",
+      "default": 0,
+      "min": 0,
+      "max": 24,
+      "bindable": true,
+      "description": "Lit sockets, one per endpoint you call."
+    }
+  }
+}

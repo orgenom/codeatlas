@@ -1,0 +1,3 @@
+name = "ci"
+description = "CI workflows and what sets each one off."
+markers = [".github/workflows/*"]

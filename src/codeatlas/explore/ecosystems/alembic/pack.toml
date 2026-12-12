@@ -1,0 +1,31 @@
+name = "alembic"
+description = "Alembic migration environments: env.py, the versions folder and the revision chain."
+requires = ["python"]
+# `alembic.ini` with its `[alembic]` section, or (Alembic 1.16+) a `[tool.alembic]` table in
+# pyproject.toml with no ini file at all.
+# The python pack already names alembic.ini as the `migration` entry point and reads the
+# imports of env.py. This pack adds the unit, the chain and the tables, and repeats neither.
+# For a pyproject-only setup it adds the `migration` entry too, since nothing else does.
+
+[[present]]
+file = "alembic.ini"
+contains = '^\[alembic\]'
+
+[[present]]
+file = "pyproject.toml"
+contains = '^\[tool\.alembic\]'
+
+# A revision file names the revision it builds on. The resolver finds the file that declares
+# that id, so the chain shows up as references, newest first. A merge revision names several.
+# A tuple that is split over lines is missed.
+[[references]]
+suffixes = [".py"]
+pattern = '^down_revision\b[^=]*=\s*(.+)$'
+resolve = "alembic-revision"
+basis = "name"
+
+# Tables as the migrations create them. Autogenerate writes the name on the same line.
+# rename_table and drop_table are left out: the map wants what exists, not each change.
+[[tables]]
+suffixes = [".py"]
+pattern = '''\bop\.create_table\(\s*['"](\w+)['"]'''

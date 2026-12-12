@@ -1,0 +1,22 @@
+name = "flux"
+description = "Flux: Kustomizations and HelmReleases with the path or chart each reconciles, their sources (Git, OCI, Helm repository), order between them and target namespaces."
+# Found by content: any object of a `*.toolkit.fluxcd.io` API group (Flux v2). The group is in
+# `apiVersion`, so one line is enough and no `kind` is needed.
+requires = ["kubernetes"]
+
+[[present]]
+file = "*.yaml"
+contains = '''^apiVersion:\s*["']?(?:kustomize|helm|source|image|notification)\.toolkit\.fluxcd\.io/'''
+
+[[present]]
+file = "*.yml"
+contains = '''^apiVersion:\s*["']?(?:kustomize|helm|source|image|notification)\.toolkit\.fluxcd\.io/'''
+
+# `path: ./clusters/prod` of a Kustomization and `chart: ./charts/api` of a HelmRelease. The
+# resolver answers only for those two places and only when the folder exists in this source.
+# `basis = "name"`: the `sourceRef` may be a GitRepository of another repository.
+[[references]]
+suffixes = [".yaml", ".yml"]
+pattern = '''^\s*(?:path|chart):\s*["']?([^\s"'#{]+)'''
+resolve = "flux-path"
+basis = "name"

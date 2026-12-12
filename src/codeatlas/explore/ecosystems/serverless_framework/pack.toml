@@ -1,0 +1,33 @@
+name = "serverless_framework"
+description = "Serverless Framework services: each function with its events and handler file, stages, plugins, and the stores and queues the resources section declares."
+markers = ["serverless.yml", "serverless.yaml", "serverless.ts", "serverless.json"]
+# The YAML reader is `shared/contract_files.py`.
+# Packaging output of `serverless package` / `deploy`.
+ignore = [".serverless"]
+
+# Functions, events, stages, plugins and resources need the file read as a tree: detect.py.
+# One entry candidate per function and kind of trigger, at the config line.
+
+# `handler: src/handlers/orders.create` names a file and an export. The resolver strips the
+# export and tries the Node, Python, Ruby, Java, .NET and Go conventions from the config's own
+# folder. A handler held in a variable (`${self:custom.h}`) does not resolve, on purpose.
+[[references]]
+include = ["serverless.yml", "serverless.yaml", "serverless.json", "serverless.ts"]
+pattern = '''(?:^|[\s{,])["']?handler["']?\s*:\s*["'`]?([^\s"'`,#]+)'''
+resolve = "serverless-handler"
+
+# `${file(./resources/dynamo.yml)}` pulls another file into the config. The functions inside an
+# included file are NOT read as functions (see the guide): the reference says where to look.
+[[references]]
+include = ["serverless.yml", "serverless.yaml", "serverless.json", "serverless.ts"]
+pattern = '''\$\{file\(\s*["']?([^)"',:\s]+)'''
+resolve = "serverless-file"
+
+# `${env:STRIPE_KEY}`: read from the shell of whoever deploys, not from the function at run
+# time. Same kind as the compose pack uses for `${NAME}`. Function `environment:` keys are
+# collected in detect.py as `env`.
+[[literals]]
+include = ["serverless.yml", "serverless.yaml", "serverless.json", "serverless.ts"]
+pattern = '\$\{env:([A-Za-z_][A-Za-z0-9_]*)'
+kind = "env"
+role = "consumer"

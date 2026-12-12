@@ -1,0 +1,47 @@
+name = "hono"
+description = "Hono apps: apps, mounted sub-apps, routes, and the runtime adapter that serves them."
+requires = ["node_server"]
+
+# Hono has no file of its own: it is a dependency line.
+# The value must look like a version, so a script of the same name does not count.
+[[present]]
+file = "package.json"
+contains = '''"hono"\s*:\s*"(?:[~^<>=v ]*\d|\*|latest|next|workspace:|catalog:|npm:|file:|link:|git[+:]|github:|https?:)'''
+
+# The rows here name Hono on the line itself, so they are safe over the whole source.
+# Routes, mounts, the exported `fetch` and `onError` are in detect.py: they need the names
+# the file bound to `new Hono()`, and run only in the packages that depend on hono.
+
+[[entries]]
+suffixes = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"]
+exclude = ["*.test.*", "*.spec.*", "*.e2e-spec.*", "*.d.ts", "**/__tests__/**", "**/__mocks__/**"]   # not the program
+pattern = '\b(\w+)\s*=\s*new\s+(?:OpenAPI)?Hono\b'
+what = "http-app"
+trigger = "The runtime loads the module and builds the app."
+trigger_kind = "lifecycle"
+
+# Hono runs on many runtimes and each starts the app its own way, so the adapter import is
+# the entry candidate: a Node server here, a platform function below.
+[[entries]]
+suffixes = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"]
+exclude = ["*.test.*", "*.spec.*", "*.e2e-spec.*", "*.d.ts", "**/__tests__/**", "**/__mocks__/**"]   # not the program
+pattern = '''['"](@hono/node-server)['"]'''
+what = "http-start"
+trigger = "The Node process starts and serves the app."
+trigger_kind = "lifecycle"
+
+[[entries]]
+suffixes = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"]
+exclude = ["*.test.*", "*.spec.*", "*.e2e-spec.*", "*.d.ts", "**/__tests__/**", "**/__mocks__/**"]   # not the program
+pattern = '''['"]hono/(aws-lambda|lambda-edge|vercel|netlify|cloudflare-pages)['"]'''
+what = "serverless-handler"
+trigger = "The platform invokes the function for a request."
+trigger_kind = "request"
+
+# Bindings and secrets of the runtime, read from the context: `c.env.DATABASE_URL`.
+# `process.env.X` is collected by `js_literals`.
+[[literals]]
+suffixes = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"]
+exclude = ["*.test.*", "*.spec.*", "*.e2e-spec.*", "*.d.ts", "**/__tests__/**", "**/__mocks__/**"]   # not the program
+pattern = '\bc\.env\.([A-Z][A-Z0-9_]*)\b'
+kind = "env"

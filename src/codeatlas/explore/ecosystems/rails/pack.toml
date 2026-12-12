@@ -1,0 +1,179 @@
+name = "rails"
+description = "Ruby on Rails apps: routes to controllers, Zeitwerk-autoloaded constants, models and tables, jobs, mailers, channels, middleware, migrations and engines."
+requires = ["ruby", "datastore"]
+# Both must hold: the file every Rails app boots from, and the gem in a manifest. An engine
+# gem is seen through its dummy app (test/dummy/config/application.rb).
+markers = ["**/config/application.rb"]
+# Compiled assets, Active Storage's local disk, and the keys that open the credentials.
+# The encrypted credentials file stays listed (it shows that secrets exist) and is never parsed.
+ignore = ["**/public/assets", "**/public/packs", "**/app/assets/builds", "storage", "master.key", "**/config/credentials/*.key"]
+
+[[present]]
+file = "Gemfile"
+contains = '''^\s*gem\s*\(?\s*["'](?:rails|railties)["']'''
+
+[[present]]
+file = "Gemfile.lock"
+contains = '^\s+(?:rails|railties) \('
+
+[[present]]
+file = "*.gemspec"
+contains = '''add_(?:runtime_)?dependency\s*\(?\s*["'](?:rails|railties)["']'''
+
+[languages]
+".jbuilder" = "ruby"
+
+# The routes file, migrations, stores, engines and the app unit are in detect.py.
+
+# Every Rails process starts here: server, console, runner, worker and rake alike.
+[[entries]]
+suffixes = [".rb"]
+include = ["**/config/application.rb"]
+pattern = '^\s*class\s+Application\s*<\s*Rails::Application'
+what = "program"
+trigger = "A Rails process boots: application.rb, the environment file, then every initializer in name order."
+trigger_kind = "lifecycle"
+
+# Rack middleware the app adds to the default stack. The default stack itself is not in the code.
+[[entries]]
+suffixes = [".rb"]
+include = ["**/config/**"]
+pattern = '^\s*(?:\w+\.)*config\.middleware\.(?:use|insert_before|insert_after|insert|unshift|swap)\b'
+what = "http-middleware"
+trigger = "Every request passes through the Rack middleware stack before the router."
+trigger_kind = "request"
+
+# Filters run before the action, and are inherited: one in ApplicationController guards them all.
+# Only declarations are matched, not `skip_before_action`, which removes one.
+[[entries]]
+suffixes = [".rb"]
+include = ["**/app/controllers/**"]
+pattern = '^\s*(?:prepend_|append_)?(?:before|around|after)_action\b'
+what = "controller-filters"
+trigger = "A request is routed to an action of this controller or a subclass."
+trigger_kind = "request"
+
+# Active Job classes. `perform` is called by the queue adapter's worker, never by a request.
+[[entries]]
+suffixes = [".rb"]
+exclude = ["**/spec/**", "**/test/**"]
+pattern = '^\s*class\s+\w+\s*<\s*(?:ApplicationJob|ActiveJob::Base)\b'
+what = "queue-worker"
+trigger = "A worker process takes the job off its queue and calls `perform`."
+trigger_kind = "event"
+
+[[entries]]
+suffixes = [".rb"]
+exclude = ["**/spec/**", "**/test/**"]
+pattern = '^\s*class\s+\w+\s*<\s*(?:ApplicationCable::Channel|ActionCable::Channel::Base)\b'
+what = "socket-messages"
+trigger = "A browser subscribes to the channel over the Action Cable WebSocket, or sends it a message."
+trigger_kind = "event"
+
+# Zeitwerk: a constant is found by its file's path, with no require. Classes with a superclass
+# are read from the text here; detect.py adds every file under an autoload root by its path.
+# Bare `module X` lines are left out: a namespace is reopened in many files. So are `Engine`,
+# `Application` and `Railtie`, which every engine and app declares and `Rails::Engine` repeats.
+[[declarations]]
+suffixes = [".rb", ".rake", ".erb", ".haml", ".slim", ".jbuilder"]
+declare = '^\s*class\s+(?:\w+::)*(?!(?:Engine|Application|Railtie)\b)([A-Z]\w*)\s*<'
+comment = "#"
+
+# One row for every routing line. The resolver reads the whole file, so `namespace :admin`
+# three lines up decides which controller `resources :users` means.
+[[references]]
+suffixes = [".rb"]
+include = ["**/config/routes.rb", "**/config/routes/**"]
+pattern = '^\s*((?:resources?|get|post|put|patch|delete|match|root|mount|draw)\b.*\S)'
+resolve = "rails-route"
+
+# belongs_to :customer -> app/models/customer.rb. With `class_name:` the declaration rule
+# already finds the constant, and a polymorphic one names no file: both are skipped here.
+[[references]]
+suffixes = [".rb"]
+include = ["**/app/models/**"]
+pattern = '^\s*(belongs_to|has_one|has_many|has_and_belongs_to_many)\s+:(\w+)(.*)'
+resolve = "rails-association"
+basis = "name"
+
+# An action renders the view with its own name unless it says otherwise. Private helper
+# methods match too and resolve to nothing.
+[[references]]
+suffixes = [".rb"]
+include = ["**/app/controllers/**", "**/app/mailers/**"]
+pattern = '^\s*def\s+(\w+)'
+resolve = "rails-action-view"
+basis = "name"
+
+[[references]]
+suffixes = [".rb", ".erb", ".haml", ".slim", ".jbuilder"]
+include = ["**/app/controllers/**", "**/app/views/**", "**/app/mailers/**"]
+pattern = '''\brender\s*\(?\s*(?:partial:\s*|template:\s*)?["']([\w/-]+)["']'''
+resolve = "rails-render"
+
+[[references]]
+suffixes = [".rb"]
+include = ["**/app/controllers/**", "**/app/mailers/**"]
+pattern = '''^\s*layout\s+["']([\w/-]+)["']'''
+resolve = "rails-layout"
+
+# Stimulus: `data-controller="cart"` in a view is app/javascript/controllers/cart_controller.js.
+[[references]]
+suffixes = [".erb", ".haml", ".slim"]
+pattern = '''data-controller=["']([\w\s-]+)["']|data:\s*\{[^}]*\bcontroller:\s*["']([\w\s-]+)["']'''
+resolve = "rails-stimulus"
+basis = "name"
+
+# Recurring jobs name their class as a string (Solid Queue recurring.yml, sidekiq-cron).
+[[references]]
+suffixes = [".yml"]
+include = ["**/config/recurring.yml", "**/config/schedule.yml", "**/config/sidekiq.yml"]
+pattern = '''^\s*class:\s*["']?([\w:]+)'''
+resolve = "rails-constant"
+basis = "name"
+
+# schema.rb is the current state of every table. Migrations are its history and are not read
+# for names. db/structure.sql is read by the sql pack.
+[[tables]]
+suffixes = [".rb"]
+include = ["**/db/schema.rb", "**/db/*_schema.rb"]
+pattern = '''^\s*create_table\s+["'](\w+)["']'''
+
+# A model's table is its plural name by convention, which no line states. This is the override.
+[[tables]]
+suffixes = [".rb"]
+include = ["**/app/models/**"]
+pattern = '''\bself\.table_name\s*=\s*["'](\w+)["']'''
+
+[[literals]]
+suffixes = [".rb"]
+exclude = ["**/spec/**", "**/test/**"]
+pattern = '''^\s*queue_as\s+:?["']?(\w+)'''
+kind = "queue"
+
+# Action Cable. A stream name built with interpolation is left out: only whole literals pair.
+[[literals]]
+suffixes = [".rb"]
+pattern = '''\bstream_from\s*\(?\s*["']([\w:.-]+)["']'''
+kind = "channel"
+role = "consumer"
+
+[[literals]]
+suffixes = [".rb"]
+pattern = '''\bActionCable\.server\.broadcast\(?\s*["']([\w:.-]+)["']'''
+kind = "channel"
+role = "producer"
+
+# The channel class name is what the browser subscribes with, so both ends carry it.
+[[literals]]
+suffixes = [".rb"]
+exclude = ["**/spec/**", "**/test/**"]
+pattern = '^\s*class\s+(?:\w+::)*(\w+Channel)\s*<\s*(?:ApplicationCable::Channel|ActionCable::Channel::Base)\b'
+kind = "channel"
+role = "producer"
+
+[[literals]]
+suffixes = [".js", ".ts", ".jsx", ".tsx"]
+pattern = '''(?:subscriptions\.create\(\s*|\bchannel:\s*)["'](\w+Channel)["']'''
+kind = "channel"
+role = "consumer"

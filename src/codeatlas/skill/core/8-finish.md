@@ -1,0 +1,90 @@
+# Phase 8: Finish
+
+Goal: an atlas that passes the checker, with nothing edited by hand in the atlas file.
+
+## The loop
+
+```
+{{cli}} assemble <work> -o <atlas file> --profile {{profile}} [--model <your model name>]
+{{cli}} check <atlas file> --work <work>
+```
+
+`--profile` and `--model` only record who wrote the atlas, in `meta.generator`.
+
+`assemble` stops if two fragments disagree about a value, and names both files. Fix the fragment and run it again.
+
+`check` prints one line per gate. Work on the first one that says `OPEN`, fix the **fragments**, and run both commands again. Never edit the atlas file: it is overwritten.
+
+| Gate | Open means | Fix |
+|---|---|---|
+| `valid` | An error: an unknown field or kind, a dangling id, a bad reference. Each has a code, a JSON pointer and usually a hint. | Fix exactly what the message says. The allowed names are in {{reference}}. |
+| `sources` | A cited path does not exist, or a line range runs past the end of the file. | You cited something you did not check. Open the file and correct the citation, or remove it. Never adjust a number to make the error go away without reading the file. |
+| `entry-points` | An entry point is in no flow, or none is marked. | Write the missing flow, or remove a tag that should not be there. |
+| `flow-starts` | A flow starts somewhere that is not an entry point. | Start it where work enters, and tag that entity. |
+| `stories` | There are flows but no story, a story plays fewer than two flows, or a choice has only empty branches. | Phase 7b is unfinished. Compose the flows into what a person does end to end. |
+| `coverage` | Files that no entity accounts for. A `source` of `.` is not counted, since it accounts for everything. | Widen an entity's `source`, add an entity for what you missed, or add to `ignore` if it is truly not code a reader needs. A whole unmapped folder means an entity is missing. |
+| `evidence` | Too many notes without a citation. | Find the line and cite it, or delete notes you cannot support. |
+| `connected` | An entity has no relationship at it or inside it, and is in no flow. | Phase 3 is unfinished for it. Link it, or remove it. If it truly stands alone (a prototype, a demo), tag it `standalone` and say why in a `why` note. |
+| `joined` | With several codebases, one has no link to anything outside itself. | Phase 7 is unfinished. Find what it talks to, or what talks to it. |
+| `health` | A link breaks one of the atlas's own `constraints`. | Open the link's evidence. If the link is wrong, fix it. If the constraint is wrong or wider than the rule it came from, correct it. If the rule's own source names this link as allowed, add it to the constraint's `except` with a `why` and that evidence. If the code really breaks the rule, keep the link and add a `risk` note to it citing the line: never delete a true link to close this gate. |
+| `behaviour` | Never open. It warns when the code suggests phase 6b has more to record: test files but no `verifies` link, table names but no `table`, flows starting at an interface but no `actor`, lines that look like named states but no `lifecycle`. | Open what the warning names. Add the missing part if the code has it; if it does not, leave it and say so in your report. |
+
+`health` also prints lines starting with `!`. They do not keep the gate open, but read each one:
+
+- **Loop**: things that depend on each other in a circle. Real systems have some. If a link in it is wrong (often a `depends_on` you guessed), fix it. If the loop is real and meant, add a `why` note to one of its links saying why, with evidence. Only a note on a link counts: a note on an entity, however it is worded, does not explain a loop. An explained loop is not reported again.
+- **Against the layers**: a link that runs the opposite way from most links between your `layer` groups. Fix the link's direction or kind if it is wrong, fix the layer `order` if the layers are wrong, or add a `why` note to the link if the code does this on purpose.
+
+Then read the warnings, which do not block but usually point at something real:
+
+- `W401` text over budget: tighten it.
+- `W402`, `W403`, `W405` an entity with no summary, notes or source: finish it.
+- `W407` more than 12 children: add a `cluster` or merge.
+- `W408` an entity connected to nothing: link it or drop it.
+- `W430` a source with no `commands`: add them to `00-sources.json` (phase 1, step 4).
+
+## Owners and team knowledge
+
+`assemble` reads each source's CODEOWNERS and `.codeatlas/team.toml`, writes `teams` and each entity's `owners`, and prints a `team:` line per source saying how many files have an owner. You do not write owners. Never create or edit `.codeatlas/team.toml`: the team owns it. If a source has neither file, say so in your report; do not guess owners from commit authors.
+
+Stop when `check` prints `DONE`. If three rounds in a row close no gate, stop and say which gates are open and why.
+
+## History and health
+
+Then run these once. They write nothing into the atlas: history goes into an overlay file beside it, which the viewer's History layer reads, and health is what its Health layer shows.
+
+```
+{{cli}} history <atlas file> --work <work>
+{{cli}} health <atlas file>
+```
+
+`history` reads `git log` for each source and writes `<name>.overlay.json` next to the atlas. A source that is not in a git repository is skipped with a message; that is fine, and the atlas is still finished. A shallow clone has little history, so few numbers.
+
+If `history` reports couplings with no link in the code, open the overlay and look at the `couplings` whose `linked` is `false`: two things that keep changing in the same commits with no relationship between them or anything they hold. A pair where one holds the other, by parent or because its files lie in the other's folder, is never listed. What is left is often a link you missed, or tooling that changes with the code it builds. Add one only if you find the line that proves it, then assemble and check again. Otherwise leave it: the viewer shows these couplings on their own.
+
+`health` prints every loop, link against the layers and breach in full, where `check` cuts the list short. Put the counts in your report.
+
+## Runtime names
+
+So that live data can find each thing on the map later, once the atlas has assembled and passes `valid`:
+
+```
+{{cli}} live hints <atlas file> --work <work> --out <work>/fragments/90-system.runtime.json
+```
+
+It reads logger names, routes and span names from the code and writes them as a fragment, under each entity's `runtime`. Run `assemble` again after it. Then add what the code cannot say, in a fragment of your own: `runtime.service` on each thing that runs as its own process, set to the name it reports as (`OTEL_SERVICE_NAME`, a compose service, a deployment name), when you found that name in the repository. Do not guess one.
+
+## Before you report
+
+Run `{{cli}} outline <atlas file>` and read it as a newcomer would. Could you draw the system from it? Does each flow read as a story from a trigger to an outcome? Fix what is wrong at its phase.
+
+## Report
+
+Tell the person, briefly:
+
+- where the atlas is, and the counts `assemble` printed;
+- the result of each gate, and what `health` and `history` found (or that history was skipped because a source has no git);
+- what you inferred without evidence and what you left out on purpose;
+- the `team:` lines `assemble` printed: who owns what, and what has no owner;
+- how to open it: `{{cli}} view <atlas file> --work <work>`.
+
+The work folder holds local paths. It is not meant to be shared or committed.

@@ -1,0 +1,7 @@
+{
+  "atlas": "examples/tiny/tiny.atlas.json",
+  "unknown": [
+    ["/couplings/2/b", "todo/server/renamed"],
+    ["/entities/todo~1server~1renamed", "todo/server/renamed"]
+  ]
+}

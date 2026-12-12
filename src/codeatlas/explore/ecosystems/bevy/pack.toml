@@ -1,0 +1,11 @@
+name = "bevy"
+description = "Bevy games: the App as composition root, plugins, systems and schedules."
+requires = ["rust"]
+# Bevy is a dependency: the pack is on where a Cargo.toml names `bevy`.
+# The `game-app` entry and the plugin names are in detect.py, not here: `App::new()` is also
+# actix-web's, so it is looked for only in the crates that depend on bevy, and a table row
+# runs on the whole source.
+
+[[present]]
+file = "Cargo.toml"
+contains = '^\s*(?:bevy)\s*(?:=|\.)|^\[(?:[\w.-]+\.)?dependencies\.(?:bevy)\]'

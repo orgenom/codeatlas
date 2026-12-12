@@ -1,0 +1,225 @@
+name = "android"
+description = "Android apps and libraries: Gradle modules by Android plugin, the manifest's components and what starts them, resources and navigation, Compose, DI wiring, background work, Room and Retrofit."
+# Gradle modules, Java/Kotlin files and imports are the `jvm` pack's. This pack adds only what
+# Android puts on top. detect.py reads the manifest and the `android { }` block.
+requires = ["jvm"]
+# `build` and `.gradle` are already ignored by `jvm`. These are the Android-only leftovers:
+# machine-local SDK paths, packaged outputs, profiler captures, and the NDK's CMake cache.
+ignore = ["local.properties", "*.apk", "*.aab", "captures", ".cxx"]
+
+# Present with a manifest, or with a build file that names an Android Gradle plugin. No
+# `markers`: with markers both would have to hold, and a library module read alone may have a
+# build file and no manifest. A version catalog that lists the plugin counts: the modules then
+# apply it as `alias(libs.plugins...)`, which does not spell the id.
+[[present]]
+file = "AndroidManifest.xml"
+contains = '<manifest\b'
+
+[[present]]
+file = "build.gradle"
+contains = 'com\.android\.(?:application|library|dynamic-feature|test)\b'
+
+[[present]]
+file = "build.gradle.kts"
+contains = 'com\.android\.(?:application|library|dynamic-feature|test)\b'
+
+[[present]]
+file = "libs.versions.toml"
+contains = 'com\.android\.(?:application|library|dynamic-feature|test)\b'
+
+# A language is matched by base name only, so `res/layout/*.xml` cannot be said as a path.
+# These are the names Android Studio's templates and most projects use. A resource named
+# otherwise is not counted here, but the unit's `detail.resources` counts every one by folder.
+# `.xml` as a whole is not claimed: it would relabel `pom.xml` and every other XML file.
+[languages]
+"androidmanifest.xml" = { name = "android-manifest", role = "config" }
+"activity_*.xml" = { name = "android-layout", role = "markup" }
+"fragment_*.xml" = { name = "android-layout", role = "markup" }
+"item_*.xml" = { name = "android-layout", role = "markup" }
+"dialog_*.xml" = { name = "android-layout", role = "markup" }
+"view_*.xml" = { name = "android-layout", role = "markup" }
+"layout_*.xml" = { name = "android-layout", role = "markup" }
+"nav_graph*.xml" = { name = "android-navigation", role = "config" }
+"*_nav_graph.xml" = { name = "android-navigation", role = "config" }
+"strings.xml" = { name = "android-values", role = "data" }
+"colors.xml" = { name = "android-values", role = "data" }
+"dimens.xml" = { name = "android-values", role = "data" }
+"styles.xml" = { name = "android-values", role = "data" }
+"themes.xml" = { name = "android-values", role = "data" }
+"arrays.xml" = { name = "android-values", role = "data" }
+"attrs.xml" = { name = "android-values", role = "data" }
+
+# Units and the manifest's entries (application class, launcher activity, deep links, services,
+# receivers, providers) come from detect.py: they need the XML parsed and names resolved.
+# Lifecycle callbacks (`onCreate`, `onResume`, `onStart`) and `@AndroidEntryPoint` are
+# deliberately absent: they are on every screen and start nothing by themselves.
+
+# The line where an activity hands its window to Compose. One per activity, usually one per app.
+# `ComposeView.setContent` inside a fragment matches too: also a UI root.
+[[entries]]
+suffixes = [".kt"]
+pattern = '^\s*(?:\w+\.)?setContent\s*(?:\(.*\)\s*)?\{'
+what = "compose-ui"
+trigger = "The activity (or fragment view) is created and sets its Compose UI tree."
+trigger_kind = "lifecycle"
+
+# Not a start of its own: the one file that lists every Compose screen and its route.
+[[entries]]
+suffixes = [".kt"]
+pattern = '^\s*(?:\w+\s*=\s*)?(?:Animated)?NavHost\s*\('
+what = "compose-nav-host"
+trigger = "The user moves between screens: every destination of this graph is declared here."
+trigger_kind = "person"
+
+# Where injection is written down as code. `@Module` is Hilt or Dagger, the rest is Koin.
+# Not a trigger: listed once per file as the place to open to see what is wired to what.
+[[entries]]
+suffixes = [".java", ".kt"]
+pattern = '^\s*@Module\b|\bstartKoin\s*\{|=\s*module\s*(?:\(.*\)\s*)?\{'
+what = "di-wiring"
+trigger = "The process starts or a component is created: the container builds what this file provides."
+trigger_kind = "lifecycle"
+
+# A WorkManager worker: `) : CoroutineWorker(ctx, params)` in Kotlin, `extends Worker` in Java.
+# The enqueue call is elsewhere and is not an entry: the worker's `doWork` is where work starts.
+[[entries]]
+suffixes = [".java", ".kt"]
+pattern = '(?::\s*|\bextends\s+)(?:Coroutine|Listenable|Rx)?Worker\s*(?:\(|\{|$)'
+what = "background-work"
+trigger = "WorkManager runs it when its constraints are met or its period elapses, also after a reboot or process death."
+trigger_kind = "timer"
+
+# An alarm being set. The receiver of its PendingIntent is the code that runs later. Only a
+# call on something whose name contains `alarm`, so an unrelated `x.setWindow(` does not count.
+[[entries]]
+suffixes = [".java", ".kt"]
+pattern = '(?i:\balarm\w*)\??\.set(?:Exact|ExactAndAllowWhileIdle|AndAllowWhileIdle|Repeating|InexactRepeating|AlarmClock|Window)?\s*\('
+what = "schedule"
+trigger = "An alarm set here fires later and delivers its PendingIntent, usually to a broadcast receiver."
+trigger_kind = "timer"
+
+# Firebase Cloud Messaging. The manifest declares the service, the class line says which it is.
+[[entries]]
+suffixes = [".java", ".kt"]
+pattern = '(?::\s*|\bextends\s+)FirebaseMessagingService\b'
+what = "message-listener"
+trigger = "A push message arrives from Firebase Cloud Messaging (onMessageReceived), or the device token changes."
+trigger_kind = "event"
+
+# The XML rows are kept to manifests and `res/` folders, so a `pom.xml` is never scanned.
+# A class named in the manifest, a layout, or a navigation graph: `.Main`, `Main` and
+# `com.acme.Main` are all resolved against the module's namespace. Permissions, actions and
+# argument names share the attribute and resolve to nothing. `type=` is a data-binding variable.
+[[references]]
+suffixes = [".xml"]
+include = ["AndroidManifest.xml", "**/res/**"]
+pattern = '\b(?:android:name|android:targetActivity|android:parentActivityName|android:backupAgent|tools:context|class|type)="([\w.$]+)"'
+resolve = "android-class"
+
+# A custom view used as a tag: `<com.acme.ui.ChartView`. Framework and library widgets are
+# dotted too and resolve to nothing.
+[[references]]
+suffixes = [".xml"]
+include = ["AndroidManifest.xml", "**/res/**"]
+pattern = '^\s*<([a-z]\w*(?:\.\w+)+)'
+resolve = "android-class"
+
+# One resource file naming another: `<include layout="@layout/x"/>`, `tools:layout`,
+# `app:navGraph="@navigation/x"`, `android:resource="@xml/x"`. Values (`@string`, `@color`,
+# `@dimen`) and drawables are left out: every layout line has them.
+[[references]]
+suffixes = [".xml"]
+include = ["AndroidManifest.xml", "**/res/**"]
+pattern = '"@(layout|navigation|menu|xml)/(\w+)"'
+resolve = "android-resource"
+
+[[references]]
+suffixes = [".java", ".kt"]
+pattern = '\bR\.(layout|navigation|menu|xml)\.(\w+)'
+resolve = "android-resource"
+
+# View binding and data binding generate `ActivityMainBinding` from `activity_main.xml`. The
+# class exists only in the ignored build folder, so the link is made to the layout by name.
+[[references]]
+suffixes = [".java", ".kt"]
+pattern = '\b([A-Z][A-Za-z0-9]*)Binding\b'
+resolve = "android-binding"
+basis = "name"
+
+# Compose Navigation routes, at both ends: where the screen is declared and where code goes
+# there. In-app only, so not kind `route` (that is for HTTP). An interpolated route is kept as
+# written. Type-safe routes (`composable<Home>`) have no string and are not listed.
+[[literals]]
+suffixes = [".kt"]
+pattern = '\b(?:composable|dialog|bottomSheet)\(\s*(?:route\s*=\s*)?"([^"]+)"'
+kind = "android-nav-route"
+
+[[literals]]
+suffixes = [".kt"]
+pattern = '\bnavigation\(.*\broute\s*=\s*"([^"]+)"'
+kind = "android-nav-route"
+
+[[literals]]
+suffixes = [".kt"]
+pattern = '\.navigate\(\s*"([^"]+)"'
+kind = "android-nav-route"
+
+# Retrofit: the path of a call going out, relative to the client's base URL. Same kind as the
+# `spring` pack's Feign calls, so a client path can be paired with a served `route`.
+[[literals]]
+suffixes = [".java", ".kt"]
+pattern = '@(?P<method>GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\(\s*(?:value\s*=\s*)?"(?P<value>[^"]*)"'
+kind = "http-call"
+role = "consumer"
+
+[[literals]]
+suffixes = [".java", ".kt"]
+pattern = '@HTTP\(.*\bpath\s*=\s*"([^"]*)"'
+kind = "http-call"
+role = "consumer"
+
+# The host those paths are relative to. `spring` has the same row for its own clients: the
+# survey reports a line once when both packs are present.
+[[literals]]
+suffixes = [".java", ".kt"]
+pattern = '\.baseUrl\(\s*"([^"]+)"'
+kind = "http-call"
+role = "consumer"
+
+# Unique WorkManager work names. A name held in a constant is left out.
+[[literals]]
+suffixes = [".java", ".kt"]
+pattern = '\benqueueUnique(?:Periodic)?Work\(\s*"([^"]+)"'
+kind = "job"
+
+# FCM topics the app subscribes to. A backend sends to the same name.
+[[literals]]
+suffixes = [".java", ".kt"]
+pattern = '\b(?:un)?subscribe(?:To|From)Topic\(\s*"([^"]+)"'
+kind = "topic"
+role = "consumer"
+
+# An intent action written in code. It pairs with an `<action>` in some manifest's filter.
+[[literals]]
+suffixes = [".java", ".kt"]
+pattern = '\bIntent(?:Filter)?\(\s*"([\w.]+)"'
+kind = "android-action"
+
+# Where small state survives the process: a SharedPreferences file or a DataStore name.
+[[literals]]
+suffixes = [".java", ".kt"]
+pattern = '\b(?:getSharedPreferences\(\s*|(?:preferencesDataStore|dataStore)\(.*\b(?:name|fileName)\s*=\s*)"([^"]+)"'
+kind = "android-prefs"
+
+# Values the build bakes into `BuildConfig`: the name is the key code reads.
+[[literals]]
+suffixes = [".gradle", ".kts"]
+pattern = '''\bbuildConfigField\s*\(?\s*['"][\w.]+['"]\s*,\s*['"](\w+)['"]'''
+kind = "config-key"
+
+# Signing keys and endpoints read from the environment by the build script. `jvm` collects the
+# same call in source files, not in build scripts.
+[[literals]]
+suffixes = [".gradle", ".kts"]
+pattern = '''System\.getenv\(\s*['"](\w+)['"]\s*\)'''
+kind = "env"

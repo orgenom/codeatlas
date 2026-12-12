@@ -1,0 +1,76 @@
+/* The time strip: one line above the bottom bar, centred. It moves up when a
+   flow's strip is showing, so both can be used at once. */
+.time-strip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--bar-h, 0px) + 10px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  width: min(760px, calc(100% - 40px));
+  font-size: 12.5px;
+  z-index: 3;
+}
+.has-strip .time-strip {
+  bottom: calc(var(--bar-h, 0px) + 64px);
+}
+.has-panel .time-strip {
+  width: min(760px, calc(100% - 420px));
+  transform: translateX(calc(-50% - 170px));
+}
+.time-strip[hidden] {
+  display: none;
+}
+.time-strip .segmented .is-on,
+.time-strip button.is-on {
+  background: color-mix(in srgb, var(--accent-1) 28%, transparent);
+}
+.time-track {
+  position: relative;
+  flex: 1;
+  min-width: 160px;
+  height: 30px;
+  display: flex;
+  align-items: flex-end;
+}
+.time-bars {
+  position: absolute;
+  inset: 2px 7px 12px;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+.time-bar {
+  flex: 1;
+  min-width: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 2px 2px 0 0;
+  background: color-mix(in srgb, var(--accent-1) 55%, transparent);
+  cursor: pointer;
+}
+.time-bar.is-later {
+  background: color-mix(in srgb, var(--muted) 35%, transparent);
+}
+.time-bar.is-on {
+  background: var(--accent-1);
+}
+.time-bar:hover {
+  background: var(--ink);
+}
+.time-slider {
+  position: relative;
+  width: 100%;
+  margin: 0;
+  accent-color: var(--accent-1);
+}
+.time-label {
+  min-width: 78px;
+  text-align: center;
+  white-space: nowrap;
+}
+.time-status {
+  white-space: nowrap;
+}

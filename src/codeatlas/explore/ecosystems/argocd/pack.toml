@@ -1,0 +1,31 @@
+name = "argocd"
+description = "Argo CD Applications and ApplicationSets: the repository, path or chart each deploys, the cluster and namespace it lands in, and whether it syncs by itself."
+# Found by content, as every manifest is: an `argoproj.io` object of kind Application,
+# ApplicationSet or AppProject. Argo Workflows and Rollouts share the API group and are not this.
+requires = ["kubernetes"]
+
+[[present]]
+file = "*.yaml"
+contains = '''^apiVersion:\s*["']?argoproj\.io/\w+["']?\s*$(?:\n.*){0,5}?\nkind:\s*["']?(?:Application|ApplicationSet|AppProject)\b'''
+
+[[present]]
+file = "*.yml"
+contains = '''^apiVersion:\s*["']?argoproj\.io/\w+["']?\s*$(?:\n.*){0,5}?\nkind:\s*["']?(?:Application|ApplicationSet|AppProject)\b'''
+
+[[present]]
+file = "*.yaml"
+contains = '''^kind:\s*["']?(?:Application|ApplicationSet|AppProject)["']?\s*$(?:\n.*){0,5}?\napiVersion:\s*["']?argoproj\.io/'''
+
+[[present]]
+file = "*.yml"
+contains = '''^kind:\s*["']?(?:Application|ApplicationSet|AppProject)["']?\s*$(?:\n.*){0,5}?\napiVersion:\s*["']?argoproj\.io/'''
+
+# `path:` of a source and its Helm `valueFiles:` items. The resolver answers only for values it
+# found in an Application's `source`, and only when the folder or file exists in this source.
+# `basis = "name"`: the `repoURL` may be another repository that happens to have the same layout,
+# and nothing in the file says "this repository". Open it before relying on it.
+[[references]]
+suffixes = [".yaml", ".yml"]
+pattern = '''^\s*(?:-\s+)?(?:path:\s*)?["']?([^\s"'#{:]+)["']?\s*$'''
+resolve = "argocd-path"
+basis = "name"

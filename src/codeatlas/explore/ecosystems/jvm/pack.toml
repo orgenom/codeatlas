@@ -1,0 +1,110 @@
+name = "jvm"
+description = "Java and Kotlin on the JVM: Maven modules, Gradle projects, where programs start, and imports resolved to files."
+# Build files and source files only. Framework and platform packs (spring, android) build on this
+# one with `requires = ["jvm"]`, so nothing here may be specific to one of them.
+markers = ["pom.xml", "build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts", "*.java", "*.kt"]
+# Compiled classes and Gradle's cache folder, wherever they are.
+ignore = [".gradle", "*.class"]
+
+# Build output, only beside the build file that writes it: Maven writes `target`, Gradle writes
+# `build`, IntelliJ writes `out`. A source package called `build` or `target` is kept.
+[[ignore_beside]]
+manifest = "pom.xml"
+paths = ["target", "out"]
+
+[[ignore_beside]]
+manifest = "build.gradle"
+paths = ["build", "out"]
+
+[[ignore_beside]]
+manifest = "build.gradle.kts"
+paths = ["build", "out"]
+
+[[ignore_beside]]
+manifest = "settings.gradle"
+paths = ["build", "out"]
+
+[[ignore_beside]]
+manifest = "settings.gradle.kts"
+paths = ["build", "out"]
+
+[languages]
+".java" = "java"
+".kt" = "kotlin"
+".scala" = "scala"
+".groovy" = "groovy"
+# Gradle scripts and `.properties` are build or runtime settings, not program code.
+".kts" = { name = "kotlin-script", role = "config" }
+".gradle" = { name = "gradle", role = "config" }
+".properties" = { name = "properties", role = "config" }
+"pom.xml" = { name = "maven", role = "config" }
+"*.versions.toml" = { name = "gradle-catalog", role = "config" }
+
+# Units come from detect.py: a module's name and its links to other modules need the manifest parsed.
+
+# `String` is required so that an unrelated `static void main()` helper is not a program.
+# Instance `main` methods (Java 21+, no `static`) are left out: too close to an ordinary method.
+[[entries]]
+exclude = ["**/src/test/**", "**/src/testFixtures/**", "**/src/integrationTest/**"]   # test sources start nothing
+suffixes = [".java"]
+pattern = '\bstatic\s+void\s+main\s*\(\s*(?:final\s+)?String\b'
+what = "program"
+trigger = "The JVM process starts."
+trigger_kind = "lifecycle"
+
+# Top-level `fun main` (column 0), or a companion-object `main(args: Array<String>)`.
+# An indented `fun main()` with no arguments is left out: it is usually a method.
+[[entries]]
+exclude = ["**/src/test/**", "**/src/testFixtures/**", "**/src/integrationTest/**"]   # test sources start nothing
+suffixes = [".kt"]
+pattern = '^(?:suspend\s+)?fun\s+main\s*\(|^\s+(?:@JvmStatic\s+)?fun\s+main\s*\(\s*\w+\s*:\s*Array<String>'
+what = "program"
+trigger = "The JVM process starts."
+trigger_kind = "lifecycle"
+
+[[entries]]
+exclude = ["**/src/test/**", "**/src/testFixtures/**", "**/src/integrationTest/**"]   # test sources start nothing
+suffixes = [".scala"]
+pattern = '\bdef\s+main\s*\(\s*\w+\s*:\s*Array\[String\]|^object\s+\w+\s+extends\s+App\b'
+what = "program"
+trigger = "The JVM process starts."
+trigger_kind = "lifecycle"
+
+# A WAR with no `main`: the servlet container (Tomcat, Jetty) reads `WEB-INF/web.xml` and
+# starts each servlet it declares. The class is often a framework's (Jersey, Spring's
+# DispatcherServlet); its init-params say which application code it loads.
+[[entries]]
+include = ["**/WEB-INF/web.xml"]
+pattern = '<servlet-class>\s*([\w.$]+)'
+what = "http-app"
+trigger = "A servlet container deploys the WAR and sends the mapped URLs to this servlet."
+trigger_kind = "lifecycle"
+
+# An explicit import names one type or one top-level Kotlin function: `import a.b.C`,
+# `import static a.b.C.m`, `import a.b.C as D`. Wildcards are the next row.
+[[references]]
+suffixes = [".java", ".kt"]
+pattern = '^\s*import\s+(?:static\s+)?([\w.]+)\s*(?:;|$|\s+as\b)'
+resolve = "jvm-import"
+
+# `import a.b.*` puts a whole package in scope. Only the types of that package whose names
+# appear in the importing file are linked, hence basis "name".
+[[references]]
+suffixes = [".java", ".kt"]
+pattern = '^\s*import\s+(?:static\s+)?([\w.]+)\.\*'
+resolve = "jvm-wildcard"
+basis = "name"
+
+# Types of the same package need no import at all. The `package` line stands in for the
+# missing imports: it links to the same-package types the file mentions by name.
+[[references]]
+suffixes = [".java", ".kt"]
+pattern = '^\s*package\s+([\w.]+)'
+resolve = "jvm-package"
+basis = "name"
+
+# Only a quoted name. `System.getenv()` with no argument and names built at run time are left out.
+[[literals]]
+suffixes = [".java", ".kt", ".scala", ".groovy"]
+pattern = 'System\.getenv\(\s*"(\w+)"\s*\)'
+kind = "env"

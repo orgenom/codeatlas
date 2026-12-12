@@ -1,0 +1,68 @@
+name = "jenkins"
+description = "Jenkins pipelines: Jenkinsfiles as entries, cron and SCM-polling timers, scripts they run, shared libraries, credentials, downstream jobs and deploy stages."
+# The `ci` pack reads only GitHub workflows, so nothing here repeats it and nothing is required.
+markers = ["jenkinsfile", "jenkinsfile.*", "*.jenkinsfile"]
+
+[languages]
+"jenkinsfile" = { name = "jenkinsfile", role = "config" }
+"jenkinsfile.*" = { name = "jenkinsfile", role = "config" }
+"*.jenkinsfile" = { name = "jenkinsfile", role = "config" }
+
+# The file is the surface: one candidate per Jenkinsfile, whatever the number of stages.
+[[entries]]
+files = "**/jenkinsfile"
+what = "ci-pipeline"
+trigger = "Jenkins runs the pipeline: a push or pull request (webhook or branch indexing), a timer, another job, or a person."
+trigger_kind = "pipeline"
+
+[[entries]]
+files = "**/jenkinsfile.*"
+what = "ci-pipeline"
+trigger = "Jenkins runs the pipeline: a push or pull request (webhook or branch indexing), a timer, another job, or a person."
+trigger_kind = "pipeline"
+
+[[entries]]
+files = "**/*.jenkinsfile"
+what = "ci-pipeline"
+trigger = "Jenkins runs the pipeline: a push or pull request (webhook or branch indexing), a timer, another job, or a person."
+trigger_kind = "pipeline"
+
+# `triggers { cron('H 2 * * *') }` and `pollSCM('H/5 * * * *')`. Pattern rows match the end
+# of the path, so `Jenkinsfile` and `x.jenkinsfile` are read and `Jenkinsfile.release` is not
+# (a row cannot take a file-name glob). The same holds for every row below.
+[[entries]]
+suffixes = ["jenkinsfile"]
+pattern = '''^\s*(?:cron|pollSCM)\s*\(?\s*['"]([^'"]+)['"]'''
+what = "ci-schedule"
+trigger = "A Jenkins timer fires: `cron` runs the pipeline, `pollSCM` checks for new commits first."
+trigger_kind = "timer"
+
+# `sh './scripts/deploy.sh prod'`, `load 'ci/steps.groovy'`, `bat 'build.cmd'`.
+[[references]]
+suffixes = ["jenkinsfile"]
+pattern = '''(?:^|[\s"'=(])(\.?/?[\w-][\w./-]*\.(?:groovy|sh|bash|py|ps1|bat|cmd|rb|js))(?=$|[\s"';)])'''
+resolve = "jenkins-path"
+
+# `credentials('nexus-token')` and `credentialsId: 'deploy-key'`: secrets kept in Jenkins.
+[[literals]]
+suffixes = ["jenkinsfile"]
+pattern = '''credentials(?:Id\s*:\s*|\(\s*)['"]([^'"]+)['"]'''
+kind = "jenkins-credential"
+
+# `@Library('shared-pipelines@main') _`: steps defined in another repository.
+[[literals]]
+suffixes = ["jenkinsfile"]
+pattern = '''@Library\(\s*\[?\s*['"]([^'"@]+)'''
+kind = "jenkins-library"
+
+# `build job: 'deploy-prod'` starts another Jenkins job.
+[[literals]]
+suffixes = ["jenkinsfile"]
+pattern = '''\bbuild\s*\(?\s*(?:job:\s*)?['"]([^'"]+)['"]'''
+kind = "jenkins-job"
+
+# `agent { docker { image 'maven:3.9' } }` and `docker.image('node:20')`.
+[[literals]]
+suffixes = ["jenkinsfile"]
+pattern = '''\bimage\s*\(?\s*['"]([^'"]+)['"]'''
+kind = "image"

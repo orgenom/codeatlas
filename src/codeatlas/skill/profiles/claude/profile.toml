@@ -1,0 +1,14 @@
+name = "claude"
+description = "A Claude Code skill folder: SKILL.md plus one file per phase, read on demand."
+layout = "skill-folder"
+default_target = ".claude/skills/codeatlas"
+subagents = true
+
+[tools]
+read = "the Read tool"
+search = "Grep and Glob"
+run = "the Bash tool"
+subagent = "the Agent tool"
+
+[templates]
+entry = "SKILL.md"

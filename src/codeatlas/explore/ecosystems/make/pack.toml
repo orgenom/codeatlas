@@ -1,0 +1,43 @@
+name = "make"
+description = "Makefiles: the targets as one entry surface per file (default goal and `.PHONY` names), target prerequisites, included makefiles, the scripts and sub-makes a recipe runs, and environment names."
+# GNU make reads `GNUmakefile`, `makefile`, `Makefile` in that order. `*.mk` alone (a fragment
+# with nothing including it) still switches the pack on: its references are worth having.
+markers = ["Makefile", "GNUmakefile", "*.mk"]
+
+# `makefile` is also a language of the `cpp` pack; both say the same, and either may be present alone.
+[languages]
+"makefile" = { name = "make", role = "config" }
+"gnumakefile" = { name = "make", role = "config" }
+".mk" = { name = "make", role = "config" }
+
+# `Makefile.dev`, `Makefile.docker` are read as makefiles; automake's `Makefile.am` and
+# `Makefile.in` are not (they are inputs to a generator).
+#
+# Entries, prerequisites and environment names are in detect.py: a target list is folded into
+# one candidate per file, and `.PHONY` and line continuations span lines.
+
+# `include mk/common.mk`, `-include .env.mk local.mk`, `sinclude`. Several files and globs on
+# one line are allowed; the resolver returns each that exists. A path built from a variable
+# resolves only when dropping a leading `$(VAR)/` leaves a real path.
+[[references]]
+include = ["Makefile", "GNUmakefile", "*.mk", "Makefile.*"]
+exclude = ["Makefile.am", "Makefile.in"]
+pattern = '^\s*(?:-|s)?include\s+([^#]+)'
+resolve = "make-include"
+
+# A recipe that runs make in another folder: `$(MAKE) -C services/api build`,
+# `make --directory=docs html`, `cd web && $(MAKE)`. The target is that folder's makefile.
+[[references]]
+include = ["Makefile", "GNUmakefile", "*.mk", "Makefile.*"]
+exclude = ["Makefile.am", "Makefile.in"]
+pattern = '''(?:\$[({]MAKE[)}]|\bmake)\s+(?:[^\s;&|]+\s+)*?(?:-C\s*|--directory[= ])["']?([^\s"';&|]+)|\bcd\s+["']?([^\s"';&|]+)["']?\s*(?:&&|;)\s*(?:\$[({]MAKE[)}]|make\b)'''
+resolve = "make-dir"
+
+# A script a recipe (or `$(shell ...)`) runs: `./scripts/build.sh`, `python tools/gen.py`,
+# `bash $(ROOT)/ci/test.sh`. Shared with the shell pack; only a file that exists is a reference.
+# Left out: comment lines, and every script after the first on a line.
+[[references]]
+include = ["Makefile", "GNUmakefile", "*.mk", "Makefile.*"]
+exclude = ["Makefile.am", "Makefile.in"]
+pattern = '''^(?!\s*#).*?(?:^|[\s"'=(;&|`@])((?:\$\{[^}]+\}|\$\([^()]*\)|\.{1,2})?/?[\w.-]+(?:/[\w.-]+)*\.(?:sh|bash|zsh|ps1|bat|cmd|py|rb|pl|js|mjs|cjs|ts))(?=$|[\s"';)&|<>`,])'''
+resolve = "script-path"

@@ -1,0 +1,54 @@
+# Phase 2: Skeleton
+
+Goal: the entities of one codebase, as a tree. No links yet.
+
+## What becomes an entity
+
+Work from the survey's build units and folder table, then open code to confirm.
+
+| You find | Entity kind | Notes |
+|---|---|---|
+| A project, assembly, installable package, or a layer folder (`routes/`, `services/`) | `package` | Prefer real build units over folders. A folder is a package only if the code treats it as a unit. One package may account for several sibling folders that do one job together. |
+| One file that carries meaning on its own: where a program starts, a coordinator, a schema | `module` | At `package` depth, only these. Do not list every file. |
+| A database, cache, queue, bucket, or a folder of files the program owns | `datastore` | Parent is the repository, or the system if several codebases share it. A local store (a settings file, an embedded SQLite file, a folder of saves in the user's profile) is a `datastore` too, under the repository of the program that owns it: cite the lines that build its path or open it. |
+| Something outside the codebase that it talks to: a web API, a chat service, an identity provider | `external_service` | Give it `"origin": "external"`. One entity per service, not per call. With more than a few, put them under a `cluster`. If another codebase might use the same service, say so in your notes: phase 7 merges them. |
+| A surface others call: a REST API, an IPC pipe, a CLI, a message topic | `interface` | An interface is always an entry point. |
+| A file-like product: an API contract, an installer, a container image, generated docs | `artifact` | |
+| CI workflows, build scripts | `package` tagged `ci` or `tooling` | One entity for the lot is usually right. |
+| Tests | `package` tagged `tests` | One per test project. |
+
+## Rules
+
+- **Every entity has** `id`, `kind`, `name`, `parent`, a one-sentence `summary`, `tech`, and `source`.
+- **`source` is what the entity accounts for**: a folder, a file or a glob, relative to the source root. Coverage is measured from it, so between them the entities should account for every file that is not ignored. A folder reference covers everything beneath it.
+- **Things with no files of their own** (an interface, a built artifact, a datastore): cite the lines that define them, such as the port in a compose file, the route table, the build step. A `source` with `lines` is a citation: it does not make the file theirs, so the code around those lines still needs its own entity. An `external_service` and an `actor` need no `source`.
+- **The repository entity already exists** from phase 1. Complete it here by repeating its `id` with a `summary` and `source` (its root files: manifests, solution file, top-level configuration).
+- **`source` may overlap.** A module's file can sit inside its parent package's folder. Coverage counts a file once.
+- **At most 12 children under one parent.** If a level is busier, either group siblings under a `cluster` entity (a grouping with no code of its own) or ask whether some are really one thing.
+- **`origin`**: `generated` for code a tool writes, `vendored` for copied-in third-party code, `external` for things outside. Leave it off for hand-written code.
+- **Tags** with a meaning: `entry-point`, `minor-entry`, `hub`, `tests`, `tooling`, `ci`, `standalone`. Tag a `hub` only when many things really do route through it. Leave `entry-point` and `minor-entry` for phase 4.
+- **Do not set** `visual`, `metrics.loc` or coordinates. Line counts are added from the survey when the atlas is assembled.
+- **`layout.importance`** (0 to 1): set it to 1 on the two or three things a newcomer must see first. Leave the rest alone.
+
+## What later phases will want
+
+Phase 3 links entities and gives the links ids. Phase 4 wants each entry point to be an entity of its own, so where a program starts in one file inside a package, make that file a `module` now.
+
+## How to look
+
+Open each build unit's manifest and its top-level files. For each folder in the survey's table, read enough to say what it is for in one sentence. If you cannot, read more: a vague summary ("handles various things") is a sign you have not understood it.
+
+Write `10-<source>.entities.json`:
+
+```json
+{ "entities": [
+  { "id": "api/routes", "kind": "package", "name": "routes", "parent": "api",
+    "summary": "One router per resource. Decodes requests and calls a service.",
+    "tech": ["python", "fastapi"],
+    "source": [ { "source": "api", "path": "src/app/routes" } ] }
+] }
+```
+
+## Done when
+
+Every folder in the survey's table is accounted for by an entity or by `ignore`, and no parent has more than 12 children.

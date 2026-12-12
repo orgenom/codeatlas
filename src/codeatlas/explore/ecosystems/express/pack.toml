@@ -1,0 +1,31 @@
+name = "express"
+description = "Express apps: app and router files, mounts, routes, error middleware, listen."
+requires = ["node_server"]
+
+# Express has no file of its own: it is a dependency line.
+# The value must look like a version, so a script of the same name does not count.
+[[present]]
+file = "package.json"
+contains = '''"express"\s*:\s*"(?:[~^<>=v ]*\d|\*|latest|next|workspace:|catalog:|npm:|file:|link:|git[+:]|github:|https?:)'''
+
+# The rows here name Express on the line itself, so they are safe over the whole source.
+# Routes, mount prefixes and `.listen(` are in detect.py: a route row needs the names the file
+# bound to `express()` or `Router()`, and `.listen(` is every server library's, so both run
+# only in the packages that depend on express.
+
+[[entries]]
+suffixes = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"]
+exclude = ["*.test.*", "*.spec.*", "*.e2e-spec.*", "*.d.ts", "**/__tests__/**", "**/__mocks__/**"]   # not the program
+pattern = '\b(\w+)\s*=\s*express\(\)'
+what = "http-app"
+trigger = "The server process starts and builds the app."
+trigger_kind = "lifecycle"
+
+# Four parameters starting with the error are what makes a middleware an error handler.
+[[entries]]
+suffixes = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"]
+exclude = ["*.test.*", "*.spec.*", "*.e2e-spec.*", "*.d.ts", "**/__tests__/**", "**/__mocks__/**"]   # not the program
+pattern = '\(\s*err(?:or)?\b[^,()]*,\s*_?req\w*[^,()]*,\s*_?res\w*[^,()]*,\s*_?next\b'
+what = "error-handler"
+trigger = "A handler throws or calls next(err)."
+trigger_kind = "event"

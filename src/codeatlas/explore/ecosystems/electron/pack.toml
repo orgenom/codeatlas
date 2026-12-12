@@ -1,0 +1,224 @@
+name = "electron"
+description = "Electron desktop apps: main, preload and renderer processes, windows, the preload bridge, IPC channels on both sides, menus, deep links, updater, packaging config."
+requires = ["node"]             # package.json unit, npm scripts, relative imports
+# Bundler output of electron-forge (vite and webpack plugins) and vite-plugin-electron.
+# `out`, `dist` and `release` are also written by electron-vite and electron-builder, but
+# those names are too common to drop on this pack's word alone (.gitignore covers them).
+ignore = [".vite", ".webpack", "dist-electron", "dist_electron"]
+
+# Electron has no marker file: it is a (dev) dependency of the app's package.json.
+[[present]]
+file = "package.json"
+contains = '"electron"\s*:\s*"'
+
+# The rows below name Electron's own objects (`ipcMain`, `contextBridge`, `BrowserWindow`),
+# so they are safe over every JS/TS file of a source that has an Electron app in it.
+# Everything that needs package.json or a config file (the declared `main`, forge and
+# builder settings, which file is which process) is in detect.py.
+#
+# Every row leaves out test and mock files (`exclude`): they register channels of their own.
+#
+# Deliberately absent:
+# - `ipcRenderer.invoke(` / `.send(` as entries: a call is not a place where work starts.
+#   Their channel names are literals, and each call is a reference to the handler's file.
+# - `window.<bridge>.method()` in renderer code: the bridge name is chosen by the app.
+# - `require('electron')`: every file of the main process has it.
+
+# The main process: Electron is ready, or one of the app-wide events the OS drives.
+[[entries]]
+suffixes = [".ts", ".js", ".mjs", ".cjs", ".mts", ".cts"]
+exclude = ["*.test.*", "*.spec.*", "**/__tests__/**", "**/__mocks__/**"]
+pattern = '''\bapp\.whenReady\(\)|\bapp\.(?:on|once)\(\s*['"](?:ready|window-all-closed|activate|before-quit|will-quit)['"]'''
+what = "desktop-app"
+trigger = "The user launches the app: Electron starts the main process and fires its app events."
+trigger_kind = "lifecycle"
+
+# A window (or an embedded view). Its `preload` and `loadFile` lines are references.
+[[entries]]
+suffixes = [".ts", ".js", ".mjs", ".cjs", ".mts", ".cts"]
+exclude = ["*.test.*", "*.spec.*", "**/__tests__/**", "**/__mocks__/**"]
+pattern = '\bnew (?:BrowserWindow|BrowserView|WebContentsView)\('
+what = "desktop-window"
+trigger = "The main process opens a window, which starts a renderer process."
+trigger_kind = "lifecycle"
+
+# Main-side IPC: `handle` answers `invoke`, `on` receives `send`. One candidate per file.
+[[entries]]
+suffixes = [".ts", ".js", ".mjs", ".cjs", ".mts", ".cts"]
+exclude = ["*.test.*", "*.spec.*", "**/__tests__/**", "**/__mocks__/**"]
+pattern = '\bipcMain\.(?:handle|handleOnce|on|once)\('
+what = "ipc-handlers"
+trigger = "A renderer (through the preload bridge) invokes or sends on an IPC channel."
+trigger_kind = "event"
+
+# The preload script: the only surface the page can reach. The name is the `window.<name>` key.
+[[entries]]
+suffixes = [".ts", ".js", ".mjs", ".cjs", ".mts", ".cts"]
+exclude = ["*.test.*", "*.spec.*", "**/__tests__/**", "**/__mocks__/**"]
+pattern = '''\bcontextBridge\.exposeInMainWorld\((?:\s*['"]([\w$.-]+)['"])?'''
+what = "preload-bridge"
+trigger = "A window loads: the preload script runs before the page and exposes the bridge."
+trigger_kind = "lifecycle"
+
+# Renderer or preload listening for what the main process pushes with `webContents.send`.
+[[entries]]
+suffixes = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts", ".vue", ".svelte"]
+exclude = ["*.test.*", "*.spec.*", "**/__tests__/**", "**/__mocks__/**"]
+pattern = '\bipcRenderer\.(?:on|once)\('
+what = "ipc-listeners"
+trigger = "The main process pushes a message to the window."
+trigger_kind = "event"
+
+# What a person can click or press outside the page: app and context menus, the tray icon,
+# system-wide shortcuts.
+[[entries]]
+suffixes = [".ts", ".js", ".mjs", ".cjs", ".mts", ".cts"]
+exclude = ["*.test.*", "*.spec.*", "**/__tests__/**", "**/__mocks__/**"]
+pattern = '\bMenu\.buildFromTemplate\(|\bnew Tray\(|\bglobalShortcut\.register(?:All)?\('
+what = "desktop-menu"
+trigger = "The user picks a menu or tray item, or presses a global shortcut."
+trigger_kind = "person"
+
+# The OS handing the app a URL or a file: a custom protocol link, a file association,
+# or a second launch forwarded to the running instance.
+[[entries]]
+suffixes = [".ts", ".js", ".mjs", ".cjs", ".mts", ".cts"]
+exclude = ["*.test.*", "*.spec.*", "**/__tests__/**", "**/__mocks__/**"]
+pattern = '''\bapp\.on\(\s*['"](?:open-url|open-file|second-instance)['"]|\bsetAsDefaultProtocolClient\('''
+what = "deep-link"
+trigger = "The OS opens the app with a link or a file."
+trigger_kind = "event"
+
+# A scheme the app serves itself (`app://`), requested by pages like any URL.
+[[entries]]
+suffixes = [".ts", ".js", ".mjs", ".cjs", ".mts", ".cts"]
+exclude = ["*.test.*", "*.spec.*", "**/__tests__/**", "**/__mocks__/**"]
+pattern = '\bprotocol\.(?:handle|register(?:File|Http|String|Buffer|Stream)Protocol)\('
+what = "protocol-handler"
+trigger = "A page requests a URL on the app's own scheme."
+trigger_kind = "request"
+
+# electron-updater / the built-in autoUpdater asking the release server for a new version.
+[[entries]]
+suffixes = [".ts", ".js", ".mjs", ".cjs", ".mts", ".cts"]
+exclude = ["*.test.*", "*.spec.*", "**/__tests__/**", "**/__mocks__/**"]
+pattern = '\bautoUpdater\.(?:checkForUpdates(?:AndNotify)?|setFeedURL)\('
+what = "auto-update"
+trigger = "The app checks the update server, usually right after it starts."
+trigger_kind = "lifecycle"
+
+# --- references ---------------------------------------------------------------------------
+
+# main -> preload file and main -> renderer page, as written on the window's own lines:
+# `preload: join(__dirname, '../preload/index.js')`, `win.loadFile('index.html')`,
+# `loadURL(`file://${__dirname}/index.html`)`. The resolver joins the quoted pieces and
+# looks from the citing file (a built `.js` name finds its `.ts` source), then from the
+# package folder. Not seen: a path split over lines, forge's `MAIN_WINDOW_*` constants
+# (detect.py reads those entries from forge.config), an http dev-server URL.
+[[references]]
+suffixes = [".ts", ".js", ".mjs", ".cjs", ".mts", ".cts"]
+exclude = ["*.test.*", "*.spec.*", "**/__tests__/**", "**/__mocks__/**"]
+pattern = '\bpreload\s*:\s*(.+)|\.loadFile\((.+)|\.loadURL\((.+)'
+resolve = "electron-file"
+
+# Code started as another process or thread: a utility process, a forked child, a worker.
+[[references]]
+suffixes = [".ts", ".js", ".mjs", ".cjs", ".mts", ".cts"]
+exclude = ["*.test.*", "*.spec.*", "**/__tests__/**", "**/__mocks__/**"]
+pattern = '\butilityProcess\.fork\((.+)|\bnew Worker\((.+)|(?<![.\w])fork\((.+)'
+resolve = "electron-file"
+
+# The IPC link itself: a call on a channel points at the file whose `ipcMain` handles that
+# channel (basis "name": matched by the channel string, never by a path). The last form is
+# a bridge that passes the channel through: `window.api.invoke('save')`.
+[[references]]
+suffixes = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts", ".vue", ".svelte"]
+exclude = ["*.test.*", "*.spec.*", "**/__tests__/**", "**/__mocks__/**"]
+pattern = '''\bipcRenderer\.(?:invoke|send|sendSync)\(\s*['"`]([^'"`$]+)['"`]|\bwindow\.\w+\.(?:invoke|send)\(\s*['"`]([^'"`$]+)['"`]'''
+resolve = "electron-ipc-main"
+basis = "name"
+
+# And back: a push from the main process points at the files that listen for it.
+[[references]]
+suffixes = [".ts", ".js", ".mjs", ".cjs", ".mts", ".cts"]
+exclude = ["*.test.*", "*.spec.*", "**/__tests__/**", "**/__mocks__/**"]
+pattern = '''\b(?:webContents|sender)\.send\(\s*['"`]([^'"`$]+)['"`]'''
+resolve = "electron-ipc-renderer"
+basis = "name"
+
+# --- literals -----------------------------------------------------------------------------
+
+# IPC channel names, the same kind on both sides so they pair. `role` says which end:
+# the sender is the producer, the receiver the consumer. `via` keeps the method, which tells
+# request/response (`invoke` -> `handle`) from one-way (`send` -> `on`). Only plain strings:
+# a channel held in a constant (`ipcMain.handle(Channels.Save`) is not seen.
+[[literals]]
+suffixes = [".ts", ".js", ".mjs", ".cjs", ".mts", ".cts"]
+exclude = ["*.test.*", "*.spec.*", "**/__tests__/**", "**/__mocks__/**"]
+pattern = '''\bipcMain\.(?P<via>handle|handleOnce|on|once)\(\s*['"`](?P<value>[^'"`$]+)['"`]'''
+kind = "channel"
+role = "consumer"
+
+[[literals]]
+suffixes = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts", ".vue", ".svelte"]
+exclude = ["*.test.*", "*.spec.*", "**/__tests__/**", "**/__mocks__/**"]
+pattern = '''\bipcRenderer\.(?P<via>invoke|send|sendSync)\(\s*['"`](?P<value>[^'"`$]+)['"`]'''
+kind = "channel"
+role = "producer"
+
+[[literals]]
+suffixes = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts", ".vue", ".svelte"]
+exclude = ["*.test.*", "*.spec.*", "**/__tests__/**", "**/__mocks__/**"]
+pattern = '''\bipcRenderer\.(?P<via>on|once)\(\s*['"`](?P<value>[^'"`$]+)['"`]'''
+kind = "channel"
+role = "consumer"
+
+# main -> renderer pushes: `win.webContents.send('x')`, `event.sender.send('x')`.
+[[literals]]
+suffixes = [".ts", ".js", ".mjs", ".cjs", ".mts", ".cts"]
+exclude = ["*.test.*", "*.spec.*", "**/__tests__/**", "**/__mocks__/**"]
+pattern = '''\b(?:webContents|sender)\.(?P<via>send)\(\s*['"`](?P<value>[^'"`$]+)['"`]'''
+kind = "channel"
+role = "producer"
+
+# A pass-through bridge used from the page: `window.api.invoke('save')`, `window.api.on('x')`.
+[[literals]]
+suffixes = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".vue", ".svelte"]
+exclude = ["*.test.*", "*.spec.*", "**/__tests__/**", "**/__mocks__/**"]
+pattern = '''\bwindow\.\w+\.(?P<via>invoke|send)\(\s*['"`](?P<value>[^'"`$]+)['"`]'''
+kind = "channel"
+role = "producer"
+
+[[literals]]
+suffixes = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".vue", ".svelte"]
+exclude = ["*.test.*", "*.spec.*", "**/__tests__/**", "**/__mocks__/**"]
+pattern = '''\bwindow\.\w+\.(?P<via>on|once|receive)\(\s*['"`](?P<value>[^'"`$]+)['"`]'''
+kind = "channel"
+role = "consumer"
+
+# The key the preload puts on `window`. Renderer code reaches the bridge as `window.<key>`.
+[[literals]]
+suffixes = [".ts", ".js", ".mjs", ".cjs", ".mts", ".cts"]
+exclude = ["*.test.*", "*.spec.*", "**/__tests__/**", "**/__mocks__/**"]
+pattern = '''\bcontextBridge\.exposeInMainWorld\(\s*['"]([\w$.-]+)['"]'''
+kind = "electron-bridge"
+
+# URL schemes the app claims from the OS or serves itself: `myapp://...`.
+[[literals]]
+suffixes = [".ts", ".js", ".mjs", ".cjs", ".mts", ".cts"]
+exclude = ["*.test.*", "*.spec.*", "**/__tests__/**", "**/__mocks__/**"]
+pattern = '''\b(?:setAsDefaultProtocolClient|protocol\.(?:handle|register(?:File|Http|String|Buffer|Stream)Protocol))\(\s*['"]([\w.+-]+)['"]'''
+kind = "electron-protocol"
+
+[[literals]]
+suffixes = [".ts", ".js", ".mjs", ".cjs", ".mts", ".cts"]
+exclude = ["*.test.*", "*.spec.*", "**/__tests__/**", "**/__mocks__/**"]
+pattern = '''\bglobalShortcut\.register\(\s*['"]([^'"]+)['"]'''
+kind = "electron-shortcut"
+
+# The dev server a window loads while developing: the visible link to the renderer's bundler.
+[[literals]]
+suffixes = [".ts", ".js", ".mjs", ".cjs", ".mts", ".cts"]
+exclude = ["*.test.*", "*.spec.*", "**/__tests__/**", "**/__mocks__/**"]
+pattern = '''\.loadURL\(\s*['"`](https?://[^'"`$]+)['"`]'''
+kind = "electron-load-url"

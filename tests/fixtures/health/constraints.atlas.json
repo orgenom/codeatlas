@@ -1,0 +1,35 @@
+{
+  "atlas_version": "0.2.0",
+  "meta": {"title": "Every kind of selector", "description": "One rule per selector kind (entity, group, kind, tag). Each is broken once and kept at least once. A link from a thing to itself breaks nothing."},
+  "entities": [
+    {"id": "api", "kind": "package", "name": "api"},
+    {"id": "api/handlers", "kind": "module", "name": "handlers", "parent": "api"},
+    {"id": "api/legacy", "kind": "module", "name": "legacy", "parent": "api", "tags": ["deprecated"]},
+    {"id": "core", "kind": "package", "name": "core"},
+    {"id": "core/rules", "kind": "module", "name": "rules", "parent": "core"},
+    {"id": "core/clock", "kind": "module", "name": "clock", "parent": "core"},
+    {"id": "db", "kind": "datastore", "name": "db"},
+    {"id": "tests", "kind": "package", "name": "tests"},
+    {"id": "tests/smoke", "kind": "module", "name": "smoke", "parent": "tests"}
+  ],
+  "relationships": [
+    {"kind": "calls", "from": "core/rules", "to": "api/handlers"},
+    {"kind": "reads", "from": "core/rules", "to": "db"},
+    {"kind": "writes", "from": "core/clock", "to": "db"},
+    {"kind": "writes", "from": "api/handlers", "to": "db"},
+    {"kind": "calls", "from": "api/handlers", "to": "api/legacy"},
+    {"kind": "reads", "from": "tests", "to": "api/legacy"},
+    {"kind": "verifies", "from": "tests/smoke", "to": "api/handlers"},
+    {"kind": "calls", "from": "tests/smoke", "to": "api/handlers"},
+    {"kind": "writes", "from": "api/legacy", "to": "api/legacy"}
+  ],
+  "groups": [
+    {"id": "domain", "kind": "domain", "name": "Domain", "members": ["core"]}
+  ],
+  "constraints": [
+    {"id": "core-is-pure", "text": "The core never calls the api.", "forbid_from": {"entity": "core"}, "forbid_to": {"entity": "api"}},
+    {"id": "domain-no-writes", "text": "Nothing in the domain writes to storage.", "forbid_from": {"group": "domain"}, "forbid_to": {"kind": "datastore"}, "kinds": ["writes"]},
+    {"id": "no-deprecated", "text": "Nothing new may use deprecated code.", "forbid_from": {"kind": "module"}, "forbid_to": {"tag": "deprecated"}},
+    {"id": "tests-only-verify", "text": "Tests check the api, they do not call it.", "forbid_from": {"entity": "tests"}, "forbid_to": {"entity": "api"}, "kinds": ["calls"]}
+  ]
+}

@@ -1,0 +1,8 @@
+name = "generic"
+description = "One Markdown prompt for any agent that can read files and run commands."
+layout = "single-file"
+default_target = ".codeatlas/skill"
+subagents = false
+
+[templates]
+entry = "CODEATLAS.md"

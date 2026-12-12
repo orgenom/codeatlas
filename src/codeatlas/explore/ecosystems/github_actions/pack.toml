@@ -1,0 +1,26 @@
+name = "github_actions"
+description = "GitHub Actions beyond the workflow list: cron schedules, reusable workflows and local actions as references, action units, deploy and publish jobs, secret and variable names."
+# `ci` already gives one `ci-workflow` candidate per workflow file, with its events in the
+# trigger sentence. This pack does not repeat that line. It adds a `timer` candidate where a
+# workflow has a cron, a candidate for workflows other workflows call, and the links.
+requires = ["ci"]
+# GitHub runs workflows only from `.github/workflows` at the repository root, so nested copies
+# (templates, fixtures) do not switch the pack on. `action.yml` is an action's manifest anywhere.
+markers = [".github/workflows/*.yml", ".github/workflows/*.yaml", "action.yml", "action.yaml"]
+
+# `uses: ./...` is a path from the repository root: a reusable workflow file, or a folder
+# holding `action.yml`. `uses: owner/repo@ref` lives elsewhere and is not a reference.
+[[references]]
+suffixes = [".yml", ".yaml"]
+include = [".github/**", "action.yml", "action.yaml"]
+pattern = '''^\s*(?:-\s*)?uses:\s*["']?(\./[^\s"'@#]+)'''
+resolve = "gha-uses"
+
+# A script named in a step (`run: ./scripts/deploy.sh prod`, `python tools/gen.py`,
+# `${{ github.action_path }}/install.sh` in a composite action).
+# Read only in `.github/` and in action manifests; the resolver answers only when the file exists.
+[[references]]
+suffixes = [".yml", ".yaml"]
+include = [".github/**", "action.yml", "action.yaml"]
+pattern = '''(?:^|[\s"'=(}])(\.?/?[\w-][\w./-]*\.(?:sh|bash|py|ps1|mjs|cjs|js|ts|rb))(?=$|[\s"';)])'''
+resolve = "gha-script"

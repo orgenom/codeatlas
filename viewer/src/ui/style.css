@@ -1,0 +1,1162 @@
+/* The viewer's own look. Colours come from the theme as CSS variables, set on
+   #app by the app, so the UI always matches the scene. */
+
+:root {
+  font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #0a0e17;
+}
+#app {
+  --bg: #0a0e17;
+  --bg-edge: #141c2e;
+  --ink: #e8edf6;
+  --muted: #7d8aa3;
+  --panel: rgba(16, 22, 36, 0.86);
+  --panel-border: rgba(140, 160, 200, 0.22);
+  /* Height of the bottom bar plus its margin. Everything else stands above it. */
+  --bar-h: 60px;
+  position: fixed;
+  inset: 0;
+  color: var(--ink);
+  background: var(--bg);
+}
+.scene,
+.scene canvas,
+.pin-layer {
+  position: absolute !important;
+  inset: 0;
+}
+.scene canvas {
+  display: block;
+  outline: none;
+}
+.pin-layer {
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* Pins: small labels on a thin stalk, anchored to a shape. */
+.pin {
+  pointer-events: auto;
+  cursor: pointer;
+  padding: 1px 7px 2px;
+  border-radius: 9px;
+  border: 1px solid var(--panel-border);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 11.5px;
+  white-space: nowrap;
+  user-select: none;
+  margin-top: -14px;
+}
+.pin::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 1px;
+  height: 13px;
+  background: var(--muted);
+  opacity: 0.7;
+}
+.pin.is-crowded {
+  visibility: hidden;
+}
+.pin.is-glass {
+  opacity: 0.35;
+}
+.pin.is-selected {
+  border-color: var(--ink);
+  font-weight: 600;
+}
+.pin-enclosure {
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 10.5px;
+}
+.pin-enclosure::after {
+  display: none;
+}
+.pin-enclosure.is-selected {
+  color: var(--ink);
+  border-color: var(--panel-border);
+}
+.pin-group {
+  font-style: italic;
+  text-transform: none;
+}
+
+/* Chrome. */
+.chrome {
+  position: absolute;
+  inset: 0;
+  /* Above the scene and the names pinned in it. */
+  z-index: 10;
+  pointer-events: none;
+}
+.chrome > * {
+  pointer-events: auto;
+}
+[hidden] {
+  display: none !important;
+}
+.surface {
+  /* Opaque, so names pinned in the scene never show through a panel's text. */
+  background: linear-gradient(var(--panel), var(--panel)), var(--bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.22);
+}
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+  border: 1px solid var(--panel-border);
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  border-radius: 7px;
+  padding: 3px 10px;
+}
+button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 17%, transparent);
+}
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+button.ghost {
+  background: transparent;
+  border-color: transparent;
+}
+button.small {
+  padding: 0 6px;
+  font-size: 11px;
+}
+button[aria-pressed="true"],
+button[aria-current="true"] {
+  background: color-mix(in srgb, var(--accent-1) 30%, transparent);
+  border-color: var(--accent-1);
+}
+:focus-visible {
+  outline: 2px solid var(--accent-1);
+  outline-offset: 1px;
+}
+select {
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  border: 1px solid var(--panel-border);
+  border-radius: 7px;
+  padding: 3px 6px;
+  max-width: 220px;
+}
+/* The opened list is drawn by the browser, so give it both colours ourselves:
+   leaving either to the system is how dark text ends up on a dark list. */
+[data-theme="dark"] { color-scheme: dark; }
+[data-theme="light"] { color-scheme: light; }
+select option,
+select optgroup {
+  background-color: var(--bg);
+  color: var(--ink);
+}
+select option:disabled {
+  color: var(--muted);
+}
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+a {
+  color: var(--accent-1);
+}
+code {
+  font: 11px ui-monospace, Consolas, monospace;
+  color: var(--muted);
+}
+.hint {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.toolbar {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 6px 5px 12px;
+}
+.toolbar .title {
+  margin-right: 8px;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.badge {
+  color: var(--muted);
+}
+.badge.bad {
+  color: var(--bad);
+}
+
+.controls {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  max-width: 300px;
+}
+.control {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  align-items: center;
+  gap: 8px;
+}
+.control > span {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.control input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent-1);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.chip {
+  display: inline-block;
+  align-self: flex-start;
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  padding: 0 8px;
+  font-size: 11.5px;
+  background: transparent;
+}
+
+/* The flow strip: numbered steps and one caption line. */
+.strip {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: auto minmax(220px, 520px) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  max-width: calc(100% - 660px);
+  min-width: 420px;
+}
+.strip-steps {
+  display: flex;
+  gap: 3px;
+}
+.step {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 50%;
+}
+.step.conditional {
+  border-style: dashed;
+}
+.step[aria-current="true"] {
+  background: var(--warn);
+  border-color: var(--warn);
+  color: #111;
+  font-weight: 700;
+}
+.caption {
+  font-size: 15px;
+  line-height: 1.3;
+}
+.only-when {
+  margin-left: 8px;
+  border-style: dashed;
+  color: var(--warn);
+}
+.strip-buttons {
+  display: flex;
+}
+
+/* The detail panel. */
+.panel {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  bottom: calc(var(--bar-h) + 12px);
+  width: 320px;
+  padding: 14px 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.panel .close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  font-size: 18px;
+  line-height: 1;
+}
+.panel header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.panel h2 {
+  font-size: 18px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.eyebrow,
+.actions {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.eyebrow .chip {
+  color: var(--muted);
+}
+.summary {
+  font-size: 14px;
+}
+.panel-section,
+.notes,
+.aspect {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.notes {
+  gap: 12px;
+}
+.panel h3,
+.panel h4 {
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 600;
+}
+.aspect {
+  border-left: 2px solid var(--accent-1);
+  padding-left: 10px;
+}
+.aspect-rule {
+  border-color: var(--accent-2);
+}
+.aspect-risk {
+  border-color: var(--bad);
+}
+.aspect-when {
+  border-color: var(--warn);
+}
+.aspect-how {
+  border-color: var(--accent-3);
+}
+.aspect-history {
+  border-color: var(--muted);
+}
+.note {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+/* Marked inference: a note with no evidence looks different from one with it. */
+.note.inferred p,
+.link.inferred > p {
+  font-style: italic;
+  opacity: 0.85;
+}
+.mark {
+  align-self: flex-start;
+  border: 1px dashed var(--muted);
+  border-radius: 8px;
+  padding: 0 6px;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.refs {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ref {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  font: 11px ui-monospace, Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+.ref-source {
+  color: var(--muted);
+  flex: none;
+}
+.gauges {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.gauge {
+  display: grid;
+  grid-template-columns: 96px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  font-size: 12px;
+}
+.gauge-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  overflow: hidden;
+}
+.gauge-bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent-1);
+  border-radius: 3px;
+}
+.gauge-value {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.rows {
+  display: flex;
+  flex-direction: column;
+}
+.row {
+  display: grid;
+  grid-template-columns: 14px 76px 1fr;
+  gap: 6px;
+  text-align: left;
+  background: transparent;
+  border-color: transparent;
+  padding: 2px 4px;
+}
+.row .kind,
+.row .dir {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.row .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Outline, popover, hover card, toast, search, welcome. */
+.outline {
+  position: absolute;
+  top: 48px;
+  left: 12px;
+  bottom: calc(var(--bar-h) + 56px);
+  width: 280px;
+  overflow: auto;
+  padding: 8px;
+}
+.tree,
+.tree ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tree ul {
+  padding-left: 14px;
+}
+.outline-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 6px;
+}
+.outline-row.is-selected {
+  background: color-mix(in srgb, var(--accent-1) 25%, transparent);
+}
+.outline-row button {
+  background: transparent;
+  border-color: transparent;
+  padding: 1px 4px;
+}
+.twist {
+  width: 20px;
+  flex: none;
+  color: var(--muted);
+}
+.outline-name {
+  flex: 1;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.outline-kind {
+  color: var(--muted);
+  font-size: 10.5px;
+  padding-right: 4px;
+}
+.popover {
+  position: absolute;
+  top: 58px;
+  left: 12px;
+  width: 380px;
+  max-height: calc(100% - 90px);
+  overflow: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 3;
+}
+.popover h3 {
+  font-size: 13px;
+}
+.setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.segmented {
+  display: flex;
+  gap: 3px;
+}
+.problems {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}
+.problems .error::marker {
+  color: var(--bad);
+}
+.problems .warning::marker {
+  color: var(--warn);
+}
+.card {
+  position: absolute;
+  max-width: 280px;
+  padding: 7px 10px;
+  pointer-events: none;
+  z-index: 2;
+}
+.card .kind {
+  color: var(--muted);
+  margin-left: 8px;
+  font-size: 11.5px;
+}
+.card p {
+  margin-top: 3px;
+}
+.toast {
+  position: absolute;
+  left: 50%;
+  top: 14px;
+  transform: translateX(-50%);
+  padding: 7px 14px;
+  max-width: 520px;
+  z-index: 5;
+}
+.search {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.3);
+  z-index: 4;
+}
+.search-box {
+  position: absolute;
+  left: 50%;
+  top: 16%;
+  transform: translateX(-50%);
+  width: min(520px, calc(100% - 40px));
+  padding: 10px;
+}
+.search-box input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--panel-border);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  font-size: 15px;
+}
+.results {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.results li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 10px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.results li.is-active,
+.results li:hover {
+  background: color-mix(in srgb, var(--accent-1) 25%, transparent);
+}
+.results .kind,
+.results .path {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.results .path {
+  grid-column: 1 / -1;
+}
+.welcome {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 40%, var(--bg-edge), var(--bg));
+  z-index: 6;
+}
+.welcome-box {
+  width: min(560px, calc(100% - 40px));
+  max-height: calc(100% - 60px);
+  overflow: auto;
+  padding: 26px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.welcome-box h1 {
+  margin: 0;
+  font-size: 22px;
+}
+
+@media (max-width: 900px) {
+  .panel {
+    top: auto;
+    height: 42%;
+    width: auto;
+    left: 12px;
+  }
+  .strip {
+    max-width: calc(100% - 24px);
+    min-width: 0;
+  }
+  .bar .bar-label {
+    display: none;
+  }
+}
+
+/* The shape gallery. */
+.gallery {
+  overflow: auto;
+}
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px;
+  padding: 16px;
+}
+.gallery-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 16px 0;
+}
+.gallery-head h1 {
+  font-size: 18px;
+  margin: 0 auto 0 0;
+}
+.tile {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tile canvas {
+  width: 100%;
+  height: 200px;
+  border-radius: 8px;
+  display: block;
+}
+.tile h2 {
+  font-size: 15px;
+}
+.tile .meaning {
+  color: var(--muted);
+  min-height: 2.9em;
+}
+.tile .param {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr) 30px;
+  gap: 8px;
+  align-items: center;
+  font-size: 12px;
+}
+.tile .param input[type="range"],
+.tile .param select {
+  width: 100%;
+  min-width: 0;
+}
+.tile .param span:first-child {
+  color: var(--muted);
+}
+.tile .param output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Notes under a setting, such as what each mouse button does. */
+.setting-notes {
+  flex-basis: 100%;
+  margin: 2px 0 4px;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+/* The frame-rate readout. */
+.stats {
+  position: absolute;
+  left: 12px;
+  top: 44px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  color: var(--muted);
+  font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* The "Start" pin: the one label that says where to begin reading. */
+.pin-start {
+  background: var(--good);
+  border-color: var(--good);
+  color: #06140c;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-size: 10.5px;
+}
+.pin-start::after {
+  background: var(--good);
+  opacity: 1;
+}
+
+/* Back and forward, the filter bar, the trace chip. */
+.toolbar .nav {
+  padding: 2px 8px;
+  font-size: 16px;
+}
+.toolbar .filter {
+  width: 210px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--panel-border);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  color: var(--ink);
+  font: inherit;
+}
+.toolbar .filter.is-unknown {
+  border-color: var(--warn);
+}
+.toolbar .count {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.toolbar .trace {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-color: var(--accent-1);
+}
+
+/* The legend: every entry is a filter. */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 6px 78px;
+}
+.legend-entry,
+.legend-stop {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--panel-border);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.legend-entry[aria-pressed="true"],
+.legend-stop[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 14%, transparent);
+}
+.legend-entry:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+.legend-entry i {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+}
+.legend-count {
+  color: var(--muted);
+}
+.legend-ramp {
+  flex: 1 0 100%;
+  height: 7px;
+  border-radius: 4px;
+}
+.legend-stops {
+  flex: 1 0 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* The hover card's readouts and the right-click menu. */
+.card dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  margin: 6px 0 0;
+  font-size: 11.5px;
+}
+.card dt {
+  color: var(--muted);
+}
+.card dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.card .hint {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+.menu {
+  position: absolute;
+  z-index: 30;
+  min-width: 190px;
+  max-width: 320px;
+  max-height: 70vh;
+  overflow: auto;
+  padding: 4px;
+  border-radius: 8px;
+  pointer-events: auto;
+}
+.menu-item {
+  display: block;
+  width: 100%;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.menu-item:hover,
+.menu-item:focus-visible {
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.note.is-pointed {
+  outline: 1px solid var(--ink);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+.control-value {
+  grid-column: 2;
+  margin-top: -6px;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: right;
+}
+.control select {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+}
+.keys {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 5px 14px;
+  margin: 0;
+}
+.keys dt {
+  color: var(--ink);
+  white-space: nowrap;
+}
+.keys dd {
+  margin: 0;
+  color: var(--muted);
+}
+/* The renderer gives each pinned name its own z-index. Keep those inside the scene, under the panels. */
+.scene {
+  isolation: isolate;
+  z-index: 0;
+}
+
+/* -- The bottom bar ------------------------------------------------------------ */
+.bar {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  height: 48px;
+  box-sizing: border-box;
+  padding: 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  z-index: 4;
+}
+.bar > button,
+.stepper > button {
+  height: 34px;
+  padding: 0 10px;
+  white-space: nowrap;
+  flex: none;
+}
+.bar .nav {
+  width: 30px;
+  padding: 0;
+  font-size: 17px;
+}
+.bar .icon {
+  width: 34px;
+  padding: 0;
+  font-size: 15px;
+}
+.bar .sep {
+  flex: none;
+  width: 1px;
+  height: 26px;
+  margin: 0 6px;
+  background: var(--panel-border);
+}
+.bar .spacer {
+  flex: 1;
+  min-width: 8px;
+}
+.bar-label {
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.bar .find {
+  flex: 0 1 280px;
+  min-width: 140px;
+  height: 34px;
+  box-sizing: border-box;
+  margin-left: 4px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--panel-border);
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  color: var(--ink);
+  font: inherit;
+}
+.bar .find.is-unknown {
+  border-color: var(--warn);
+}
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+.stepper .bar-label {
+  margin-right: 6px;
+}
+.stepper > button {
+  width: 30px;
+  padding: 0;
+  font-size: 16px;
+}
+.stepper-value {
+  min-width: 64px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.bar .swatch {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 7px;
+  vertical-align: -1px;
+  border-radius: 3px;
+  background: linear-gradient(135deg, var(--accent-1), var(--accent-2) 50%, var(--accent-4));
+}
+.bar .play-glyph {
+  margin-right: 6px;
+  color: var(--good);
+  font-size: 10px;
+}
+.bar .badge.bad {
+  border-color: color-mix(in srgb, var(--bad) 50%, transparent);
+}
+
+/* A tray: opens upward from its button, one at a time. */
+.tray {
+  position: absolute;
+  bottom: calc(var(--bar-h) + 8px);
+  width: 400px;
+  max-width: calc(100% - 24px);
+  max-height: calc(100% - var(--bar-h) - 60px);
+  box-sizing: border-box;
+  overflow: auto;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 5;
+}
+.tray[data-kind="look"] {
+  width: 460px;
+}
+.tray h3 {
+  margin: 0;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 600;
+}
+.tray-grid {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+.tray-grid > .control {
+  display: contents;
+}
+.tray .legend {
+  margin: 0;
+}
+.tray .results {
+  margin: 0 -6px;
+}
+.hint.warn {
+  color: var(--warn);
+}
+.chip[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent-1) 24%, transparent);
+  border-color: var(--accent-1);
+}
+.tray .chip {
+  padding: 2px 10px;
+  font-size: 12px;
+}
+
+/* Above the bar, on the left: what narrows the scene right now. */
+.in-force {
+  position: absolute;
+  left: 12px;
+  bottom: calc(var(--bar-h) + 10px);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: calc(100% - 360px);
+}
+.in-force-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 4px 3px 10px;
+  border-radius: 14px;
+  font-size: 12px;
+}
+.in-force-chip code {
+  color: var(--ink);
+}
+
+/* The flow being played: one line above the bar, centred. */
+.chrome .strip {
+  bottom: calc(var(--bar-h) + 10px);
+}
+.has-panel .strip {
+  max-width: calc(100% - 700px);
+}
+
+/* Top left: the atlas and where the selection sits. */
+.crumb {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  max-width: calc(100% - 380px);
+  overflow: hidden;
+  white-space: nowrap;
+  text-shadow: 0 1px 3px var(--bg);
+}
+.crumb strong {
+  font-size: 14px;
+  margin-right: 4px;
+}
+.crumb button {
+  padding: 1px 5px;
+  color: var(--muted);
+}
+.crumb button:last-child {
+  color: var(--ink);
+}
+.crumb-sep {
+  color: var(--muted);
+}
+
+/* The mini-map and the matrix stand above the bar, clear of the outline and the panel. */
+.chrome .minimap {
+  left: 12px;
+  bottom: calc(var(--bar-h) + 48px);
+}
+.has-outline .minimap {
+  left: 304px;
+}
+.chrome .matrix {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--bar-h) + 48px);
+  max-height: calc(100% - var(--bar-h) - 120px);
+}

@@ -1,0 +1,35 @@
+name = "shell_scripts"
+description = "Shell, PowerShell and batch scripts: which are meant to be run and why, what each sources or calls, and the environment names they read."
+# The marker is the script files themselves. The task runner packs (`make`, `just`, `taskfile`...)
+# do not require this pack: they share its path lookup through `shared/script_paths.py`.
+markers = ["*.sh", "*.bash", "*.zsh", "*.ps1", "*.psm1", "*.bat", "*.cmd"]
+
+# `.sh` and `.ps1` are already languages of the `base` pack. Only the missing ones are added.
+[languages]
+".bash" = "shell"
+".zsh" = "shell"
+".psm1" = "powershell"
+".bat" = "batch"
+".cmd" = "batch"
+
+# Entries are all in detect.py. A script is a candidate only where something proves it is meant
+# to be run (a `scripts/` or `bin/` folder, a shebang, a runner or CI file naming it), and a
+# file that is only sourced is a library. Neither fits one line of one file.
+
+# A script file named on a line: `./scripts/build.sh prod`, `bash "$ROOT/ci/test.sh"`,
+# `source "$(dirname "$0")/lib.sh"`, `. .\lib.ps1`, `call %~dp0build.cmd`, `python tools/gen.py`.
+# Group 1 is the path with its variable prefix; the resolver drops the prefix and looks from the
+# citing file's folder upwards, so only a file that exists is ever a reference.
+# Left out on purpose: comment lines, absolute paths, and every script after the first on a line
+# (the pattern is anchored so that a comment can be skipped).
+[[references]]
+suffixes = [".sh", ".bash", ".zsh", ".ps1", ".psm1", ".bat", ".cmd"]
+pattern = '''^(?!\s*(?:#|::|@?rem\s)).*?(?:^|[\s"'=(;&|`@])((?:\$\{[^}]+\}|\$\([^()]*(?:\([^()]*\)[^()]*)*\)|\$\w+|%~dp0|\.{1,2})?[\\/]?[\w.-]+(?:[\\/][\w.-]+)*\.(?:sh|bash|zsh|ps1|psm1|bat|cmd|py|rb|pl|js|mjs|cjs|ts))(?=$|[\s"';)&|<>`,])'''
+resolve = "script-path"
+
+# `source ./env` and `. "$DIR/common"`: a sourced file with no script extension. The resolver
+# answers None for a name the row above already handles, so one line is never counted twice.
+[[references]]
+suffixes = [".sh", ".bash", ".zsh"]
+pattern = '''^\s*(?:source|\.)\s+["']?((?:\$\{[^}]+\}|\$\([^()]*(?:\([^()]*\)[^()]*)*\)|\$\w+|\.{1,2})?/?[\w.-]+(?:/[\w.-]+)*)'''
+resolve = "shell-source"

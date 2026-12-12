@@ -1,0 +1,41 @@
+name = "tilt"
+description = "Tiltfile: the images a dev session builds and the manifests, charts and kustomizations it applies."
+# Tables only: a Tiltfile is Starlark, and only calls with literal arguments are read.
+# `kubernetes` owns the `k8s-path` resolver.
+requires = ["kubernetes"]
+markers = ["Tiltfile"]
+
+[languages]
+"tiltfile" = { name = "starlark", role = "config" }
+
+[[entries]]
+files = "**/Tiltfile"
+what = "task-pipeline"
+trigger = "A person runs `tilt up`: images are built, manifests applied, and both redone on every file change."
+trigger_kind = "person"
+
+# `docker_build('ghcr.io/acme/api', './services/api')`: the image name the manifests use.
+[[literals]]
+include = ["Tiltfile"]
+pattern = '''\b(?:docker_build|custom_build|docker_build_with_restart)\(\s*['"]([^'"]+)['"]'''
+kind = "image"
+
+# The build context of `docker_build` (second argument) and `dockerfile=`: the folder's Dockerfile.
+[[references]]
+include = ["Tiltfile"]
+pattern = '''\bdocker_build(?:_with_restart)?\(\s*['"][^'"]+['"]\s*,\s*['"]([^'"]+)['"]'''
+resolve = "k8s-path"
+
+[[references]]
+include = ["Tiltfile"]
+pattern = '''\bdockerfile\s*=\s*['"]([^'"]+)['"]'''
+resolve = "k8s-path"
+
+# What is applied: `k8s_yaml('k8s/api.yaml')`, `k8s_yaml(['a.yaml', 'b.yaml'])` (first item only),
+# `k8s_yaml(kustomize('k8s/overlays/dev'))`, `k8s_yaml(helm('charts/api'))`, `helm_resource`,
+# and `load('./lib/Tiltfile', ...)` / `include(...)` of other Tiltfiles. Paths built with
+# variables or `listdir` are not seen.
+[[references]]
+include = ["Tiltfile"]
+pattern = '''\b(?:k8s_yaml|kustomize|helm|read_file|include|load)\(\s*\[?\s*['"]([^'"]+)['"]'''
+resolve = "k8s-path"

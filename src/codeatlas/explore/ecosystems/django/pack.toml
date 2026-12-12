@@ -1,0 +1,93 @@
+name = "django"
+description = "Django projects: manage.py, settings, installed apps, URLconf includes, management commands, signals, admin, ASGI/WSGI and DRF."
+requires = ["python"]
+# `manage.py` marks a project. A first migration marks a reusable app shipped without one
+# (alembic names its files by revision hash, so it does not match).
+markers = ["manage.py", "**/migrations/0001_initial.py"]
+# collectstatic output (the usual STATIC_ROOT name), the development database and compiled
+# translations. Migrations are kept: they are written by a tool but they are the schema's history.
+ignore = ["staticfiles", "db.sqlite3", "*.mo"]
+
+# The python pack already reports manage.py itself as a script. Migrations and the admin are
+# summed into one candidate each by detect.py, so twenty apps are two lines and not forty.
+
+# What the web server imports. Django names the object `application` in asgi.py and wsgi.py.
+[[entries]]
+suffixes = [".py"]
+pattern = '^\s*application\s*=\s*(?:get_(?:asgi|wsgi)_application|ProtocolTypeRouter)\('
+what = "http-app"
+trigger = "The web server imports this module and serves `application`."
+trigger_kind = "lifecycle"
+
+# One candidate per URLconf. Views are plain functions and classes: only the URLconf says
+# which of them are reachable, so the views themselves are not matched.
+[[entries]]
+suffixes = [".py"]
+pattern = '^urlpatterns\s*\+?='
+what = "http-routes"
+trigger = "A client sends a request."
+trigger_kind = "request"
+
+# Django REST Framework views. They are reachable through a router or URLconf like any view,
+# but they are where an API request's work starts, and a file of them is one line.
+[[entries]]
+suffixes = [".py"]
+pattern = '^class\s+\w+\((?:[\w.]+,\s*)*(?:\w+\.)?\w*(?:ViewSet|APIView)\b|^\s*@api_view\('
+what = "api-views"
+trigger = "A client calls the REST API."
+trigger_kind = "request"
+
+# Each file here is a command named after the file. `[a-z0-9]` leaves out `__init__.py`.
+[[entries]]
+files = "**/management/commands/[a-z0-9]*.py"
+what = "cli"
+trigger = "Someone (or cron) runs `manage.py <file name>`."
+trigger_kind = "person"
+
+# `@receiver(post_save, sender=Order)` and `post_save.connect(handler)`. A bare `.connect(`
+# is left out: sockets and databases have one too.
+[[entries]]
+suffixes = [".py"]
+pattern = '^\s*@receiver\(|\b(?:pre|post)_(?:save|delete|init|migrate)\.connect\(|\b(?:m2m_changed|request_started|request_finished)\.connect\('
+what = "signal-handlers"
+trigger = "A model is saved or deleted, or another signal is sent."
+trigger_kind = "event"
+
+# Dotted paths in strings: the only way Django names another module without importing it.
+[[references]]
+suffixes = [".py"]
+pattern = '''\binclude\(\s*\(?\s*["']([\w.]+)["']'''
+resolve = "python-import"
+
+[[references]]
+suffixes = [".py"]
+pattern = '''^\s*(?:ROOT_URLCONF|WSGI_APPLICATION|ASGI_APPLICATION)\s*=\s*["']([\w.]+)["']'''
+resolve = "python-import"
+
+# manage.py, asgi.py and wsgi.py name the settings module this way.
+[[references]]
+suffixes = [".py"]
+pattern = '''DJANGO_SETTINGS_MODULE["']\s*,\s*["']([\w.]+)["']'''
+resolve = "python-import"
+
+# Only in files named urls.py, where `path(` cannot be anything else. The value is one
+# segment: the full URL is the chain of includes above it.
+[[literals]]
+suffixes = ["urls.py"]
+pattern = '''\b(?:path|re_path|url)\(\s*r?["']([^"']+)["']'''
+kind = "route"
+
+# DRF: `router.register(r"orders", OrderViewSet)`.
+[[literals]]
+suffixes = [".py"]
+pattern = '''^\s*\w+\.register\(\s*r?["']([^"']+)["']'''
+kind = "route"
+
+# Environment reads (`os.getenv`, `os.environ`) are the python pack's `env` row.
+
+# django-environ (`env("X")`, `env.bool("X")`) and python-decouple (`config("X")`). Only with
+# an UPPER_CASE name, to stay clear of other calls named env or config.
+[[literals]]
+suffixes = [".py"]
+pattern = '''\b(?:env(?:\.\w+)?|config)\(\s*["']([A-Z][A-Z0-9_]+)["']'''
+kind = "env"

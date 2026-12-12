@@ -1,0 +1,65 @@
+# Phase 4: Entry points and flows
+
+Goal: say where work starts and how it moves. This phase decides how good the picture is. The factory view orders everything by flows first and links second: an atlas with thin flows is a row of boxes, however good its entities are.
+
+## Entry points
+
+An entry point is where work enters. Start from the survey's candidates. If the survey summarised them, print the full list for each folder you map with `{{cli}} survey <work> --source <id> --section entry_points --under <folder>`. Open each one with {{tools.read}} and decide: is this really where something begins? Then look for ones the survey missed.
+
+| Trigger | What to look for | Entry point is |
+|---|---|---|
+| A person acts | a window, a button handler, a command, a chat command | the code that receives it |
+| A request arrives | a route, an RPC handler, a pipe or socket listener | the `interface`, or the handler |
+| A timer fires | a scheduled job, a loop with a delay, a cron line | the code that the timer runs |
+| Something outside changes | a file watcher, a webhook, a message on a queue, a process starting | the code that notices |
+| A process starts | `main`, a host builder, a container command | the start-up code |
+| A developer pushes | a CI workflow, a release tag, a migration | the workflow or script |
+| A file is edited that others derive from | a contract, a schema | the artifact itself |
+
+Tag each with `entry-point` (an `interface` already counts). If the entry point is one file inside a package, make it a `module` entity and tag that, so the start is a visible thing and not lost inside a block. Add these to a fragment as `{"id": ..., "tags": ["entry-point"]}`.
+
+Do not tag everything. Forty route handlers are one entry point: the API interface.
+
+### Minor entries
+
+Some starts are real and not worth a story: an editor add-on, a prototype you can run on its own, a one-off maintenance script. Leaving them untagged hides a fact. Tag them `minor-entry` instead. A minor entry needs no flow. It needs one `when` note saying what sets it off. If you find yourself writing a flow for one, it was an `entry-point` after all.
+
+## Flows
+
+Write one flow for each thing that can happen, as someone who uses or runs the system would name it: "A game is recorded", "A member runs a command", "A release is cut". Aim for every entry point to start at least one flow.
+
+```json
+{ "flows": [
+  { "id": "todo/add-todo", "name": "A to-do is added",
+    "trigger": "A client sends POST /todos.",
+    "summary": "One request, top to bottom, with an optional reminder.",
+    "steps": [
+      { "at": "todo/http", "caption": "The request arrives." },
+      { "at": "todo/api", "via": "todo/http-api", "caption": "The route decodes the body.",
+        "evidence": [ { "source": "todo", "path": "app/api.py", "lines": [9, 11] } ] },
+      { "at": "todo/store", "via": "todo/api-store", "caption": "The row is written.",
+        "condition": "Only if validation passes." }
+    ] }
+] }
+```
+
+Rules, each of which the checker enforces or the viewer relies on:
+
+- **The first step is at an entry point.** This is what gives the scene a visible start.
+- **Each later step names `via`**: the `id` of the relationship the work arrives by. That relationship must touch the step's entity, something containing it, or something inside it, at either end. So a link written between two precise modules can carry a step taken at their packages, and the other way round. If there is no such relationship, either you missed one in phase 3 (add it now, with evidence) or the step does not really follow.
+- **A flow may travel along any kind of relationship**: a `depends_on` inside a process, a `calls` across a boundary, a `generates` in a build.
+- **A step is one hop.** If a caption says "and then", it is two steps.
+- **Captions say what happens here**, in the present tense, in at most 120 characters: "The clip is cut and written to the library."
+- **`trigger`** is a sentence a person would recognise: who or what does what.
+- **A branch is a second flow.** Steps are a straight line. Use `condition` for a step that only sometimes happens.
+- **Follow the work to its end**: the store it lands in, the service it is sent to, the artifact it produces. A flow that stops at a service layer has not finished.
+- **Cite the step** where the code makes the hop.
+- Three to ten steps is typical. Two is usually a link, not a flow.
+
+To write a flow, trace it in the code: open the entry point, follow the call, open that, follow again. Do not reconstruct a flow from names.
+
+A flow may visit the same entity twice. A flow that leaves this codebase for another one in this atlas takes one last step at that codebase's repository entity and stops. Record where it goes: phase 7 joins the halves.
+
+## Done when
+
+Every entry point starts or appears in a flow, every flow starts at an entry point, and every step after the first has a `via`.

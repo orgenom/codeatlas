@@ -1,0 +1,118 @@
+name = "tauri"
+description = "Tauri desktop (and mobile) apps: tauri.conf.json, the Rust core's commands and their registration, invoke calls and events on both sides, capabilities, plugins, sidecars."
+# The config file is the marker. It sits in `src-tauri/` by convention, beside Cargo.toml.
+markers = ["tauri.conf.json", "tauri.conf.json5", "Tauri.toml"]
+requires = ["rust", "node"]     # the crate and its targets; the frontend package and its imports
+# Schemas the CLI regenerates from the installed plugins. `src-tauri/target` is the rust
+# pack's. `gen/android` and `gen/apple` are generated once and then edited by hand: kept.
+ignore = ["**/src-tauri/gen/schemas"]
+
+[languages]
+"tauri.conf.json" = { name = "tauri-config", role = "config" }
+"tauri.conf.json5" = { name = "tauri-config", role = "config" }
+"tauri.*.conf.json" = { name = "tauri-config", role = "config" }
+"tauri.toml" = { name = "tauri-config", role = "config" }
+
+# What is in detect.py and why: the `tauri-app` unit (the config is JSON), command NAMES
+# (the attribute and the `fn` are on two lines), event names on the JS side (bare `emit(` and
+# `listen(` are only Tauri's in a file that imports `@tauri-apps/api`), and the processes.
+#
+# Deliberately absent:
+# - `fn main`: the rust pack already names each binary as `program`.
+# - `.setup(|app|` and `.manage(`: steps inside the builder chain, not places work starts.
+# - `invoke(` as an entry: a call. Its command name is a literal and a reference.
+
+# Where the app starts: the builder chain that registers plugins, state and handlers, then
+# runs the event loop. Tauri 2 keeps it in `lib.rs` `run()`; Tauri 1 in `main.rs`.
+[[entries]]
+suffixes = [".rs"]
+pattern = '\btauri::Builder::(?:default|new)\(\)'
+what = "desktop-app"
+trigger = "The user launches the app: the Rust core builds the app and opens the webview."
+trigger_kind = "lifecycle"
+
+# The IPC surface, one candidate per file: every `#[tauri::command]` function, and the
+# `generate_handler![...]` that registers them. A command that is not in the handler list
+# cannot be invoked (detect.py lists those in the unit's `detail.unregistered`).
+[[entries]]
+suffixes = [".rs"]
+pattern = '^\s*#\[(?:tauri::)?command\b|\bgenerate_handler!\s*\['
+what = "ipc-handlers"
+trigger = "The frontend calls invoke() with a command name."
+trigger_kind = "event"
+
+# Rust listening for events the frontend (or another window) emits.
+[[entries]]
+suffixes = [".rs"]
+pattern = '\.(?:listen|listen_any|listen_global|once|once_any|once_global)\(\s*"'
+what = "ipc-listeners"
+trigger = "The frontend or another window emits an event."
+trigger_kind = "event"
+
+# The same `run()` exported as the entry of the Android / iOS library.
+[[entries]]
+suffixes = [".rs"]
+pattern = '\btauri::mobile_entry_point\b'
+what = "mobile-entry"
+trigger = "The mobile OS starts the app and calls into the Rust library."
+trigger_kind = "lifecycle"
+
+# --- references ---------------------------------------------------------------------------
+
+# The IPC link: `invoke('save_note')` points at the Rust file that defines that command
+# (basis "name": matched by the command name). `plugin:fs|read` names a plugin, not a file.
+# The lookbehind keeps out Electron's `ipcRenderer.invoke(`; `__TAURI__` is the no-bundler form.
+[[references]]
+suffixes = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".vue", ".svelte", ".astro"]
+pattern = '''(?:(?<![.\w])|__TAURI__(?:\.\w+)?\.|\btauri\.)invoke(?:<[^<>()]*>)?\(\s*['"`]([\w:|-]+)['"`]'''
+resolve = "tauri-command"
+basis = "name"
+
+# `tauri::generate_context!()` compiles the config into the binary.
+[[references]]
+suffixes = [".rs"]
+pattern = '\bgenerate_context!\s*\('
+resolve = "tauri-conf"
+
+# The config names the built frontend. Usually a build output that is not in the tree; when
+# the folder is in the tree (a static frontend) its index.html is the page the webview loads.
+[[references]]
+suffixes = ["tauri.conf.json", "tauri.conf.json5", "tauri.toml"]
+pattern = '''(?:frontendDist|frontend-dist|distDir)["']?\s*[:=]\s*["']([^"']+)["']'''
+resolve = "tauri-dist"
+
+# --- literals -----------------------------------------------------------------------------
+
+# Command names as the frontend writes them. The Rust side of the pair (the `fn` under
+# `#[tauri::command]`) is collected in detect.py with the same kind.
+[[literals]]
+suffixes = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".vue", ".svelte", ".astro"]
+pattern = '''(?:(?<![.\w])|__TAURI__(?:\.\w+)?\.|\btauri\.)(?P<via>invoke)(?:<[^<>()]*>)?\(\s*['"`](?P<value>[\w:|-]+)['"`]'''
+kind = "channel"
+role = "producer"
+
+# Event names on the Rust side: `app.emit("progress", ..)` (producer), `window.listen("cancel", ..)`
+# (consumer). `emit_to` and `emit_filter` take the target first. The JS side is in detect.py.
+[[literals]]
+suffixes = [".rs"]
+pattern = '\.(?P<via>emit|emit_all)\(\s*"(?P<value>[^"]+)"'
+kind = "channel"
+role = "producer"
+
+[[literals]]
+suffixes = [".rs"]
+pattern = '\.(?P<via>emit_to|emit_filter)\(\s*[^,]+,\s*"(?P<value>[^"]+)"'
+kind = "channel"
+role = "producer"
+
+[[literals]]
+suffixes = [".rs"]
+pattern = '\.(?P<via>listen|listen_any|listen_global|once|once_any|once_global)\(\s*"(?P<value>[^"]+)"'
+kind = "channel"
+role = "consumer"
+
+# Window labels: how Rust, the config and the capability files name the same window.
+[[literals]]
+suffixes = [".rs"]
+pattern = '\b(?:get_(?:webview_)?window|(?:Webview)?WindowBuilder::new)\(\s*(?:[^,"]+,\s*)?"([^"]+)"'
+kind = "tauri-window"

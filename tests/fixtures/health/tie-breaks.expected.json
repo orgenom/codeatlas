@@ -1,0 +1,16 @@
+{
+  "findings": [
+    {
+      "kind": "broken_constraint",
+      "entities": [
+        "page",
+        "store"
+      ],
+      "relationships": [
+        4
+      ],
+      "constraint": "no-handoffs",
+      "text": "page acme:hands work to store. Rule: The page never hands work straight to the store."
+    }
+  ]
+}

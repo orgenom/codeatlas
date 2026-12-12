@@ -1,0 +1,168 @@
+name = "swiftui_uikit"
+description = "Apple apps in SwiftUI, UIKit and AppKit: where the app starts, scenes, storyboards and xibs, extensions and widgets, push and background handlers, Info.plist and entitlements, Core Data and SwiftData models."
+requires = ["swift"]
+# Works without the xcode pack: a Swift Playgrounds app or a SwiftPM app has no project file.
+
+# The UI frameworks are system modules: no manifest lists them, only the import does.
+[[present]]
+file = "*.swift"
+contains = '^\s*(?:@\w+\s+)?import\s+(?:SwiftUI|UIKit|AppKit|Cocoa|WidgetKit|WatchKit|SwiftData|CoreData|AppIntents)\b'
+
+[[present]]
+file = "*.m"
+contains = '^\s*(?:#import\s+<(?:UIKit|Cocoa|AppKit)/|@import\s+(?:UIKit|Cocoa|AppKit)\b)'
+
+[[present]]
+file = "*.storyboard"
+contains = '<document\b'
+
+[[present]]
+file = "*.xib"
+contains = '<document\b'
+
+[[present]]
+file = "Info.plist"
+contains = '<key>CFBundle\w+</key>'
+
+[languages]
+".storyboard" = { name = "storyboard", role = "scene" }
+".xib" = { name = "xib", role = "scene" }
+".plist" = { name = "plist", role = "config" }
+".entitlements" = { name = "plist", role = "config" }
+".strings" = { name = "apple-strings", role = "data" }
+".xcstrings" = { name = "apple-strings", role = "data" }
+".intentdefinition" = { name = "intent-definition", role = "data" }
+
+# `body`, `viewDidLoad`, `onAppear` and scenePhase changes are deliberately absent: every view
+# has them. A flow passes through them, it does not start there.
+
+# SwiftUI: the one type conforming to `App`. `@main` may sit on the line above.
+[[entries]]
+suffixes = [".swift"]
+pattern = '^\s*(?:@main\s+)?(?:(?:public|internal|final)\s+)*struct\s+(\w+)\s*:\s*(?:SwiftUI\.)?App\b'
+what = "app"
+trigger = "The user opens the app. The system creates this App value and its first scene."
+trigger_kind = "person"
+
+# UIKit and AppKit. With a SwiftUI App this is the adaptor's delegate, not a second start.
+[[entries]]
+suffixes = [".swift"]
+pattern = '\bclass\s+(\w+)\s*:[^{]*\b(?:UIApplicationDelegate|NSApplicationDelegate)\b'
+what = "app-delegate"
+trigger = "The system launches the app and calls the delegate (didFinishLaunching)."
+trigger_kind = "lifecycle"
+
+[[entries]]
+suffixes = [".h", ".m"]
+pattern = '@interface\s+(\w+)\s*(?::[^<]*|\(\s*\)\s*)<[^>]*\b(?:UI|NS)ApplicationDelegate\b'
+what = "app-delegate"
+trigger = "The system launches the app and calls the delegate (didFinishLaunching)."
+trigger_kind = "lifecycle"
+
+[[entries]]
+suffixes = [".swift"]
+pattern = '\bclass\s+(\w+)\s*:[^{]*\b(?:UIWindowSceneDelegate|UISceneDelegate)\b'
+what = "scene-delegate"
+trigger = "The system connects a scene (a window) and calls scene(_:willConnectTo:)."
+trigger_kind = "lifecycle"
+
+# A widget extension has its own `@main`: a WidgetBundle or one Widget. Several in a file fold.
+[[entries]]
+suffixes = [".swift"]
+pattern = '\bstruct\s+(\w+)\s*:\s*(?:Widget|WidgetBundle)\b'
+what = "widget"
+trigger = "The system asks the widget extension for a timeline to draw."
+trigger_kind = "event"
+
+[[entries]]
+suffixes = [".swift"]
+pattern = '\bstruct\s+(\w+)\s*:[^{]*\b(?:AppIntent|WidgetConfigurationIntent|LiveActivityIntent)\b'
+what = "app-intent"
+trigger = "Siri, Shortcuts, Spotlight or a widget button runs the intent."
+trigger_kind = "person"
+
+# Signatures often wrap, so these match the label that only these callbacks carry.
+[[entries]]
+suffixes = [".swift", ".m"]
+pattern = '\bdidReceiveRemoteNotification\b|\bdidReceive\s+response\s*:\s*UNNotificationResponse\b|\bdidReceiveNotificationResponse:'
+what = "push-handler"
+trigger = "A push notification arrives, or the user taps one."
+trigger_kind = "event"
+
+[[entries]]
+suffixes = [".swift", ".m"]
+pattern = 'BGTaskScheduler\.shared\.register\(|\.backgroundTask\(\s*\.|\bperformFetchWithCompletionHandler\b|registerForTaskWithIdentifier:'
+what = "background-task"
+trigger = "The system wakes the app in the background when it chooses to."
+trigger_kind = "timer"
+
+[[entries]]
+suffixes = [".swift", ".m"]
+pattern = '\.onOpenURL\b|\bopenURLContexts\b|\bopen\s+url\s*:\s*URL\b|\.onContinueUserActivity\(|\bcontinue\s+userActivity\s*:|\bopenURL:\(NSURL'
+what = "deep-link"
+trigger = "Another app, a web link or a widget opens the app with a URL."
+trigger_kind = "event"
+
+# A scene's `customClass` is the view controller or view that backs it.
+[[references]]
+suffixes = [".storyboard", ".xib"]
+pattern = '\bcustomClass="(\w+)"'
+resolve = "apple-class"
+basis = "name"
+
+# A storyboard reference: the segue continues in another storyboard file.
+[[references]]
+suffixes = [".storyboard"]
+pattern = '\bstoryboardName="([^"]+)"'
+resolve = "apple-storyboard"
+basis = "name"
+
+[[references]]
+suffixes = [".swift", ".m", ".mm"]
+pattern = '\b(?:UI|NS)Storyboard\(\s*name:\s*"([^"]+)"|\bstoryboardWithName:\s*@"([^"]+)"'
+resolve = "apple-storyboard"
+basis = "name"
+
+[[references]]
+suffixes = [".swift", ".m", ".mm"]
+pattern = '\bnibName:\s*"([^"]+)"|\bloadNibNamed\(\s*"([^"]+)"|\b(?:initWithNibName|nibWithNibName|loadNibNamed):\s*@"([^"]+)"'
+resolve = "apple-nib"
+basis = "name"
+
+# A Core Data entity names the class that holds its rows.
+[[references]]
+include = ["**/*.xcdatamodel/contents"]
+pattern = '\brepresentedClassName="(?:\w+\.)?(\w+)"'
+resolve = "apple-class"
+basis = "name"
+
+# Segue identifiers join a storyboard to the code that triggers or prepares the segue.
+[[literals]]
+suffixes = [".storyboard"]
+pattern = '<segue\b[^>]*\bidentifier="([^"]+)"'
+kind = "apple-segue"
+role = "producer"
+
+[[literals]]
+suffixes = [".swift", ".m"]
+pattern = '\bperformSegue(?:\(\s*withIdentifier:\s*|WithIdentifier:\s*@)"([^"]+)"'
+kind = "apple-segue"
+role = "consumer"
+
+# The shared container an app and its extensions both open. The entitlement side is detect.py.
+[[literals]]
+suffixes = [".swift", ".m"]
+pattern = '\b(?:suiteName|forSecurityApplicationGroupIdentifier):\s*@?"(group\.[^"]+)"'
+kind = "apple-app-group"
+
+# Must equal an entry of BGTaskSchedulerPermittedIdentifiers in Info.plist (also collected).
+[[literals]]
+suffixes = [".swift", ".m"]
+pattern = '\b(?:forTaskWithIdentifier|BG(?:AppRefresh|Processing)TaskRequest\(\s*identifier):\s*@?"([^"]+)"'
+kind = "job"
+
+# SwiftUI's background task modifier names the same identifier.
+[[literals]]
+suffixes = [".swift"]
+pattern = '\.backgroundTask\(\s*\.(?:appRefresh|urlSession)\(\s*"([^"]+)"'
+kind = "job"

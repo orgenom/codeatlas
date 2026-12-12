@@ -1,0 +1,133 @@
+name = "go"
+description = "Go modules and workspaces, programs (package main), imports between in-repo packages, embeds, net/http routes, timers and env names."
+markers = ["go.mod", "go.work"]
+# `vendor/` is a copy of other people's modules (`go mod vendor`). Generated files
+# (`// Code generated ... DO NOT EDIT.`) are NOT ignored: imports resolve into them and a
+# glob cannot see a header. detect.py counts them per module instead.
+ignore = ["vendor"]
+
+[languages]
+".go" = "go"
+"go.mod" = { name = "go-module", role = "config" }
+"go.work" = { name = "go-module", role = "config" }
+"go.sum" = { name = "go-checksums", role = "data" }
+"go.work.sum" = { name = "go-checksums", role = "data" }
+
+# Units (modules, workspaces, programs) and the `program` / `script` entries come from
+# detect.py: a module needs its path read from go.mod, and a program is a folder whose
+# files say `package main`, which no single-line row can pair with `func main()`.
+#
+# Deliberately absent:
+# - `func init()`: runs in every importing binary, in an order the linker picks. A flow
+#   passes through it. It is never where work starts.
+# - `go func()`: a goroutine is how work continues, not what sets it off.
+# - `func Test...`: one per test file. Tests are named in the guide, not listed.
+# - `flag.Parse()`: every program has it, and the program is already a candidate.
+# Route rows leave out `_test.go`: a test that registers routes serves nothing.
+# Router frameworks (gin, echo, chi, fiber), cobra and gRPC are packs of their own
+# (go_web, go_cobra, go_grpc), each switched on by its line in go.mod.
+
+# --- HTTP: one `http-routes` candidate per file, however many routes it registers. ---
+
+# net/http, gorilla/mux and anything shaped like them: http.HandleFunc("/x", h),
+# mux.Handle("GET /x", h). The quoted first argument keeps out Handle(h) helpers.
+[[entries]]
+suffixes = [".go"]
+exclude = ["*_test.go"]
+pattern = '\.Handle(?:Func)?\(\s*"'
+what = "http-routes"
+trigger = "A client sends an HTTP request."
+trigger_kind = "request"
+
+# Where the listener opens: srv.ListenAndServe(), http.ListenAndServeTLS(...).
+# The routers' own `.Run(":8080")` forms are in the go_web pack.
+[[entries]]
+suffixes = [".go"]
+pattern = '\.ListenAndServe(?:TLS)?\('
+what = "http-start"
+trigger = "The process starts listening for HTTP."
+trigger_kind = "lifecycle"
+
+# --- Command line. ---
+
+# urfave/cli command literals. The type name is the library's own, so the row needs no
+# dependency test. Cobra commands (`cobra.Command{`) are the go_cobra pack's.
+[[entries]]
+suffixes = [".go"]
+exclude = ["*_test.go"]
+pattern = '&cli\.(?:App|Command)\{'
+what = "cli"
+trigger = "Someone runs the command."
+trigger_kind = "person"
+
+# --- Timers. ---
+
+# A ticker or a cron registration (robfig/cron AddFunc("spec", fn)). time.After and
+# time.Sleep are waits, not schedules, and are left out.
+[[entries]]
+suffixes = [".go"]
+pattern = '\btime\.(?:NewTicker|Tick)\(|\.AddFunc\(\s*"'
+what = "schedule"
+trigger = "A timer fires inside the running process."
+trigger_kind = "timer"
+
+# --- Build time. ---
+
+# //go:generate runs only when someone (or CI) runs `go generate`. Group 1 is the tool.
+[[entries]]
+suffixes = [".go"]
+pattern = '^//go:generate\s+(\S+)'
+what = "codegen"
+trigger = "Someone or CI runs `go generate`."
+trigger_kind = "pipeline"
+
+# --- References. ---
+
+# An import line: `import "x"`, `import alias "x"`, or a bare (aliased) string inside an
+# `import ( ... )` block. A block spans lines, but each line inside it is a quoted path
+# alone on its line, which is not valid Go anywhere else outside a raw string. The
+# resolver keeps only paths under a module of this repository, so a stray match is dropped.
+[[references]]
+suffixes = [".go"]
+pattern = '^\s*(?:import\s+)?(?:[\w.]+\s+)?"([\w./~-]+)"\s*(?://.*)?$'
+resolve = "go-import"
+
+# //go:embed names files beside the source that are compiled into the binary.
+# A folder or glob gives at most 25 references (EMBED_LIMIT in detect.py): enough to
+# show the link without a row per asset.
+[[references]]
+suffixes = [".go"]
+pattern = '^\s*//go:embed\s+(.+)$'
+resolve = "go-embed"
+
+# --- Literals. ---
+
+[[literals]]
+suffixes = [".go"]
+pattern = '\bos\.(?:Getenv|LookupEnv)\(\s*"([^"]+)"'
+kind = "env"
+
+# Struct tags of caarlos0/env and kelseyhightower/envconfig: `env:"PORT"`.
+[[literals]]
+suffixes = [".go"]
+pattern = '\b(?:env|envconfig):"([A-Za-z_][A-Za-z0-9_]*)'
+kind = "env"
+
+# viper.SetEnvPrefix("APP"): every key is then read from APP_<KEY>.
+[[literals]]
+suffixes = [".go"]
+pattern = '\bviper\.SetEnvPrefix\(\s*"(\w+)"'
+kind = "go-env-prefix"
+
+# Route patterns, as written. Go 1.22 mux patterns keep their method: "GET /items/{id}".
+[[literals]]
+suffixes = [".go"]
+exclude = ["*_test.go"]
+pattern = '\.Handle(?:Func)?\(\s*"([^"]+)"'
+kind = "route"
+
+# The cron expression of a registered job.
+[[literals]]
+suffixes = [".go"]
+pattern = '\.AddFunc\(\s*"([^"]+)"'
+kind = "schedule"

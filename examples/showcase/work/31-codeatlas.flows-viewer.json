@@ -1,0 +1,105 @@
+{
+  "flows": [
+    {"id": "codeatlas/view-starts", "name": "codeatlas view starts a local server", "tags": ["viewer"],
+     "trigger": "A newcomer runs codeatlas view <atlas> --root <id>=<folder>.",
+     "summary": "One standard-library server on 127.0.0.1 for the built viewer, the atlas folder and the few calls a browser cannot make alone.",
+     "steps": [
+       {"at": "codeatlas/py/cli", "via": "codeatlas/newcomer-runs-cli", "caption": "codeatlas view starts with the atlas, its local roots, packs and plugins."},
+       {"at": "codeatlas/py/view-server", "via": "codeatlas/py/cli-uses-codeatlas/py/view-server", "caption": "The server gets a fresh token for writes and the sidecar's path beside the atlas.",
+        "evidence": [{"source": "codeatlas", "path": "src/codeatlas/viewer.py", "find": "self.token = secrets.token_urlsafe(24)"}]},
+       {"at": "codeatlas/contracts/viewer-dist", "via": "codeatlas/view-server-serves-dist", "caption": "The built viewer is found: --viewer-dir, the packaged copy, or viewer/dist in a checkout."},
+       {"at": "codeatlas/contracts/atlas", "via": "codeatlas/view-server-reads-atlas", "caption": "The atlas is validated by the Python validator; its findings travel to the page."},
+       {"at": "codeatlas/viewer/page", "via": "codeatlas/view-server-opens-page", "caption": "The browser opens the page on 127.0.0.1 unless --no-open."}
+     ]},
+
+    {"id": "codeatlas/map-opens", "name": "The page loads an atlas", "tags": ["viewer"],
+     "trigger": "A browser opens the viewer page, served by codeatlas view or as static files.",
+     "summary": "Host, atlas, overlays and world: everything the first frame needs, checked twice and repaired rather than refused.",
+     "steps": [
+       {"at": "codeatlas/viewer/page", "via": "codeatlas/newcomer-opens-page", "caption": "index.html loads main.ts as a module."},
+       {"at": "codeatlas/viewer/shell/main", "via": "codeatlas/viewer/page-uses-codeatlas/viewer/shell/main", "caption": "Start-up asks where it is running before anything else."},
+       {"at": "codeatlas/viewer/shell/host", "via": "codeatlas/viewer/shell/main-uses-codeatlas/viewer/shell/host", "caption": "The host asks api/config; no JSON answer means plain static files.",
+        "evidence": [{"source": "codeatlas", "path": "viewer/src/host.ts", "find": "export async function detectHost(): Promise<Host> {"}]},
+       {"at": "codeatlas/py/http-api", "via": "codeatlas/host-calls-http-api", "caption": "/api/config names the atlas, the vocabulary, the token, the roots and the overlay files.", "carries": "config and token"},
+       {"at": "codeatlas/py/view-server", "via": "codeatlas/http-api-serves", "caption": "The server answers from the atlas folder, and only JSON files from it."},
+       {"at": "codeatlas/beside/overlays", "via": "codeatlas/view-server-lists-overlays", "caption": "Overlay files beside the atlas are listed by kind, history first.", "carries": "overlay kinds"},
+       {"at": "codeatlas/viewer/shell/app", "via": "codeatlas/viewer/shell/main-uses-codeatlas/viewer/shell/app", "caption": "The app fetches the atlas and every overlay the server listed.",
+        "evidence": [{"source": "codeatlas", "path": "viewer/src/app.ts", "find": "const files: OverlayFile[] = this.host.overlays"}]},
+       {"at": "codeatlas/viewer/atlas/load", "via": "codeatlas/viewer/shell/app-uses-codeatlas/viewer/atlas/load", "caption": "The atlas is checked against the schema; a dangling reference is repaired and reported."},
+       {"at": "codeatlas/viewer/atlas/world/world", "via": "codeatlas/app-builds-world", "caption": "A world of merged lookups is built; child atlases will join it under their entity."},
+       {"at": "codeatlas/viewer/atlas/overlay", "via": "codeatlas/viewer/atlas/world-uses-codeatlas/viewer/atlas/overlay", "caption": "Each overlay is checked; one that does not fit is left out and the problems say why.", "condition": "Only when overlay files sit beside the atlas."},
+       {"at": "codeatlas/viewer/scene/sceneview", "via": "codeatlas/app-builds-sceneview", "caption": "The scene is created and the first frame drawn; belts follow when routed."}
+     ]},
+    {"id": "codeatlas/map-opens-static", "name": "The page runs as static files", "tags": ["viewer"],
+     "trigger": "The page is hosted without codeatlas view, and api/config does not answer.",
+     "forks": {"flow": "codeatlas/map-opens", "after": 3, "when": "No server answers api/config."},
+     "rejoins": {"flow": "codeatlas/map-opens", "at": 7},
+     "steps": [
+       {"at": "codeatlas/viewer/shell/host", "via": "codeatlas/host-reads-storage", "caption": "The static host reads ?atlas= or a dropped file, and keeps the sidecar in browser storage.",
+        "evidence": [{"source": "codeatlas", "path": "viewer/src/host.ts", "find": "const address = new URLSearchParams(location.search).get(\"atlas\");"}]},
+       {"at": "codeatlas/browser-storage", "via": "codeatlas/host-writes-storage", "caption": "Dragged positions are saved in localStorage under the atlas's name.", "carries": "sidecar"}
+     ]},
+
+    {"id": "codeatlas/frame-drawn", "name": "The reader explodes one level", "tags": ["viewer"],
+     "trigger": "The reader presses + beside Explode, or ] on the keyboard.",
+     "summary": "One state change, one new frame: the layout moves at once, and the belts arrive from the worker a moment later.",
+     "steps": [
+       {"at": "codeatlas/viewer/ui/chrome", "via": "codeatlas/newcomer-uses-toolbar", "caption": "Explode asks the app to open every container down to the next level."},
+       {"at": "codeatlas/viewer/view/state", "via": "codeatlas/chrome-sets-state", "caption": "The open set changes in view state, which the address bar also holds.", "carries": "open containers",
+        "evidence": [{"source": "codeatlas", "path": "viewer/src/app.ts", "find": "store.set({ open, tierCap: null, ...(closed ? { selection: { type: \"entity\", id: closed } } : {}) });"}]},
+       {"at": "codeatlas/viewer/shell/app", "via": "codeatlas/state-notifies-app", "caption": "The store tells the app which keys changed."},
+       {"at": "codeatlas/viewer/view/compose", "via": "codeatlas/viewer/shell/app-uses-codeatlas/viewer/view/compose", "caption": "compose() works out what is visible and lifts each link to the nearest visible ends.",
+        "evidence": [{"source": "codeatlas", "path": "viewer/src/app.ts", "find": "private composeFrame(world: World, state: ViewState): Frame {"}]},
+       {"at": "codeatlas/viewer/style", "via": "codeatlas/viewer/view/compose-uses-codeatlas/viewer/style", "caption": "Every visible thing gets a look: a shape that has a builder and plain params."},
+       {"at": "codeatlas/viewer/layout/engine", "via": "codeatlas/viewer/view/compose-uses-codeatlas/viewer/layout", "caption": "The factory layout measures the tree bottom up and places it top down."},
+       {"at": "codeatlas/viewer/layout/worker", "via": "codeatlas/app-sends-routes-to-worker", "caption": "Belt routing goes to the worker so the page keeps drawing.", "carries": "route requests",
+        "condition": "Only for scenes with 300 links or more; smaller ones are routed on the page.",
+        "evidence": [{"source": "codeatlas", "path": "viewer/src/view/compose.ts", "find": "export const ROUTE_LATER_FROM = 300;"}]},
+       {"at": "codeatlas/viewer/layout/routing", "via": "codeatlas/viewer/layout/worker-uses-codeatlas/viewer/layout/routing", "caption": "Grid routers find each belt's path around every station, in lanes of its own."},
+       {"at": "codeatlas/viewer/shell/app", "via": "codeatlas/worker-notifies-app", "caption": "Routes come back; the app composes again and finds them cached.", "carries": "belt routes"},
+       {"at": "codeatlas/viewer/scene/sceneview", "via": "codeatlas/app-builds-sceneview", "caption": "SceneView builds only what changed and eases everything else into place.",
+        "evidence": [{"source": "codeatlas", "path": "viewer/src/scene/SceneView.ts", "find": "// The scene stage: the only part of the viewer that draws."}]}
+     ]},
+
+    {"id": "codeatlas/story-plays", "name": "A story plays on the storyboard", "tags": ["viewer"],
+     "trigger": "The reader opens Stories in the toolbar and presses Play.",
+     "summary": "Stories and flows drive the same view state as everything else, so scene, panel and board stay in step.",
+     "steps": [
+       {"at": "codeatlas/viewer/ui/chrome", "via": "codeatlas/newcomer-uses-toolbar", "caption": "Stories opens the dock: every story, then every single flow."},
+       {"at": "codeatlas/viewer/story", "via": "codeatlas/viewer/ui/chrome-uses-codeatlas/viewer/story", "caption": "The open story is laid out as a storyboard: lanes, loops, choices and things at once."},
+       {"at": "codeatlas/viewer/view/state", "via": "codeatlas/story-sets-flow", "caption": "Each stop writes which flow and step is current.", "carries": "flow and step"},
+       {"at": "codeatlas/viewer/shell/app", "via": "codeatlas/state-notifies-app", "caption": "The app hears that the flow changed and composes again."},
+       {"at": "codeatlas/viewer/view/compose", "via": "codeatlas/viewer/shell/app-uses-codeatlas/viewer/view/compose", "caption": "The step's station is lit, and everything the story touches stays solid."},
+       {"at": "codeatlas/viewer/structures", "via": "codeatlas/viewer/structures-uses-codeatlas/viewer/view/compose", "caption": "The time layer stands a pillar on each station and a rung per step; lamps show states."},
+       {"at": "codeatlas/viewer/scene/sceneview", "via": "codeatlas/app-builds-sceneview", "caption": "The camera follows the step; Play holds each stop, then moves on.",
+        "evidence": [{"source": "codeatlas", "path": "viewer/src/story/dock.ts", "find": "if (playing) timer = window.setTimeout(() => go(cursor + 1), HOLD * 1000);"}]}
+     ]},
+
+    {"id": "codeatlas/evidence-opened", "name": "Evidence opens in the editor", "tags": ["viewer"],
+     "trigger": "The reader clicks open beside a cited line in the detail panel.",
+     "summary": "Every note and link can show the lines it stands on; with --root the editor opens at them.",
+     "steps": [
+       {"at": "codeatlas/viewer/ui/panel", "via": "codeatlas/newcomer-uses-panel", "caption": "The panel's evidence row asks to open the cited file at its first line."},
+       {"at": "codeatlas/viewer/shell/host", "via": "codeatlas/panel-opens-evidence", "caption": "The host sends source, path and line with the page's token."},
+       {"at": "codeatlas/py/http-api", "via": "codeatlas/host-posts-open", "caption": "POST /api/open arrives; without the token it is refused.", "carries": "source, path, line",
+        "evidence": [{"source": "codeatlas", "path": "src/codeatlas/viewer.py", "find": "if urlsplit(self.path).path != \"/api/open\" or not self._authorised():"}]},
+       {"at": "codeatlas/py/view-server", "via": "codeatlas/http-api-serves", "caption": "The path is resolved inside that source's --root; anything outside is refused.",
+        "evidence": [{"source": "codeatlas", "path": "src/codeatlas/viewer.py", "find": "def inside(root: Path, relative: str) -> Path | None:"}]},
+       {"at": "codeatlas/outside/editor", "via": "codeatlas/view-server-opens-editor", "caption": "The editor command starts at that line."}
+     ]},
+
+    {"id": "codeatlas/plugin-loaded", "name": "A plugin adds a shape", "tags": ["viewer", "extending"],
+     "trigger": "Someone runs codeatlas view <atlas> --plugin examples/plugin/spire.plugin.js.",
+     "summary": "Third-party shapes, facets and layers arrive through the same registries the core uses.",
+     "steps": [
+       {"at": "codeatlas/py/cli", "via": "codeatlas/newcomer-runs-cli", "caption": "codeatlas view starts with one or more --plugin files."},
+       {"at": "codeatlas/py/view-server", "via": "codeatlas/py/cli-uses-codeatlas/py/view-server", "caption": "Each plugin file is checked to exist and given a name under /plugins/."},
+       {"at": "codeatlas/examples/plugin", "via": "codeatlas/view-server-serves-plugins", "caption": "spire.plugin.js is listed in /api/config and served as a module."},
+       {"at": "codeatlas/viewer/shell/main", "via": "codeatlas/viewer/shell/main-uses-codeatlas/viewer/shell/plugin-api", "caption": "Start-up loads plugins before anything is drawn.",
+        "evidence": [{"source": "codeatlas", "path": "viewer/src/main.ts", "find": "const failures = await loadPlugins(host.plugins);"}]},
+       {"at": "codeatlas/viewer/shell/plugin-api", "via": "codeatlas/main-loads-plugins", "caption": "Each module is imported and its register(viewer) called with the API."},
+       {"at": "codeatlas/examples/plugin", "via": "codeatlas/plugin-implements-api", "caption": "register() adds the neon:spire builder, a facet and the neon:glow layer."},
+       {"at": "codeatlas/viewer/shapes", "via": "codeatlas/viewer/shell/plugin-api-uses-codeatlas/viewer/shapes", "caption": "The builder sits in the same registry as the core shapes, from the first frame."}
+     ]}
+  ]
+}

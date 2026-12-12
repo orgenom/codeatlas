@@ -1,0 +1,127 @@
+name = "symfony"
+description = "Symfony applications: route attributes and route files, services.yaml, console commands, Messenger handlers, Doctrine entities and migrations, Twig templates."
+requires = ["php"]
+
+# The framework bundle is what makes a Symfony application. A library that uses single
+# components (symfony/console, symfony/http-foundation) is plain PHP and stays off.
+[[present]]
+file = "composer.json"
+contains = '"symfony/framework-bundle"\s*:'
+
+# The php pack already reports `public/index.php` (http-app) and `bin/console` (cli). Migrations
+# and YAML route files are handled by detect.py.
+
+# One candidate per controller file. `#[Route(` from Symfony 5.2 (PHP 8), `@Route(` in a
+# docblock before that.
+[[entries]]
+suffixes = [".php"]
+pattern = '^\s*#\[Route\(|^\s*\*\s*@Route\('
+what = "http-routes"
+trigger = "A client sends a request."
+trigger_kind = "request"
+
+# `#[AsCommand(name: 'app:import')]`, and the static property that named a command before it.
+[[entries]]
+suffixes = [".php"]
+pattern = '''^\s*#\[AsCommand\(\s*(?:name:\s*)?['"]([\w:.-]+)|^\s*protected\s+static\s+\$defaultName\s*=\s*['"]([\w:.-]+)'''
+what = "cli"
+trigger = "Someone, cron or a supervisor runs `php bin/console <name>`."
+trigger_kind = "person"
+
+# Messenger: the handler runs in the request when the message is routed to no transport, and in
+# a `messenger:consume` worker when it is. config/packages/messenger.yaml decides which.
+[[entries]]
+suffixes = [".php"]
+pattern = '^\s*#\[AsMessageHandler\b|^(?:final\s+)?class\s+\w+\b.*\bimplements\b.*\bMessageHandlerInterface\b'
+what = "message-listener"
+trigger = "A message is dispatched on the bus, or a worker takes it off a transport."
+trigger_kind = "event"
+
+# Kernel and domain events inside the process.
+[[entries]]
+suffixes = [".php"]
+pattern = '^\s*#\[AsEventListener\b|^(?:final\s+)?class\s+\w+\b.*\bimplements\b.*\bEventSubscriberInterface\b|^\s*#\[AsDoctrineListener\b'
+what = "event-listeners"
+trigger = "The event dispatcher sends an event this class subscribes to."
+trigger_kind = "event"
+
+# symfony/scheduler (6.3+). A `messenger:consume scheduler_default` worker fires them.
+[[entries]]
+suffixes = [".php"]
+pattern = '^\s*#\[As(?:PeriodicTask|CronTask|Schedule)\b'
+what = "schedule"
+trigger = "The scheduler worker's timer fires."
+trigger_kind = "timer"
+
+# YAML that names a class: a route's `controller:`, a service's `class:`, a service id that is
+# a class name, and `@App\Service\Mailer` as an argument. Autowired services have no such line.
+[[references]]
+suffixes = [".yaml", ".yml"]
+include = ["**/config/**"]
+pattern = '''^\s+(?:_?controller|class):\s*['"]?([A-Z]\w*(?:\\\w+)+)|^\s+([A-Z]\w*(?:\\\w+)+):\s*(?:#.*)?$|['"]@([A-Z]\w*(?:\\\w+)+)['"]'''
+resolve = "php-class"
+
+# A route file importing a folder of controllers: `resource: ../src/Controller/` (and the
+# `path:` under it from 6.2). Only in route files: the same key in services.yaml registers
+# every class as a service, which would link services.yaml to the whole of src/.
+[[references]]
+suffixes = [".yaml", ".yml"]
+include = ["**/config/routes.y*ml", "**/config/routes/**"]
+pattern = '''^\s+(?:resource|path):\s*['"]?(\.\.?/[\w./-]+)'''
+resolve = "symfony-resource"
+
+# `$this->render('order/show.html.twig')`, `#[Template('x.html.twig')]`, and Twig's own
+# `{% extends %}` / `{% include %}` / `include('...')`. Bundle templates (`@Bundle/x`) are left out.
+[[references]]
+suffixes = [".php"]
+pattern = '''(?:->render(?:View|Block)?|#\[Template)\(\s*['"]([\w./-]+\.twig)['"]'''
+resolve = "symfony-template"
+
+[[references]]
+suffixes = [".twig"]
+pattern = '''(?:\{%-?\s*(?:extends|include|embed|import|from|use)\s+|\binclude\(\s*)['"]([\w./-]+\.twig)['"]'''
+resolve = "symfony-template"
+
+# A class-level `#[Route('/admin')]` is not indented and is a prefix for the methods below it.
+[[literals]]
+suffixes = [".php"]
+pattern = '''^#\[Route\(\s*(?:path:\s*)?['"]([^'"]+)['"]'''
+kind = "route-prefix"
+
+[[literals]]
+suffixes = [".php"]
+pattern = '''^\s+(?:#\[|\*\s*@)Route\(\s*(?:path:\s*)?['"]([^'"]+)['"]'''
+kind = "route"
+
+# Routes written in YAML. A `path:` that starts with `/` only, which leaves out the folder
+# under `resource:`.
+[[literals]]
+suffixes = [".yaml", ".yml"]
+include = ["**/config/routes.y*ml", "**/config/routes/**"]
+pattern = '''^\s+path:\s*['"]?(/[^\s'"#]*)'''
+kind = "route"
+
+[[literals]]
+suffixes = [".yaml", ".yml"]
+include = ["**/config/routes.y*ml", "**/config/routes/**"]
+pattern = '''^\s+prefix:\s*['"]?(/[^\s'"#]*)'''
+kind = "route-prefix"
+
+# Doctrine: `#[ORM\Table(name: 'orders')]` and the annotation form.
+[[tables]]
+suffixes = [".php"]
+pattern = '''(?:#\[|@)ORM\\Table\(\s*(?:name\s*[:=]\s*)?['"](\w+)['"]'''
+
+# `%env(DATABASE_URL)%` and `%env(resolve:int:PORT)%` in configuration: how Symfony reads the
+# process environment. Processors before the name are skipped.
+[[literals]]
+suffixes = [".yaml", ".yml", ".php", ".xml"]
+pattern = '%env\((?:\w+:)*(\w+)\)%'
+kind = "env"
+role = "consumer"
+
+# Messenger transports named in the routing table: `'App\Message\SendMail': async`.
+[[literals]]
+suffixes = ["messenger.yaml", "messenger.yml"]
+pattern = '''^\s+['"]?[A-Z*][\w\\*]*['"]?:\s*\[?\s*['"]?([a-z][\w-]*)'''
+kind = "queue"

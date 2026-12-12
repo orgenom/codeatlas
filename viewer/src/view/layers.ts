@@ -1,0 +1,114 @@
+// Layers: optional things drawn over the map, each switched on and off by the
+// reader. A layer is a registry entry, so a plugin adds one the same way the
+// core does. A layer can contribute to a frame in three ways, all plain data:
+//
+//   extras  free-standing geometry: a rung, a pillar, an arc (see FrameExtra)
+//   marks   small boxes that ride on a station or a belt (see view/marks.ts)
+//   edges   a recolour of belts that are drawn anyway
+//
+// Every extra and every mark carries a DataRef, so the rule that nothing drawn
+// is inert holds for layers too. A layer drawn beside the scene (the matrix,
+// the mini-map) has a `mount` instead.
+import type { World } from "../atlas/world";
+import type { Placement, Vec3 } from "../layout/types";
+import { Registry } from "../registry";
+import type { DataRef } from "../scene/dataref";
+import type { EntityLook } from "../style/looks";
+import type { Api } from "../ui/api";
+import type { Bundle } from "./edges";
+import type { FrameMark } from "./marks";
+import type { ViewState } from "./state";
+import type { Visible } from "./visible";
+
+export type FrameExtra =
+  | {
+      kind: "tube";
+      key: string;
+      ref: DataRef;
+      /** Two points draw a straight bar. Three draw a curve through the middle one. */
+      points: Vec3[];
+      radius: number;
+      color: string;
+      opacity: number;
+      dash?: boolean;
+      /** An arrowhead at the last point: which way it runs (a sequence diagram's message). */
+      arrow?: boolean;
+    }
+  | {
+      kind: "box";
+      key: string;
+      ref: DataRef;
+      center: Vec3;
+      size: Vec3;
+      color: string;
+      opacity: number;
+      /** A name pin over the box. Clicking it acts like clicking the box. */
+      label?: string;
+    }
+  /** A small person standing on `feet`: someone who uses the system, not code. */
+  | {
+      kind: "figure";
+      key: string;
+      ref: DataRef;
+      feet: Vec3;
+      height: number;
+      color: string;
+      opacity: number;
+      /** The disc it stands on, one segment per flow the story plays, in order. Lit ones have been played. */
+      segments?: { ref: DataRef; lit: "done" | "now" | null }[];
+    };
+
+export interface LayerContext {
+  world: World;
+  state: ViewState;
+  visible: Visible;
+  placement: Placement;
+  bundles: Bundle[];
+  /** Stations and open containers as drawn, by id. */
+  boxes: Map<string, { center: Vec3; size: Vec3; glass: boolean; station: boolean }>;
+  /** The focus, when there is one: what is solid. */
+  solid: ReadonlySet<string> | null;
+  tokens: Record<string, string>;
+  /** Each entity's look as drawn this frame, after skins and look feeds. */
+  lookOf?: (id: string) => EntityLook;
+}
+
+export interface LayerOutput {
+  extras?: FrameExtra[];
+  marks?: FrameMark[];
+  /** Belt colours to override, by bundle key. */
+  edges?: Map<string, string>;
+}
+
+export interface Layer {
+  label: string;
+  /** One line for the tooltip: what turning it on shows. */
+  meaning: string;
+  /** False hides the switch, when the atlas has nothing for this layer. */
+  available(world: World): boolean;
+  /** What the layer adds to each frame, as plain data. */
+  compose?(ctx: LayerContext): LayerOutput;
+  /**
+   * A layer drawn beside the scene instead of in it, such as the matrix or the
+   * mini-map. Called once per atlas; it shows itself while `state.show` has the
+   * layer's name, and returns a function that removes it.
+   */
+  mount?(root: HTMLElement, api: Api): () => void;
+}
+
+export const layers = new Registry<Layer>("layer");
+
+export function composeLayers(ctx: LayerContext): Required<LayerOutput> {
+  const out: Required<LayerOutput> = { extras: [], marks: [], edges: new Map() };
+  for (const name of layers.names()) {
+    const layer = layers.get(name)!;
+    // Always-on layers register with a leading "+", and have no switch.
+    if (!name.startsWith("+") && !ctx.state.show.has(name)) continue;
+    if (!layer.compose || !layer.available(ctx.world)) continue;
+    const made = layer.compose(ctx);
+    out.extras.push(...(made.extras ?? []));
+    out.marks.push(...(made.marks ?? []));
+    for (const [key, color] of made.edges ?? []) out.edges.set(key, color);
+  }
+  return out;
+}

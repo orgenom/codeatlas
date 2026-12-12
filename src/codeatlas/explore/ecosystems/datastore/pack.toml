@@ -1,0 +1,119 @@
+name = "datastore"
+description = "Data stores a file proves: connection URLs with a known scheme, and the variable names that carry them."
+# No file name marks "this code uses a database": the pack is on where a code or configuration
+# file holds a connection URL with a store's scheme (`postgresql://`, `redis://`) or names a
+# variable that carries one (`DATABASE_URL`). The packs that share its helpers or its rows
+# (prisma, knex, celery, spring, ...) switch it on with `requires`.
+# One row per file glob, all with the same text: a row takes one glob and a table has no
+# variables. The text and the globs are `PRESENT`, `SUFFIXES` and `PRESENT_FILES` in detect.py,
+# and a test keeps the two in step.
+# Everything else is in detect.py: it folds many mentions of one store into one row, and it
+# must never copy a password out of a URL, which a table row could not promise.
+
+[[present]]
+file = "*.py"
+contains = '\b(?:postgres|postgresql|cockroachdb|mysql|mariadb|sqlite|mssql|sqlserver|mongodb|rediss?|clickhouse)(?:\+\w+)?://|(?:\b|_)(?:DATABASE|DB|POSTGRES|POSTGRESQL|PG|MYSQL|MARIADB|MONGO|MONGODB|REDIS|SQLITE|MSSQL|CLICKHOUSE)_(?:URL|URI|DSN|CONNECTION_STRING)\b'
+
+[[present]]
+file = "*.js"
+contains = '\b(?:postgres|postgresql|cockroachdb|mysql|mariadb|sqlite|mssql|sqlserver|mongodb|rediss?|clickhouse)(?:\+\w+)?://|(?:\b|_)(?:DATABASE|DB|POSTGRES|POSTGRESQL|PG|MYSQL|MARIADB|MONGO|MONGODB|REDIS|SQLITE|MSSQL|CLICKHOUSE)_(?:URL|URI|DSN|CONNECTION_STRING)\b'
+
+[[present]]
+file = "*.ts"
+contains = '\b(?:postgres|postgresql|cockroachdb|mysql|mariadb|sqlite|mssql|sqlserver|mongodb|rediss?|clickhouse)(?:\+\w+)?://|(?:\b|_)(?:DATABASE|DB|POSTGRES|POSTGRESQL|PG|MYSQL|MARIADB|MONGO|MONGODB|REDIS|SQLITE|MSSQL|CLICKHOUSE)_(?:URL|URI|DSN|CONNECTION_STRING)\b'
+
+[[present]]
+file = "*.mjs"
+contains = '\b(?:postgres|postgresql|cockroachdb|mysql|mariadb|sqlite|mssql|sqlserver|mongodb|rediss?|clickhouse)(?:\+\w+)?://|(?:\b|_)(?:DATABASE|DB|POSTGRES|POSTGRESQL|PG|MYSQL|MARIADB|MONGO|MONGODB|REDIS|SQLITE|MSSQL|CLICKHOUSE)_(?:URL|URI|DSN|CONNECTION_STRING)\b'
+
+[[present]]
+file = "*.cjs"
+contains = '\b(?:postgres|postgresql|cockroachdb|mysql|mariadb|sqlite|mssql|sqlserver|mongodb|rediss?|clickhouse)(?:\+\w+)?://|(?:\b|_)(?:DATABASE|DB|POSTGRES|POSTGRESQL|PG|MYSQL|MARIADB|MONGO|MONGODB|REDIS|SQLITE|MSSQL|CLICKHOUSE)_(?:URL|URI|DSN|CONNECTION_STRING)\b'
+
+[[present]]
+file = "*.jsx"
+contains = '\b(?:postgres|postgresql|cockroachdb|mysql|mariadb|sqlite|mssql|sqlserver|mongodb|rediss?|clickhouse)(?:\+\w+)?://|(?:\b|_)(?:DATABASE|DB|POSTGRES|POSTGRESQL|PG|MYSQL|MARIADB|MONGO|MONGODB|REDIS|SQLITE|MSSQL|CLICKHOUSE)_(?:URL|URI|DSN|CONNECTION_STRING)\b'
+
+[[present]]
+file = "*.tsx"
+contains = '\b(?:postgres|postgresql|cockroachdb|mysql|mariadb|sqlite|mssql|sqlserver|mongodb|rediss?|clickhouse)(?:\+\w+)?://|(?:\b|_)(?:DATABASE|DB|POSTGRES|POSTGRESQL|PG|MYSQL|MARIADB|MONGO|MONGODB|REDIS|SQLITE|MSSQL|CLICKHOUSE)_(?:URL|URI|DSN|CONNECTION_STRING)\b'
+
+[[present]]
+file = "*.go"
+contains = '\b(?:postgres|postgresql|cockroachdb|mysql|mariadb|sqlite|mssql|sqlserver|mongodb|rediss?|clickhouse)(?:\+\w+)?://|(?:\b|_)(?:DATABASE|DB|POSTGRES|POSTGRESQL|PG|MYSQL|MARIADB|MONGO|MONGODB|REDIS|SQLITE|MSSQL|CLICKHOUSE)_(?:URL|URI|DSN|CONNECTION_STRING)\b'
+
+[[present]]
+file = "*.rs"
+contains = '\b(?:postgres|postgresql|cockroachdb|mysql|mariadb|sqlite|mssql|sqlserver|mongodb|rediss?|clickhouse)(?:\+\w+)?://|(?:\b|_)(?:DATABASE|DB|POSTGRES|POSTGRESQL|PG|MYSQL|MARIADB|MONGO|MONGODB|REDIS|SQLITE|MSSQL|CLICKHOUSE)_(?:URL|URI|DSN|CONNECTION_STRING)\b'
+
+[[present]]
+file = "*.java"
+contains = '\b(?:postgres|postgresql|cockroachdb|mysql|mariadb|sqlite|mssql|sqlserver|mongodb|rediss?|clickhouse)(?:\+\w+)?://|(?:\b|_)(?:DATABASE|DB|POSTGRES|POSTGRESQL|PG|MYSQL|MARIADB|MONGO|MONGODB|REDIS|SQLITE|MSSQL|CLICKHOUSE)_(?:URL|URI|DSN|CONNECTION_STRING)\b'
+
+[[present]]
+file = "*.kt"
+contains = '\b(?:postgres|postgresql|cockroachdb|mysql|mariadb|sqlite|mssql|sqlserver|mongodb|rediss?|clickhouse)(?:\+\w+)?://|(?:\b|_)(?:DATABASE|DB|POSTGRES|POSTGRESQL|PG|MYSQL|MARIADB|MONGO|MONGODB|REDIS|SQLITE|MSSQL|CLICKHOUSE)_(?:URL|URI|DSN|CONNECTION_STRING)\b'
+
+[[present]]
+file = "*.rb"
+contains = '\b(?:postgres|postgresql|cockroachdb|mysql|mariadb|sqlite|mssql|sqlserver|mongodb|rediss?|clickhouse)(?:\+\w+)?://|(?:\b|_)(?:DATABASE|DB|POSTGRES|POSTGRESQL|PG|MYSQL|MARIADB|MONGO|MONGODB|REDIS|SQLITE|MSSQL|CLICKHOUSE)_(?:URL|URI|DSN|CONNECTION_STRING)\b'
+
+[[present]]
+file = "*.php"
+contains = '\b(?:postgres|postgresql|cockroachdb|mysql|mariadb|sqlite|mssql|sqlserver|mongodb|rediss?|clickhouse)(?:\+\w+)?://|(?:\b|_)(?:DATABASE|DB|POSTGRES|POSTGRESQL|PG|MYSQL|MARIADB|MONGO|MONGODB|REDIS|SQLITE|MSSQL|CLICKHOUSE)_(?:URL|URI|DSN|CONNECTION_STRING)\b'
+
+[[present]]
+file = "*.cs"
+contains = '\b(?:postgres|postgresql|cockroachdb|mysql|mariadb|sqlite|mssql|sqlserver|mongodb|rediss?|clickhouse)(?:\+\w+)?://|(?:\b|_)(?:DATABASE|DB|POSTGRES|POSTGRESQL|PG|MYSQL|MARIADB|MONGO|MONGODB|REDIS|SQLITE|MSSQL|CLICKHOUSE)_(?:URL|URI|DSN|CONNECTION_STRING)\b'
+
+[[present]]
+file = "*.sh"
+contains = '\b(?:postgres|postgresql|cockroachdb|mysql|mariadb|sqlite|mssql|sqlserver|mongodb|rediss?|clickhouse)(?:\+\w+)?://|(?:\b|_)(?:DATABASE|DB|POSTGRES|POSTGRESQL|PG|MYSQL|MARIADB|MONGO|MONGODB|REDIS|SQLITE|MSSQL|CLICKHOUSE)_(?:URL|URI|DSN|CONNECTION_STRING)\b'
+
+[[present]]
+file = "*.ini"
+contains = '\b(?:postgres|postgresql|cockroachdb|mysql|mariadb|sqlite|mssql|sqlserver|mongodb|rediss?|clickhouse)(?:\+\w+)?://|(?:\b|_)(?:DATABASE|DB|POSTGRES|POSTGRESQL|PG|MYSQL|MARIADB|MONGO|MONGODB|REDIS|SQLITE|MSSQL|CLICKHOUSE)_(?:URL|URI|DSN|CONNECTION_STRING)\b'
+
+[[present]]
+file = "*.cfg"
+contains = '\b(?:postgres|postgresql|cockroachdb|mysql|mariadb|sqlite|mssql|sqlserver|mongodb|rediss?|clickhouse)(?:\+\w+)?://|(?:\b|_)(?:DATABASE|DB|POSTGRES|POSTGRESQL|PG|MYSQL|MARIADB|MONGO|MONGODB|REDIS|SQLITE|MSSQL|CLICKHOUSE)_(?:URL|URI|DSN|CONNECTION_STRING)\b'
+
+[[present]]
+file = "*.conf"
+contains = '\b(?:postgres|postgresql|cockroachdb|mysql|mariadb|sqlite|mssql|sqlserver|mongodb|rediss?|clickhouse)(?:\+\w+)?://|(?:\b|_)(?:DATABASE|DB|POSTGRES|POSTGRESQL|PG|MYSQL|MARIADB|MONGO|MONGODB|REDIS|SQLITE|MSSQL|CLICKHOUSE)_(?:URL|URI|DSN|CONNECTION_STRING)\b'
+
+[[present]]
+file = "*.toml"
+contains = '\b(?:postgres|postgresql|cockroachdb|mysql|mariadb|sqlite|mssql|sqlserver|mongodb|rediss?|clickhouse)(?:\+\w+)?://|(?:\b|_)(?:DATABASE|DB|POSTGRES|POSTGRESQL|PG|MYSQL|MARIADB|MONGO|MONGODB|REDIS|SQLITE|MSSQL|CLICKHOUSE)_(?:URL|URI|DSN|CONNECTION_STRING)\b'
+
+[[present]]
+file = "*.yaml"
+contains = '\b(?:postgres|postgresql|cockroachdb|mysql|mariadb|sqlite|mssql|sqlserver|mongodb|rediss?|clickhouse)(?:\+\w+)?://|(?:\b|_)(?:DATABASE|DB|POSTGRES|POSTGRESQL|PG|MYSQL|MARIADB|MONGO|MONGODB|REDIS|SQLITE|MSSQL|CLICKHOUSE)_(?:URL|URI|DSN|CONNECTION_STRING)\b'
+
+[[present]]
+file = "*.yml"
+contains = '\b(?:postgres|postgresql|cockroachdb|mysql|mariadb|sqlite|mssql|sqlserver|mongodb|rediss?|clickhouse)(?:\+\w+)?://|(?:\b|_)(?:DATABASE|DB|POSTGRES|POSTGRESQL|PG|MYSQL|MARIADB|MONGO|MONGODB|REDIS|SQLITE|MSSQL|CLICKHOUSE)_(?:URL|URI|DSN|CONNECTION_STRING)\b'
+
+[[present]]
+file = "*.json"
+contains = '\b(?:postgres|postgresql|cockroachdb|mysql|mariadb|sqlite|mssql|sqlserver|mongodb|rediss?|clickhouse)(?:\+\w+)?://|(?:\b|_)(?:DATABASE|DB|POSTGRES|POSTGRESQL|PG|MYSQL|MARIADB|MONGO|MONGODB|REDIS|SQLITE|MSSQL|CLICKHOUSE)_(?:URL|URI|DSN|CONNECTION_STRING)\b'
+
+[[present]]
+file = "*.properties"
+contains = '\b(?:postgres|postgresql|cockroachdb|mysql|mariadb|sqlite|mssql|sqlserver|mongodb|rediss?|clickhouse)(?:\+\w+)?://|(?:\b|_)(?:DATABASE|DB|POSTGRES|POSTGRESQL|PG|MYSQL|MARIADB|MONGO|MONGODB|REDIS|SQLITE|MSSQL|CLICKHOUSE)_(?:URL|URI|DSN|CONNECTION_STRING)\b'
+
+[[present]]
+file = "*.xml"
+contains = '\b(?:postgres|postgresql|cockroachdb|mysql|mariadb|sqlite|mssql|sqlserver|mongodb|rediss?|clickhouse)(?:\+\w+)?://|(?:\b|_)(?:DATABASE|DB|POSTGRES|POSTGRESQL|PG|MYSQL|MARIADB|MONGO|MONGODB|REDIS|SQLITE|MSSQL|CLICKHOUSE)_(?:URL|URI|DSN|CONNECTION_STRING)\b'
+
+[[present]]
+file = "*.tf"
+contains = '\b(?:postgres|postgresql|cockroachdb|mysql|mariadb|sqlite|mssql|sqlserver|mongodb|rediss?|clickhouse)(?:\+\w+)?://|(?:\b|_)(?:DATABASE|DB|POSTGRES|POSTGRESQL|PG|MYSQL|MARIADB|MONGO|MONGODB|REDIS|SQLITE|MSSQL|CLICKHOUSE)_(?:URL|URI|DSN|CONNECTION_STRING)\b'
+
+[[present]]
+file = ".env*"
+contains = '\b(?:postgres|postgresql|cockroachdb|mysql|mariadb|sqlite|mssql|sqlserver|mongodb|rediss?|clickhouse)(?:\+\w+)?://|(?:\b|_)(?:DATABASE|DB|POSTGRES|POSTGRESQL|PG|MYSQL|MARIADB|MONGO|MONGODB|REDIS|SQLITE|MSSQL|CLICKHOUSE)_(?:URL|URI|DSN|CONNECTION_STRING)\b'
+
+[[present]]
+file = "*.env"
+contains = '\b(?:postgres|postgresql|cockroachdb|mysql|mariadb|sqlite|mssql|sqlserver|mongodb|rediss?|clickhouse)(?:\+\w+)?://|(?:\b|_)(?:DATABASE|DB|POSTGRES|POSTGRESQL|PG|MYSQL|MARIADB|MONGO|MONGODB|REDIS|SQLITE|MSSQL|CLICKHOUSE)_(?:URL|URI|DSN|CONNECTION_STRING)\b'

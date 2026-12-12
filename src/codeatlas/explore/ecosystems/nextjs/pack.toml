@@ -1,0 +1,39 @@
+name = "nextjs"
+description = "Next.js apps: app-router pages and route handlers, pages-router pages and API routes, middleware/proxy, instrumentation, server actions."
+markers = ["next.config.*"]
+# node: package.json unit, npm scripts, relative imports.
+# tsconfig: imports through a tsconfig/jsconfig `paths` alias (`@/components/x`) or `baseUrl`.
+# js_literals: `process.env.X` (NEXT_PUBLIC_* is inlined into the browser bundle) and
+# `fetch("/api/x")`, client code calling the app's own route handler.
+requires = ["node", "tsconfig", "js_literals"]
+# A generated type shim.
+ignore = ["next-env.d.ts"]
+
+# Build output (`.next`) and the static export (`out`), only next to the config:
+# `out` elsewhere may be real source.
+[[ignore_beside]]
+manifest = "next.config.*"
+paths = [".next", "out"]
+
+# Routes are file paths (`app/**/page.tsx`, `app/**/route.ts`, `pages/**`), found in
+# detect.py: one candidate per surface with a count, and one `route` literal per file.
+# A `files` glob here would give one line per folder, and the app router puts every
+# page in its own folder.
+
+# `"use server"` at the top of a file (or of a function) makes its exports callable from
+# the browser: an RPC surface with no route of its own. Only the directive line itself.
+# `"use client"` is deliberately not an entry: it marks most interactive components.
+# The unit counts those files instead (detail.client_files).
+[[entries]]
+suffixes = [".ts", ".tsx", ".js", ".jsx", ".mjs"]
+pattern = '''^\s*['"]use server['"]\s*;?\s*$'''
+what = "server-actions"
+trigger = "A form submit or a client call invokes an exported function; it runs on the server."
+trigger_kind = "request"
+
+# The two ends of cache invalidation: a fetch or cached function is tagged, and a
+# server action or handler later revalidates the tag.
+[[literals]]
+suffixes = [".ts", ".tsx", ".js", ".jsx", ".mjs"]
+pattern = '''\b(?:revalidateTag|updateTag|cacheTag)\(\s*['"]([^'"]+)['"]'''
+kind = "nextjs-cache-tag"

@@ -1,0 +1,180 @@
+name = "unreal"
+description = "Unreal Engine projects: the .uproject and plugins, C++ modules and their Build.cs dependencies, build targets, where the config says the game starts, and /Game and /Script paths."
+# `*.uproject` is the project. `*.uplugin` switches the pack on for a plugin-only repository.
+markers = ["*.uproject", "*.uplugin"]
+# C++ files, quoted includes and `main` belong to the cpp pack. Nothing here repeats it.
+# The dotnet pack is NOT required: `*.Build.cs` and `*.Target.cs` are build scripts that the
+# engine's own build tool compiles, read here by line patterns. No `.csproj` exists for them, so
+# the dotnet pack (switched on by any `.cs` file) makes no unit out of them.
+requires = ["cpp"]
+# The editor and the build tool rebuild these. They sit beside `Source` and `Content`, in the
+# project folder and in each plugin folder, so the globs are tied to those depths: a bare
+# `Saved` or `Intermediate` would also remove `Source/Game/Saved`, which is source.
+ignore = [
+    ".vs",
+    "Binaries/**", "Intermediate/**", "Saved/**", "DerivedDataCache/**",
+    "*/Binaries/**", "*/Intermediate/**", "*/Saved/**", "*/DerivedDataCache/**",
+    "Plugins/*/Binaries/**", "Plugins/*/Intermediate/**",
+    "Plugins/*/*/Binaries/**", "Plugins/*/*/Intermediate/**",
+    "*/Plugins/*/Binaries/**", "*/Plugins/*/Intermediate/**",
+    "*/Plugins/*/*/Binaries/**", "*/Plugins/*/*/Intermediate/**",
+]
+
+# `.uasset` and `.umap` are binary: counted with a role, never read. Blueprint logic is in them.
+# `.cs` stays with the dotnet pack (a file has one language), so Build.cs counts as csharp.
+[languages]
+".uproject" = { name = "unreal-project", role = "config" }
+".uplugin" = { name = "unreal-plugin", role = "config" }
+".uasset" = { name = "unreal-asset", role = "data" }
+".umap" = { name = "unreal-map", role = "scene" }
+".ini" = { name = "ini", role = "config" }
+# Module and target rules are C# the build tool compiles, not a .NET program: they win over
+# the dotnet pack's `.cs` claim while this pack is present.
+"*.build.cs" = { name = "unreal-build-rules", role = "config", override = true }
+"*.target.cs" = { name = "unreal-build-rules", role = "config", override = true }
+".usf" = "hlsl"
+".ush" = "hlsl"
+
+# `BeginPlay`, `Tick`, constructors and `SetupPlayerInputComponent` are deliberately absent: nearly
+# every actor has them, and the engine calls them only because a map or a spawn holds the actor.
+# Where the game starts is in the config (detect.py): default map, game instance, game mode.
+# `StartupModule` has no row of its own: it is the same surface as the IMPLEMENT_MODULE line.
+
+# One per project. The module the engine cannot run the game without.
+[[entries]]
+suffixes = [".cpp"]
+pattern = '^\s*IMPLEMENT_PRIMARY_GAME_MODULE\s*\(\s*[\w:<>]+\s*,\s*(\w+)'
+what = "primary-game-module"
+trigger = "The engine starts and loads the project's primary game module."
+trigger_kind = "lifecycle"
+
+[[entries]]
+suffixes = [".cpp"]
+pattern = '^\s*IMPLEMENT_(?:GAME_)?MODULE\s*\(\s*[\w:<>]+\s*,\s*(\w+)'
+what = "engine-module"
+trigger = "The engine loads the module in its loading phase and calls StartupModule, then ShutdownModule on exit."
+trigger_kind = "lifecycle"
+
+# Created by the engine with its owner (game instance, world, local player, engine, editor).
+# No code constructs one, so nothing points at it: a composition point with no caller.
+[[entries]]
+suffixes = [".h"]
+pattern = '^\s*class\s+(?:\w+_API\s+)?(\w+)\s*:\s*public\s+U(?:GameInstance|World|TickableWorld|LocalPlayer|Engine|Editor)Subsystem\b'
+what = "subsystem"
+trigger = "The engine creates the subsystem together with its owner and calls Initialize."
+trigger_kind = "lifecycle"
+
+# `Exec` must be a specifier of its own, so `Category="Exec"` does not count. A UFUNCTION whose
+# specifiers span lines, or sit after a `meta=(...)`, is missed on purpose. No capture group:
+# a cheat manager with twenty commands is one line named by its path.
+[[entries]]
+suffixes = [".h", ".cpp"]
+pattern = '^\s*UFUNCTION\s*\((?:[^)]*,)?\s*Exec\s*[,)]|\bFAutoConsoleCommand\w*\s+\w+\s*\(|\bRegisterConsoleCommand\s*\('
+what = "console-command"
+trigger = "Someone types the command in the in-game or editor console."
+trigger_kind = "person"
+
+# Replicated calls. Same precision rule as `Exec`. `BlueprintCallable` and `BlueprintImplementableEvent`
+# have no row: they are on most gameplay classes, and their callers are in binary assets.
+[[entries]]
+suffixes = [".h"]
+pattern = '^\s*UFUNCTION\s*\((?:[^)]*,)?\s*(?:Server|Client|NetMulticast)\s*[,)]'
+what = "net-rpc"
+trigger = "Another machine in the session calls the function over the network (client to server, or server to clients)."
+trigger_kind = "event"
+
+[[entries]]
+suffixes = [".h"]
+pattern = '^\s*class\s+(?:\w+_API\s+)?(\w+)\s*:\s*public\s+UCommandlet\b'
+what = "commandlet"
+trigger = "Someone, or a build machine, runs the editor with -run=<name>."
+trigger_kind = "pipeline"
+
+# A module, target or descriptor names modules and plugins by bare name. Only names of modules
+# and plugins that are in the source resolve; engine modules ("Core", "Engine") resolve to nothing.
+[[references]]
+suffixes = [".build.cs", ".target.cs"]
+pattern = '"(\w+)"'
+resolve = "unreal-module"
+basis = "name"
+
+[[references]]
+suffixes = [".uproject", ".uplugin"]
+pattern = '"Name"\s*:\s*"(\w+)"'
+resolve = "unreal-descriptor-name"
+basis = "name"
+
+# `/Game/Maps/Arena.Arena`, `/MyPlugin/UI/WBP_Menu.WBP_Menu_C`: a mount point, then a path under
+# that `Content` folder. Hard and soft references (FSoftObjectPath, ConstructorHelpers,
+# LoadObject, travel URLs) look the same in text. A path built at run time is invisible.
+[[references]]
+suffixes = [".cpp", ".h", ".inl"]
+pattern = '''["'](/(?!Script/)[A-Za-z]\w*/[\w/\-]+)'''
+resolve = "unreal-asset"
+
+[[references]]
+suffixes = [".ini"]
+pattern = '(?<![\w/.:])(/(?!Script/)[A-Za-z]\w*/[\w/\-]+)'
+resolve = "unreal-asset"
+
+# `/Script/Module.Class` names a reflected C++ type without its A/U/F prefix.
+[[references]]
+suffixes = [".cpp", ".h", ".inl", ".ini"]
+pattern = '(?<![\w.])/Script/(\w+\.\w+)'
+resolve = "unreal-class"
+basis = "name"
+
+# `OpenLevel(this, "Arena")`: a map by short name. The long form is caught by the asset row.
+[[references]]
+suffixes = [".cpp", ".h"]
+pattern = '\bOpenLevel\s*\([^,]+,\s*(?:FName\s*\(\s*)?(?:TEXT\s*\(\s*)?"(\w+)"'
+resolve = "unreal-level"
+basis = "name"
+
+# An exported type (`class MYGAME_API AHero`) is meant to be used by other modules. Types under
+# UCLASS, USTRUCT, UENUM and UINTERFACE join this row from detect.py (the macro is on the line
+# above, which a line pattern cannot tie to the name). A header often names such a type with a
+# forward declaration and no include, so the name is the only link.
+[[declarations]]
+suffixes = [".h", ".cpp", ".inl"]
+declare = '^\s*(?:class|struct)\s+\w+_API\s+([A-Z]\w+)\b(?!\s*;)'
+comment = "//"
+
+[[literals]]
+suffixes = [".cpp", ".h", ".inl"]
+pattern = '''["'](/Game/[\w/\-]+)'''
+kind = "unreal-asset-path"
+
+[[literals]]
+suffixes = [".cpp", ".h", ".inl"]
+pattern = '''["']/Script/(\w+\.\w+)'''
+kind = "unreal-class-path"
+
+[[literals]]
+suffixes = [".cpp", ".h"]
+pattern = '\bOpenLevel\s*\([^,]+,\s*(?:FName\s*\(\s*)?(?:TEXT\s*\(\s*)?"(\w+)"'
+kind = "unreal-level"
+
+# Gameplay tags are agreed on by string between C++, ini tag lists and binary assets.
+[[literals]]
+suffixes = [".cpp", ".h"]
+pattern = '\b(?:RequestGameplayTag\s*\(\s*(?:FName\s*\(\s*)?(?:TEXT\s*\(\s*)?|UE_DEFINE_GAMEPLAY_TAG(?:_COMMENT)?\s*\(\s*\w+\s*,\s*)"([\w.]+)"'
+kind = "unreal-gameplay-tag"
+
+[[literals]]
+suffixes = [".ini"]
+pattern = '^\+?GameplayTagList=\(Tag="([\w.]+)"'
+kind = "unreal-gameplay-tag"
+
+# Console variables and commands: typed by a person, set from ini files and from Blueprints.
+[[literals]]
+suffixes = [".cpp", ".h"]
+pattern = '\b(?:TAutoConsoleVariable\s*<[^>]+>|FAutoConsoleCommand\w*|FAutoConsoleVariableRef)\s+\w+\s*\(\s*TEXT\s*\(\s*"([^"]+)"'
+kind = "unreal-console"
+
+# A value read from the ini files by key. `UPROPERTY(Config)` fields are read by reflection instead.
+[[literals]]
+suffixes = [".cpp", ".h"]
+pattern = '\bGConfig->Get\w+\s*\(\s*TEXT\s*\(\s*"[^"]+"\s*\)\s*,\s*TEXT\s*\(\s*"([^"]+)"'
+kind = "config-key"
+role = "consumer"

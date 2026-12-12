@@ -1,0 +1,647 @@
+// The app: wires the host, the world, view state, the scene and the UI.
+// Data flows one way. Controls change view state, a change composes a new
+// frame, and the scene and UI draw it.
+import { parseAtlas, type Problem } from "./atlas/load";
+import { mountLive } from "./live";
+import { mountStories } from "./story/dock";
+import { mountStructures } from "./structures";
+import { loadOverlay } from "./atlas/overlay";
+import { World } from "./atlas/world";
+import { dropped, overlayName, type AtlasFile, type Host, type OverlayFile } from "./host";
+import "./xray";
+import "./team";
+import "./layout/strategies";
+import { clearPins, emptySidecar, pinCount, pinsFor, readSidecar, setPin, type Sidecar } from "./layout/sidecar";
+import { strategies } from "./layout/types";
+import { cameras } from "./scene/cameras";
+import { SceneView, type Pick as Ref } from "./scene/SceneView";
+import { shapes } from "./shapes";
+import type { LookContext } from "./style/looks";
+import { themes, withOverrides, type Theme } from "./style/themes";
+import type { Api } from "./ui/api";
+import { createChrome, type Chrome } from "./ui/chrome";
+import { describer, type Action } from "./ui/describe";
+import { renderPanel } from "./ui/panel";
+import { facet } from "./view/facets";
+import { History } from "./view/history";
+import { compose, type Frame, type LayoutCache } from "./view/compose";
+import { RouteService } from "./layout/routeService";
+import { initialState, Store, type Selection, type ViewState } from "./view/state";
+import { decodeView, encodeView } from "./view/url";
+import { defaultOpen, levels, openLevel, openToLevel, reveal } from "./view/visible";
+import { Vocab } from "./vocab/vocab";
+
+/** Seconds each step stays up during autoplay. Slow on purpose: the point is to follow along. */
+const STEP_SECONDS = 3.6;
+/** View state keys that are saved with the sidecar because they are preferences, not a place. */
+const PREFERENCES = ["strategy", "theme", "labels", "edges", "motion", "camera", "quality", "stats"] as const;
+/** View state keys that make up "where the reader is", for back and forward. */
+const PLACE = ["open", "selection", "lenses", "flow", "tierCap", "colorBy", "sizeBy", "baseBy", "filter", "trace", "show", "xray", "time"] as const;
+
+type Place = { state: Pick<ViewState, (typeof PLACE)[number]>; pose: ReturnType<SceneView["pose"]> | null };
+const placeKey = (p: Place) =>
+  JSON.stringify(PLACE.map((k) => (p.state[k] instanceof Set ? [...(p.state[k] as Set<string>)].sort() : k === "flow" ? (p.state.flow?.id ?? null) : p.state[k])));
+
+export class App {
+  private readonly chrome: Chrome;
+  private readonly sceneHost: HTMLElement;
+  private scene: SceneView | null = null;
+  private vocab: Vocab;
+  private world: World | null = null;
+  private store: Store | null = null;
+  private files: AtlasFile[] = [];
+  private problems: Problem[] = [];
+  private sidecar: Sidecar = emptySidecar();
+  private frame: Frame | null = null;
+  private cache: LayoutCache = { version: 0 };
+  /** Routes big scenes in a worker, so an explode step does not stop the page. */
+  private readonly routeService = new RouteService();
+  private initialOpen = new Set<string>();
+  private playTimer = 0;
+  private saveTimer = 0;
+  private api: Api | null = null;
+  private statsEl: HTMLElement | null = null;
+  private statsTimer = 0;
+  private history = new History<Place>((a, b) => placeKey(a) === placeKey(b));
+  private restoring = false;
+  private pointer = { x: 0, y: 0 };
+
+  constructor(
+    private readonly root: HTMLElement,
+    private readonly host: Host,
+  ) {
+    this.vocab = host.vocab ? new Vocab(host.vocab) : Vocab.core();
+    this.sceneHost = document.createElement("div");
+    this.sceneHost.className = "scene";
+    root.append(this.sceneHost);
+    this.chrome = createChrome(root);
+    this.bindGlobal();
+    this.bindInfoKey();
+  }
+
+  async start(pluginFailures: string[] = []): Promise<void> {
+    this.applyTheme(this.theme("dark"));
+    try {
+      const file = await this.host.initialAtlas();
+      if (file) await this.open(file);
+      else this.showWelcome([]);
+    } catch (error) {
+      this.showWelcome([{ severity: "error", pointer: "/", message: String(error instanceof Error ? error.message : error) }]);
+    }
+    for (const failure of pluginFailures) this.chrome.toast(failure);
+  }
+
+  // -- opening ----------------------------------------------------------------------
+
+  private showWelcome(problems: Problem[], fileName?: string): void {
+    this.chrome.welcome({
+      problems,
+      fileName,
+      onOpenFile: () => this.pickFile(),
+      onExample:
+        this.host.kind === "static"
+          ? async () => {
+              const url = new URL("examples/tiny.atlas.json", location.href).href;
+              const response = await fetch(url);
+              await this.open({ text: await response.text(), url, name: "tiny.atlas.json" });
+            }
+          : undefined,
+    });
+  }
+
+  private lookContext(theme: Theme): LookContext {
+    return { vocab: this.vocab, theme, hasBuilder: (name) => shapes.has(name) };
+  }
+
+  private theme(name: string): Theme {
+    const tokens = this.world?.root?.atlas.theme?.tokens as Record<string, unknown> | undefined;
+    return withOverrides(themes.getOr(name, "dark"), tokens);
+  }
+
+  async open(file: AtlasFile): Promise<void> {
+    const loaded = parseAtlas(file.text);
+    if (!loaded.atlas) {
+      this.showWelcome(loaded.problems, file.name);
+      return;
+    }
+    this.chrome.welcome(null);
+    this.files = [file];
+    this.problems = [...this.host.diagnostics, ...loaded.problems];
+    this.sidecar = readSidecar(await this.host.loadSidecar(file).catch(() => ({})));
+    this.cache = { version: 0 };
+
+    const atlas = loaded.atlas;
+    const saved = (this.sidecar.view ?? {}) as Partial<ViewState>;
+    const preferences: Partial<ViewState> = {};
+    if (strategies.has(atlas.layout?.strategy)) preferences.strategy = atlas.layout!.strategy!;
+    if (themes.has(atlas.theme?.name)) preferences.theme = atlas.theme!.name!;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) preferences.motion = false;
+    if (typeof saved.strategy === "string" && strategies.has(saved.strategy)) preferences.strategy = saved.strategy;
+    if (typeof saved.theme === "string" && themes.has(saved.theme)) preferences.theme = saved.theme;
+    if (saved.labels === "off" || saved.labels === "few" || saved.labels === "more") preferences.labels = saved.labels;
+    if (saved.edges === "all" || saved.edges === "focus") preferences.edges = saved.edges;
+    if (typeof saved.motion === "boolean") preferences.motion = saved.motion;
+    if (typeof saved.camera === "string" && cameras.has(saved.camera)) preferences.camera = saved.camera;
+    if (saved.quality === "auto" || saved.quality === "sharp" || saved.quality === "fast") preferences.quality = saved.quality;
+    if (typeof saved.stats === "boolean") preferences.stats = saved.stats;
+
+    const state = initialState(preferences);
+    const world = new World(this.lookContext(withOverrides(themes.getOr(state.theme, "dark"), atlas.theme?.tokens as Record<string, unknown>)));
+    world.addDoc(atlas, { url: file.url });
+    // Numbers that go stale faster than the atlas (git history) live in a file beside it.
+    // One that does not fit its schema is left out, and the problems say why.
+    const files: OverlayFile[] = this.host.overlays
+      ? await this.host.overlays(file)
+      : [
+          await this.host.overlay(file).then(
+            (value) => ({ name: overlayName(file.name), value }),
+            (error: unknown) => ({ name: overlayName(file.name), error: error instanceof Error ? error.message : String(error) }),
+          ),
+        ];
+    for (const found of files) {
+      if (found.error != null) {
+        this.problems.push({ severity: "warning", pointer: found.name, message: `The overlay was left out. ${found.error}` });
+        continue;
+      }
+      if (found.value == null) continue;
+      const loaded = loadOverlay(found.value, found.name, (id) => world.entities.has(id));
+      this.problems.push(...loaded.problems);
+      if (loaded.overlay) world.applyOverlay(loaded.overlay);
+    }
+    this.world = world;
+    this.initialOpen = defaultOpen(world);
+    state.open = new Set(this.initialOpen);
+    Object.assign(state, this.validView(decodeView(location.hash)));
+    this.history = new History<Place>((a, b) => placeKey(a) === placeKey(b));
+    document.title = `${(atlas.meta as { title: string }).title} · CodeAtlas`;
+
+    this.store = new Store(state);
+    this.api = this.makeApi(world, this.store);
+    this.store.subscribe((_, changed) => this.onChange(changed));
+    const theme = this.theme(state.theme);
+    this.applyTheme(theme);
+    this.scene?.destroy();
+    this.scene = new SceneView(this.sceneHost, theme, {
+      onHover: (pick, x, y) => this.onHover(pick, x, y),
+      onSelect: (pick) => this.onPick(pick),
+      onOpen: (pick) => describer(pick)?.open?.(pick, this.api!),
+      onMenu: (pick, x, y) => {
+        this.pointer = { x, y };
+        const actions = pick ? (describer(pick)?.actions?.(pick, this.api!) ?? []) : [];
+        this.chrome.menu(actions.length ? actions : this.sceneActions(), x, y);
+      },
+      onDragEnd: (id, delta) => this.onDragEnd(id, delta),
+      onBuildError: (shape, error) => {
+        const message = `The builder for '${shape}' failed, so a plain shape is drawn instead: ${error instanceof Error ? error.message : String(error)}`;
+        this.problems.push({ severity: "warning", pointer: `shape ${shape}`, message });
+        this.chrome.toast(message);
+      },
+    }, { camera: state.camera, quality: state.quality });
+    this.scene.setMotion(state.motion);
+    this.onChange(null);
+    // Stories and flows are stepped through in one dock. It drives `state.flow`, so it mounts once the scene is up.
+    mountStories(this.chrome.root, this.api);
+    mountStructures(this.chrome.root, this.api);
+    // Live data, from `codeatlas view --live` or a snapshot beside the atlas. Its numbers change without the view changing.
+    void mountLive(this.chrome.root, this.api, this.scene, file, () => this.onChange(new Set(["live" as keyof ViewState])));
+  }
+
+  /** Drop anything in a shared link that this atlas does not have. */
+  private validView(view: Partial<ViewState>): Partial<ViewState> {
+    const world = this.world!;
+    const out = { ...view };
+    if (out.open) out.open = new Set([...out.open].filter((id) => world.entities.has(id)));
+    if (out.selection?.type === "entity" && !world.entities.has(out.selection.id)) delete out.selection;
+    if (out.selection?.type === "group" && !world.groups.has(out.selection.id)) delete out.selection;
+    for (const key of ["colorBy", "sizeBy", "baseBy"] as const) if (out[key] && !facet(world, out[key]!)) delete out[key];
+    if (out.trace && !world.entities.has(out.trace.id)) delete out.trace;
+    if (out.xray && !world.entities.has(out.xray)) delete out.xray;
+    if (out.time != null && !world.timeline) delete out.time;
+    if (out.flow) {
+      const flow = world.flows.find((f) => f.id === out.flow!.id);
+      if (!flow) delete out.flow;
+      else out.flow.step = Math.min(flow.steps.length, out.flow.step);
+    }
+    return out;
+  }
+
+  private applyTheme(theme: Theme): void {
+    const style = this.root.style;
+    style.setProperty("--bg", theme.background);
+    style.setProperty("--bg-edge", theme.backgroundEdge);
+    style.setProperty("--panel", theme.panel);
+    style.setProperty("--panel-border", theme.panelBorder);
+    for (const [token, value] of Object.entries(theme.tokens)) style.setProperty(`--${token}`, value);
+    this.root.dataset.theme = theme.dark ? "dark" : "light";
+  }
+
+  // -- the loop: state in, frame out ----------------------------------------------------
+
+  private composeFrame(world: World, state: ViewState): Frame {
+    return compose(world, state, {
+      seed: Number(world.root?.atlas.layout?.seed ?? 1),
+      pinned: pinsFor(this.sidecar, state.strategy),
+      cache: this.cache,
+      later: {
+        can: (routing) => this.routeService.can(routing),
+        route: (routing, requests, scene) => this.routeService.route(routing, requests, scene),
+        // Routes came back from the worker: draw the current state again, which now finds them cached.
+        done: () => {
+          if (!this.world || !this.store || !this.scene || this.world !== world) return;
+          this.frame = this.composeFrame(this.world, this.store.state);
+          this.scene.update(this.frame);
+        },
+      },
+    });
+  }
+
+  private onChange(changed: ReadonlySet<keyof ViewState> | null): void {
+    const { world, store, scene, api } = this;
+    if (!world || !store || !scene || !api) return;
+    const state = store.state;
+    const has = (...keys: (keyof ViewState)[]) => !changed || keys.some((k) => changed.has(k));
+
+    if (has("theme")) {
+      const theme = this.theme(state.theme);
+      world.restyle(this.lookContext(theme));
+      this.applyTheme(theme);
+      if (changed) scene.setTheme(theme);
+    }
+    if (has("motion")) scene.setMotion(state.motion);
+    // The time scrubber: every number with a dated series takes its value at that date.
+    if (has("time") && world.setTime(state.time)) world.restyle(this.lookContext(this.theme(state.theme)));
+    if (changed?.has("camera")) scene.setCamera(state.camera);
+    if (changed?.has("quality")) scene.setQuality(state.quality);
+    if (has("stats")) this.showStats(state.stats);
+
+    if (changed && this.frame && PLACE.some((k) => changed.has(k))) this.remember();
+    const quiet = new Set<keyof ViewState>(["panel", "outline", "playing", "camera", "quality", "stats"]);
+    const affectsFrame = !changed || [...changed].some((k) => !quiet.has(k));
+    if (affectsFrame) {
+      this.frame = this.composeFrame(world, state);
+      scene.update(this.frame);
+    }
+    this.chrome.update(api, changed);
+    renderPanel(this.chrome.panel, api);
+
+    if (!changed) this.remember();
+    if (changed?.has("strategy")) scene.fit();
+    if (changed?.has("trace") && state.trace && this.frame) scene.frameThings(this.frame.nodes.filter((n) => !n.glass).map((n) => n.id));
+    if (changed?.has("xray") && state.xray && this.frame) {
+      // Frame the station and the floors above it.
+      const parts = this.frame.extras.filter((e) => e.key.startsWith("xray:") && e.kind === "box") as Extract<Frame["extras"][number], { kind: "box" }>[];
+      if (parts.length) {
+        const lo = [0, 1, 2].map((i) => Math.min(...parts.map((p) => p.center[i]! - p.size[i]! / 2)));
+        const hi = [0, 1, 2].map((i) => Math.max(...parts.map((p) => p.center[i]! + p.size[i]! / 2)));
+        scene.frameBox([0, 1, 2].map((i) => (lo[i]! + hi[i]!) / 2) as [number, number, number], [0, 1, 2].map((i) => hi[i]! - lo[i]!) as [number, number, number]);
+      }
+    }
+    if (changed?.has("flow") && state.flow && this.frame) {
+      // Follow the flow: frame the step and where it came from, or the whole route on the trigger.
+      const marker = this.frame.marker;
+      const edge = marker?.edge ? this.frame.bundles.find((b) => b.key === marker.edge) : null;
+      const route = this.frame.nodes.filter((n) => !n.glass).map((n) => n.id);
+      scene.frameThings(marker ? [marker.at, ...(edge ? [edge.a, edge.b] : [])] : route);
+    }
+    if (has("playing", "flow")) this.schedulePlay();
+    if (changed) {
+      history.replaceState(null, "", `#${encodeView(state, { open: this.initialOpen })}`);
+      if (PREFERENCES.some((k) => changed.has(k))) this.saveSidecar();
+    }
+  }
+
+  private schedulePlay(): void {
+    window.clearTimeout(this.playTimer);
+    const store = this.store!;
+    const { flow, playing } = store.state;
+    if (!flow || !playing) return;
+    const total = this.world!.flows.find((f) => f.id === flow.id)?.steps.length ?? 0;
+    this.playTimer = window.setTimeout(() => {
+      if (flow.step >= total) store.set({ playing: false });
+      else this.api!.setStep(flow.step + 1);
+    }, STEP_SECONDS * 1000);
+  }
+
+  private saveSidecar(): void {
+    const state = this.store!.state;
+    this.sidecar.view = Object.fromEntries(PREFERENCES.map((k) => [k, state[k]]));
+    window.clearTimeout(this.saveTimer);
+    this.saveTimer = window.setTimeout(() => {
+      this.host.saveSidecar(this.files[0]!, this.sidecar).catch((error) => this.chrome.toast(String(error)));
+    }, 400);
+  }
+
+  // -- input from the scene -------------------------------------------------------------
+
+  /** Hovering only moves the hover card. It never re-composes the scene, so it stays cheap. */
+  private onHover(pick: Ref | null, x: number, y: number): void {
+    // (0, 0) means the pointer left the scene, often onto a pin: keep the last real place.
+    if (pick || x || y) this.pointer = { x, y };
+    this.chrome.hover(this.api, pick, x, y);
+  }
+
+  /** Record the view the reader is in, so Back can return to it. */
+  private remember(): void {
+    if (this.restoring || !this.store) return;
+    const state = this.store.state;
+    this.history.push({ state: Object.fromEntries(PLACE.map((k) => [k, state[k]])) as Place["state"], pose: this.scene?.pose() ?? null }, performance.now());
+  }
+
+  private go(place: Place | null): void {
+    if (!place || !this.store) return;
+    this.restoring = true;
+    this.store.set({ ...place.state, playing: false });
+    this.store.flush();
+    this.restoring = false;
+    if (place.pose) this.scene?.setPose(place.pose);
+    this.chrome.update(this.api!, null);
+  }
+
+  /** What a right click on nothing offers. */
+  private sceneActions(): Action[] {
+    const api = this.api!;
+    const { state } = api.store;
+    return [
+      { label: "Frame the whole scene", run: () => api.fit() },
+      ...(state.filter || state.trace || state.selection ? [{ label: "Clear the focus", run: () => api.store.set({ filter: "", trace: null, selection: null }) }] : []),
+      { label: "Copy link to this view", run: () => api.copyLink() },
+    ];
+  }
+
+  /** A small readout in the corner, for seeing what the scene costs on this machine. */
+  private showStats(on: boolean): void {
+    window.clearInterval(this.statsTimer);
+    this.statsEl?.remove();
+    this.statsEl = null;
+    if (!on) return;
+    const el = (this.statsEl = document.createElement("div"));
+    el.className = "stats";
+    this.root.append(el);
+    const write = () => {
+      const s = this.scene?.stats();
+      if (s) el.textContent = `${s.fps} fps · ${s.frameMs} ms · ${s.drawCalls} draws · ${Math.round(s.triangles / 1000)}k tris · ${s.pixelRatio}x`;
+    };
+    write();
+    this.statsTimer = window.setInterval(write, 500);
+  }
+
+  private onPick(pick: Ref | null): void {
+    const api = this.api!;
+    if (!pick) api.select(null);
+    else describer(pick)?.click(pick, api);
+  }
+
+  private onDragEnd(id: string, delta: [number, number, number]): void {
+    const state = this.store!.state;
+    const placed = this.frame?.layout.get(id);
+    if (!placed) return;
+    setPin(this.sidecar, state.strategy, id, [
+      placed.local[0] + delta[0],
+      placed.local[1] + delta[1],
+      placed.local[2] + delta[2],
+    ]);
+    this.cache.version++;
+    this.saveSidecar();
+    this.onChange(new Set<keyof ViewState>(["open"]));
+  }
+
+  // -- what the UI can ask for ----------------------------------------------------------
+
+  private makeApi(world: World, store: Store): Api {
+    const app = this;
+    const api: Api = {
+      world,
+      store,
+      host: this.host,
+      vocab: this.vocab,
+      get problems() {
+        return app.problems;
+      },
+      frame: () => this.frame,
+      select: (selection: Selection) => store.set({ selection, panel: true }),
+      toggleOpen: async (id) => {
+        const entity = world.entities.get(id);
+        if (!entity) return;
+        const open = new Set(store.state.open);
+        if (open.has(id)) {
+          open.delete(id);
+          // Closing a container that holds the selection moves the selection to the container.
+          const selection = store.state.selection;
+          const inside = selection?.type === "entity" && world.isAncestor(id, selection.id);
+          store.set({ open, ...(inside ? { selection: { type: "entity", id } } : {}) });
+          return;
+        }
+        if (entity.raw.child_atlas && !world.loadedChildren.has(id)) await this.loadChild(id);
+        if (!world.entities.get(id)!.children.length) return;
+        open.add(id);
+        const tier = Math.max(...world.entities.get(id)!.children.map((c) => world.entities.get(c)!.tier ?? 0));
+        const cap = store.state.tierCap;
+        store.set({ open, ...(cap != null && tier > cap ? { tierCap: null } : {}) });
+      },
+      explodeTo: (level) => {
+        const open = openToLevel(world, level);
+        // A selection that is now inside a closed container moves out to that container.
+        const selection = store.state.selection;
+        const closed = selection?.type === "entity" ? world.ancestors(selection.id).reverse().find((a) => !open.has(a)) : undefined;
+        store.set({ open, tierCap: null, ...(closed ? { selection: { type: "entity", id: closed } } : {}) });
+        store.flush();
+        this.scene?.fit();
+      },
+      reveal: (id) => {
+        const entity = world.entities.get(id);
+        if (!entity) return;
+        const cap = store.state.tierCap;
+        const hidden = cap != null && [id, ...world.ancestors(id)].some((a) => (world.entities.get(a)!.tier ?? 0) > cap);
+        store.set({
+          open: reveal(world, store.state.open, id),
+          selection: { type: "entity", id },
+          panel: true,
+          ...(hidden ? { tierCap: null } : {}),
+        });
+        store.flush();
+        // Bring it into view together with what it links to, so it is seen in its place and not alone.
+        const near = (this.frame?.edges ?? []).flatMap((e) => (e.a === id ? [e.b] : e.b === id ? [e.a] : []));
+        if (near.length) this.scene?.frameThings([id, ...near], 1.15);
+        else this.scene?.flyTo(id);
+      },
+      startFlow: (id) => store.set({ flow: { id, step: 0 }, selection: null, playing: false, panel: true }),
+      setStep: (step) => {
+        const flow = store.state.flow;
+        const node = flow && world.flows.find((f) => f.id === flow.id);
+        if (!flow || !node) return;
+        store.set({ flow: { id: flow.id, step: Math.min(node.steps.length, Math.max(0, step)) }, selection: null });
+      },
+      stopFlow: () => store.set({ flow: null, playing: false }),
+      fit: () => this.scene?.fit(),
+      resetLayout: () => {
+        clearPins(this.sidecar, store.state.strategy);
+        this.cache.version++;
+        this.saveSidecar();
+        this.onChange(new Set<keyof ViewState>(["open"]));
+      },
+      pins: () => pinCount(this.sidecar),
+      downloadSidecar: () => {
+        const name = this.files[0]!.name.replace(/(\.atlas)?\.json$/, "");
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(new Blob([JSON.stringify(this.sidecar, null, 2)], { type: "application/json" }));
+        link.download = `${name}.layout.json`;
+        link.click();
+        URL.revokeObjectURL(link.href);
+      },
+      openFile: () => this.pickFile(),
+      notify: (message) => this.chrome.toast(message),
+      showNote: (id, index) => {
+        store.set({ selection: { type: "entity", id }, panel: true });
+        store.flush();
+        const note = this.chrome.panel.querySelector<HTMLElement>(`[data-note="${index}"]`);
+        note?.scrollIntoView({ block: "center" });
+        note?.classList.add("is-pointed");
+        window.setTimeout(() => note?.classList.remove("is-pointed"), 2400);
+      },
+      copyLink: (selection) => {
+        const view = { ...store.state, ...(selection ? { selection } : {}) };
+        const link = `${location.href.split("#")[0]}#${encodeView(view, { open: this.initialOpen })}`;
+        void navigator.clipboard?.writeText(link).then(
+          () => this.chrome.toast("Link copied."),
+          () => this.chrome.toast(link),
+        );
+      },
+      menu: (actions) => this.chrome.menu(actions, this.pointer.x, this.pointer.y),
+      back: () => this.go(this.history.back()),
+      forward: () => this.go(this.history.forward()),
+      canGo: () => ({ back: this.history.canBack, forward: this.history.canForward }),
+      camera: () => this.scene?.pose() ?? null,
+      lookAt: (x, z) => {
+        const pose = this.scene?.pose();
+        if (!pose || !this.scene) return;
+        const [dx, dz] = [x - pose.target[0], z - pose.target[2]];
+        this.scene.setPose({ position: [pose.position[0] + dx, pose.position[1], pose.position[2] + dz], target: [x, pose.target[1], z] });
+      },
+      xray: (id) => {
+        if (!id) return store.set({ xray: null });
+        if (!world.entities.has(id)) return;
+        // X-ray what is drawn: a thing inside a closed container is revealed first.
+        if (!this.frame?.nodes.some((n) => n.id === id) && !store.state.open.has(id)) api.reveal(id);
+        // An open container closes into one station first: the X-ray stacks what it holds instead.
+        const open = new Set(store.state.open);
+        for (const d of [id, ...world.descendants(id)]) open.delete(d);
+        store.set({ xray: id, selection: { type: "entity", id }, flow: null, playing: false, trace: null, ...(open.size !== store.state.open.size ? { open } : {}) });
+      },
+      frameBox: (center, size) => this.scene?.frameBox(center, size),
+    };
+    return api;
+  }
+
+  /** Fetch an entity's child atlas and merge it in under that entity. */
+  private async loadChild(id: string): Promise<void> {
+    const world = this.world!;
+    const entity = world.entities.get(id)!;
+    const href = entity.raw.child_atlas!.href;
+    try {
+      const file = await this.host.child(this.files[entity.doc]!, href);
+      const loaded = parseAtlas(file.text);
+      for (const problem of loaded.problems) this.problems.push({ ...problem, pointer: `${href}${problem.pointer}` });
+      if (!loaded.atlas) throw new Error(`${href} is not a valid atlas.`);
+      this.files[world.addDoc(loaded.atlas, { under: id, url: file.url })] = file;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.problems.push({ severity: "warning", pointer: `/entities/${id}/child_atlas`, message });
+      this.chrome.toast(message);
+      this.onChange(new Set<keyof ViewState>(["theme"]));
+    }
+  }
+
+  // -- files and keys ---------------------------------------------------------------------
+
+  private pickFile(): void {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = ".json,application/json";
+    input.multiple = true;
+    input.onchange = () => void this.openFiles([...(input.files ?? [])]);
+    input.click();
+  }
+
+  private async openFiles(list: File[]): Promise<void> {
+    const texts = await Promise.all(list.filter((f) => f.name.endsWith(".json")).map(async (f) => [f.name, await f.text()] as const));
+    if (!texts.length) return;
+    dropped.clear();
+    for (const [name, text] of texts) dropped.set(name, text);
+    // The main atlas is the one that no other dropped file links to as a child.
+    const linked = new Set<string>();
+    for (const [, text] of texts) {
+      for (const match of text.matchAll(/"href"\s*:\s*"([^"]+)"/g)) linked.add(match[1]!.split("/").pop()!);
+    }
+    const main = texts.find(([name]) => !linked.has(name) && !/\.(layout|overlay|runtime|live)\.json$/.test(name)) ?? texts[0]!;
+    await this.open({ text: main[1], url: null, name: main[0] });
+  }
+
+  private bindGlobal(): void {
+    this.root.addEventListener("dragover", (event) => event.preventDefault());
+    this.root.addEventListener("drop", (event) => {
+      event.preventDefault();
+      void this.openFiles([...(event.dataTransfer?.files ?? [])]);
+    });
+    // Menus open where the reader pressed, whatever they pressed: a shape, a pin, a mark.
+    // Menus open where the reader pressed, including on DOM pins like "Start", which the scene's hover never sees.
+    // Click is caught too, since a pin can move under a still mouse between press and release.
+    const press = (event: MouseEvent) => (this.pointer = { x: event.clientX, y: event.clientY });
+    window.addEventListener("pointerdown", press, true);
+    window.addEventListener("click", press, true);
+    window.addEventListener("keydown", (event) => {
+      const target = event.target as HTMLElement;
+      if (/^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName) || event.metaKey || event.ctrlKey) return;
+      const { api, store } = this;
+      if (!api || !store) return;
+      const state = store.state;
+      if (event.key === "/") {
+        event.preventDefault();
+        this.chrome.openSearch(api);
+      } else if (event.key === "i" && !event.repeat) {
+        // Info mode lasts as long as the key is held.
+        store.set({ info: true });
+      } else if (event.altKey && event.key === "ArrowLeft") {
+        api.back();
+      } else if (event.altKey && event.key === "ArrowRight") {
+        api.forward();
+      } else if (event.key === "x" && !event.repeat) {
+        // X-ray the selected station, or put the X-rayed one back.
+        const id = state.xray ?? (state.selection?.type === "entity" ? state.selection.id : null);
+        if (id) api.xray(state.xray ? null : id);
+      } else if (event.key === "Escape") {
+        if (state.xray) api.xray(null);
+        else if (state.selection) api.select(null);
+        else if (state.flow) api.stopFlow();
+        else if (state.trace) store.set({ trace: null });
+        else if (state.filter) store.set({ filter: "" });
+      } else if (event.key === "f") {
+        api.fit();
+      } else if (event.key === "?") {
+        this.chrome.openHelp();
+      } else if (event.key === "[" || event.key === "]") {
+        const level = openLevel(api.world, state.open) + (event.key === "]" ? 1 : -1);
+        if (level >= 0 && level <= levels(api.world)) api.explodeTo(level);
+      } else if (state.flow && event.key === "ArrowRight") {
+        api.setStep(state.flow.step + 1);
+      } else if (state.flow && event.key === "ArrowLeft") {
+        api.setStep(state.flow.step - 1);
+      } else if (state.flow && event.key === " ") {
+        event.preventDefault();
+        store.set({ playing: !state.playing });
+      }
+    });
+  }
+
+  private bindInfoKey(): void {
+    const off = () => this.store?.state.info && this.store.set({ info: false });
+    window.addEventListener("keyup", (event) => event.key === "i" && off());
+    window.addEventListener("blur", off);
+  }
+
+  /** For tests and screenshots. */
+  debug() {
+    return { world: this.world, store: this.store, scene: this.scene, frame: () => this.frame, api: this.api };
+  }
+}
+
+

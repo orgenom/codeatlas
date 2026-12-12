@@ -1,0 +1,65 @@
+name = "wails"
+description = "Wails v2 desktop apps: wails.json, where the Go backend starts and binds its structs, the frontend's calls into bound structs, event names on both sides."
+markers = ["wails.json"]
+requires = ["go", "node"]       # the module and its programs; the frontend package and its imports
+# `wailsjs/` holds the JS bindings and runtime the CLI regenerates on every build.
+# The frontend imports from it; the reference row below points those imports at the Go
+# struct instead. `build/bin` is the packaged app.
+ignore = ["wailsjs", "**/build/bin"]
+
+[languages]
+"wails.json" = { name = "wails-config", role = "config" }
+
+# `wails.Run(&options.App{...})`: the Go process creates the window and serves the embedded
+# frontend. The go pack already lists the `program`; this is the line where the shell starts.
+[[entries]]
+suffixes = [".go"]
+exclude = ["*_test.go"]
+pattern = '\bwails\.Run\('
+what = "desktop-app"
+trigger = "The user launches the app: Go starts, opens the webview and serves the frontend."
+trigger_kind = "lifecycle"
+
+# `Bind: []interface{}{app}`: every exported method of these structs becomes callable from
+# JS. The methods themselves carry no marker (reflection), so this line is the surface.
+[[entries]]
+suffixes = [".go"]
+exclude = ["*_test.go"]
+pattern = '^\s*Bind:\s*\[\]'
+what = "ipc-handlers"
+trigger = "The frontend calls a method of a bound Go struct."
+trigger_kind = "event"
+
+# The frontend importing a generated binding: `from '../wailsjs/go/main/App'` is the Go
+# struct `App` in package `main`. Resolved to the file that declares the struct (basis "name").
+[[references]]
+suffixes = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".vue", ".svelte"]
+pattern = '''['"][^'"]*wailsjs/go/([\w/]+)['"]'''
+resolve = "wails-binding"
+basis = "name"
+
+# Events, the same names on both sides. Go: `runtime.EventsEmit(ctx, "tick", ..)`.
+[[literals]]
+suffixes = [".go"]
+pattern = '\b(?P<via>EventsEmit)\(\s*[^,]+,\s*"(?P<value>[^"]+)"'
+kind = "channel"
+role = "producer"
+
+[[literals]]
+suffixes = [".go"]
+pattern = '\b(?P<via>EventsOn|EventsOnce|EventsOnMultiple)\(\s*[^,]+,\s*"(?P<value>[^"]+)"'
+kind = "channel"
+role = "consumer"
+
+# JS: `EventsEmit("save")`, `EventsOn("tick", cb)` from `wailsjs/runtime`.
+[[literals]]
+suffixes = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".vue", ".svelte"]
+pattern = '''\b(?P<via>EventsEmit)\(\s*['"`](?P<value>[^'"`$]+)['"`]'''
+kind = "channel"
+role = "producer"
+
+[[literals]]
+suffixes = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".vue", ".svelte"]
+pattern = '''\b(?P<via>EventsOn|EventsOnce|EventsOnMultiple)\(\s*['"`](?P<value>[^'"`$]+)['"`]'''
+kind = "channel"
+role = "consumer"

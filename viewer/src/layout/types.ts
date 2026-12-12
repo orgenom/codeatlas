@@ -1,0 +1,135 @@
+// The layout contract. Every strategy takes the same input and returns the
+// same thing: a 3D box for each visible entity. Nothing after this stage knows
+// which strategy ran, which is what makes layout a setting.
+import { Registry } from "../registry";
+
+export type Vec3 = [x: number, y: number, z: number];
+
+export interface LayoutNode {
+  id: string;
+  /** Size of the entity's own shape. Used as is when the entity is not expanded. */
+  size: Vec3;
+  expanded: boolean;
+  children: LayoutNode[];
+  /** The atlas's `layout.arrangement` hint for this entity's children. */
+  arrangement: string | null;
+  importance: number;
+  /** Space between an open enclosure's wall and its children. */
+  padding: number;
+  /** Thickness of the plate this entity's children stand on when it is open. Default: the engine's. */
+  plate?: number;
+  /** Where the entity wants to sit in its container, for arrangements that know the word. See `Item.mount`. */
+  mount?: string;
+}
+
+/** Two siblings that should sit close: they talk, share a group, or name each other in `near`. */
+export interface Affinity {
+  a: string;
+  b: string;
+  weight: number;
+}
+
+/** Work passes from one sibling to another: a relationship's direction, or the order of a flow's steps. */
+export interface Directed {
+  from: string;
+  to: string;
+  weight: number;
+}
+
+export interface LayoutInput {
+  roots: LayoutNode[];
+  /** Affinities between the children of each container, keyed by container id ("" for the roots). */
+  affinities: Map<string, Affinity[]>;
+  /** Which way work passes between the children of each container, keyed the same way. */
+  flows?: Map<string, Directed[]>;
+  /**
+   * Where an entity sits in its container's line when nothing inside the
+   * container says: below zero it takes work in from outside, above zero it
+   * hands work out.
+   */
+  bias?: Map<string, number>;
+  seed: number;
+  /** Positions a person dragged, relative to the parent's centre. They win over the strategy. */
+  pinned: Map<string, Vec3>;
+}
+
+export interface Placed {
+  id: string;
+  parent: string | null;
+  expanded: boolean;
+  /** Centre in world space. */
+  center: Vec3;
+  /** Full extent of the box around the entity, or around its enclosure when expanded. */
+  size: Vec3;
+  /** Centre relative to the parent's centre. This is what the sidecar stores. */
+  local: Vec3;
+}
+
+export type Placement = Map<string, Placed>;
+
+export interface Item {
+  id: string;
+  size: Vec3;
+  importance: number;
+  /**
+   * A place in the container the look asks for, such as `in` (the edge work
+   * arrives at). Only arrangements that know the word act on it.
+   */
+  mount?: string;
+}
+
+export interface ArrangeContext {
+  links: Affinity[];
+  /** Direction of work between the items. Empty when the strategy does not ask for it. */
+  flows: Directed[];
+  /** Entry or exit leaning per item id. See `LayoutInput.bias`. */
+  bias: Map<string, number>;
+  /** Deterministic random numbers in [0, 1), seeded per container. */
+  random: () => number;
+  gap: number;
+}
+
+/** Places the children of one container. Returns one centre per item, in the same order. */
+export type Arrangement = (items: Item[], ctx: ArrangeContext) => Vec3[];
+
+export interface Strategy {
+  label: string;
+  description: string;
+  /** `space` floats freely. `ground` stands things on plates. Enclosure builders read this. */
+  mode: "space" | "ground";
+  /** A good direction to look from, for the first camera position. */
+  viewFrom: Vec3;
+  /** How links are drawn between things. A name in the router registry. Default `direct`. */
+  routing?: string;
+  /** Draw a floor grid under the scene. Only meaningful in `ground` mode. */
+  floor?: boolean;
+  /**
+   * Redraw the atlas in this layout's own idiom: a name in the skin registry
+   * (style/skins.ts). A skin swaps shapes after the atlas's style rules have
+   * run, so colour, size and emphasis still come from the atlas.
+   */
+  skin?: string;
+  /** Draw a lone root's enclosure too. Without it a single root is left out, as it only frames the scene. */
+  frameRoot?: boolean;
+  layout(input: LayoutInput): Placement;
+}
+
+export const strategies = new Registry<Strategy>("layout strategy");
+
+export const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+export const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+export const scale = (a: Vec3, k: number): Vec3 => [a[0] * k, a[1] * k, a[2] * k];
+export const length = (a: Vec3): number => Math.hypot(a[0], a[1], a[2]);
+
+/** Smallest box around a set of boxes, as [min, max]. */
+export function bounds(boxes: { center: Vec3; size: Vec3 }[]): [Vec3, Vec3] {
+  const min: Vec3 = [Infinity, Infinity, Infinity];
+  const max: Vec3 = [-Infinity, -Infinity, -Infinity];
+  for (const box of boxes) {
+    for (let i = 0; i < 3; i++) {
+      min[i] = Math.min(min[i]!, box.center[i]! - box.size[i]! / 2);
+      max[i] = Math.max(max[i]!, box.center[i]! + box.size[i]! / 2);
+    }
+  }
+  return boxes.length ? [min, max] : [[0, 0, 0], [0, 0, 0]];
+}

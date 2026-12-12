@@ -1,0 +1,26 @@
+{
+  "atlas_version": "0.2.0",
+  "meta": {"title": "Exceptions to a rule", "description": "One rule, broken three times. One link is allowed by its id, one by a pair of selectors; the third is still a breach."},
+  "entities": [
+    {"id": "ui", "kind": "package", "name": "ui"},
+    {"id": "ui/menu", "kind": "module", "name": "menu", "parent": "ui"},
+    {"id": "ui/debug", "kind": "module", "name": "debug", "parent": "ui"},
+    {"id": "ui/hud", "kind": "module", "name": "hud", "parent": "ui"},
+    {"id": "data", "kind": "package", "name": "data"},
+    {"id": "data/save", "kind": "module", "name": "save", "parent": "data"}
+  ],
+  "relationships": [
+    {"id": "menu-save", "kind": "calls", "from": "ui/menu", "to": "data/save"},
+    {"kind": "calls", "from": "ui/debug", "to": "data/save"},
+    {"kind": "calls", "from": "ui/hud", "to": "data/save"}
+  ],
+  "constraints": [
+    {"id": "ui-no-data", "text": "The UI never reaches the data layer.",
+     "forbid_from": {"entity": "ui"}, "forbid_to": {"entity": "data"},
+     "except": [
+       {"relationship": "menu-save", "why": "The menu's save button is the one sanctioned way in."},
+       {"from": {"entity": "ui/debug"}, "to": {"entity": "data"}, "why": "Debug tools may read anything."}
+     ],
+     "notes": [{"aspect": "rule", "text": "Stated in the architecture doc."}]}
+  ]
+}

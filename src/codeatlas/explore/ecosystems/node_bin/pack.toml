@@ -1,0 +1,39 @@
+name = "node_bin"
+description = "Commands a package.json installs (`bin`) and scripts with a node shebang."
+requires = ["node"]
+# Why its own pack: `bin` is a fact about any package.json, alone or in a monorepo, so it
+# cannot live in `js_workspaces` (on only where a workspace is declared). The node pack
+# already reports `scripts` (as `script`) and site pages; it reports nothing for `bin`, so a
+# published CLI had no entry candidate at all. The findings are in detect.py because both
+# need more than a line: `bin` is JSON, and a shebang counts only on line 1 and only when
+# the file is not already a `bin` target (one candidate per command, not two).
+
+# On where a manifest has `bin`, or a script opens with a node shebang (also with `-S`, and
+# the runners that stand in for node).
+[[present]]
+file = "package.json"
+contains = '"bin"\s*:'
+
+[[present]]
+file = "*.js"
+contains = '\A#!.*\b(?:node|tsx|ts-node|bun|deno|zx)\b'
+
+[[present]]
+file = "*.mjs"
+contains = '\A#!.*\b(?:node|tsx|ts-node|bun|deno|zx)\b'
+
+[[present]]
+file = "*.cjs"
+contains = '\A#!.*\b(?:node|tsx|ts-node|bun|deno|zx)\b'
+
+[[present]]
+file = "*.ts"
+contains = '\A#!.*\b(?:node|tsx|ts-node|bun|deno|zx)\b'
+
+[[present]]
+file = "*.mts"
+contains = '\A#!.*\b(?:node|tsx|ts-node|bun|deno|zx)\b'
+
+[[present]]
+file = "*.cts"
+contains = '\A#!.*\b(?:node|tsx|ts-node|bun|deno|zx)\b'

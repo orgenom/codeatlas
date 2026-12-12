@@ -1,0 +1,73 @@
+name = "mlflow"
+description = "MLflow: experiment and registered-model names, tracking server addresses and `MLproject` entry points."
+requires = ["python"]
+# The local tracking store and artifact store that `mlflow` writes when no server is set.
+ignore = ["mlruns", "mlartifacts"]
+
+[[present]]
+file = "requirements*.txt"
+contains = '(?i)^\s*mlflow(?:-skinny)?\s*(?:[<>=!~\[;#@]|$)'
+
+[[present]]
+file = "pyproject.toml"
+contains = '''(?i)["']mlflow(?:-skinny)?\s*(?:[<>=!~\[;@]|["'])|^\s*mlflow(?:-skinny)?\s*=\s*["'{]'''
+
+[[present]]
+file = "setup.py"
+contains = '''(?i)["']mlflow(?:-skinny)?\s*(?:[<>=!~\[;@]|["'])'''
+
+[[present]]
+file = "environment*.y*ml"
+contains = '(?i)^\s*-\s*mlflow(?:-skinny)?\s*(?:[<>=!~\[]|$)'
+
+# An MLflow Project: the file itself is the proof.
+[[present]]
+file = "MLproject"
+contains = '\S'
+
+[languages]
+"mlproject" = { name = "mlflow-project", role = "config" }
+
+# `mlflow run .` runs an entry point of `MLproject` (`main` unless `-e` names another).
+[[entries]]
+files = "**/MLproject"
+what = "task-pipeline"
+trigger = "Someone or CI runs `mlflow run`: the command of the chosen entry point runs with its parameters."
+trigger_kind = "pipeline"
+
+# The script an entry point's command runs, relative to the project folder.
+[[references]]
+suffixes = ["mlproject"]
+pattern = '''(?:^|[\s"'&;|(])(?:python[\d.]*|bash|sh)\s+(?:-(?!m\b)[\w-]+\s+)*([\w./-]+\.(?:py|sh))'''
+resolve = "mlflow-command"
+
+# Tracking calls. A run logs under an experiment; the registry name is what a serving process
+# asks for later, so the two ends of train -> serve share it. Only names written as strings.
+[[literals]]
+suffixes = [".py"]
+pattern = '''\b(?:set_experiment|create_experiment)\(\s*(?:\w+\s*=\s*)?["'](?P<value>[^"']+)["']'''
+kind = "mlflow-experiment"
+
+[[literals]]
+suffixes = [".py"]
+pattern = '''\bset_(?:tracking|registry)_uri\(\s*["'](?P<value>[^"']+)["']'''
+kind = "mlflow-tracking-uri"
+
+[[literals]]
+suffixes = [".py"]
+pattern = '''\bregistered_model_name\s*=\s*["'](?P<value>[^"']+)["']'''
+kind = "mlflow-model"
+role = "producer"
+
+[[literals]]
+suffixes = [".py"]
+pattern = '''\bregister_model\([^,]+,\s*(?:name\s*=\s*)?f?["'](?P<value>[^"']+)["']'''
+kind = "mlflow-model"
+role = "producer"
+
+# `models:/churn/Production`, `models:/churn@champion`: a registry read, by model name.
+[[literals]]
+suffixes = [".py", ".yaml", ".yml", ".sh"]
+pattern = '''models:/(?P<value>[\w .-]+?)(?:/(?P<version>[\w.-]+)|@(?P<alias>[\w.-]+))?(?=["'\s]|$)'''
+kind = "mlflow-model"
+role = "consumer"

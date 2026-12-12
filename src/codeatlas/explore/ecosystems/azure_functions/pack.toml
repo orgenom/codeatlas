@@ -1,0 +1,205 @@
+name = "azure_functions"
+description = "Azure Functions apps: triggers declared as decorators or attributes (Python v2, .NET, Java, Node v4) or as `function.json` bindings, with routes, schedules, queue and topic names."
+# `host.json` at the root of a function app. The name alone is not rare enough, so its text
+# must also carry the runtime schema version every function app's host file has.
+markers = ["host.json"]
+ignore = ["local.settings.json", "__blobstorage__", "__queuestorage__", "__azurite_db*"]
+
+[[present]]
+file = "host.json"
+contains = '"version"\s*:\s*"\d'
+
+# The trigger is written on the function itself. One candidate per file and kind of trigger.
+# Tests are excluded everywhere. Durable Functions (orchestration, activity and entity
+# triggers) are deliberately not entries: they are started by other functions, not from outside.
+
+# -- Python v2 model: decorators on a `func.FunctionApp()` or a Blueprint. ------------------
+# `route=` must be a keyword: Flask's `@app.route("/x")` is positional and does not match.
+[[entries]]
+suffixes = [".py"]
+exclude = ["test_*.py", "*_test.py", "**/tests/**"]
+pattern = '^\s*@\w+\.route\(\s*(?:route\s*=|.*\bauth_level\s*=)'
+what = "http-routes"
+trigger = "An HTTP request to /<routePrefix>/<route> (the prefix is `api` unless host.json changes it)."
+trigger_kind = "request"
+
+[[entries]]
+suffixes = [".py"]
+exclude = ["test_*.py", "*_test.py", "**/tests/**"]
+pattern = '^\s*@\w+\.(?:timer_trigger|schedule)\('
+what = "schedule"
+trigger = "An NCRONTAB schedule (six fields, seconds first)."
+trigger_kind = "timer"
+
+[[entries]]
+suffixes = [".py"]
+exclude = ["test_*.py", "*_test.py", "**/tests/**"]
+pattern = '^\s*@\w+\.(?:queue_trigger|service_bus_queue_trigger)\('
+what = "queue-worker"
+trigger = "A message arrives on a Storage or Service Bus queue."
+trigger_kind = "event"
+
+[[entries]]
+suffixes = [".py"]
+exclude = ["test_*.py", "*_test.py", "**/tests/**"]
+pattern = '^\s*@\w+\.(?:service_bus_topic_trigger|event_hub_message_trigger|event_grid_trigger|kafka_trigger)\('
+what = "message-listener"
+trigger = "An event arrives on a Service Bus topic, Event Hub, Event Grid or Kafka."
+trigger_kind = "event"
+
+[[entries]]
+suffixes = [".py"]
+exclude = ["test_*.py", "*_test.py", "**/tests/**"]
+pattern = '^\s*@\w+\.(?:blob_trigger|cosmos_db_trigger(?:_v3)?|sql_trigger)\('
+what = "event-function"
+trigger = "A blob is written or rows change in Cosmos DB or SQL."
+trigger_kind = "event"
+
+# -- .NET (isolated and in-process) and Java: attributes on a method parameter. -------------
+[[entries]]
+suffixes = [".cs", ".fs", ".java", ".kt"]
+exclude = ["**/*Tests/**", "**/src/test/**", "*Tests.cs", "*Test.java"]
+pattern = '[\[@(]\s*HttpTrigger\('
+what = "http-routes"
+trigger = "An HTTP request to /<routePrefix>/<Route or function name>."
+trigger_kind = "request"
+
+[[entries]]
+suffixes = [".cs", ".fs", ".java", ".kt"]
+exclude = ["**/*Tests/**", "**/src/test/**", "*Tests.cs", "*Test.java"]
+pattern = '[\[@(]\s*TimerTrigger\('
+what = "schedule"
+trigger = "An NCRONTAB schedule (six fields, seconds first)."
+trigger_kind = "timer"
+
+[[entries]]
+suffixes = [".cs", ".fs", ".java", ".kt"]
+exclude = ["**/*Tests/**", "**/src/test/**", "*Tests.cs", "*Test.java"]
+pattern = '[\[@(]\s*(?:QueueTrigger|ServiceBusTrigger|ServiceBusQueueTrigger|RabbitMQTrigger)\('
+what = "queue-worker"
+trigger = "A message arrives on a Storage, Service Bus or RabbitMQ queue (a Service Bus trigger with two names is a topic subscription)."
+trigger_kind = "event"
+
+[[entries]]
+suffixes = [".cs", ".fs", ".java", ".kt"]
+exclude = ["**/*Tests/**", "**/src/test/**", "*Tests.cs", "*Test.java"]
+pattern = '[\[@(]\s*(?:EventHubTrigger|EventGridTrigger|KafkaTrigger|ServiceBusTopicTrigger)\('
+what = "message-listener"
+trigger = "An event arrives on an Event Hub, Event Grid, Kafka or a Service Bus topic."
+trigger_kind = "event"
+
+[[entries]]
+suffixes = [".cs", ".fs", ".java", ".kt"]
+exclude = ["**/*Tests/**", "**/src/test/**", "*Tests.cs", "*Test.java"]
+pattern = '[\[@(]\s*(?:BlobTrigger|CosmosDBTrigger|SqlTrigger)\('
+what = "event-function"
+trigger = "A blob is written or rows change in Cosmos DB or SQL."
+trigger_kind = "event"
+
+# -- Node v4 model: `app.http('name', {...})` from `@azure/functions`. ----------------------
+# `app.get(` / `app.post(` are left to the Express-style packs: they mean the same thing here
+# but cannot be told apart by a line.
+[[entries]]
+suffixes = [".ts", ".js", ".mjs"]
+exclude = ["**/node_modules/**", "*.test.*", "*.spec.*"]
+pattern = '''\bapp\.http\(\s*['"]'''
+what = "http-routes"
+trigger = "An HTTP request to /<routePrefix>/<route or function name>."
+trigger_kind = "request"
+
+[[entries]]
+suffixes = [".ts", ".js", ".mjs"]
+exclude = ["**/node_modules/**", "*.test.*", "*.spec.*"]
+pattern = '''\bapp\.timer\(\s*['"]'''
+what = "schedule"
+trigger = "An NCRONTAB schedule (six fields, seconds first)."
+trigger_kind = "timer"
+
+[[entries]]
+suffixes = [".ts", ".js", ".mjs"]
+exclude = ["**/node_modules/**", "*.test.*", "*.spec.*"]
+pattern = '''\bapp\.(?:storageQueue|serviceBusQueue)\(\s*['"]'''
+what = "queue-worker"
+trigger = "A message arrives on a Storage or Service Bus queue."
+trigger_kind = "event"
+
+[[entries]]
+suffixes = [".ts", ".js", ".mjs"]
+exclude = ["**/node_modules/**", "*.test.*", "*.spec.*"]
+pattern = '''\bapp\.(?:serviceBusTopic|eventHub|eventGrid)\(\s*['"]'''
+what = "message-listener"
+trigger = "An event arrives on a Service Bus topic, Event Hub or Event Grid."
+trigger_kind = "event"
+
+[[entries]]
+suffixes = [".ts", ".js", ".mjs"]
+exclude = ["**/node_modules/**", "*.test.*", "*.spec.*"]
+pattern = '''\bapp\.(?:storageBlob|cosmosDB|sql)\(\s*['"]'''
+what = "event-function"
+trigger = "A blob is written or rows change in Cosmos DB or SQL."
+trigger_kind = "event"
+
+# -- function.json (v1 programming model): the script a function folder runs. ---------------
+[[references]]
+include = ["function.json"]
+pattern = '''"scriptFile"\s*:\s*"([^"]+)"'''
+resolve = "azure-script"
+
+# No `scriptFile`: the runtime looks for `index.js`, `__init__.py` or `run.csx` beside the
+# file. The row matches the `bindings` key every function.json has, only to give the resolver
+# a line to answer on.
+[[references]]
+include = ["function.json"]
+pattern = '''"(bindings)"\s*:'''
+resolve = "azure-script"
+
+# -- Names the trigger spells out. The value is consumed here; a producer is elsewhere. -----
+# Only when the name is on the trigger's own line. A `%Setting%` name is an app setting, not a name.
+[[literals]]
+suffixes = [".py"]
+pattern = '''@\w+\.(?:service_bus_)?queue_trigger\([^)]*\bqueue_name\s*=\s*["'](?P<value>[^"'%]+)["']'''
+kind = "queue"
+role = "consumer"
+
+[[literals]]
+suffixes = [".py"]
+pattern = '''@\w+\.service_bus_topic_trigger\([^)]*\btopic_name\s*=\s*["'](?P<value>[^"'%]+)["']'''
+kind = "topic"
+role = "consumer"
+
+[[literals]]
+suffixes = [".py"]
+pattern = '''@\w+\.route\(\s*route\s*=\s*["'](?P<value>[^"']+)["']'''
+kind = "route"
+
+[[literals]]
+suffixes = [".cs", ".fs", ".java", ".kt"]
+pattern = '''(?:QueueTrigger|ServiceBusQueueTrigger)\(\s*(?:\w+\s*=\s*)?"(?P<value>[^"%]+)"'''
+kind = "queue"
+role = "consumer"
+
+# `ServiceBusTrigger("orders", Connection = ...)` is a queue; with a second string it is
+# `("topic", "subscription")`.
+[[literals]]
+suffixes = [".cs", ".fs"]
+pattern = '''\bServiceBusTrigger\(\s*"(?P<value>[^"%]+)"\s*(?:,\s*\w+\s*=|\))'''
+kind = "queue"
+role = "consumer"
+
+[[literals]]
+suffixes = [".cs", ".fs"]
+pattern = '''\bServiceBusTrigger\(\s*"(?P<value>[^"%]+)"\s*,\s*"(?P<subscription>[^"]+)"'''
+kind = "topic"
+role = "consumer"
+
+[[literals]]
+suffixes = [".cs", ".fs", ".java", ".kt"]
+pattern = '''HttpTrigger\([^)]*\b[Rr]oute\s*=\s*"(?P<value>[^"]+)"'''
+kind = "route"
+
+[[literals]]
+suffixes = [".ts", ".js", ".mjs"]
+exclude = ["**/node_modules/**"]
+pattern = '''^\s*queueName\s*:\s*['"](?P<value>[^'"%]+)['"]'''
+kind = "queue"
+role = "consumer"

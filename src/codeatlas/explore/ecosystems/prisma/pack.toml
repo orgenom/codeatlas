@@ -1,0 +1,24 @@
+name = "prisma"
+description = "Prisma schemas: the datasource that proves the store, models as tables, and the migrations folder."
+# schema.prisma is the classic single file. A schema split over a folder (prisma/schema/*.prisma)
+# may name its files anything, so any .prisma file switches the pack on.
+markers = ["schema.prisma", "*.prisma"]
+# No language pack is required: the schema is its own language and the client may be
+# JavaScript, Python or Rust. The generator block says which, and detect.py records it.
+requires = ["datastore"]   # the engine names detect.py imports
+# The generated client, when `output` points into the source tree. This is the folder name the
+# Prisma documentation uses. Another `output` path cannot be ignored from here: globs are fixed.
+ignore = ["**/generated/prisma"]
+
+[languages]
+".prisma" = { name = "prisma", role = "data" }
+
+# Everything else needs the block structure (which lines are inside `datasource`, which
+# `@@map` belongs to which model), so it lives in detect.py.
+
+# Prisma 7 moved the connection URL out of the schema into `prisma.config.ts`:
+# `datasource: { url: env("DATABASE_URL") }`. The schema still names the provider.
+[[literals]]
+include = ["prisma.config.*"]
+pattern = '''\burl\s*:\s*env\(\s*["'`](\w+)["'`]'''
+kind = "datastore-env"

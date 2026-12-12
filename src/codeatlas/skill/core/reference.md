@@ -1,0 +1,141 @@
+# Reference
+
+Look names up here. An unknown field or kind is an error, so do not guess.
+
+## Fragment
+
+A JSON object with any of: `sources`, `entities`, `relationships`, `groups`, `flows`, `stories`, `constraints`, and rarely `styles`, `meta`, `layout`. Merged by id across files: entities, groups, flows, stories and sources by `id`, and a relationship by its `id` (or by kind and both ends if it has none). An entry may be partial: only the `id` and the fields being added, for example an entity's notes, a group's extra `members`, or a relationship's notes. Lists are joined, a plain value must agree, and nothing can be deleted or renamed by a later fragment: edit the fragment that holds it. Do not write `atlas_version`, `metric_defs` or `metrics.loc`: assembling adds them.
+
+## Source reference
+
+Used in an entity's `source` and in every `evidence` list.
+
+```json
+{ "source": "<source id>", "path": "src/app/main.py", "lines": [10, 24], "note": "optional" }
+```
+
+`path` is relative to the source root, with forward slashes: a file, a folder, or a glob (`*`, `**`). `lines` is 1-based, inclusive, and only allowed with a single file.
+
+In a fragment you may leave `lines` out and say what to find. Assembling replaces it with `lines`:
+
+```json
+{ "source": "<source id>", "path": "src/app/main.py", "find": "def add_todo(" }
+{ "source": "<source id>", "path": "src/app/main.py", "find": "def add_todo(", "until": "return todo" }
+```
+
+| Key | |
+|---|---|
+| `find` | A phrase copied from the first line you mean. Differences in spaces and line breaks are ignored. It must appear exactly once, or assembling stops and lists where it appears. |
+| `until` | A later phrase. The range ends on its line. Without it the range is the lines `find` spans. |
+| `after` | An earlier phrase. Only matches after it count. Use it when `find` appears more than once. |
+| `nth` | Take this match, counting from 1. The last resort. |
+
+To check a phrase before writing it: `{{cli}} cite <path> "<phrase>" --source <id> --work <work>`.
+
+## Source
+
+An entry in `00-sources.json`: `id`, `name`, `ignore` (globs left out of counts and coverage), `include` (globs counted although git or a built-in rule left them out), `depth`, `commands` (`does`, `cmd`, optional `cwd` and `note`), `needs` (tools with versions), `links` (`kind`, `url`, `label`).
+
+Do not write `teams`, `owner_rules` or an entity's `owners`: `assemble` reads them from CODEOWNERS and `.codeatlas/team.toml`. An entity or group may carry `links` you read in the repository (docs, design files, dashboards, runbooks): `{"kind": "docs", "url": "...", "label": "..."}`.
+
+## Entity
+
+| Field | |
+|---|---|
+| `id`, `kind`, `name` | Required. Id pattern: lowercase letters, digits, `.`, `_`, `/`, `-`. |
+| `parent` | The containing entity's id. |
+| `summary` | One sentence, 160 characters. |
+| `notes` | `[{ "aspect", "text", "evidence": [source references] }]` |
+| `origin` | `authored` (default), `generated`, `vendored`, `external`. |
+| `tech` | Language first, then runtime and frameworks: `["python", "fastapi"]`. |
+| `tags` | See below. |
+| `source` | Source references saying what the entity accounts for. May name more than one source. For a system, cite each source root (`"path": "."`). |
+| `layout` | `{ "importance": 0..1, "order": n, "near": ["id"], "arrangement": "row" }`. Rarely needed. |
+| `attrs` | Any extra facts, free-form. |
+| `child_atlas` | `{ "href": "other.atlas.json" }` |
+
+### Entity kinds
+
+{{vocab.entity_kinds}}
+
+### Tags with a meaning
+
+{{vocab.tags}}
+
+Other tags are allowed and searchable.
+
+## Relationship
+
+`kind`, `from`, `to` are required. Also `id` (needed if a flow uses it), `label`, `summary`, `notes`, `evidence`, `tags`, `weight`.
+
+{{#on_demand}}
+{{vocab.relationship_kinds}}
+{{/on_demand}}
+{{^on_demand}}
+The kinds and their direction are in Phase 3: Links.
+{{/on_demand}}
+
+## Group
+
+`id`, `kind`, `name`, `members` are required. Also `parent` (a group), `order`, `summary`, `notes`.
+
+{{#on_demand}}
+{{vocab.group_kinds}}
+{{/on_demand}}
+{{^on_demand}}
+The kinds are in Phase 6: Groups.
+{{/on_demand}}
+
+## Flow
+
+`id`, `name`, `trigger`, `steps` are required. Also `summary`, `tags`.
+
+A step: `at` (entity id, required), `caption` (required, 120 characters), `via` (relationship id), `condition`, `notes`, `evidence`, `carries` (what moves, 40 characters), `state` (`{ "to": <state id>, "of": <entity id> }`).
+
+A flow may also have `forks` (`flow`, `after`, `when`) and `rejoins` (`flow`, `at`). An entity may have a `lifecycle` (`of`, `states`, `transitions`), and a fragment may hold `constraints`. Phase 6b explains all of these.
+
+## Story
+
+`id`, `name`, `actor`, `beats` are required. Also `summary`, `tags`.
+
+{{#on_demand}}
+A beat has a `kind`, and any beat may carry a `caption` (120 characters) and `notes`:
+
+| Kind | Fields | Means |
+|---|---|---|
+| `flow` | `flow` (flow id) | That flow plays from start to end. |
+| `moment` | `caption` (required), `at` (entity id) | Something outside the code: a person plays, waits, decides. |
+| `repeat` | `label`, `beats`, `times` | The beats inside happen again and again. `label` says what one pass is. |
+| `choice` | `branches`: each `when` and `beats` | Exactly one branch is taken. A branch with no beats means nothing more happens. |
+| `together` | `tracks`: each `label` and `beats` | Every track runs, at the same time. |
+{{/on_demand}}
+{{^on_demand}}
+The beat kinds and their fields are in Phase 7b: Stories. Any beat may carry a `caption` (120 characters) and `notes`.
+{{/on_demand}}
+
+## Note aspects
+
+{{#on_demand}}
+{{vocab.aspects}}
+{{/on_demand}}
+{{^on_demand}}
+The aspects are in Phase 5: Notes.
+{{/on_demand}}
+
+## Commands
+
+| Command | Does |
+|---|---|
+| `{{cli}} init <work> --title T --root <id>=<folder> [--from <old atlas>]` | Creates the work folder and surveys each source. `--from` runs an earlier atlas again (phase 1, Running again). |
+| `{{cli}} survey <work> [--source <id>]` | Prints the measured facts. Long lists are summarised. `--section <name> --under <folder> --kind <kind> --full` prints the rest. |
+| `{{cli}} guide [<name>]` | Prints the field guide for an ecosystem the survey found, or lists them. |
+| `{{cli}} refs <work> [--source <id>] [--include-linked]` | Imports, loads and signals between files, lifted onto your entities as candidate links. |
+| `{{cli}} cite <path> "<phrase>" --source <id> --work <work>` | Finds the lines of a phrase. |
+| `{{cli}} cite-migrate <work> --from <old atlas> [--write]` | Moves line citations in your fragments to where their text is now. |
+| `{{cli}} outline <work or atlas>` | Prints every id as a tree, with links and flows. |
+| `{{cli}} assemble <work> -o <file> [--source <id>]` | Merges fragments into an atlas. `--source` builds one codebase alone. |
+| `{{cli}} check <file> --work <work>` | Says which gates are open and lists findings. |
+| `{{cli}} team who <file> <path or id>` | Says which team owns a path or entity, how to reach them, and which line decided it. |
+| `{{cli}} health <file>` | Lists dependency loops, links against the layers, and broken constraints. `check` runs the same as its `health` gate. |
+| `{{cli}} history <file> --work <work>` | Mines `git log` into `<name>.overlay.json` beside the atlas: hotspots, and things that change together. Skips sources not in git. |
+| `{{cli}} view <file> --work <work>` | Opens the 3D viewer. |

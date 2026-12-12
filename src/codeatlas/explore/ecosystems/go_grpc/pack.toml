@@ -1,0 +1,52 @@
+name = "go_grpc"
+description = "gRPC in Go: generated service stubs, the structs that implement them, full method names and dial targets."
+# The contract itself (.proto files, their services and methods) is the protobuf pack's.
+# This pack adds the Go side: who registers, who implements, who dials.
+requires = ["go", "protobuf"]
+# gRPC is a line in go.mod, so a repository that imports its stubs from another module is
+# covered too. `*_grpc.pb.go` files need not be here.
+
+[[present]]
+file = "go.mod"
+contains = '\bgoogle\.golang\.org/grpc\b'
+
+# pb.RegisterGreeterServer(s, &impl{}). The leading dot leaves out the generated
+# `func RegisterGreeterServer(` itself. Group 1 is the service.
+[[entries]]
+suffixes = [".go"]
+exclude = ["*_test.go"]
+pattern = '\w\.Register(\w+)Server\(\s*\w'
+what = "grpc-service"
+trigger = "A client calls a gRPC method."
+trigger_kind = "request"
+
+# Where the handlers are: a struct embedding pb.UnimplementedGreeterServer implements the
+# Greeter service. Group 1 is the service. The package qualifier is required so the
+# generated definition (`type UnimplementedGreeterServer struct{}`) stays out, which also
+# leaves out an implementation written in the same package as the generated code.
+[[entries]]
+suffixes = [".go"]
+pattern = '^\s*\w+\.Unimplemented(\w+)Server\s*$'
+what = "grpc-handlers"
+trigger = "A client calls a method of the service."
+trigger_kind = "request"
+
+# The server object the services are registered on. One per listening process.
+[[entries]]
+suffixes = [".go"]
+pattern = '\bgrpc\.NewServer\('
+what = "grpc-start"
+trigger = "The process starts serving gRPC."
+trigger_kind = "lifecycle"
+
+# Method and service names on the wire (`grpc-method`, `grpc-service`) belong to the contract:
+# the protobuf pack lists them from the .proto files. detect.py adds them from generated
+# stubs (`*.pb.go`) only for the names no .proto in this source declares, which is the case
+# when the stubs are checked in and the contract lives in another repository.
+
+# A dial target written as a literal: grpc.NewClient("orders:9090", ...). Most targets
+# come from configuration and are not found.
+[[literals]]
+suffixes = [".go"]
+pattern = '\bgrpc\.(?:NewClient|Dial|DialContext)\(\s*(?:\w+\s*,\s*)?"([^"]+)"'
+kind = "go-grpc-target"

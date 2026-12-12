@@ -1,0 +1,25 @@
+name = "node"
+description = "Node packages, their scripts, site pages, and relative imports."
+markers = ["package.json"]
+# Route trees TanStack Router and other file-router plugins write: imported by the app, never edited.
+generated = ["routeTree.gen.ts", "routeTree.gen.js"]
+
+[[ignore_beside]]
+manifest = "package.json"
+paths = ["build"]
+
+[languages]
+".ts" = "typescript"
+".tsx" = "typescript"
+".js" = "javascript"
+".jsx" = "javascript"
+".mjs" = "javascript"
+".cjs" = "javascript"
+".astro" = "astro"
+".vue" = "vue"
+".svelte" = "svelte"
+
+[[references]]
+suffixes = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".astro", ".vue", ".svelte"]
+pattern = '''(?:\bfrom\s+|\bimport\s*\(?\s*|\brequire\s*\(\s*)['"](\.{1,2}/[^'"]+)['"]'''
+resolve = "node-relative"

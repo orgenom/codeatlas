@@ -1,0 +1,25 @@
+name = "dart_frog"
+description = "Dart Frog servers: every file under routes/ is an HTTP route by its path, _middleware.dart wraps the folder below it."
+requires = ["dart"]
+# The generated server that `dart_frog dev` and `dart_frog build` write.
+ignore = [".dart_frog"]
+
+# Only a dependency line. A `routes/` folder alone is not proof: Flutter apps name folders so too.
+[[present]]
+file = "pubspec.yaml"
+contains = '^\s+dart_frog\s*:'
+
+# A route is a file: `routes/users/[id].dart` answers `/users/<id>`, `index.dart` answers its
+# folder. One candidate per folder. `[^_]` is passed through to the regex as "not an underscore",
+# which leaves `_middleware.dart` to the next row.
+[[entries]]
+files = "**/routes/**/[^_]*.dart"
+what = "http-routes"
+trigger = "A client sends an HTTP request to the path the file's location spells."
+trigger_kind = "request"
+
+[[entries]]
+files = "**/routes/**/_middleware.dart"
+what = "http-middleware"
+trigger = "A request to this folder or below passes through before its route."
+trigger_kind = "request"

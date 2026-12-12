@@ -1,0 +1,21 @@
+name = "knex"
+description = "Knex: the knexfile that proves the client, its migration folder, and tables the migrations create."
+requires = ["node", "datastore"]   # datastore: the engine names detect.py imports
+
+# The dependency, or the knexfile the knex CLI reads. Knex used only as a query builder,
+# configured inline, gives the tables its migrations create; the client needs the knexfile.
+# The value must look like a version, so a script of the same name does not count.
+[[present]]
+file = "package.json"
+contains = '''"knex"\s*:\s*"(?:[~^<>=v ]*\d|\*|latest|next|workspace:|catalog:|npm:|file:|link:|git[+:]|github:|https?:)'''
+
+[[present]]
+file = "knexfile.*"
+contains = '\S'
+
+# knex.schema.createTable("users", ...) and createTableIfNotExists. Sequelize's
+# queryInterface.createTable is left to the sequelize pack, so a table is not listed twice
+# when both are present.
+[[tables]]
+suffixes = [".js", ".ts", ".cjs", ".mjs"]
+pattern = '''(?<!queryInterface)\.createTable(?:IfNotExists)?\(\s*['"`](\w+)['"`]'''

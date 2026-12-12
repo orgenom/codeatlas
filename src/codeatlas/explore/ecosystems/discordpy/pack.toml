@@ -1,0 +1,123 @@
+name = "discordpy"
+description = "discord.py bots: bot and client roots, cogs loaded as extensions, slash commands, components and gateway events."
+requires = ["python"]
+# discord.py is a dependency, not a file. The pack is on where a Python manifest lists
+# `discord.py` (also spelled `discord-py` or `discord`) or one of the forks that keep its API
+# (`py-cord`, `nextcord`, `disnake`), or where a module imports one: a one-file bot counts.
+
+[[present]]
+file = "pyproject.toml"
+contains = '''(?i)(?:^|["',\[=])[ \t]*(?:discord(?:[.-]py)?|py-cord|nextcord|disnake)(?:\[[^\]]*\])?\s*(?:[=<>~!;@"',#]|$)'''
+
+[[present]]
+file = "requirements*.txt"
+contains = '''(?i)(?:^|["',\[=])[ \t]*(?:discord(?:[.-]py)?|py-cord|nextcord|disnake)(?:\[[^\]]*\])?\s*(?:[=<>~!;@"',#]|$)'''
+
+[[present]]
+file = "**/requirements/*.txt"
+contains = '''(?i)(?:^|["',\[=])[ \t]*(?:discord(?:[.-]py)?|py-cord|nextcord|disnake)(?:\[[^\]]*\])?\s*(?:[=<>~!;@"',#]|$)'''
+
+[[present]]
+file = "setup.cfg"
+contains = '''(?i)(?:^|["',\[=])[ \t]*(?:discord(?:[.-]py)?|py-cord|nextcord|disnake)(?:\[[^\]]*\])?\s*(?:[=<>~!;@"',#]|$)'''
+
+[[present]]
+file = "setup.py"
+contains = '''(?i)(?:^|["',\[=])[ \t]*(?:discord(?:[.-]py)?|py-cord|nextcord|disnake)(?:\[[^\]]*\])?\s*(?:[=<>~!;@"',#]|$)'''
+
+[[present]]
+file = "Pipfile"
+contains = '''(?i)(?:^|["',\[=])[ \t]*(?:discord(?:[.-]py)?|py-cord|nextcord|disnake)(?:\[[^\]]*\])?\s*(?:[=<>~!;@"',#]|$)'''
+
+[[present]]
+file = "*.py"
+contains = '^[ \t]*(?:from|import)[ \t]+(?:discord|nextcord|disnake)\b'
+
+# The python pack already reports prefix commands and `@app_commands.command(` / `@tree.command(`
+# together (bot-commands), `@bot.event` and `Cog.listener()` (bot-events, trigger_kind event),
+# `@tasks.loop(` (schedule) and `bot.run(` (bot-start). The rows below add what it lacks.
+
+# Application commands: registered with Discord by `tree.sync()`, picked from a menu, and
+# delivered as interactions. Counted apart from prefix commands because they exist outside
+# the code. Hybrid commands are both. Also the names pycord, nextcord and disnake use.
+[[entries]]
+suffixes = [".py"]
+pattern = '^\s*@(?:\w+\.)*(?:app_commands\.command|tree\.command|hybrid_command|hybrid_group|slash_command|user_command|message_command|context_menu)\(|^class\s+\w+\((?:\w+\.)?app_commands\.Group\b|=\s*(?:\w+\.)?app_commands\.Group\('
+what = "slash-commands"
+trigger = "A member picks an application command and Discord sends an interaction."
+trigger_kind = "person"
+
+# Buttons, selects and modals: callbacks that run when a member uses a message component.
+[[entries]]
+suffixes = [".py"]
+pattern = '^\s*@(?:discord\.)?ui\.(?:button|select)\(|^class\s+\w+\((?:[\w.]+,\s*)*(?:discord\.)?ui\.Modal\b'
+what = "bot-components"
+trigger = "A member presses a button, uses a select menu or submits a modal."
+trigger_kind = "person"
+
+# `@bot.listen()` adds a listener beside `@bot.event`. Events handled by overriding `on_*`
+# methods in a Bot or Client subclass come from detect.py, which can tell them from cog methods.
+[[entries]]
+suffixes = [".py"]
+pattern = '^\s*@\w+\.listen\('
+what = "bot-events"
+trigger = "Discord sends a gateway event."
+trigger_kind = "event"
+
+# The 2.x way to start: `async with bot: await bot.start(TOKEN)` under `asyncio.run`.
+# Same naming assumption as the python pack's `bot.run(` row.
+[[entries]]
+suffixes = [".py"]
+pattern = '\bawait\s+(?:self\.)?(?:bot|client)\.start\('
+what = "bot-start"
+trigger = "The bot process starts."
+trigger_kind = "lifecycle"
+
+# `await bot.load_extension("cogs.music")`: no import, so only this line links the two files.
+# The resolver wants the exact module: a name that is not in this source (`jishaku`, a typo)
+# resolves to nothing, where `python-import` would settle for the package above it.
+[[references]]
+suffixes = [".py"]
+pattern = '''\bload_extension\(\s*["']([\w.]+)["']'''
+resolve = "discord-extension"
+
+# A list of extensions loaded in a loop: `EXTENSIONS = ["cogs.music", "cogs.admin"]`.
+# Only strings that name a real module of this source resolve, so prose is not a risk.
+[[references]]
+suffixes = [".py"]
+pattern = '''(?<!_extension\()["']((?:cogs|extensions|exts|plugins|modules)\.[\w.]+)["']'''
+resolve = "discord-extension"
+
+# `load_extension(f"cogs.{name}")` in a loop over the folder: every extension in that package.
+# By name, not by path: the loop may filter. Open the loader before relying on it.
+# `reload_extension` and `unload_extension` are left out: an admin command that can reload
+# any cog does not depend on all of them.
+[[references]]
+suffixes = [".py"]
+pattern = '''\bload_extension\(\s*f["']([\w.]+)\.\{'''
+resolve = "discord-extension-folder"
+basis = "name"
+
+# Snowflake ids tie the code to one server: `get_channel(1234...)`, `discord.Object(id=1234...)`.
+[[literals]]
+suffixes = [".py"]
+pattern = '\b(?:get|fetch)_(?:channel|guild|role|user|member)\(\s*(\d{15,20})\s*\)'
+kind = "discord-id"
+
+[[literals]]
+suffixes = [".py"]
+pattern = '\bObject\(\s*(?:id\s*=\s*)?(\d{15,20})\s*\)'
+kind = "discord-id"
+
+[[literals]]
+suffixes = [".py"]
+pattern = '''\bcommand_prefix\s*=\s*["']([^"']+)["']'''
+kind = "discord-prefix"
+
+# A command's public name when the decorator sets one. Without `name=` it is the function name.
+[[literals]]
+suffixes = [".py"]
+pattern = '''^\s*@(?:\w+\.)*(?:command|hybrid_command|slash_command|context_menu|group)\(.*\bname\s*=\s*["']([^"']+)["']'''
+kind = "discord-command"
+
+# Environment reads (`os.getenv`, `os.environ`) are the python pack's `env` row.

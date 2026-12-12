@@ -1,0 +1,52 @@
+name = "dart_shelf"
+description = "HTTP servers on shelf and shelf_router: where the listener opens, route tables and their paths, middleware."
+requires = ["dart"]
+
+# shelf is only a dependency line. Without this test `.get('/x'` would also be every dio or
+# http client call of a Flutter app.
+[[present]]
+file = "pubspec.yaml"
+contains = '^\s+shelf(?:_router)?\s*:'
+
+# shelf_router: `router.get('/users/<id>', handler)`, `Router()..post('/x', h)`, and the
+# generator's `@Route.get('/x')`. The path must start with `/`. In a repository that also holds a
+# client app, its `dio.get('/x')` calls match too: check the folder. Tests are left out.
+[[entries]]
+suffixes = [".dart"]
+exclude = ["**/test/**", "*_test.dart"]
+pattern = '''\.(?:get|post|put|patch|delete|head|options|all)\(\s*r?['"]/|@Route\.\w+\(\s*r?['"]/'''
+what = "http-routes"
+trigger = "A client sends an HTTP request."
+trigger_kind = "request"
+
+# `shelf_io.serve(handler, host, port)`, `io.serve(...)`, or the bare `serve(` of a `show serve` import.
+[[entries]]
+suffixes = [".dart"]
+exclude = ["**/test/**", "*_test.dart"]
+pattern = '\b(?:shelf_io|io)\.serve\(|^\s*(?:(?:final|var)\s+\w+\s*=\s*)?(?:await\s+)?serve\('
+what = "http-start"
+trigger = "The process starts listening for HTTP."
+trigger_kind = "lifecycle"
+
+# `Pipeline().addMiddleware(logRequests())`: every request passes through, in order.
+[[entries]]
+suffixes = [".dart"]
+exclude = ["**/test/**", "*_test.dart"]
+pattern = '\.addMiddleware\('
+what = "http-middleware"
+trigger = "A request passes through before its handler."
+trigger_kind = "request"
+
+[[literals]]
+suffixes = [".dart"]
+exclude = ["**/test/**", "*_test.dart"]
+pattern = '''(?:\.|@Route\.)(?P<method>get|post|put|patch|delete|head|options|all)\(\s*r?['"](?P<value>/[^'"]*)['"]'''
+kind = "route"
+role = "producer"
+
+# `router.mount('/api/', other)`: the routes of `other` are joined to this prefix.
+[[literals]]
+suffixes = [".dart"]
+exclude = ["**/test/**", "*_test.dart"]
+pattern = '''\.mount\(\s*r?['"](/[^'"]*)['"]'''
+kind = "route-prefix"

@@ -1,0 +1,441 @@
+// Stories: flows composed into what someone lives through, end to end.
+//
+// This file is the part with no DOM in it. It turns the atlas's `stories` into
+// a tree the viewer can walk, then answers two questions about a tree:
+//
+//   sequence()  In what order do things happen? One stop per flow step, moment
+//               and decision, with loops unrolled and one branch of each choice
+//               taken. This is what Next and Play walk along.
+//   layout()    Where does each thing go on the storyboard? Time runs left to
+//               right, there is one lane per codebase, and loops, choices and
+//               things that happen together are boxes around their beats.
+//
+// A flow that belongs to no story is shown the same way, as a story of one
+// beat, so there is one way to step through behaviour and not two.
+import type { Note } from "../atlas/types";
+import type { FlowNode, World } from "../atlas/world";
+
+// -- the tree -----------------------------------------------------------------------------
+
+interface Common {
+  /** Where the beat sits in its story, such as `1.0.2`. Unique within the story. */
+  path: string;
+  caption: string | null;
+  notes: Note[];
+  doc: number;
+}
+export interface FlowBeat extends Common {
+  kind: "flow";
+  flow: FlowNode;
+}
+export interface MomentBeat extends Common {
+  kind: "moment";
+  caption: string;
+  at: string | null;
+}
+export interface RepeatBeat extends Common {
+  kind: "repeat";
+  label: string;
+  times: number | null;
+  beats: Beat[];
+}
+export interface ChoiceBeat extends Common {
+  kind: "choice";
+  branches: { when: string; beats: Beat[] }[];
+}
+export interface TogetherBeat extends Common {
+  kind: "together";
+  tracks: { label: string | null; beats: Beat[] }[];
+}
+export type Beat = FlowBeat | MomentBeat | RepeatBeat | ChoiceBeat | TogetherBeat;
+
+export interface Story {
+  id: string;
+  name: string;
+  actor: string | null;
+  summary: string | null;
+  beats: Beat[];
+  /** A flow shown by itself, not a story the atlas wrote. */
+  lone: boolean;
+}
+
+/** The atlas's raw beat, read loosely so a newer or older file still loads. */
+interface RawBeat {
+  kind?: string;
+  flow?: string;
+  caption?: string | null;
+  at?: string | null;
+  label?: string;
+  times?: number | null;
+  notes?: Note[];
+  beats?: RawBeat[];
+  branches?: { when: string; beats?: RawBeat[] }[];
+  tracks?: { label?: string | null; beats?: RawBeat[] }[];
+}
+interface RawStory {
+  id: string;
+  name: string;
+  actor?: string;
+  summary?: string | null;
+  beats?: RawBeat[];
+}
+
+/** How many times a loop is walked when the atlas gives no typical count. */
+export const DEFAULT_PASSES = 2;
+export const MAX_PASSES = 5;
+
+/** Every story in the world, in the order the atlas lists them. */
+export function storiesOf(world: World): Story[] {
+  const flows = new Map(world.flows.map((f) => [f.id, f]));
+  const out: Story[] = [];
+  world.docs.forEach((doc, index) => {
+    const read = (raws: RawBeat[] | undefined, base: string): Beat[] =>
+      (raws ?? []).flatMap((raw, i): Beat[] => {
+        const path = base ? `${base}.${i}` : String(i);
+        const common = { path, caption: raw.caption ?? null, notes: raw.notes ?? [], doc: index };
+        switch (raw.kind ?? "flow") {
+          case "flow": {
+            const flow = flows.get(doc.prefix + raw.flow);
+            return flow ? [{ ...common, kind: "flow", flow }] : [];
+          }
+          case "moment":
+            return [{ ...common, kind: "moment", caption: raw.caption ?? "", at: raw.at ? doc.prefix + raw.at : null }];
+          case "repeat":
+            return [{ ...common, kind: "repeat", label: raw.label ?? "again", times: raw.times ?? null, beats: read(raw.beats, path) }];
+          case "choice":
+            return [{ ...common, kind: "choice", branches: (raw.branches ?? []).map((b, j) => ({ when: b.when, beats: read(b.beats, `${path}.${j}`) })) }];
+          case "together":
+            return [{ ...common, kind: "together", tracks: (raw.tracks ?? []).map((t, j) => ({ label: t.label ?? null, beats: read(t.beats, `${path}.${j}`) })) }];
+          default:
+            return []; // a kind this viewer does not know is skipped, never an error
+        }
+      });
+    for (const raw of ((doc.atlas as { stories?: RawStory[] }).stories ?? [])) {
+      out.push({ id: doc.prefix + raw.id, name: raw.name, actor: raw.actor ?? null, summary: raw.summary ?? null, beats: read(raw.beats, ""), lone: false });
+    }
+  });
+  return out;
+}
+
+/** A flow as a story of one beat. */
+export function loneStory(flow: FlowNode): Story {
+  return {
+    id: `flow:${flow.id}`,
+    name: flow.raw.name,
+    actor: null,
+    summary: flow.raw.summary ?? null,
+    beats: [{ kind: "flow", path: "0", caption: null, notes: [], doc: flow.doc, flow }],
+    lone: true,
+  };
+}
+
+/** Every beat of a story, depth first. */
+export function* walk(beats: Beat[]): Generator<Beat> {
+  for (const beat of beats) {
+    yield beat;
+    if (beat.kind === "repeat") yield* walk(beat.beats);
+    else if (beat.kind === "choice") for (const b of beat.branches) yield* walk(b.beats);
+    else if (beat.kind === "together") for (const t of beat.tracks) yield* walk(t.beats);
+  }
+}
+
+export const flowsIn = (story: Story): FlowNode[] => [...new Set([...walk(story.beats)].flatMap((b) => (b.kind === "flow" ? [b.flow] : [])))];
+
+// -- order: what Next walks along ---------------------------------------------------------
+
+/** The reader's own decisions about one story: which branch, and how many times round. */
+export interface Route {
+  /** Choice path to the index of the branch taken. Unset means the first. */
+  choices: Map<string, number>;
+  /** Repeat path to how many passes to walk. */
+  passes: Map<string, number>;
+}
+export const emptyRoute = (): Route => ({ choices: new Map(), passes: new Map() });
+
+export interface Stop {
+  beat: Beat;
+  /** For a flow: 0 is the trigger, then steps from 1. */
+  step: number;
+  /** The loops this stop is inside, outermost first, with which pass it is on. */
+  loops: { path: string; label: string; pass: number; of: number }[];
+}
+
+export function passesOf(beat: RepeatBeat, route: Route): number {
+  return Math.max(1, Math.min(MAX_PASSES, route.passes.get(beat.path) ?? beat.times ?? DEFAULT_PASSES));
+}
+export function branchOf(beat: ChoiceBeat, route: Route): number {
+  return Math.max(0, Math.min(beat.branches.length - 1, route.choices.get(beat.path) ?? 0));
+}
+
+/** Every stop of a story in order, for the route the reader has picked. */
+export function sequence(story: Story, route: Route): Stop[] {
+  const out: Stop[] = [];
+  const visit = (beats: Beat[], loops: Stop["loops"]): void => {
+    for (const beat of beats) {
+      if (beat.kind === "flow") {
+        for (let step = 0; step <= beat.flow.steps.length; step++) out.push({ beat, step, loops });
+      } else if (beat.kind === "moment") {
+        out.push({ beat, step: 0, loops });
+      } else if (beat.kind === "repeat") {
+        const of = passesOf(beat, route);
+        for (let pass = 1; pass <= of; pass++) visit(beat.beats, [...loops, { path: beat.path, label: beat.label, pass, of }]);
+      } else if (beat.kind === "choice") {
+        out.push({ beat, step: 0, loops }); // the decision is a stop: this is where the reader picks an avenue
+        visit(beat.branches[branchOf(beat, route)]?.beats ?? [], loops);
+      } else {
+        for (const track of beat.tracks) visit(track.beats, loops);
+      }
+    }
+  };
+  visit(story.beats, []);
+  return out;
+}
+
+/** The first stop at or after `from` that is this beat (and this step of it), else the first anywhere. */
+export function findStop(stops: Stop[], path: string, step: number, from = 0): number {
+  const match = (s: Stop) => s.beat.path === path && s.step === step;
+  for (let i = Math.max(0, from); i < stops.length; i++) if (match(stops[i]!)) return i;
+  return stops.findIndex(match);
+}
+
+/**
+ * Make a beat reachable: pick, on every choice above it, the branch it is in.
+ * Returns whether the route changed.
+ */
+export function routeTo(story: Story, path: string, route: Route): boolean {
+  let changed = false;
+  const visit = (beats: Beat[]): boolean => {
+    for (const beat of beats) {
+      if (beat.path === path) return true;
+      if (beat.kind === "repeat" && visit(beat.beats)) return true;
+      if (beat.kind === "together" && beat.tracks.some((t) => visit(t.beats))) return true;
+      if (beat.kind === "choice") {
+        const index = beat.branches.findIndex((b) => visit(b.beats));
+        if (index >= 0) {
+          if (branchOf(beat, route) !== index) {
+            route.choices.set(beat.path, index);
+            changed = true;
+          }
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+  visit(story.beats);
+  return changed;
+}
+
+// -- lanes: whose code a thing happens in -------------------------------------------------
+
+export interface Lane {
+  key: string;
+  label: string;
+  /** The entity the lane stands for, when it is a codebase. */
+  entity: string | null;
+}
+export const ACTOR_LANE = "actor";
+export const OUTSIDE_LANE = "outside";
+
+/** The codebase an entity belongs to: the nearest repository above it, else nothing (it is outside them all). */
+export function homeOf(world: World, id: string): string | null {
+  for (const at of [id, ...world.ancestors(id)]) if (world.entities.get(at)?.raw.kind === "repository") return at;
+  return null;
+}
+
+// -- place: the storyboard ----------------------------------------------------------------
+
+export interface Dot {
+  x: number;
+  lane: number;
+  /** 0 is the trigger. */
+  step: number;
+  conditional: boolean;
+}
+export interface Item {
+  beat: FlowBeat | MomentBeat;
+  x: number;
+  w: number;
+  lane: number;
+  label: string;
+  /** Other lanes a flow passes through, when it is drawn closed. */
+  touches: number[];
+  /** A flow drawn open: one dot per step, each in the lane the step happens in. */
+  dots: Dot[] | null;
+  /** How many boxes it is inside. */
+  depth: number;
+  /** On an avenue the reader has not taken. */
+  dim: boolean;
+}
+export interface Column {
+  x: number;
+  w: number;
+  label: string;
+  index: number;
+  chosen: boolean;
+}
+export interface Region {
+  beat: RepeatBeat | ChoiceBeat | TogetherBeat;
+  x: number;
+  w: number;
+  depth: number;
+  label: string;
+  columns: Column[];
+  dim: boolean;
+}
+export interface Link {
+  from: { x: number; lane: number };
+  to: { x: number; lane: number };
+  dim: boolean;
+}
+export interface Board {
+  lanes: Lane[];
+  items: Item[];
+  regions: Region[];
+  links: Link[];
+  width: number;
+  /** How many heading rows the board needs above its lanes: one per level of box. */
+  depth: number;
+}
+
+export const SIZE = { char: 6.4, pad: 26, gap: 22, box: 12, dot: 26, minItem: 64, column: 40 };
+const textWidth = (text: string) => Math.ceil(text.length * SIZE.char);
+
+interface Port {
+  x: number;
+  lane: number;
+}
+interface Placed {
+  w: number;
+  in: Port | null;
+  out: Port | null;
+}
+
+/** Lay a story out. `open` is the path of the flow drawn with its steps showing. */
+export function layout(world: World, story: Story, route: Route, open: string | null = null): Board {
+  // Lanes first: the actor, then each codebase in the order the story reaches it, then everything outside.
+  const lanes: Lane[] = [];
+  const laneIndex = new Map<string, number>();
+  const lane = (key: string, label: string, entity: string | null): void => {
+    if (!laneIndex.has(key)) laneIndex.set(key, lanes.push({ key, label, entity }) - 1);
+  };
+  const keyOf = (entity: string | null): string => (entity ? (homeOf(world, entity) ?? OUTSIDE_LANE) : ACTOR_LANE);
+  const all = [...walk(story.beats)];
+  if (all.some((b) => b.kind === "moment" && !b.at)) lane(ACTOR_LANE, story.actor ?? "someone", null);
+  let outside = false;
+  for (const beat of all) {
+    const ids = beat.kind === "flow" ? beat.flow.steps.map((s) => s.at) : beat.kind === "moment" && beat.at ? [beat.at] : [];
+    for (const id of ids) {
+      const home = homeOf(world, id);
+      if (home) lane(home, world.entities.get(home)!.raw.name, home);
+      else outside = true;
+    }
+  }
+  if (outside) lane(OUTSIDE_LANE, "Outside", null);
+  if (!lanes.length) lane(ACTOR_LANE, story.actor ?? "someone", null);
+  const laneOf = (entity: string | null) => laneIndex.get(keyOf(entity)) ?? 0;
+
+  const items: Item[] = [];
+  const regions: Region[] = [];
+  const links: Link[] = [];
+  let deepest = 0;
+
+  const row = (beats: Beat[], x: number, depth: number, dim: boolean): Placed => {
+    let at = x;
+    let first: Port | null = null;
+    let last: Port | null = null;
+    beats.forEach((beat, i) => {
+      if (i) at += SIZE.gap;
+      const placed = place(beat, at, depth, dim);
+      if (placed.in && last) links.push({ from: last, to: placed.in, dim });
+      first ??= placed.in;
+      last = placed.out ?? last;
+      at += placed.w;
+    });
+    return { w: at - x, in: first, out: last };
+  };
+
+  const place = (beat: Beat, x: number, depth: number, dim: boolean): Placed => {
+    if (beat.kind !== "flow" && beat.kind !== "moment") deepest = Math.max(deepest, depth + 1); // a box has a heading row
+    if (beat.kind === "moment") {
+      const w = Math.max(SIZE.minItem, textWidth(beat.caption.length > 34 ? `${beat.caption.slice(0, 33)}…` : beat.caption) + SIZE.pad);
+      const l = laneOf(beat.at);
+      items.push({ beat, x, w, lane: l, label: beat.caption, touches: [], dots: null, depth, dim });
+      return { w, in: { x, lane: l }, out: { x: x + w, lane: l } };
+    }
+    if (beat.kind === "flow") {
+      const stepLanes = beat.flow.steps.map((s) => laneOf(s.at));
+      const l = stepLanes[0] ?? 0;
+      const label = beat.flow.raw.name;
+      if (beat.path === open) {
+        const count = beat.flow.steps.length + 1;
+        const w = Math.max(textWidth(label) + SIZE.pad, count * SIZE.dot + SIZE.box);
+        const start = x + (w - count * SIZE.dot) / 2 + SIZE.dot / 2;
+        const dots: Dot[] = [{ x: start, lane: l, step: 0, conditional: false }];
+        beat.flow.steps.forEach((s, i) => dots.push({ x: start + (i + 1) * SIZE.dot, lane: stepLanes[i]!, step: i + 1, conditional: Boolean(s.raw.condition) }));
+        items.push({ beat, x, w, lane: l, label, touches: [], dots, depth, dim });
+        deepest = Math.max(deepest, depth + 1); // an open flow is a box with a title of its own
+        return { w, in: { x: dots[0]!.x, lane: l }, out: { x: dots[dots.length - 1]!.x, lane: dots[dots.length - 1]!.lane } };
+      }
+      const w = Math.max(SIZE.minItem, textWidth(label) + SIZE.pad);
+      items.push({ beat, x, w, lane: l, label, touches: [...new Set(stepLanes)].filter((s) => s !== l), dots: null, depth, dim });
+      return { w, in: { x, lane: l }, out: { x: x + w, lane: l } };
+    }
+    if (beat.kind === "repeat") {
+      const inner = row(beat.beats, x + SIZE.box, depth + 1, dim);
+      const label = `↻ ${beat.label}`;
+      const w = Math.max(inner.w + SIZE.box * 2, textWidth(label) + 60 + MAX_PASSES * 12);
+      regions.push({ beat, x, w, depth, label, columns: [], dim });
+      return { w, in: inner.in, out: inner.out };
+    }
+    // A choice or things at once: one column each, side by side, under a heading of its own.
+    const parts = beat.kind === "choice" ? beat.branches.map((b) => ({ label: b.when, beats: b.beats })) : beat.tracks.map((t) => ({ label: t.label ?? "meanwhile", beats: t.beats }));
+    const taken = beat.kind === "choice" ? branchOf(beat, route) : -1;
+    const columns: Column[] = [];
+    let at = x + SIZE.box;
+    let enter: Port | null = null;
+    let leave: Port | null = null;
+    parts.forEach((part, index) => {
+      const chosen = beat.kind === "together" || index === taken;
+      const inner = row(part.beats, at + SIZE.box / 2, depth + 1, dim || !chosen);
+      const w = Math.max(inner.w + SIZE.box, textWidth(part.label) + 30, SIZE.column);
+      columns.push({ x: at, w, label: part.label, index, chosen });
+      if (chosen) {
+        enter ??= inner.in;
+        leave = inner.out ?? leave;
+      }
+      at += w + 6;
+    });
+    const w = at - 6 + SIZE.box - x;
+    regions.push({ beat, x, w, depth, label: beat.kind === "choice" ? "one of" : "at the same time", columns, dim });
+    return { w, in: enter, out: leave };
+  };
+
+  const placed = row(story.beats, SIZE.box, 0, false);
+  return { lanes, items, regions, links, width: placed.w + SIZE.box * 2, depth: deepest };
+}
+
+// -- time: when the story first reaches each thing -----------------------------------------
+
+/** For every entity a story touches (and everything containing it): the order it is first reached, from 1. */
+export function reachOrder(world: World, story: Story): Map<string, number> {
+  const out = new Map<string, number>();
+  let n = 0;
+  const reach = (id: string) => {
+    n++;
+    for (const at of [id, ...world.ancestors(id)]) if (!out.has(at)) out.set(at, n);
+  };
+  for (const beat of walk(story.beats)) {
+    if (beat.kind === "flow") for (const step of beat.flow.steps) reach(step.at);
+    else if (beat.kind === "moment" && beat.at) reach(beat.at);
+  }
+  return out;
+}
+
+/** Flows that pass through the same place as a stop, other than the one being followed: avenues to take from here. */
+export function avenues(world: World, stop: Stop): FlowNode[] {
+  const at = stop.beat.kind === "flow" ? stop.beat.flow.steps[Math.max(0, stop.step - 1)]?.at : stop.beat.kind === "moment" ? stop.beat.at : null;
+  if (!at) return [];
+  const current = stop.beat.kind === "flow" ? stop.beat.flow.id : null;
+  return world.flows.filter((f) => f.id !== current && f.steps.some((s) => s.at === at));
+}

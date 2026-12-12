@@ -1,0 +1,325 @@
+"""Running the exploration again over code that has moved on.
+
+A second run should keep what the first one settled: each source's settings
+(name, ignore, depth, commands), the ids of things that still exist, and the
+citations that still point at the same code. Three helpers do that:
+
+- :func:`seed_sources` carries an old atlas's source settings into the new
+  ``00-sources.json``, with the revision and address read afresh.
+- :func:`rename_map` proposes a source-prefixed id for every old id that lacks
+  one (rule 4 of the skill came later than some atlases), and
+  :func:`apply_renames` rewrites a fragment with it. ``assemble`` applies the
+  work folder's ``renames.json`` to every fragment before merging.
+- :func:`migrate_citations` re-anchors line citations whose code moved, by
+  looking for the text they cited nearest the old lines.
+"""
+
+from __future__ import annotations
+
+import re
+import subprocess
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from .cite import _all, _flatten, _norm, quote_still_there
+
+#: Source fields that are the explorer's decisions, kept from the old atlas.
+KEPT_SOURCE_FIELDS = ("name", "ignore", "depth", "commands", "needs", "links", "x-include")
+#: Sections whose entries carry an id that a rename may change.
+ID_SECTIONS = ("entities", "relationships", "groups", "flows", "stories", "constraints")
+#: Fields that hold the id of an entity, relationship, group, flow or story.
+ID_FIELDS = frozenset({
+    "id", "parent", "from", "to", "at", "via", "of", "flow", "entity", "group", "relationship",
+    "near",
+})  # fmt: skip
+#: Fields whose value is a list of ids.
+ID_LISTS = frozenset({"members"})
+#: Subtrees whose ids are not atlas ids: a lifecycle's states and transitions.
+NOT_IDS = frozenset({"lifecycle", "state"})
+RENAMES_FILE = "renames.json"
+
+
+def seed_sources(old: dict[str, Any], fresh: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+    """The new run's sources: each fresh entry, with the old atlas's settings for that id.
+
+    ``fresh`` is what ``init`` would write for each source today (kind, revision, url).
+    ``x-include`` goes back to ``include``, which is what a fragment uses.
+    """
+    previous = {s.get("id"): s for s in old.get("sources", [])}
+    out: list[dict[str, Any]] = []
+    for source_id, entry in fresh.items():
+        merged = dict(entry)
+        before = previous.get(source_id, {})
+        for key in KEPT_SOURCE_FIELDS:
+            if key in before:
+                merged["include" if key == "x-include" else key] = before[key]
+        out.append(merged)
+    return out
+
+
+def _home_source(entity: dict[str, Any], entities: dict[str, dict[str, Any]]) -> str | None:
+    """The one source an entity's own references, or its nearest ancestor's, point into."""
+    seen: set[str] = set()
+    current: dict[str, Any] | None = entity
+    while current is not None and current.get("id") not in seen:
+        seen.add(str(current.get("id")))
+        found = {r.get("source") for r in current.get("source", []) if r.get("source")}
+        if len(found) == 1:
+            return str(found.pop())
+        if len(found) > 1:
+            return None
+        current = entities.get(str(current.get("parent")))
+    return None
+
+
+def rename_map(old: dict[str, Any]) -> dict[str, str]:
+    """Old id to new id, for every id that does not start with a source id.
+
+    An entity goes under the source its files are in (its own, or its nearest
+    ancestor's). A relationship, flow or group follows the entity it starts
+    from, a story its first flow, a constraint the entity its rule starts from.
+    Anything whose source cannot be told is left alone, as is anything whose
+    new id is taken.
+    """
+    sources = [str(s.get("id")) for s in old.get("sources", []) if s.get("id")]
+
+    def prefixed(ident: str) -> bool:
+        return any(ident == s or ident.startswith(s + "/") for s in sources)
+
+    entities = {str(e.get("id")): e for e in old.get("entities", [])}
+    home: dict[str, str | None] = {eid: _home_source(e, entities) for eid, e in entities.items()}
+    taken = {
+        str(x.get("id")) for section in ID_SECTIONS for x in old.get(section, []) if x.get("id")
+    }
+    out: dict[str, str] = {}
+
+    def propose(ident: str | None, source: str | None) -> None:
+        if not ident or not source or prefixed(ident) or ident in out:
+            return
+        new = f"{source}/{ident}"
+        if new not in taken:
+            out[ident] = new
+            taken.add(new)
+
+    for eid in entities:
+        propose(eid, home[eid])
+    for rel in old.get("relationships", []):
+        propose(rel.get("id"), home.get(str(rel.get("from"))))
+    for group in old.get("groups", []):
+        members = group.get("members", [])
+        propose(group.get("id"), home.get(str(members[0])) if members else None)
+    flow_home: dict[str, str | None] = {}
+    for flow in old.get("flows", []):
+        steps = flow.get("steps", [])
+        flow_home[str(flow.get("id"))] = home.get(str(steps[0].get("at"))) if steps else None
+        propose(flow.get("id"), flow_home[str(flow.get("id"))])
+    for story in old.get("stories", []):
+        first = next(_beat_flows(story.get("beats", [])), None)
+        propose(story.get("id"), flow_home.get(str(first)))
+    for rule in old.get("constraints", []):
+        propose(rule.get("id"), home.get(str(rule.get("forbid_from", {}).get("entity"))))
+    return out
+
+
+def _beat_flows(beats: list[Any]) -> Iterator[str]:
+    for beat in beats:
+        if isinstance(beat, dict):
+            if beat.get("flow"):
+                yield str(beat["flow"])
+            for key in ("beats", "branches", "tracks"):
+                yield from _beat_flows(beat.get(key, []))
+
+
+def apply_renames(node: Any, renames: dict[str, str]) -> Any:
+    """A copy of a fragment (or any part of one) with every id in ``renames`` replaced."""
+    if not renames:
+        return node
+    if isinstance(node, list):
+        return [apply_renames(item, renames) for item in node]
+    if not isinstance(node, dict):
+        return node
+    out: dict[str, Any] = {}
+    for key, value in node.items():
+        if key in NOT_IDS and isinstance(value, dict) and key != "state":
+            out[key] = value
+        elif key == "state" and isinstance(value, dict):
+            # A step's state: `of` names an entity, `to` names a state.
+            out[key] = {**value, **({"of": renames.get(value["of"], value["of"])}
+                                    if isinstance(value.get("of"), str) else {})}  # fmt: skip
+        elif key in ID_FIELDS and isinstance(value, str):
+            out[key] = renames.get(value, value)
+        elif key in ID_LISTS and isinstance(value, list):
+            out[key] = [renames.get(v, v) if isinstance(v, str) else v for v in value]
+        else:
+            out[key] = apply_renames(value, renames)
+    return out
+
+
+# ------------------------------------------------------------------ moving citations
+
+#: Reads a file as it was at a revision: ``(source, revision, path) -> text or None``.
+OldReader = Callable[[str, str, str], "str | None"]
+_SPACE = re.compile(r"\s+")
+
+
+def git_reader(roots: dict[str, Path]) -> OldReader:
+    """Reads old file versions with ``git show``. None when git or the revision is missing."""
+    cache: dict[tuple[str, str, str], str | None] = {}
+
+    def read(source: str, revision: str, path: str) -> str | None:
+        key = (source, revision, path)
+        if key not in cache:
+            root = roots.get(source)
+            text = None
+            if root is not None:
+                try:
+                    done = subprocess.run(
+                        ["git", "-C", str(root), "show", f"{revision}:{path}"],
+                        capture_output=True, check=False,
+                    )  # fmt: skip
+                    if done.returncode == 0:
+                        text = done.stdout.decode("utf-8", errors="replace")
+                except OSError:
+                    text = None
+            cache[key] = text
+        return cache[key]
+
+    return read
+
+
+@dataclass
+class Moved:
+    where: str
+    path: str
+    old: tuple[int, int]
+    new: tuple[int, int] | None
+    #: ``moved``, ``lost`` (the text is not in the file any more) or ``unknown`` (no old text).
+    what: str
+
+    def format(self) -> str:
+        if self.new is None:
+            return f"{self.what:<7} {self.where}: {self.path} {self.old[0]}-{self.old[1]}"
+        return (
+            f"{self.what:<7} {self.where}: {self.path} {self.old[0]}-{self.old[1]} -> "
+            f"{self.new[0]}-{self.new[1]}"
+        )
+
+
+@dataclass
+class Migration:
+    changes: list[Moved] = field(default_factory=list)
+    unchanged: int = 0
+
+    @property
+    def moved(self) -> list[Moved]:
+        return [c for c in self.changes if c.what == "moved"]
+
+
+def _flat(lines: list[str]) -> str:
+    return _SPACE.sub(" ", " ".join(lines)).strip()
+
+
+def _nearest(current: list[str], wanted: list[str], near: int) -> tuple[int, int] | None:
+    """Where a block of lines appears in ``current``, the occurrence nearest line ``near``."""
+    size = len(wanted)
+    target = _flat(wanted)
+    if not target:
+        return None
+    hits = [
+        start
+        for start in range(0, max(len(current) - size + 1, 0))
+        if _flat(current[start : start + size]) == target
+    ]
+    if not hits:
+        return None
+    best = min(hits, key=lambda s: (abs(s + 1 - near), s))
+    return best + 1, best + size
+
+
+def migrate_citations(
+    fragments: list[tuple[str, dict[str, Any]]],
+    revisions: dict[str, str],
+    roots: dict[str, Path],
+    read_old: OldReader,
+) -> Migration:
+    """Re-anchor every line citation in the fragments, in place.
+
+    The old text of a citation is its ``x-quote`` when it has one, else the
+    cited lines of the file at the old atlas's revision of that source. The
+    citation moves to where that text now is, nearest its old place. A
+    citation made with ``find`` is left alone: assembling finds it anyway.
+    """
+    result = Migration()
+    texts: dict[Path, list[str] | None] = {}
+
+    def current(source: str, path: str) -> list[str] | None:
+        root = roots.get(source)
+        if root is None:
+            return None
+        file = root / path
+        if file not in texts:
+            try:
+                texts[file] = file.read_text(encoding="utf-8", errors="replace").splitlines()
+            except OSError:
+                texts[file] = None
+        return texts[file]
+
+    def visit(node: Any, where: str) -> None:
+        if isinstance(node, list):
+            for i, item in enumerate(node):
+                visit(item, f"{where}/{i}")
+            return
+        if not isinstance(node, dict):
+            return
+        lines, source, path = node.get("lines"), node.get("source"), node.get("path")
+        if (
+            isinstance(lines, list) and len(lines) == 2 and isinstance(source, str)
+            and isinstance(path, str) and "find" not in node
+        ):  # fmt: skip
+            _migrate_one(node, where, (int(lines[0]), int(lines[1])), source, path)
+        for key, value in node.items():
+            visit(value, f"{where}/{key}")
+
+    def _migrate_one(node: dict[str, Any], where: str, old: tuple[int, int], source: str,
+                     path: str) -> None:  # fmt: skip
+        now = current(source, path)
+        if now is None:
+            return
+        quote = node.get("x-quote")
+        if isinstance(quote, str) and quote.strip():
+            text = "\n".join(now)
+            if quote_still_there(text, quote, old):
+                result.unchanged += 1
+                return
+            flat = _flatten(text)
+            hits = [flat.line_of[at] for at in _all(flat.text, _norm(quote))]
+            if hits:
+                start = min(hits, key=lambda n: (abs(n - old[0]), n))
+                found: tuple[int, int] | None = (start, start + old[1] - old[0])
+            else:
+                found = None
+        else:
+            revision = revisions.get(source)
+            text = read_old(source, revision, path) if revision else None
+            if text is None:
+                result.changes.append(Moved(where, path, old, None, "unknown"))
+                return
+            wanted = text.splitlines()[old[0] - 1 : old[1]]
+            if now[old[0] - 1 : old[1]] == wanted:
+                result.unchanged += 1
+                return
+            found = _nearest(now, wanted, old[0])
+        if found is None:
+            result.changes.append(Moved(where, path, old, None, "lost"))
+            return
+        if found == old:
+            result.unchanged += 1
+            return
+        node["lines"] = [found[0], found[1]]
+        result.changes.append(Moved(where, path, old, found, "moved"))
+
+    for name, fragment in fragments:
+        visit(fragment, name)
+    return result

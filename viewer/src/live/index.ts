@@ -1,0 +1,132 @@
+// Live data on the map. See docs/live.md for the whole picture.
+//
+// The server (`codeatlas view --live`) places traces, logs, errors and metrics
+// on atlas entities and streams rolling sums to the page. This module turns
+// them into a layer (layer.ts), moving beads and sparks (beads.ts), a panel
+// section and hover cards (describe.ts), and the Live bar (control.ts). With no
+// server, a `<name>.runtime.json` snapshot beside the atlas is drawn instead.
+//
+// The core knows one thing about it: app.ts calls `mountLive` once the scene
+// is up. Everything else goes through the registries.
+import { loadOverlay } from "../atlas/overlay";
+import { siblingName, type AtlasFile } from "../host";
+import type { SceneOverlay } from "../scene/SceneView";
+import type { Api } from "../ui/api";
+import { Beads, type BeadColors } from "./beads";
+import { mountControl } from "./control";
+import { setReplay } from "./describe";
+import { installRealtime } from "./layer";
+import type { FlowTrace } from "./model";
+import { live } from "./store";
+import "./live.css";
+
+export interface Stage {
+  addOverlay(overlay: SceneOverlay): () => void;
+  invalidate(): void;
+}
+
+/** Recompose at most this often for live numbers, however fast they arrive. */
+const REDRAW_MS = 1800;
+
+let unmount: (() => void) | null = null;
+
+export async function mountLive(root: HTMLElement, api: Api, stage: Stage, file: AtlasFile, redraw: () => void): Promise<void> {
+  unmount?.();
+  unmount = null;
+  live.close();
+  const endpoints = api.host.live ?? null;
+  if (endpoints) {
+    live.connect(endpoints);
+  } else {
+    const snapshot = await api.host.runtime?.(file).catch(() => null);
+    if (snapshot == null) return;
+    // A snapshot is an overlay of kind "runtime": checked against the overlay schema, its ids against the atlas.
+    const checked = loadOverlay(snapshot, siblingName(file.name, "runtime"), (id) => api.world.entities.has(id));
+    api.problems.push(...checked.problems);
+    if (!checked.overlay || !live.loadSnapshot(checked.overlay as Parameters<typeof live.loadSnapshot>[0])) return;
+  }
+
+  const colors = (): BeadColors => {
+    const t = api.world.theme.tokens;
+    return { bead: t["accent-1"] ?? "#6ea8fe", failed: t.bad ?? "#ff5c5c", info: t.muted ?? "#9aa4b2", warn: t.warn ?? "#ffc857", error: t.bad ?? "#ff5c5c" };
+  };
+  const beads = new Beads(colors());
+  const removeBeads = stage.addOverlay(beads);
+  installRealtime(() => api.store.state.show);
+
+  // Live data is on by default once it is there.
+  if (!api.store.state.show.has("live")) api.store.set({ show: new Set([...api.store.state.show, "live"]) });
+
+  let last = 0;
+  let pending = 0;
+  const schedule = () => {
+    if (pending) return;
+    const wait = Math.max(0, REDRAW_MS - (performance.now() - last));
+    pending = window.setTimeout(() => {
+      pending = 0;
+      last = performance.now();
+      if (api.store.state.show.has("live") || api.store.state.show.has("realtime")) redraw();
+    }, wait);
+  };
+
+  let following: string | null = null;
+  const followFlow = () => {
+    const id = api.store.state.flow?.id ?? null;
+    if (id === following) return;
+    following = id;
+    void live.followFlow(live.status === "snapshot" ? null : id);
+  };
+
+  const stopLive = live.subscribe((event, delta) => {
+    if (event === "state" || event === "flow") schedule();
+    if (event === "status" && live.status === "live") schedule();
+    if (event === "tick" && delta && api.store.state.show.has("live") && api.store.state.motion) {
+      beads.setFrame(api.frame());
+      beads.add(api.world, delta);
+      if (beads.active) stage.invalidate();
+    }
+  });
+  const stopStore = api.store.subscribe((_, changed) => {
+    if (changed.has("flow")) followFlow();
+    if (changed.has("theme")) beads.setColors(colors());
+    if (changed.has("show") && !api.store.state.show.has("live")) beads.clear();
+  });
+  followFlow();
+
+  setReplay((trace: FlowTrace, flow: string) => replay(api, beads, stage, trace, flow));
+  const stopControl = mountControl(root, api);
+
+  unmount = () => {
+    stopLive();
+    stopStore();
+    stopControl();
+    removeBeads();
+    setReplay(null);
+    window.clearTimeout(pending);
+    live.close();
+  };
+}
+
+/**
+ * Play one real request along the map with its own timing, slowed so the
+ * eye can follow: the whole trace takes at least four seconds.
+ */
+function replay(api: Api, beads: Beads, stage: Stage, trace: FlowTrace, flowId: string): void {
+  const steps = trace.steps.map((s, i) => (s ? { ...s, index: i } : null)).filter((s): s is NonNullable<typeof s> => s != null);
+  if (steps.length < 2) {
+    api.notify("This trace touched too few of the flow's steps to replay.");
+    return;
+  }
+  const scale = Math.max(1, 4000 / Math.max(1, trace.duration_ms));
+  beads.setFrame(api.frame());
+  for (let i = 1; i < steps.length; i++) {
+    const [from, to] = [steps[i - 1]!, steps[i]!];
+    const delay = (from.offset_ms * scale) / 1000;
+    window.setTimeout(() => {
+      beads.add(api.world, { edges: [[from.entity, to.entity, 1, to.error ? 1 : 0]], entities: {}, logs: [] });
+      stage.invalidate();
+    }, delay * 1000);
+  }
+  const speed = scale > 1.5 ? `, slowed ${Math.round(scale)} times` : "";
+  api.notify(`Replaying a ${Math.round(trace.duration_ms)} ms request through ${api.world.flows.find((f) => f.id === flowId)?.raw.name ?? flowId}${speed}.`);
+}

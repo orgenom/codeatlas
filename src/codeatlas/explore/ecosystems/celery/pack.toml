@@ -1,0 +1,96 @@
+name = "celery"
+description = "Celery: worker apps, task names for pairing producers with workers, beat schedules and brokers."
+requires = ["python", "datastore"]
+# State files that `celery beat` writes beside the code.
+ignore = ["celerybeat-schedule*", "celerybeat.pid"]
+# Celery is a dependency, not a file. The pack is on where a Python manifest lists `celery`
+# (with or without extras such as `celery[redis]`) or where a module imports it.
+
+[[present]]
+file = "pyproject.toml"
+contains = '''(?i)(?:^|["',\[=])[ \t]*celery(?:\[[^\]]*\])?\s*(?:[=<>~!;@"',#]|$)'''
+
+[[present]]
+file = "requirements*.txt"
+contains = '''(?i)(?:^|["',\[=])[ \t]*celery(?:\[[^\]]*\])?\s*(?:[=<>~!;@"',#]|$)'''
+
+[[present]]
+file = "**/requirements/*.txt"
+contains = '''(?i)(?:^|["',\[=])[ \t]*celery(?:\[[^\]]*\])?\s*(?:[=<>~!;@"',#]|$)'''
+
+[[present]]
+file = "setup.cfg"
+contains = '''(?i)(?:^|["',\[=])[ \t]*celery(?:\[[^\]]*\])?\s*(?:[=<>~!;@"',#]|$)'''
+
+[[present]]
+file = "setup.py"
+contains = '''(?i)(?:^|["',\[=])[ \t]*celery(?:\[[^\]]*\])?\s*(?:[=<>~!;@"',#]|$)'''
+
+[[present]]
+file = "Pipfile"
+contains = '''(?i)(?:^|["',\[=])[ \t]*celery(?:\[[^\]]*\])?\s*(?:[=<>~!;@"',#]|$)'''
+
+[[present]]
+file = "*.py"
+contains = '^[ \t]*(?:from|import)[ \t]+(?:celery)\b'
+
+# The python pack already reports `@app.task` / `@shared_task` (queue-task), one line per file.
+# Task names, declared and sent, are literals from detect.py and the rows below.
+
+[[entries]]
+suffixes = [".py"]
+pattern = '^\s*(\w+)\s*=\s*(?:celery\.)?Celery\('
+what = "queue-worker"
+trigger = "A worker process starts (`celery -A <module> worker`)."
+trigger_kind = "lifecycle"
+
+# The schedule table (`app.conf.beat_schedule = {`, `CELERY_BEAT_SCHEDULE = {`, a
+# `beat_schedule=` keyword) or schedules added in code. One line per file that holds one.
+[[entries]]
+suffixes = [".py"]
+pattern = '\b(?:beat_schedule|CELERY_?BEAT_SCHEDULE)\b\s*[=:]|\.add_periodic_task\('
+what = "schedule"
+trigger = "Celery beat sends a task when its timer fires."
+trigger_kind = "timer"
+
+# Dotted module names in strings: the settings object and the task modules to import.
+# Only the first module of an `include=[...]` list on the same line is read.
+[[references]]
+suffixes = [".py"]
+pattern = '''\.config_from_object\(\s*["']([\w.]+)'''
+resolve = "python-import"
+
+[[references]]
+suffixes = [".py"]
+pattern = '''\b(?:include|imports)\s*=\s*[\[(]\s*["']([\w.]+)["']'''
+resolve = "python-import"
+
+# Producer side, by name: `app.send_task("billing.charge")`, `signature("billing.charge")`,
+# and the `"task": "billing.charge"` field of a beat schedule entry.
+[[literals]]
+suffixes = [".py"]
+pattern = '''\b(?:send_task|signature)\(\s*["']([\w.\-]+)["']'''
+kind = "task-name"
+
+[[literals]]
+suffixes = [".py"]
+pattern = '''["']task["']\s*:\s*["']([\w.\-]+)["']'''
+kind = "task-name"
+
+# Queue names on tasks, calls and routes. Three rows because a literal is one capture group.
+[[literals]]
+suffixes = [".py"]
+pattern = '''\bqueue\s*=\s*["']([\w.\-]+)["']'''
+kind = "queue"
+
+[[literals]]
+suffixes = [".py"]
+pattern = '''\bQueue\(\s*["']([\w.\-]+)["']'''
+kind = "queue"
+
+[[literals]]
+suffixes = [".py"]
+pattern = '''["']queue["']\s*:\s*["']([\w.\-]+)["']'''
+kind = "queue"
+
+# No `env` row here: the python pack owns it.

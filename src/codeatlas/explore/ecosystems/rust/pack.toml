@@ -1,0 +1,90 @@
+name = "rust"
+description = "Rust crates and Cargo workspaces: targets, path dependencies, module references, timers, FFI exports and env names."
+markers = ["Cargo.toml"]
+# rustfmt's backup files.
+ignore = ["*.rs.bk"]
+
+# Cargo's build output, only beside a manifest: `src/target/` is a perfectly good module folder.
+[[ignore_beside]]
+manifest = "Cargo.toml"
+paths = ["target"]
+
+[languages]
+".rs" = "rust"
+"cargo.toml" = { name = "cargo-manifest", role = "config" }
+
+# What is NOT here, on purpose:
+# - `fn main`: detect.py reads the targets from Cargo.toml, so each binary is named, and an
+#   example or a build script is not mistaken for the program.
+# - `#[test]`, `#[tokio::test]`, `#[bench]`: a test is not a place where the product starts.
+# - `tokio::spawn(`: it is on every other line of async code. Timers below are the precise part.
+# - Frameworks. Web and RPC servers (axum, actix-web, Rocket, warp, tonic), clap and Bevy are
+#   packs of their own (rust_web, rust_clap, bevy), each on when a Cargo.toml names the crate.
+
+# Timers inside async code: a tokio interval, or a cron line given to tokio-cron-scheduler.
+[[entries]]
+suffixes = [".rs"]
+pattern = '\b(?:tokio::)?time::interval(?:_at)?\(|\bJob::new(?:_async)?\(\s*"'
+what = "schedule"
+trigger = "A timer fires."
+trigger_kind = "timer"
+
+# Functions another language calls: the C ABI, a Python module, a wasm start, a Node add-on.
+# `extern "C" {` blocks (calls going OUT) are left to the unit's `ffi` detail.
+[[entries]]
+suffixes = [".rs"]
+pattern = '^\s*#\[(?:unsafe\()?(?:no_mangle|export_name\b)|^\s*#\[pymodule\b|^\s*#\[wasm_bindgen\(start\)\]|^\s*#\[napi\b'
+what = "ffi-exports"
+trigger = "Code in another language calls an exported function."
+trigger_kind = "request"
+
+# `mod foo;` is foo.rs or foo/mod.rs. An inline `mod foo { }` has no `;` and is not matched.
+[[references]]
+suffixes = [".rs"]
+pattern = '^\s*(?:pub(?:\([^)]*\))?\s+)?mod\s+(\w+)\s*;'
+resolve = "rust-mod"
+
+# `#[path = "x.rs"] mod foo;` names the file itself.
+[[references]]
+suffixes = [".rs"]
+pattern = '#\[path\s*=\s*"([^"]+)"\]'
+resolve = "rust-include"
+
+# `use crate::a::{b::X, c};`, `use super::x`, `use other_crate::m::Y` for a path dependency.
+# Resolved to the deepest module FILE on the path, never to an item. One line only: the
+# later lines of a `use` that is broken over several lines are not read.
+[[references]]
+suffixes = [".rs"]
+pattern = '^\s*(?:pub(?:\([^)]*\))?\s+)?use\s+([^;]+)'
+resolve = "rust-use"
+
+# `crate::db::pool::connect()` written in an expression, with no `use`. First one on a line.
+[[references]]
+suffixes = [".rs"]
+pattern = '^(?!\s*//)(?!\s*(?:pub\S*\s+)?use\s).*?\b(crate::\w+(?:::\w+)*)'
+resolve = "rust-use"
+
+# Files compiled into the binary: SQL, templates, generated code kept in the tree.
+[[references]]
+suffixes = [".rs"]
+pattern = '\binclude(?:_str|_bytes)?!\(\s*"([^"]+)"'
+resolve = "rust-include"
+
+# A build script that compiles protobuf (tonic-build, prost-build) names the contract files.
+[[references]]
+suffixes = ["build.rs"]
+pattern = '"([^"]+\.proto)"'
+resolve = "rust-include"
+
+# Environment read at run time and at compile time (`env!`). A clap argument's `env = "X"`
+# is the rust_clap pack's row.
+# Cargo's own `CARGO_*` and `OUT_DIR` are not something the outside sets.
+[[literals]]
+suffixes = [".rs"]
+pattern = '\benv::var(?:_os)?\(\s*"(\w+)"'
+kind = "env"
+
+[[literals]]
+suffixes = [".rs"]
+pattern = '\b(?:option_)?env!\(\s*"((?!CARGO_|OUT_DIR)\w+)"'
+kind = "env"

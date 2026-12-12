@@ -1,0 +1,16 @@
+{
+  "findings": [
+    {
+      "kind": "against_grain",
+      "entities": [
+        "repo",
+        "widgets/button"
+      ],
+      "relationships": [
+        3
+      ],
+      "constraint": null,
+      "text": "repo (Data) depends on button (UI), against 3 of 4 links between layers."
+    }
+  ]
+}

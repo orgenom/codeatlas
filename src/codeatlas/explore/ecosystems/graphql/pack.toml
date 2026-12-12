@@ -1,0 +1,61 @@
+name = "graphql"
+description = "GraphQL schema files, their root operations, operation documents, and the code generators that read them."
+# Schema and operation files, and the config files only GraphQL tooling uses. `codegen.ts` and
+# `codegen.yml` are read once the pack is on, and are not markers: the names are too general.
+# A project whose schema exists only in code (code-first, or SDL in a string) with no such
+# file does not switch the pack on.
+markers = [
+    "*.graphql", "*.graphqls", "*.gql",
+    ".graphqlrc", ".graphqlrc.*", "graphql.config.*", "apollo.config.*", "relay.config.*",
+    "gqlgen.yml", "gqlgen.yaml",
+]
+
+[languages]
+".graphql" = { name = "graphql", role = "data" }
+".graphqls" = { name = "graphql", role = "data" }
+".gql" = { name = "graphql", role = "data" }
+
+# Schema files are read in detect.py, which counts root fields and gives one candidate per
+# file. These two rows are for SDL written inside code (a `gql` template, a Python string).
+# `type Query = {` in TypeScript has an `=` and does not match.
+[[entries]]
+suffixes = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".py", ".rb", ".go", ".cs", ".java", ".kt"]
+pattern = '^\s*(?:extend\s+)?type\s+(?:Query|Mutation)\s*(?:@[^{]*)?\{'
+what = "graphql-operations"
+trigger = "A client sends a query or a mutation."
+trigger_kind = "request"
+
+[[entries]]
+suffixes = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".py", ".rb", ".go", ".cs", ".java", ".kt"]
+pattern = '^\s*(?:extend\s+)?type\s+Subscription\s*(?:@[^{]*)?\{'
+what = "graphql-subscriptions"
+trigger = "A client subscribes, then the server pushes on each event."
+trigger_kind = "event"
+
+# `#import "./fragment.graphql"` (graphql-tag/loader, graphql-import).
+[[references]]
+suffixes = [".graphql", ".graphqls", ".gql"]
+pattern = '''^\s*#\s*import\s+(?:.*\sfrom\s+)?["']([^"']+)["']'''
+resolve = "graphql-path"
+
+# A tooling config naming its schema: on the key's own line, or as a list item below it.
+# A glob resolves to every file it matches. A URL resolves to nothing, and detect.py
+# reports it as a dependency instead.
+[[references]]
+suffixes = ["codegen.ts", "codegen.js", "codegen.cjs", "codegen.mjs", "codegen.yml", "codegen.yaml", "codegen.json", ".graphqlrc", ".graphqlrc.yml", ".graphqlrc.yaml", ".graphqlrc.json", "graphql.config.js", "graphql.config.ts", "graphql.config.yml", "graphql.config.yaml", "graphql.config.json", "apollo.config.js", "apollo.config.cjs", "apollo.config.ts", "relay.config.js", "relay.config.json", "gqlgen.yml", "gqlgen.yaml"]
+pattern = '''(?:\b(?:schema|localSchemaFile)["']?\s*:\s*\[?\s*|^\s*-\s+)["']?([^"'\s,\]\[{}]+\.(?:graphqls?|gql|json))'''
+resolve = "graphql-path"
+
+# A type declared in one schema file and used in another file (a split schema, or an
+# operation document naming an input type or a fragment's type). Matched by name.
+[[declarations]]
+suffixes = [".graphql", ".graphqls", ".gql"]
+declare = '^(?:type|input|enum|interface|union|scalar)\s+(\w+)'
+comment = "#"
+
+# A named operation is how a client, a persisted-query list and server logs call a request.
+# Anonymous operations have no name to collect.
+[[literals]]
+suffixes = [".graphql", ".gql", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".vue", ".svelte", ".py", ".kt", ".swift", ".cs"]
+pattern = '^\s*(?:query|mutation|subscription)\s+([A-Za-z_]\w*)\s*[({@]'
+kind = "graphql-operation"

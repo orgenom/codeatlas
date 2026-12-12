@@ -1,0 +1,43 @@
+name = "js_workspaces"
+description = "npm, Yarn, pnpm and Lerna workspaces: the members, which are apps or shared libraries, and which member uses which."
+# Why one pack for four tools: npm, Yarn and Bun share the `workspaces` field of package.json,
+# pnpm moves the same list to pnpm-workspace.yaml, and Lerna (5+) reads whichever of those exists.
+# The model is the same in all of them (a root, member folders found by glob, members linked by
+# package name), so one field guide covers them. Task runners that sit on top have their own
+# model and guide: see the `turborepo` and `nx` packs. Aliases live in the `tsconfig` pack.
+#
+# Aliases live in the `tsconfig` pack, which this one requires: a member imported through a
+# `paths` alias is that pack's reference, and the resolver here leaves the line to it.
+requires = ["node", "tsconfig"]
+# Yarn Berry "zero-install" repositories commit the dependency cache and the PnP loader to git.
+# Lock files are left alone: the node pack does not ignore them, and this pack should not
+# change what a plain package counts.
+ignore = [".yarn/cache", ".yarn/unplugged", ".yarn/releases", ".yarn/sdks", ".pnp.cjs", ".pnp.js", ".pnp.loader.mjs"]
+
+# A workspace is declared in one of three places. npm, Yarn and Bun have no file of their own:
+# the list is a field of the root package.json.
+[[present]]
+file = "package.json"
+contains = '"workspaces"\s*:'
+
+[[present]]
+file = "pnpm-workspace.yaml"
+contains = '\S'
+
+[[present]]
+file = "lerna.json"
+contains = '\S'
+
+
+# A bare import of a workspace member: `from "@acme/ui"`, `require("@acme/ui/button")`.
+# The node pack resolves only `./` and `../`. This row matches every bare specifier (it must:
+# the member names are not known to a table) and the resolver drops, with one dictionary
+# lookup, everything that is not a declared member. Left out on purpose: `#subpath` imports
+# and `node:` builtins (never a member), and template-string or computed specifiers.
+# basis is "name": the line names a package, and package.json (exports, main, or the src/
+# convention when the manifest points at build output) decides the file.
+[[references]]
+suffixes = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs", ".astro", ".vue", ".svelte"]
+pattern = '''(?:\bfrom\s+|\bimport\s*\(?\s*|\brequire\s*\(\s*)['"]((?:@[\w.-]+/)?[\w-][\w.-]*(?:/[^'"]*)?)['"]'''
+resolve = "js-workspace-package"
+basis = "name"

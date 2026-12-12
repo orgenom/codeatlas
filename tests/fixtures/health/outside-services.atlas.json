@@ -1,0 +1,30 @@
+{
+  "atlas_version": "0.2.0",
+  "meta": { "title": "Two codebases and the services outside them", "description": "bot and site both talk to chat and payments, and each service calls back into one of them. Neither codebase needs the other, so there is no loop. shop and stock do need each other." },
+  "entities": [
+    { "id": "bot", "kind": "repository", "name": "bot" },
+    { "id": "bot/client", "kind": "module", "name": "client", "parent": "bot" },
+    { "id": "bot/hook", "kind": "interface", "name": "hook", "parent": "bot" },
+    { "id": "site", "kind": "repository", "name": "site" },
+    { "id": "site/client", "kind": "module", "name": "client", "parent": "site" },
+    { "id": "site/hook", "kind": "interface", "name": "hook", "parent": "site" },
+    { "id": "outside", "kind": "cluster", "name": "Outside services" },
+    { "id": "outside/chat", "kind": "external_service", "name": "Chat", "parent": "outside", "origin": "external" },
+    { "id": "outside/payments", "kind": "external_service", "name": "Payments", "parent": "outside" },
+    { "id": "outside/vendor", "kind": "package", "name": "vendored sdk", "parent": "outside", "origin": "external" },
+    { "id": "shop", "kind": "repository", "name": "shop" },
+    { "id": "stock", "kind": "repository", "name": "stock" }
+  ],
+  "relationships": [
+    { "kind": "calls", "from": "bot/client", "to": "outside/chat" },
+    { "kind": "calls", "from": "outside/chat", "to": "site/hook" },
+    { "kind": "calls", "from": "site/client", "to": "outside/payments" },
+    { "kind": "calls", "from": "outside/payments", "to": "bot/hook" },
+    { "kind": "calls", "from": "bot/hook", "to": "bot/client" },
+    { "kind": "calls", "from": "site/hook", "to": "site/client" },
+    { "kind": "depends_on", "from": "site/client", "to": "outside/vendor" },
+    { "kind": "calls", "from": "outside/vendor", "to": "bot/hook" },
+    { "kind": "calls", "from": "shop", "to": "stock" },
+    { "kind": "calls", "from": "stock", "to": "shop" }
+  ]
+}

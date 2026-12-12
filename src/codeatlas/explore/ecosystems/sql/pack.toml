@@ -1,0 +1,17 @@
+name = "sql"
+description = "SQL files: migration folders by convention, their order, and the tables they create."
+# No markers: present wherever a .sql file is.
+
+[languages]
+# Schema and migrations are what the code runs against, not the code itself, so they do not
+# count towards code totals. A codebase that is mostly stored procedures is the exception:
+# its map should say so in words.
+".sql" = { name = "sql", role = "data" }
+
+# One row per created table, with the line. Group 1 is the bare name: a schema prefix and
+# quotes ("public"."users", `users`, [dbo].[users]) are dropped so the name pairs with an ORM
+# model. Temporary tables are left out on purpose (nothing outside the session sees them),
+# and so are ALTER and DROP: the map wants what exists, not each change to it.
+[[tables]]
+suffixes = [".sql"]
+pattern = '''(?i)^\s*create\s+(?:or\s+replace\s+)?(?:unlogged\s+)?table\s+(?:if\s+not\s+exists\s+)?(?:[\w"`\[\]]+\.)?["`\[]?(\w+)'''

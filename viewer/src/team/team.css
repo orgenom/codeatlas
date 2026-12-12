@@ -1,0 +1,19 @@
+/* The answer card: owners, links and the run-it card in the detail panel. */
+.team-section .owner { display: flex; flex-direction: column; gap: 4px; padding: 4px 0; }
+.team-section .owner + .owner { border-top: 1px solid var(--panel-border); padding-top: 8px; }
+.team-section .owner-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.team-section .owner-name { font-weight: 600; background: transparent; border-color: transparent; padding: 0; color: var(--ink); text-decoration: underline dotted; cursor: pointer; }
+.team-section .owner-share { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 11.5px; }
+.team-section .owner-share .bar { display: inline-block; width: 40px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 12%, transparent); overflow: hidden; }
+.team-section .owner-share .bar i { display: block; height: 100%; background: var(--accent-1); }
+.team-section .origin { font-size: 10.5px; color: var(--muted); }
+.team-section .origin-proposed { border-style: dashed; }
+.team-section .contact, .team-section .command { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.team-section .kind { color: var(--muted); font-size: 11.5px; min-width: 40px; }
+.team-section .command code { font: 12px/1.4 ui-monospace, Consolas, monospace; background: color-mix(in srgb, var(--ink) 8%, transparent); padding: 2px 6px; border-radius: 4px; overflow-wrap: anywhere; flex: 1 1 140px; }
+.team-section .command .hint { flex-basis: 100%; margin: 0 0 0 48px; }
+.team-section .run-it { display: flex; flex-direction: column; gap: 6px; }
+.team-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.link-chip { text-decoration: none; color: var(--ink); display: inline-flex; gap: 6px; align-items: baseline; }
+.link-chip .link-kind { color: var(--muted); font-size: 10.5px; }
+.link-chip:hover { border-color: var(--accent-1); }

@@ -1,0 +1,31 @@
+{
+  "name": "fence",
+  "category": "enclosure",
+  "version": "0.1",
+  "meaning": "A soft boundary: a layer or a domain.",
+  "good_for": [
+    "layer",
+    "domain"
+  ],
+  "fallback": "plate",
+  "params": {
+    "height": {
+      "type": "number",
+      "default": 0.3,
+      "min": 0.05,
+      "max": 5,
+      "bindable": false
+    },
+    "dash": {
+      "type": "boolean",
+      "default": true,
+      "bindable": false
+    },
+    "terrace": {
+      "type": "boolean",
+      "default": false,
+      "bindable": false,
+      "description": "Stand the members on a raised floor, higher for layers earlier in the order (order 1 on top), so layers read as a stepped stack."
+    }
+  }
+}

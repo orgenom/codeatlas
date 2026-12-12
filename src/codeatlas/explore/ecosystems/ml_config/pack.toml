@@ -1,0 +1,116 @@
+name = "ml_config"
+description = "Experiment configuration: Hydra config groups composed by `defaults:`, `_target_` class paths, OmegaConf and plain YAML/JSON config files that a script names."
+requires = ["python"]
+# A config folder AND a dependency that says what reads it (both must hold). The folder names
+# are Hydra's own (`conf`) and the ones research code uses. A Hydra app whose config folder
+# has another name does not switch the pack on.
+markers = [
+    "**/conf/**/*.yaml", "**/conf/**/*.yml",
+    "**/configs/**/*.yaml", "**/configs/**/*.yml", "**/configs/**/*.json",
+    "**/config/**/*.yaml", "**/config/**/*.yml",
+    "**/cfg/**/*.yaml", "**/cfg/**/*.yml",
+]
+# What a Hydra run writes: `outputs/<date>/<time>/.hydra/` and `multirun/` for sweeps.
+ignore = ["outputs", "multirun", ".hydra"]
+
+[[present]]
+file = "requirements*.txt"
+contains = '''(?i)^\s*(?:hydra-core|omegaconf|hydra-zen|torch|pytorch|tensorflow(?:-[\w-]+)?|keras|jax|scikit-learn|lightning|pytorch-lightning|transformers|xgboost|lightgbm)\s*(?:[<>=!~\[;#@]|$)'''
+
+[[present]]
+file = "**/requirements/*.txt"
+contains = '''(?i)^\s*(?:hydra-core|omegaconf|hydra-zen|torch|pytorch|tensorflow(?:-[\w-]+)?|keras|jax|scikit-learn|lightning|pytorch-lightning|transformers|xgboost|lightgbm)\s*(?:[<>=!~\[;#@]|$)'''
+
+[[present]]
+file = "pyproject.toml"
+contains = '''(?i)["'](?:hydra-core|omegaconf|hydra-zen|torch|pytorch|tensorflow(?:-[\w-]+)?|keras|jax|scikit-learn|lightning|pytorch-lightning|transformers|xgboost|lightgbm)\s*(?:[<>=!~\[;@]|["'])'''
+
+[[present]]
+file = "pyproject.toml"
+contains = '''(?i)^\s*["']?(?:hydra-core|omegaconf|hydra-zen|torch|pytorch|tensorflow(?:-[\w-]+)?|keras|jax|scikit-learn|lightning|pytorch-lightning|transformers|xgboost|lightgbm)["']?\s*=\s*["'{]'''
+
+[[present]]
+file = "setup.py"
+contains = '''(?i)["'](?:hydra-core|omegaconf|hydra-zen|torch|pytorch|tensorflow(?:-[\w-]+)?|keras|jax|scikit-learn|lightning|pytorch-lightning|transformers|xgboost|lightgbm)\s*(?:[<>=!~\[;@]|["'])'''
+
+[[present]]
+file = "environment*.y*ml"
+contains = '''(?i)^\s*-\s*(?:hydra-core|omegaconf|hydra-zen|torch|pytorch|tensorflow(?:-[\w-]+)?|keras|jax|scikit-learn|lightning|pytorch-lightning|transformers|xgboost|lightgbm)\s*(?:[<>=!~\[]|$)'''
+
+# A manifest-less repository: the script that Hydra decorates, by its conventional names.
+[[present]]
+file = "*train*.py"
+contains = '^\s*@hydra\.main\(|^\s*(?:import|from)\s+(?:hydra|omegaconf)\b'
+
+[[present]]
+file = "main.py"
+contains = '^\s*@hydra\.main\(|^\s*(?:import|from)\s+(?:hydra|omegaconf)\b'
+
+# `@hydra.main` turns a function into a command line whose arguments are config overrides
+# (`model=resnet lr=0.01`, `--multirun`). The python pack does not know the decorator.
+[[entries]]
+suffixes = [".py"]
+pattern = '^\s*@hydra\.main\('
+what = "cli"
+trigger = "Someone runs the script; Hydra composes the config and applies the overrides on the command line."
+trigger_kind = "person"
+
+# The decorator names its primary config, when both arguments are on the decorator's line
+# (either order). A decorator wrapped over several lines is not read, nor is
+# `initialize(config_path=...)` + `compose(config_name=...)`, which are two separate calls.
+[[references]]
+suffixes = [".py"]
+pattern = '''@hydra\.main\([^)]*config_path\s*=\s*["']([^"']+)["'][^)]*config_name\s*=\s*["']([^"']+)["']'''
+resolve = "hydra-main"
+
+[[references]]
+suffixes = [".py"]
+pattern = '''@hydra\.main\([^)]*config_name\s*=\s*["']([^"']+)["'][^)]*config_path\s*=\s*["']([^"']+)["']'''
+resolve = "hydra-main"
+
+# A config file a script names in a string: `OmegaConf.load("configs/train.yaml")`,
+# `yaml.safe_load(open(...))`, an argparse default. Counted only when the file exists, seen
+# from the script's folder or from the root. A path given on the command line is not here.
+[[references]]
+suffixes = [".py"]
+pattern = '''["']([\w./-]+\.(?:ya?ml|json))["']'''
+resolve = "ml-config-file"
+
+# `defaults:` composition. These two patterns match any YAML list item, so the resolver
+# checks that the item is in the `defaults` list of the citing file and that the option file
+# exists: `- model: resnet`, `- override /optim: adam`, `- optional local: dev`, `- base`.
+# Leaves out options chosen by interpolation (`- model: ${arch}`) and on the command line.
+[[references]]
+suffixes = [".yaml", ".yml"]
+pattern = '''^\s*-\s+((?:override\s+|optional\s+)*/?[\w/.-]+(?:@[\w.]+)?)\s*:\s*([\w/.-]+)\s*(?:#.*)?$'''
+resolve = "hydra-default"
+
+[[references]]
+suffixes = [".yaml", ".yml"]
+pattern = '''^\s*-\s+(/?[\w/.-]+)(?:@[\w.]+)?\s*(?:#.*)?$'''
+resolve = "hydra-default"
+
+# `_target_: pkg.module.Class` is what `hydra.utils.instantiate` builds: the link from a config
+# to code. In-repo targets become references; every target is also a literal, because an
+# outside one (`torch.optim.AdamW`) says which library class the config selects.
+[[references]]
+suffixes = [".yaml", ".yml", ".json"]
+pattern = '''["']?_target_["']?\s*:\s*["']?([\w.]+)'''
+resolve = "hydra-target"
+
+[[literals]]
+suffixes = [".yaml", ".yml", ".json"]
+pattern = '''["']?_target_["']?\s*:\s*["']?(?P<value>[\w.]+)'''
+kind = "ml-hydra-target"
+
+# Paths a config hands to a stage, in the kinds the ml_training pack uses, so a stage can be
+# chained to the config that names its checkpoint or dataset. `key: value` lines only.
+[[literals]]
+suffixes = [".yaml", ".yml"]
+pattern = '''^\s*(?:-\s+)?(?P<key>[\w.-]+)\s*:\s*["']?(?P<value>[^"'\s#]+\.(?:pt|pth|ckpt|safetensors|onnx|pkl|pickle|joblib|h5|keras))["']?\s*(?:#.*)?$'''
+kind = "ml-artifact"
+
+[[literals]]
+suffixes = [".yaml", ".yml"]
+pattern = '''^\s*(?:-\s+)?(?P<key>[\w.-]+)\s*:\s*["']?(?P<value>[^"'\s#]+\.(?:parquet|csv|tsv|jsonl|npy|npz|feather|arrow|tfrecord))["']?\s*(?:#.*)?$'''
+kind = "ml-dataset"

@@ -1,0 +1,7 @@
+{
+  "relationships": [
+    {"id": "codeatlas/tests-verifies-instructions", "kind": "verifies", "from": "codeatlas/tests", "to": "codeatlas/py/skill/instructions",
+     "summary": "test_skill.py renders every profile and fails when the instructions name a command, gate or tag the tool does not have.",
+     "evidence": [{"source": "codeatlas", "path": "tests/test_skill.py", "find": "\"\"\"The profile layer, and that the instructions cannot drift from the tool.\"\"\""}]}
+  ]
+}

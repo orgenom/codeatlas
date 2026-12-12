@@ -1,0 +1,49 @@
+name = "sveltekit"
+description = "SvelteKit apps: +page/+layout/+server route files, server load functions, form actions, hooks, the $lib alias, $env names."
+# A plain Svelte + Vite project has a svelte.config too. Only one that names the kit
+# (an adapter import, `@sveltejs/kit`, or a `kit:` block) switches this pack on.
+markers = ["svelte.config.*"]
+requires = ["node", "tsconfig"]   # `.svelte`, package.json unit, relative imports; written aliases
+# Generated types, the generated tsconfig and the dev build.
+ignore = [".svelte-kit"]
+
+[[present]]
+file = "svelte.config.*"
+contains = '@sveltejs/(?:kit|adapter-)|svelte-adapter-|\bkit\s*:'
+
+# Route files are found by path in detect.py: one candidate per surface (pages, endpoints,
+# server loads, form actions) and one `route` literal per page and endpoint. In SvelteKit
+# every route is its own folder, so a `files` glob here would give a line per route.
+
+# `$lib/x` is `src/lib/x`. SvelteKit writes the alias into `.svelte-kit/tsconfig.json`,
+# which is generated and not in the source, so the tsconfig pack cannot know it. Where a
+# tsconfig in the source does resolve it, the resolver answers nothing.
+# Left out: custom `kit.alias` entries, and the virtual modules `$app/*`, `$env/*`, `./$types`.
+[[references]]
+suffixes = [".svelte", ".ts", ".js", ".mjs"]
+pattern = '''(?:\bfrom\s+|\bimport\s*\(?\s*)['"](\$lib(?:/[^'"\s]*)?)['"]'''
+resolve = "sveltekit-lib"
+
+# `import { DATABASE_URL, API_KEY } from "$env/static/private"` (or `/public`): each name
+# is an environment variable. One-line imports only.
+[[literals]]
+suffixes = [".svelte", ".ts", ".js", ".mjs"]
+pattern = '''\b([A-Z_][A-Z0-9_]*)\b(?=[^{}'"]*\}\s*from\s*['"]\$env/static/)'''
+kind = "env"
+
+# `env.DATABASE_URL` after `import { env } from "$env/dynamic/private"`. The lookbehind
+# keeps `process.env.X` and `import.meta.env.X` out: other packs own those.
+[[literals]]
+suffixes = [".svelte", ".ts", ".js", ".mjs"]
+exclude = ["*.test.*", "*.spec.*"]
+pattern = '(?<![.\w$])env\.([A-Z][A-Z0-9_]*)\b'
+kind = "env"
+
+# A page, load function or component calling one of the app's endpoints. Pairs with the
+# `route` literal of a `+server` file. The same row as the vite pack's (a SvelteKit app has a
+# vite.config, and the loader reports one line once); here so it holds without that pack.
+[[literals]]
+suffixes = [".svelte", ".ts", ".js", ".mjs"]
+pattern = '''\bfetch\(\s*['"`](/[^'"`?#$\s]*)(?=['"`?#])'''
+kind = "route"
+role = "consumer"

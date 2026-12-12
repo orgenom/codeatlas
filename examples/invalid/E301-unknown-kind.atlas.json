@@ -1,0 +1,133 @@
+{
+  "atlas_version": "0.2.0",
+  "meta": {
+    "title": "fixture"
+  },
+  "sources": [
+    {
+      "id": "src",
+      "kind": "dir"
+    }
+  ],
+  "entities": [
+    {
+      "id": "root",
+      "kind": "repository",
+      "name": "ROOT",
+      "summary": "The root module.",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Because the example needs one.",
+          "evidence": [
+            {
+              "source": "src",
+              "path": "a.py"
+            }
+          ]
+        }
+      ],
+      "source": [
+        {
+          "source": "src",
+          "path": "a.py"
+        }
+      ]
+    },
+    {
+      "id": "a",
+      "kind": "modul",
+      "name": "A",
+      "summary": "The a module.",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Because the example needs one.",
+          "evidence": [
+            {
+              "source": "src",
+              "path": "a.py"
+            }
+          ]
+        }
+      ],
+      "source": [
+        {
+          "source": "src",
+          "path": "a.py"
+        }
+      ],
+      "parent": "root",
+      "tags": [
+        "entry-point"
+      ]
+    },
+    {
+      "id": "b",
+      "kind": "module",
+      "name": "B",
+      "summary": "The b module.",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Because the example needs one.",
+          "evidence": [
+            {
+              "source": "src",
+              "path": "a.py"
+            }
+          ]
+        }
+      ],
+      "source": [
+        {
+          "source": "src",
+          "path": "a.py"
+        }
+      ],
+      "parent": "root"
+    }
+  ],
+  "relationships": [
+    {
+      "id": "a-b",
+      "kind": "depends_on",
+      "from": "a",
+      "to": "b",
+      "evidence": [
+        {
+          "source": "src",
+          "path": "a.py"
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "id": "g",
+      "kind": "layer",
+      "name": "G",
+      "members": [
+        "a"
+      ]
+    }
+  ],
+  "flows": [
+    {
+      "id": "f",
+      "name": "F",
+      "trigger": "Something happens.",
+      "steps": [
+        {
+          "at": "a",
+          "caption": "It starts."
+        },
+        {
+          "at": "b",
+          "via": "a-b",
+          "caption": "It ends."
+        }
+      ]
+    }
+  ]
+}

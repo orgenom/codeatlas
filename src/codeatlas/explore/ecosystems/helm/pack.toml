@@ -1,0 +1,62 @@
+name = "helm"
+description = "Helm charts as units with version, dependencies and values files, what the values set (image, port, env, ingress), template helpers and hooks, and helmfile releases."
+# `Chart.yaml` is the chart's manifest and nothing else uses the name. The objects in `templates/`
+# are read by the `kubernetes` pack, which tolerates `{{ }}` and marks its rows `templated`.
+requires = ["kubernetes"]
+markers = ["Chart.yaml", "helmfile.yaml", "helmfile.yml", "helmfile.yaml.gotmpl"]
+# Subcharts fetched by `helm dependency update` as archives. Unpacked folders under `charts/` are
+# kept: an umbrella chart keeps its own subcharts there.
+ignore = ["**/charts/*.tgz"]
+
+[languages]
+# Partials by Helm's own convention (`_helpers.tpl`). Not every `.tpl`: other tools use it too.
+"_*.tpl" = { name = "helm-template", role = "config" }
+
+# A hook annotation makes Helm run the object (usually a Job) at a point of the release:
+# pre-install, pre-upgrade (migrations), post-install, test. One candidate per file.
+[[entries]]
+suffixes = [".yaml", ".yml"]
+include = ["**/templates/**"]
+pattern = '''helm\.sh/hook["']?\s*:\s*["']?([\w,-]+)'''
+what = "helm-hook"
+trigger = "Helm runs this object at the named point of an install or upgrade."
+trigger_kind = "pipeline"
+
+# `include "app.labels"` and `template "app.name"` call a named template, usually defined in
+# `_helpers.tpl`. Matched by name: the chart's own definition first, else the only one anywhere
+# (a library chart). `tpl` strings and names built at render time are not seen.
+[[references]]
+suffixes = [".yaml", ".yml", ".tpl", ".txt"]
+include = ["**/templates/**"]
+pattern = '''\b(?:include|template)\s+"([^"]+)"'''
+resolve = "helm-define"
+basis = "name"
+
+# Every `.Values.x` in a template is filled from the chart's `values.yaml`. One reference per
+# template with a count: it says "rendered from", not which key.
+[[references]]
+suffixes = [".yaml", ".yml", ".tpl", ".txt"]
+include = ["**/templates/**"]
+pattern = '\.Values\.\w+'
+resolve = "helm-values"
+basis = "name"
+
+# `.Files.Get "config/app.conf"` embeds a file of the chart. `.Files.Glob` patterns are left out.
+[[references]]
+suffixes = [".yaml", ".yml", ".tpl", ".txt"]
+include = ["**/templates/**"]
+pattern = '''\.Files\.Get\s+"([^"]+)"'''
+resolve = "helm-file"
+
+# A dependency on a chart in the same source: `repository: file://../common`.
+[[references]]
+include = ["Chart.yaml", "requirements.yaml"]
+pattern = '''repository:\s*["']?file://([^\s"']+)'''
+resolve = "helm-local-chart"
+
+# helmfile: `chart: ./charts/api`, `values:` items and `path:` of nested helmfiles. The resolver
+# keeps only what exists in the source, so `bitnami/redis` and inline values yield nothing.
+[[references]]
+include = ["helmfile.yaml", "helmfile.yml", "helmfile.yaml.gotmpl", "**/helmfile.d/*"]
+pattern = '''^\s*(?:-\s+(?:path:\s*)?|chart:\s*|path:\s*)["']?([^\s"'#{]+)'''
+resolve = "helmfile-path"

@@ -1,0 +1,76 @@
+name = "vite"
+description = "Vite single-page apps: the HTML page that loads the entry module, where the app mounts, client router tables, dev proxies."
+markers = ["vite.config.*"]
+# node: package.json unit, npm scripts, relative imports.
+# tsconfig: imports through a tsconfig `paths` alias or `baseUrl`.
+# js_literals: `import.meta.env.VITE_*` (only those reach the bundle) and `fetch("/api/x")`,
+# the app calling a backend by a root-relative path, usually through the dev proxy below.
+requires = ["node", "tsconfig", "js_literals"]
+# No ignore: `dist` is build output, but the name is too common to drop on this pack's
+# word alone. .gitignore and the fallback list already cover it.
+
+# The HTML page and its `<script type="module" src>` are read in detect.py: the page
+# is where a visit starts, and the script it names is where the code starts.
+
+# Where the framework takes over the page. One of these per app, in the entry module.
+# Vue `createApp`, Svelte 5 `mount(App, {` and Svelte 4 `new App({ target: document... })`.
+# React's `createRoot` and its router are rows of the `react` pack, which is on wherever
+# react is a dependency, with or without Vite.
+# Deliberately absent: component definitions, which are in every file.
+[[entries]]
+suffixes = [".ts", ".js", ".mjs"]
+pattern = '\b(?:createApp|createSSRApp)\('
+what = "spa-mount"
+trigger = "The browser runs the entry module and the app takes over the page."
+trigger_kind = "lifecycle"
+
+[[entries]]
+suffixes = [".ts", ".js", ".mjs"]
+pattern = '\bmount\(\s*[A-Z]\w*\s*,\s*\{|^\s*target:\s*document\.(?:getElementById|querySelector|body)\b'
+what = "spa-mount"
+trigger = "The browser runs the entry module and the app takes over the page."
+trigger_kind = "lifecycle"
+
+# The route table: the one place that says which URL shows which component.
+# Vue Router's `createRouter({ routes })` (TanStack Router has a call of the same name).
+[[entries]]
+suffixes = [".ts", ".js", ".mjs", ".vue", ".tsx", ".jsx"]
+pattern = '\bcreateRouter\('
+what = "router"
+trigger = "The address changes (a link, the back button, first load) and the router picks a component."
+trigger_kind = "person"
+
+# The module an HTML page loads. `/src/main.tsx` is relative to the Vite root.
+[[references]]
+suffixes = [".html"]
+pattern = '''<script\b[^>]*\bsrc=["']([^"']+)["']'''
+resolve = "vite-html"
+
+# Imports through `resolve.alias`, written as plain strings in vite.config. tsconfig `paths`
+# and `baseUrl` are the tsconfig pack's: where it resolves the import, this row is silent.
+[[references]]
+suffixes = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".vue", ".svelte"]
+pattern = '''(?:\bfrom\s+|\bimport\s*\(?\s*)['"]([^.'"\s][^'"\s]*)['"]'''
+resolve = "vite-alias"
+
+# A route object of a client router (Vue Router, React Router's data form): `path: "/x"`.
+# Leading `/`, `:param` or `*` only, so `path:` keys of other objects stay out; relative
+# child paths are missed. `<Route path>` and `createFileRoute` are rows of the `react` pack.
+[[literals]]
+suffixes = [".ts", ".tsx", ".js", ".jsx", ".mjs"]
+pattern = '''^\s*(?:\{\s*)?path:\s*['"](/[^'"]*|:[^'"]+|\*)['"]'''
+kind = "route"
+
+# `server.proxy` in vite.config: the prefix the dev server forwards, and where to.
+# This is the visible link from the browser app to the backend it talks to.
+[[literals]]
+suffixes = ["vite.config.ts", "vite.config.js", "vite.config.mjs", "vite.config.mts", "vite.config.cjs"]
+pattern = '''^\s*['"](/[\w./-]*)['"]\s*:\s*(?:\{|['"](?:https?|wss?)://)'''
+kind = "route-prefix"
+role = "consumer"
+
+[[literals]]
+suffixes = ["vite.config.ts", "vite.config.js", "vite.config.mjs", "vite.config.mts", "vite.config.cjs"]
+pattern = '''(?:\btarget\s*:|^\s*['"]/[\w./-]*['"]\s*:)\s*['"]((?:https?|wss?)://[^'"]+)['"]'''
+kind = "http-call"
+role = "consumer"

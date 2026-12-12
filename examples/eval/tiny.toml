@@ -1,0 +1,97 @@
+# What a good atlas of examples/tiny/project contains.
+#
+#   codeatlas eval <atlas> --expect examples/eval/tiny.toml --root tinytodo=examples/tiny/project
+#
+# Paths are relative to the source root. Names are regular expressions,
+# searched case-insensitively in an entity's name and id. Ids are never used.
+
+name = "tinytodo"
+
+[target]
+source = "tinytodo"
+fetch = "In this repository: examples/tiny/project"
+
+[entry_points]
+# Every way work starts: precision is scored.
+exhaustive = true
+
+[[entry_points.expect]]
+path = "app/api.py"
+trigger_kind = "request"
+flow = "POST /todos"
+why = "The routes. A REST interface linked to api.py counts too."
+
+[[entry_points.expect]]
+path = "contract/todo.openapi.json"
+trigger_kind = "person"
+why = "A developer edits the contract and the models are generated from it."
+
+[[links.expect]]
+from = { path = "app/api.py" }
+to = { path = "app/service.py" }
+why = "Routes hand every request to the service."
+
+[[links.expect]]
+from = { path = "app/service.py" }
+to = { path = "app/store.py" }
+
+[[links.expect]]
+from = { path = "app/service.py" }
+to = { path = "app/mailer.py" }
+
+[[links.expect]]
+from = { path = "app/store.py" }
+to = { kind = ["datastore", "table"] }
+kind = ["reads", "writes"]
+why = "The store is the only module that knows SQL."
+
+[[links.expect]]
+from = { path = "app/mailer.py" }
+to = { name = "mail", kind = "external_service" }
+kind = "calls"
+
+[[links.expect]]
+from = { path = "tools/gen_models.py" }
+to = { path = "app/models_gen.py" }
+kind = "generates"
+
+[[links.expect]]
+from = { path = "app/service.py" }
+to = { path = "app/audit.py" }
+why = "The service notifies listeners it does not know; audit is one."
+
+[externals]
+exhaustive = true
+
+[[externals.expect]]
+name = "sqlite|todo\\.db|database"
+kind = "datastore"
+
+[[externals.expect]]
+name = "mail"
+kind = "external_service"
+
+[[flows.expect]]
+trigger = "POST /todos|add"
+visits = ["app/api.py", "app/service.py", "app/store.py"]
+
+[[flows.expect]]
+trigger = "contract|openapi"
+visits = ["tools/gen_models.py", "app/models_gen.py"]
+
+[forbidden]
+entity_paths = [".git/**", "**/__pycache__/**"]
+
+[behaviour]
+actors = ["client"]
+tables = ["todo"]
+
+[[behaviour.lifecycles]]
+path = "app/service.py"
+of = "to-?do"
+states = ["saved", "rejected"]
+why = "A to-do is received, then saved or rejected; the service decides."
+
+[[behaviour.verifies]]
+from = { path = "tests/test_service.py" }
+to = { path = "app/service.py" }

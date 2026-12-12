@@ -1,0 +1,17 @@
+# Private example atlases. Never commit these.
+examples/private/
+
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+dist/
+*.egg-info/
+*.layout.json
+node_modules/
+
+# Transfer leftovers and local tooling
+_to_delete/
+.ruff_cache/
+viewer/shots/

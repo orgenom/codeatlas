@@ -1,0 +1,156 @@
+name = "flutter"
+description = "Flutter apps and plugins: where the app starts (runApp), platform shell folders, route tables, platform channel names on both sides, plugin declarations, assets and fonts, flavors and Firebase options."
+requires = ["dart"]
+# The SDK and build tools write these into the app and its shells: plugin lists, CocoaPods
+# checkouts, and per-build copies of the engine glue. `generated_plugin_registrant.*` and
+# `generated_plugins.cmake` are NOT ignored: the shells' own sources include them.
+ignore = [".flutter-plugins", ".flutter-plugins-dependencies", ".symlinks", "Pods", "ephemeral"]
+
+# Flutter is only a dependency in a pubspec: `flutter:` + `sdk: flutter` (also true of
+# `flutter_test` and `flutter_localizations`, which mean Flutter just as well). The `environment:
+# flutter: ">=3.0"` constraint alone does not match.
+[[present]]
+file = "pubspec.yaml"
+contains = '^\s+sdk:\s*flutter\s*$'
+
+[[present]]
+file = "pubspec.yaml"
+contains = '\{\s*sdk:\s*flutter\s*\}'
+
+[languages]
+".arb" = { name = "flutter-l10n", role = "data" }
+"l10n.yaml" = { name = "flutter-l10n", role = "config" }
+".metadata" = { name = "flutter-metadata", role = "config" }
+
+# Units (`flutter-app`, `flutter-plugin`), the Firebase runtime row and flavor names come from
+# detect.py: they need the pubspec's `flutter:` section and the shell folders.
+#
+# Deliberately absent:
+# - `build(BuildContext` / `initState` / `createState`: every widget has them. Framework callbacks.
+# - `@RoutePage()` (auto_route): one per screen file. The router file's `AutoRoute(` is the surface.
+# - `Navigator.push(` / `context.go(`: uses of a route, not where one is declared.
+# - provider / riverpod / bloc declarations: wiring, explained in the guide.
+
+# --- Entries. ---
+
+# One per file that calls runApp: `lib/main.dart`, and `lib/main_<flavor>.dart` when there are several.
+# The dart pack leaves the `main(` of such a file to this row, so the start is said once.
+[[entries]]
+suffixes = [".dart"]
+pattern = '\brunApp\('
+what = "flutter-app"
+trigger = "The user launches the app: the platform shell boots the engine, which calls main(), which calls runApp()."
+trigger_kind = "person"
+
+# Route tables, one candidate per file however many routes: go_router `GoRoute(`,
+# `ShellRoute(`, auto_route `AutoRoute(`, `MaterialApp(routes: {`, `onGenerateRoute:`.
+[[entries]]
+suffixes = [".dart"]
+pattern = '\b(?:GoRoute|ShellRoute|StatefulShellRoute|AutoRoute|CustomRoute)\(|\bonGenerateRoute\s*:|\broutes\s*:\s*(?:<String,\s*WidgetBuilder>\s*)?\{'
+what = "ui-routes"
+trigger = "The user navigates, or a deep link opens, a named screen."
+trigger_kind = "person"
+
+# Dart code that native code (or the engine, on a background isolate) calls by name with no
+# Dart caller: push-message handlers, workmanager callbacks, home-screen widgets.
+[[entries]]
+suffixes = [".dart"]
+pattern = '''@pragma\(\s*['"]vm:entry-point['"]'''
+what = "background-entry"
+trigger = "The engine or native code invokes the function, often with the app in the background."
+trigger_kind = "event"
+
+# The Dart end of a channel that native code talks into: a method-call handler, or a stream of
+# native events. Calls going the other way (`invokeMethod`) are steps of a flow, not starts.
+[[entries]]
+suffixes = [".dart"]
+pattern = '\.setMethodCallHandler\(|\.receiveBroadcastStream\(|\.setMessageHandler\('
+what = "message-listener"
+trigger = "Native code sends a call or an event over a platform channel."
+trigger_kind = "event"
+
+# --- References. ---
+
+# `assets:` and `fonts:` entries of a pubspec are list items naming a file or a folder (trailing
+# `/`: the files directly in it, as Flutter bundles them, capped at 25). Other list items of a
+# pubspec (workspace members, platforms) name no file and resolve to nothing.
+[[references]]
+suffixes = ["pubspec.yaml"]
+pattern = '''^\s+-\s+(?:asset:\s*)?['"]?([^'"#\s][^'"#]*?)['"]?\s*(?:#.*)?$'''
+resolve = "flutter-asset"
+
+# An asset named in Dart, relative to the pubspec that bundles it. `packages/<pkg>/...` keys and
+# names built from variables are left out.
+[[references]]
+suffixes = [".dart"]
+pattern = '''\b(?:Image\.asset|AssetImage|ExactAssetImage|SvgPicture\.asset|Lottie\.asset|rootBundle\.load(?:String)?)\(\s*['"]([^'"$]+)['"]'''
+resolve = "flutter-asset-use"
+
+# --- Literals. ---
+
+# Platform channel names, the string both ends must agree on. Dart: `MethodChannel('x')`,
+# `EventChannel('x')`, `BasicMessageChannel<T>('x', codec)`. `detail.type` says which of the three.
+# Roles follow the usual direction: the native side serves the channel (`producer`), Dart uses
+# it (`consumer`). A channel can carry calls both ways; the guide says how to tell.
+[[literals]]
+suffixes = [".dart"]
+pattern = '''\b(?P<type>Method|Event|BasicMessage)Channel(?:<[^>]*>)?\(\s*['"](?P<value>[^'"]+)['"]'''
+kind = "channel"
+role = "consumer"
+
+# Kotlin / Java / C++ (Android, Linux, Windows shells): the name is the second argument,
+# `MethodChannel(messenger, "x")`. Only when it is a literal on the same line.
+[[literals]]
+suffixes = [".kt", ".java", ".cc", ".cpp"]
+pattern = '\b(?P<type>Method|Event|BasicMessage)Channel(?:<[^(]*>)?\s*\([^"]*"(?P<value>[^"]+)"'
+kind = "channel"
+role = "producer"
+
+# Swift (iOS, macOS): `FlutterMethodChannel(name: "x", binaryMessenger: ...)`.
+[[literals]]
+suffixes = [".swift"]
+pattern = '\bFlutter(?P<type>Method|Event|BasicMessage)Channel\(\s*name:\s*"(?P<value>[^"]+)"'
+kind = "channel"
+role = "producer"
+
+# Objective-C: `[FlutterMethodChannel methodChannelWithName:@"x" ...]`.
+[[literals]]
+suffixes = [".m", ".mm"]
+pattern = '\b(?P<type>method|event|message)ChannelWithName:\s*@"(?P<value>[^"]+)"'
+kind = "channel"
+role = "producer"
+
+# Route paths as the router writes them. `path:` at the start of a line or straight after
+# `GoRoute(` / `AutoRoute(`. A child route's path is relative to its parent (`'details/:id'`).
+[[literals]]
+suffixes = [".dart"]
+pattern = '''(?:^\s*|\b(?:GoRoute|AutoRoute|CustomRoute)\([^)]*?)path:\s*r?['"]([^'"]+)['"]'''
+kind = "route"
+role = "producer"
+
+# `MaterialApp(routes: {'/home': (context) => const Home()})`.
+[[literals]]
+suffixes = [".dart"]
+pattern = '''^\s*['"](/[^'"]*)['"]\s*:\s*\(\s*(?:BuildContext\s+)?\w+\s*\)\s*(?:=>|\{)'''
+kind = "route"
+role = "producer"
+
+# `onGenerateRoute`: `case '/settings':`. Only paths that start with `/`.
+[[literals]]
+suffixes = [".dart"]
+pattern = '''^\s*case\s+['"](/[^'"]*)['"]\s*:'''
+kind = "route"
+role = "producer"
+
+# Build-time values and flavors as build scripts, CI files and editor launch configs pass them.
+# The Dart reads (`String.fromEnvironment`) are collected by the dart pack under the same kind.
+[[literals]]
+suffixes = [".sh", ".yml", ".yaml", ".json", ".ps1", ".bat", "makefile", "justfile"]
+pattern = '--dart-define[= ]"?([A-Za-z_]\w*)='
+kind = "dart-define"
+role = "producer"
+
+[[literals]]
+suffixes = [".sh", ".yml", ".yaml", ".json", ".ps1", ".bat", "makefile", "justfile"]
+pattern = '--flavor(?:=|\s+|"\s*,\s*")([A-Za-z_]\w*)'
+kind = "flutter-flavor"

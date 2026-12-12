@@ -1,0 +1,25 @@
+{
+  "name": "plate",
+  "category": "enclosure",
+  "version": "0.1",
+  "meaning": "Ground that belongs to one owner. On a factory floor it is a glass slab whose raised kerb is as high as the owner is deeply nested.",
+  "good_for": [
+    "host"
+  ],
+  "params": {
+    "elevation": {
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 5,
+      "bindable": false
+    },
+    "padding": {
+      "type": "number",
+      "default": 0.5,
+      "min": 0,
+      "max": 5,
+      "bindable": false
+    }
+  }
+}

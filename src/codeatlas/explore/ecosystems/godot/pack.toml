@@ -1,0 +1,46 @@
+name = "godot"
+description = "Godot projects: the main scene, autoloads, editor add-ons, native extensions, and which script or scene loads which."
+markers = ["project.godot"]
+# The editor writes these. They are metadata about other files, not source.
+ignore = [".godot", "*.import", "*.uid"]
+
+[languages]
+".gd" = "gdscript"
+".gdshader" = "gdshader"
+".gdshaderinc" = "gdshader"
+".tscn" = { name = "godot-scene", role = "scene" }
+".tres" = { name = "godot-resource", role = "data" }
+".godot" = { name = "godot-project", role = "config" }
+".gdextension" = { name = "godot-extension", role = "config" }
+"plugin.cfg" = { name = "godot-config", role = "config" }
+"export_presets.cfg" = { name = "godot-config", role = "config" }
+
+# `_ready` and `_process` are deliberately absent: nearly every script has them.
+[[entries]]
+suffixes = [".gd"]
+pattern = '^extends\s+(?:SceneTree|MainLoop)\b'
+what = "engine-script"
+trigger = "Someone runs the engine with --script."
+
+[[entries]]
+suffixes = [".gd"]
+pattern = '^extends\s+EditorScript\b'
+what = "editor-script"
+trigger = "Someone runs the script from the editor."
+
+# Any res:// path in a script, scene, resource or the project file is an exact reference.
+[[references]]
+suffixes = [".gd", ".tscn", ".tres", ".godot", ".cfg", ".gdextension"]
+pattern = '"\*?(res://[^"]+)"'
+resolve = "godot-res"
+
+[[references]]
+suffixes = [".gd", ".tscn", ".tres", ".godot"]
+pattern = '"\*?(uid://[a-z0-9]+)"'
+resolve = "godot-uid"
+
+# A script with `class_name` is usable everywhere by that name, with no import.
+[[declarations]]
+suffixes = [".gd"]
+declare = '^class_name\s+(\w+)'
+comment = "#"

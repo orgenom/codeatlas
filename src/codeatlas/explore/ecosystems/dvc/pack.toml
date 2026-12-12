@@ -1,0 +1,45 @@
+name = "dvc"
+description = "DVC: pipeline stages with their command, dependencies and outputs, the stage graph through shared files, pointer files, params and remotes."
+requires = ["python"]
+markers = ["dvc.yaml", "*.dvc", ".dvcignore"]
+# `dvc.lock` is written by `dvc repro` (hashes of every dep and out). The cache and dvclive
+# logs are run output.
+ignore = ["dvc.lock", ".dvc/cache", ".dvc/tmp", "dvclive"]
+
+[languages]
+"dvc.yaml" = { name = "dvc-pipeline", role = "config" }
+".dvc" = { name = "dvc-pointer", role = "data" }
+
+# Stages, the stage graph, pointer files and remotes come from detect.py, which reads the YAML.
+
+# The script a stage's `cmd` runs. Leaves out commands behind a shell wrapper or a `${var}`.
+[[references]]
+suffixes = ["dvc.yaml"]
+pattern = '''(?:^|[\s"'&;|(])(?:python[\d.]*|bash|sh|Rscript|julia|papermill)\s+(?:-(?!m\b)[\w-]+\s+)*([\w./-]+\.(?:py|sh|R|jl|ipynb))'''
+resolve = "dvc-path"
+
+[[references]]
+suffixes = ["dvc.yaml"]
+pattern = '''(?:^|[\s"'&;|(])python[\d.]*\s+-m\s+([\w.]+)'''
+resolve = "dvc-module"
+
+# Any one-word list item: a dep, an out, a metrics file, a custom params file (`- cfg.yaml:`).
+# It is a reference only when it is a file or folder of this source: code deps are, data and
+# models are not (git does not track them). A folder dep is every file in it.
+[[references]]
+suffixes = ["dvc.yaml"]
+pattern = '''^\s*-\s+(?:path:\s*)?["']?([^\s:#"']+)["']?:?\s*$'''
+resolve = "dvc-path"
+
+# A `params:` list reads `params.yaml` beside the pipeline file unless an item names a file.
+[[references]]
+suffixes = ["dvc.yaml"]
+pattern = '^\s+params:\s*$'
+resolve = "dvc-params"
+
+# Code that reads tracked data through the API, by the path it asks for.
+[[literals]]
+suffixes = [".py"]
+pattern = '''\bdvc\.api\.(?:open|read|get_url)\(\s*(?:path\s*=\s*)?["'](?P<value>[^"']+)["']'''
+kind = "dvc-dep"
+role = "consumer"

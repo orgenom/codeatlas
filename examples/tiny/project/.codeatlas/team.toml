@@ -1,0 +1,56 @@
+# What the team decides about the tiny example. CodeAtlas reads this file and never writes it.
+# CODEOWNERS is read first; this file fills the gaps it leaves.
+
+# Plain keys go before the first [[table]]: TOML gives any key after a table to that table.
+needs = ["python>=3.11"]
+
+[[team]]
+id = "core"
+name = "Core"
+summary = "The service, its store and its tools."
+contact = "#todo-core"
+handles = ["@tinytodo/core"]
+links = [{ kind = "board", url = "https://example.invalid/boards/core", label = "Core board" }]
+
+[[team]]
+id = "notify"
+name = "Notifications"
+contact = "#todo-notify"
+handles = ["@tinytodo/notify"]
+links = [{ kind = "runbook", url = "https://example.invalid/runbooks/mail", label = "Mail runbook" }]
+
+[[team]]
+id = "api"
+name = "API guild"
+contact = "api-guild@example.invalid"
+handles = ["@tinytodo/api-guild"]
+
+# The web client has no files here, so CODEOWNERS cannot name its owner.
+[[owner]]
+entity = "todo/client"
+team = "api"
+
+[[link]]
+on = "todo/server/api"
+kind = "docs"
+url = "https://example.invalid/docs/api"
+label = "API reference"
+
+[[link]]
+path = "app/mailer.py"
+kind = "dashboard"
+url = "https://example.invalid/dash/mail"
+label = "Mail delivery"
+
+[[command]]
+does = "setup"
+cmd = "pip install -e ."
+
+[[command]]
+does = "test"
+cmd = "pytest tests"
+
+[[command]]
+does = "run"
+cmd = "python -m app.api"
+note = "Example data: nothing here really runs."

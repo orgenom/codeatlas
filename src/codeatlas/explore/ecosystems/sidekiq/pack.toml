@@ -1,0 +1,32 @@
+name = "sidekiq"
+description = "Sidekiq: job classes, the queues they name, config/sidekiq.yml and cron schedules."
+requires = ["ruby"]
+
+[[present]]
+file = "Gemfile"
+contains = '''^\s*gem\s*\(?\s*["']sidekiq["']'''
+
+[[present]]
+file = "Gemfile.lock"
+contains = '^\s+sidekiq \('
+
+[[present]]
+file = "*.gemspec"
+contains = '''add_(?:runtime_)?dependency\s*\(?\s*["']sidekiq["']'''
+
+# `include Sidekiq::Job` (Sidekiq 6.3+) or the older `Sidekiq::Worker`. An Active Job class
+# run by Sidekiq has neither: the rails pack reports those.
+[[entries]]
+suffixes = [".rb"]
+exclude = ["**/spec/**", "**/test/**"]
+pattern = '^\s*include\s+Sidekiq::(?:Job|Worker)\b'
+what = "queue-worker"
+trigger = "The Sidekiq process takes the job from Redis and calls `perform`."
+trigger_kind = "event"
+
+# `sidekiq_options queue: :critical, retry: 3`. Queues listed in sidekiq.yml come from detect.py.
+[[literals]]
+suffixes = [".rb"]
+exclude = ["**/spec/**", "**/test/**"]
+pattern = '''\bsidekiq_options\b.*\bqueue:\s*:?["']?(\w+)'''
+kind = "queue"

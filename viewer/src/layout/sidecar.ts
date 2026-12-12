@@ -1,0 +1,55 @@
+// The sidecar: positions a person dragged, plus how they left the view. It is
+// stored next to the atlas as `<name>.layout.json` and can be deleted at any
+// time. Only dragged things are stored, so the rest of the layout stays computed.
+import type { Vec3 } from "./types";
+
+export interface Sidecar {
+  layout_version: 1;
+  /** Dragged positions, per strategy, relative to the parent's centre and keyed by entity id. */
+  positions: Record<string, Record<string, Vec3>>;
+  view?: Record<string, unknown>;
+}
+
+export function emptySidecar(): Sidecar {
+  return { layout_version: 1, positions: {} };
+}
+
+function isVec3(value: unknown): value is Vec3 {
+  return Array.isArray(value) && value.length === 3 && value.every((n) => Number.isFinite(n));
+}
+
+/** Read a sidecar from untrusted JSON. Anything malformed is dropped. */
+export function readSidecar(value: unknown): Sidecar {
+  const out = emptySidecar();
+  if (typeof value !== "object" || value === null) return out;
+  const raw = value as Record<string, unknown>;
+  if (typeof raw.positions === "object" && raw.positions !== null) {
+    for (const [strategy, pins] of Object.entries(raw.positions)) {
+      if (typeof pins !== "object" || pins === null) continue;
+      const kept: Record<string, Vec3> = {};
+      for (const [id, position] of Object.entries(pins)) if (isVec3(position)) kept[id] = position;
+      out.positions[strategy] = kept;
+    }
+  }
+  if (typeof raw.view === "object" && raw.view !== null) out.view = raw.view as Record<string, unknown>;
+  return out;
+}
+
+/** Pins for one strategy. Ids the atlas no longer has are ignored by the caller's lookup. */
+export function pinsFor(sidecar: Sidecar, strategy: string): Map<string, Vec3> {
+  return new Map(Object.entries(sidecar.positions[strategy] ?? {}));
+}
+
+export function setPin(sidecar: Sidecar, strategy: string, id: string, local: Vec3): void {
+  const round = (n: number) => Math.round(n * 1000) / 1000;
+  (sidecar.positions[strategy] ??= {})[id] = [round(local[0]), round(local[1]), round(local[2])];
+}
+
+export function clearPins(sidecar: Sidecar, strategy?: string): void {
+  if (strategy) delete sidecar.positions[strategy];
+  else sidecar.positions = {};
+}
+
+export function pinCount(sidecar: Sidecar): number {
+  return Object.values(sidecar.positions).reduce((sum, pins) => sum + Object.keys(pins).length, 0);
+}

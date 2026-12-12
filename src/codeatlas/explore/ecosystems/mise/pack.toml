@@ -1,0 +1,22 @@
+name = "mise"
+description = "mise and asdf: the tool versions a repository pins, and mise tasks as one entry surface."
+# Configuration only: these files say which toolchain versions the rest of the repository
+# expects. `mise.toml` may also hold tasks, which is the one thing here that starts work.
+markers = ["mise.toml", ".mise.toml", ".tool-versions"]
+
+# `?tool-versions` stands for `.tool-versions`: a key starting with a dot is read as an extension.
+[languages]
+"?tool-versions" = { name = "tool-versions", role = "config" }
+
+# `.tool-versions`: one `tool version` pair per line (`nodejs 20.11.0`). The tool is the value
+# and the version its detail, the same shape detect.py gives a `[tools]` row of mise.toml.
+[[literals]]
+include = [".tool-versions"]
+pattern = '^(?P<value>[\w.-]+)\s+(?P<version>[^\s#]+)'
+kind = "mise-tool"
+
+# A script a mise task runs: `run = "./scripts/build.sh"`.
+[[references]]
+include = ["mise.toml", ".mise.toml"]
+pattern = '''^(?!\s*#).*?(?:^|[\s"'=(;&|`@\[])((?:\$\{[^}]+\}|\{\{[^}]*\}\}|\$\w+|\.{1,2})?/?[\w.-]+(?:/[\w.-]+)*\.(?:sh|bash|zsh|ps1|bat|cmd|py|rb|pl|js|mjs|cjs|ts))(?=$|[\s"';)&|<>`,\]])'''
+resolve = "script-path"

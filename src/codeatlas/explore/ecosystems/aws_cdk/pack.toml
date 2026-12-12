@@ -1,0 +1,36 @@
+name = "aws_cdk"
+description = "AWS CDK apps: the app command, stacks, Lambda function constructs with their handler files and event sources, and the stores and queues constructs declare."
+markers = ["cdk.json"]
+# Synthesised CloudFormation and asset bundles.
+ignore = ["cdk.out"]
+
+# Infrastructure here is a program: `cdk.json` names the command that runs it, and everything
+# else is constructs created in code. detect.py reads `cdk.json` and scans the files that
+# import the CDK library, at regex level: TypeScript/JavaScript and Python flavours.
+
+# A stack class. One stack is one CloudFormation stack, deployed on its own. Opening it shows
+# every construct in it. `extends cdk.Stack`, `extends Stack`, and Python `class X(Stack):`.
+[[entries]]
+suffixes = [".ts", ".js", ".mjs", ".py"]
+exclude = ["**/node_modules/**", "**/cdk.out/**", "*.test.ts", "*.d.ts", "test_*.py"]
+pattern = '''^\s*(?:export\s+)?class\s+(\w+)\s*(?:extends\s+(?:\w+\.)?(?:Nested)?Stack\b|\(\s*(?:\w+\.)?(?:Nested)?Stack\s*\)\s*:)'''
+what = "cdk-stack"
+trigger = "`cdk synth` or `cdk deploy` runs the app, which creates this stack."
+trigger_kind = "pipeline"
+
+# A function construct names its code in properties on the lines after it (`entry:`, `handler:`
+# with `code: Code.fromAsset(...)`). The row matches the construct's opening line and captures
+# its id; the resolver looks the id up in its own scan of the file and returns the handler file.
+# Only files that import the CDK library are answered for.
+[[references]]
+suffixes = [".ts", ".js", ".mjs", ".py"]
+exclude = ["**/node_modules/**", "**/cdk.out/**"]
+pattern = '''\b(?:\w+\.)?(?:Function|NodejsFunction|PythonFunction|GoFunction|RustFunction)\(\s*(?:this|self|scope)\s*,\s*["']([\w.-]+)["']'''
+resolve = "cdk-function"
+
+# Python formatters put the construct's arguments on the next line (`PythonFunction(` then
+# `self, "Notify",`). The same resolver answers only for ids of function constructs.
+[[references]]
+suffixes = [".py"]
+pattern = '''^\s*(?:self|scope)\s*,\s*["']([\w.-]+)["']\s*,?\s*$'''
+resolve = "cdk-function"

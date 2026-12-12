@@ -1,0 +1,27 @@
+name = "compose"
+description = "Compose stacks: which service builds which folder, service-to-service edges, data stores and brokers proven by image, volumes, networks, ports and env names."
+# `docker` already lists each service (image, build, ports, depends_on, command). This pack adds
+# what links a stack to the code and to the outside. Every usual file name is covered, including
+# the `compose.<name>.yml` overrides the docker pack does not read.
+requires = ["docker"]
+markers = [
+    "docker-compose.yml", "docker-compose.yaml", "docker-compose.*.yml", "docker-compose.*.yaml",
+    "compose.yml", "compose.yaml", "compose.*.yml", "compose.*.yaml",
+]
+
+# One row for every path a compose file can name: `build:`, `context:`, `dockerfile:`, `env_file:`,
+# `extends.file`, `include` and bind-mounted files in list items. Only compose files are read
+# (the same names as the markers), and the resolver answers only for values it found in that
+# file's own structure.
+[[references]]
+suffixes = [".yml", ".yaml"]
+include = [
+    "docker-compose.yml", "docker-compose.yaml", "docker-compose.*.yml", "docker-compose.*.yaml",
+    "compose.yml", "compose.yaml", "compose.*.yml", "compose.*.yaml",
+]
+pattern = '''^\s*(?:-\s+|(?:build|context|dockerfile|env_file|file):\s*)(?:path:\s*)?["']?([^\s"'#]+)'''
+resolve = "compose-path"
+
+# Env names (`environment:` keys and `${NAME}` substitutions), ports, images and service names
+# are collected in detect.py, not here: a literal row has no resolver to limit it to compose
+# files, and `${NAME}` is written in plenty of other YAML.

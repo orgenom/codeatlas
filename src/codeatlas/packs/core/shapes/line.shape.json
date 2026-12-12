@@ -1,0 +1,30 @@
+{
+  "name": "line",
+  "category": "connector",
+  "version": "0.1",
+  "meaning": "A static, structural link. On a factory floor it is paint on the floor, so it never competes with live belts.",
+  "good_for": [
+    "depends_on",
+    "implements",
+    "extends"
+  ],
+  "params": {
+    "dash": {
+      "type": "boolean",
+      "default": false,
+      "bindable": false,
+      "description": "Older spelling of paint: dashed."
+    },
+    "paint": {
+      "type": "enum",
+      "default": "solid",
+      "values": [
+        "solid",
+        "dashed",
+        "double"
+      ],
+      "bindable": false,
+      "description": "The pattern, which says what kind of structure: solid for depends, dashed for implements, double for extends."
+    }
+  }
+}

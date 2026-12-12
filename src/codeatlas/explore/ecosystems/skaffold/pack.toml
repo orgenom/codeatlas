@@ -1,0 +1,28 @@
+name = "skaffold"
+description = "Skaffold config: the images it builds from which folder and the manifests, charts or kustomizations it applies."
+# Tables only. `kubernetes` reads the artifacts to tie an image name to its Dockerfile (the
+# strongest proof there is of which code a workload runs) and owns the `k8s-path` resolver.
+requires = ["kubernetes"]
+markers = ["skaffold.yaml", "skaffold.yml"]
+
+# One candidate per skaffold file: the whole build, render and apply loop starts here.
+[[entries]]
+files = "**/skaffold.y*ml"
+what = "task-pipeline"
+trigger = "A person runs `skaffold dev` or a deploy job runs `skaffold run`: images are built, manifests rendered and applied."
+trigger_kind = "person"
+
+# `- image: ghcr.io/acme/api` under `build.artifacts`: the name the manifests use for the image.
+[[literals]]
+include = ["skaffold.yaml", "skaffold.yml"]
+pattern = '''^\s*-\s+image:\s*["']?([^\s"'#]+)'''
+kind = "image"
+
+# Paths: artifact `context:` and `dockerfile:`, `rawYaml` and `kubectl.manifests` items (globs
+# are expanded), `chartPath:`, kustomize `paths:` items. Only what exists resolves. A `dockerfile:`
+# is seen from the skaffold file's folder here, though skaffold reads it from the artifact's
+# context: one not beside the skaffold file resolves through `context:` (the folder's Dockerfile).
+[[references]]
+include = ["skaffold.yaml", "skaffold.yml"]
+pattern = '''^\s*(?:-\s+(?:context:\s*)?|context:\s*|dockerfile:\s*|chartPath:\s*)["']?([^\s"'#:]+)["']?\s*$'''
+resolve = "k8s-path"

@@ -1,0 +1,23 @@
+{
+  "atlas_version": "0.2.0",
+  "meta": { "title": "One link against the layers", "description": "Three links run from ui down to data. One runs back up." },
+  "entities": [
+    { "id": "screen", "kind": "module", "name": "screen" },
+    { "id": "widgets", "kind": "package", "name": "widgets" },
+    { "id": "widgets/button", "kind": "module", "name": "button", "parent": "widgets" },
+    { "id": "orders", "kind": "module", "name": "orders" },
+    { "id": "repo", "kind": "module", "name": "repo" }
+  ],
+  "relationships": [
+    { "kind": "calls", "from": "screen", "to": "orders" },
+    { "kind": "calls", "from": "orders", "to": "repo" },
+    { "kind": "reads", "from": "screen", "to": "repo" },
+    { "kind": "depends_on", "from": "repo", "to": "widgets/button" },
+    { "kind": "verifies", "from": "repo", "to": "screen" }
+  ],
+  "groups": [
+    { "id": "ui", "kind": "layer", "name": "UI", "order": 0, "members": ["screen", "widgets"] },
+    { "id": "domain", "kind": "layer", "name": "Domain", "order": 1, "members": ["orders"] },
+    { "id": "data", "kind": "layer", "name": "Data", "order": 2, "members": ["repo"] }
+  ]
+}

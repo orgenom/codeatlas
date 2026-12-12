@@ -1,0 +1,30 @@
+{
+  "atlas_version": "0.2.0",
+  "meta": { "title": "Nothing wrong", "description": "Layers in order, rules kept, no loops. Production and checking may loop." },
+  "entities": [
+    { "id": "ui", "kind": "package", "name": "ui" },
+    { "id": "ui/page", "kind": "module", "name": "page", "parent": "ui" },
+    { "id": "domain", "kind": "package", "name": "domain" },
+    { "id": "domain/cart", "kind": "module", "name": "cart", "parent": "domain" },
+    { "id": "data", "kind": "package", "name": "data" },
+    { "id": "data/repo", "kind": "module", "name": "repo", "parent": "data" },
+    { "id": "checks", "kind": "module", "name": "checks" }
+  ],
+  "relationships": [
+    { "kind": "calls", "from": "ui/page", "to": "domain/cart" },
+    { "kind": "calls", "from": "domain/cart", "to": "data/repo" },
+    { "kind": "publishes", "from": "data/repo", "to": "ui/page" },
+    { "kind": "verifies", "from": "checks", "to": "domain/cart" },
+    { "kind": "generates", "from": "domain/cart", "to": "checks" },
+    { "kind": "calls", "from": "ui/page", "to": "ui/page" }
+  ],
+  "groups": [
+    { "id": "top", "kind": "layer", "name": "Top", "order": 0, "members": ["ui"] },
+    { "id": "middle", "kind": "layer", "name": "Middle", "order": 1, "members": ["domain"] },
+    { "id": "bottom", "kind": "layer", "name": "Bottom", "order": 2, "members": ["data"] }
+  ],
+  "constraints": [
+    { "id": "ui-no-data", "text": "The ui never reaches the data layer directly.",
+      "forbid_from": { "entity": "ui" }, "forbid_to": { "entity": "data" } }
+  ]
+}

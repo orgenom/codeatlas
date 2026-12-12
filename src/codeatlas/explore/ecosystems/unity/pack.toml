@@ -1,0 +1,188 @@
+name = "unity"
+description = "Unity projects: the build scene list, assembly definitions, packages, editor code, and which scene, prefab or asset uses which script."
+# `ProjectVersion.txt` is written by every editor version. `*.asmdef` exists only in Unity, and
+# switches the pack on for a package-only repository that has no project folder.
+markers = ["**/ProjectSettings/ProjectVersion.txt", "*.asmdef"]
+# `.cs` and the C# project files belong to the dotnet pack. Nothing here repeats it.
+requires = ["dotnet"]
+# The editor rebuilds these folders. They sit beside `Assets`, so the globs are tied to the
+# source root and to one folder below it: a bare `Library` or `Build` would also remove
+# `Assets/Scripts/Library` and `Assets/Editor/Build`, which are source.
+# `*.meta` is metadata about another file. It is left out of the counts, and detect.py still
+# reads every one: it holds the GUID that scenes, prefabs and assets name instead of a path.
+ignore = [
+    "*.meta",
+    "Library/**", "Temp/**", "Obj/**", "obj/**", "Logs/**", "UserSettings/**", "Build/**", "Builds/**",
+    "*/Library/**", "*/Temp/**", "*/Obj/**", "*/obj/**", "*/Logs/**", "*/UserSettings/**", "*/Build/**", "*/Builds/**",
+]
+
+[languages]
+".unity" = { name = "unity-scene", role = "scene" }
+".prefab" = { name = "unity-prefab", role = "scene" }
+".asset" = { name = "unity-asset", role = "data" }
+".mat" = { name = "unity-asset", role = "data" }
+".controller" = { name = "unity-asset", role = "data" }
+".anim" = { name = "unity-asset", role = "data" }
+".playable" = { name = "unity-asset", role = "data" }
+".asmdef" = { name = "unity-assembly", role = "config" }
+".asmref" = { name = "unity-assembly", role = "config" }
+".inputactions" = { name = "unity-input", role = "config" }
+".shader" = "shaderlab"
+".compute" = "hlsl"
+".hlsl" = "hlsl"
+".cginc" = "hlsl"
+".shadergraph" = { name = "shadergraph", role = "data" }
+".shadersubgraph" = { name = "shadergraph", role = "data" }
+".vfx" = { name = "vfx-graph", role = "data" }
+".vfxoperator" = { name = "vfx-graph", role = "data" }
+".vfxblock" = { name = "vfx-graph", role = "data" }
+".uxml" = { name = "uxml", role = "markup" }
+".uss" = { name = "uss", role = "markup" }
+"projectversion.txt" = { name = "unity-settings", role = "config" }
+
+# `Awake`, `Start`, `Update`, `OnEnable` and the other MonoBehaviour messages are deliberately
+# absent: nearly every script has them, and the engine calls them only because a scene or
+# prefab holds the script. The build scene list (detect.py) is where the game starts.
+
+# Runs with no scene object at all. The usual home of a hidden bootstrap.
+[[entries]]
+suffixes = [".cs"]
+pattern = '^\s*\[(?:UnityEngine\.)?RuntimeInitializeOnLoadMethod\b'
+what = "runtime-init"
+trigger = "The player starts. The engine calls this static method around the first scene load, with no scene object needed."
+trigger_kind = "lifecycle"
+
+[[entries]]
+suffixes = [".cs"]
+pattern = '^\s*\[(?:UnityEditor\.)?InitializeOnLoad(?:Method)?\b'
+what = "editor-init"
+trigger = "The editor opens the project or recompiles scripts."
+trigger_kind = "lifecycle"
+
+# No capture group on purpose: a file of twenty menu items is one line named by its path.
+[[entries]]
+suffixes = [".cs"]
+pattern = '^\s*\[(?:UnityEditor\.)?MenuItem\s*\(\s*"'
+what = "editor-menu"
+trigger = "Someone picks the command from the editor menu."
+trigger_kind = "person"
+
+[[entries]]
+suffixes = [".cs"]
+pattern = '^\s*\[(?:UnityEditor\.)?Custom(?:Editor|PropertyDrawer)\s*\(|\bclass\s+\w+\s*:\s*(?:UnityEditor\.)?EditorWindow\b'
+what = "custom-editor"
+trigger = "Someone selects the object in the inspector or opens the window in the editor."
+trigger_kind = "person"
+
+# The methods a build machine names with `-executeMethod`, and the hooks a build runs.
+# `-executeMethod` itself is in CI files, not here: any public static method can be named.
+[[entries]]
+suffixes = [".cs"]
+pattern = '\bBuildPipeline\.BuildPlayer\s*\(|\bI(?:Pre|Post)processBuildWithReport\b|^\s*\[PostProcessBuild\b'
+what = "build-script"
+trigger = "A player build runs, from the editor menu or from a build machine with -executeMethod."
+trigger_kind = "pipeline"
+
+[[entries]]
+suffixes = [".cs"]
+pattern = '\bclass\s+\w+\s*:\s*(?:[\w.]+\.)?(?:AssetPostprocessor|ScriptedImporter)\b'
+what = "asset-import"
+trigger = "The editor imports an asset file that was added or changed."
+trigger_kind = "data"
+
+# DOTS: one class that replaces how every ECS world is created. Single systems (`ISystem`,
+# `SystemBase`) are left out: a DOTS project has hundreds, and the guide says how to read them.
+[[entries]]
+suffixes = [".cs"]
+pattern = '\bclass\s+\w+\s*:\s*(?:[\w.]+,\s*)*ICustomBootstrap\b'
+what = "ecs-bootstrap"
+trigger = "The player starts. The entities package asks this class to create the worlds and systems."
+trigger_kind = "lifecycle"
+
+# A scene, prefab or asset names a script, a nested prefab, a material or any other asset by
+# the GUID in that file's `.meta`: `m_Script: {fileID: 11500000, guid: ..., type: 3}`,
+# `m_SourcePrefab: {...}`. Addressables group tables write `m_GUID:`. One row covers them all,
+# so one pair of files is counted once. GUIDs of engine built-ins and of packages that are
+# not in the source resolve to nothing and are dropped.
+[[references]]
+suffixes = [".unity", ".prefab", ".asset", ".mat", ".controller", ".anim", ".playable", ".shadergraph", ".uxml"]
+pattern = '(?:\bguid|\bm_GUID):\s*([0-9a-f]{32})\b'
+resolve = "unity-guid"
+
+# An assembly definition names the assemblies it may use, by GUID or by name. Unity writes one
+# per line. A platform name on its own line resolves to nothing unless an assembly has that name.
+[[references]]
+suffixes = [".asmdef", ".asmref"]
+pattern = '^\s*(?:"reference"\s*:\s*)?"((?:GUID:)?[\w.\-]+)"\s*,?\s*$'
+resolve = "unity-assembly"
+
+# Strings the engine turns into files at run time. A computed string is invisible here.
+[[references]]
+suffixes = [".cs"]
+pattern = '\bResources\.Load(?:Async|All)?\s*(?:<[^>()]+>)?\s*\(\s*"([^"]+)"'
+resolve = "unity-resource"
+
+# By name, by path, or by index in the build scene list.
+[[references]]
+suffixes = [".cs"]
+pattern = '\bSceneManager\.(?:LoadScene(?:Async)?|OpenScene)\s*\(\s*(?:"([^"]+)"|(\d+)\s*[,)])'
+resolve = "unity-scene"
+basis = "name"
+
+# An address is a row in an Addressables group table. Labels and AssetReference fields are not read.
+[[references]]
+suffixes = [".cs"]
+pattern = '\bAddressables\.(?:LoadAssetAsync|LoadAssetsAsync|InstantiateAsync|LoadSceneAsync)\s*(?:<[^>()]+>)?\s*\(\s*"([^"]+)"'
+resolve = "unity-address"
+basis = "name"
+
+# A C# type is usable by name anywhere in its assembly, and most Unity scripts sit in no
+# namespace, so a `using` line (the dotnet pack) shows nothing. Private nested types are left out.
+[[declarations]]
+suffixes = [".cs"]
+declare = '^\s*(?:(?:public|internal|sealed|abstract|static|partial)\s+)*(?:class|struct|interface|enum)\s+([A-Z]\w+)'
+comment = "//"
+
+[[literals]]
+suffixes = [".cs"]
+pattern = '\bResources\.Load(?:Async|All)?\s*(?:<[^>()]+>)?\s*\(\s*"([^"]+)"'
+kind = "unity-resource"
+
+[[literals]]
+suffixes = [".cs"]
+pattern = '\bSceneManager\.(?:LoadScene(?:Async)?|OpenScene)\s*\(\s*"([^"]+)"'
+kind = "unity-scene"
+
+[[literals]]
+suffixes = [".cs"]
+pattern = '\bAddressables\.(?:LoadAssetAsync|LoadAssetsAsync|InstantiateAsync|LoadSceneAsync)\s*(?:<[^>()]+>)?\s*\(\s*"([^"]+)"'
+kind = "unity-addressable"
+
+# The other end of an addressable key: the address column of a group table.
+[[literals]]
+suffixes = [".asset"]
+pattern = '^\s*m_Address:\s*(\S.*?)\s*$'
+kind = "unity-addressable"
+
+# Saved on the player's machine. Two scripts that agree on a key share state through it.
+[[literals]]
+suffixes = [".cs"]
+pattern = '\bPlayerPrefs\.(?:Get|Set|Has|Delete)\w*\s*\(\s*"([^"]+)"'
+kind = "unity-player-pref"
+
+# Calls by method name: the callee is found by reflection, so no reference shows the link.
+[[literals]]
+suffixes = [".cs"]
+pattern = '\b(?:SendMessage(?:Upwards)?|BroadcastMessage|Invoke(?:Repeating)?|StartCoroutine)\s*\(\s*"(\w+)"'
+kind = "unity-message"
+
+# Set in the editor (tag list, input settings) and agreed on by string.
+[[literals]]
+suffixes = [".cs"]
+pattern = '\b(?:CompareTag|FindWithTag|FindGameObjectWithTag|FindGameObjectsWithTag)\s*\(\s*"([^"]+)"'
+kind = "unity-tag"
+
+[[literals]]
+suffixes = [".cs"]
+pattern = '\bInput\.Get(?:Axis(?:Raw)?|Button(?:Down|Up)?)\s*\(\s*"([^"]+)"'
+kind = "unity-input-axis"

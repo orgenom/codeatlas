@@ -1,0 +1,639 @@
+{
+ "relationships": [
+  {
+   "id": "codeatlas/agent-runs-cli",
+   "kind": "calls",
+   "from": "codeatlas/outside/agent",
+   "to": "codeatlas/py/cli",
+   "label": "shell",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/skill/profiles/claude/SKILL.md",
+     "find": "Run commands with {{tools.run}}. The command is `{{cli}}`."
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/agent-reads-skill",
+   "kind": "consumes",
+   "from": "codeatlas/outside/agent",
+   "to": "codeatlas/contracts/installed-skill",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/skill/core/procedure.md",
+     "find": "Every field, kind and tag is listed in {{reference}}."
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/agent-writes-fragments",
+   "kind": "writes",
+   "from": "codeatlas/outside/agent",
+   "to": "codeatlas/work/fragments",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/skill/core/procedure.md",
+     "find": "You never write the atlas file. You write **fragments**"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/contributor-runs-cli",
+   "kind": "calls",
+   "from": "codeatlas/outside/contributor",
+   "to": "codeatlas/py/cli",
+   "label": "codeatlas schema export",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/cli.py",
+     "find": "s = sub.add_parser(\"schema\", help=\"Export the JSON Schema from the models.\")"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/contributor-pushes",
+   "kind": "calls",
+   "from": "codeatlas/outside/contributor",
+   "to": "codeatlas/ci/workflow",
+   "label": "git push",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": ".github/workflows/check.yml",
+     "find": "  push:"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/contributor-runs-gen",
+   "kind": "calls",
+   "from": "codeatlas/outside/contributor",
+   "to": "codeatlas/viewer/tooling",
+   "label": "npm run gen",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/package.json",
+     "find": "\"gen\": \"node scripts/gen.mjs\","
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/contributor-runs-proposals",
+   "kind": "calls",
+   "from": "codeatlas/outside/contributor",
+   "to": "codeatlas/proposals/tool",
+   "label": "python -m codeatlas.proposals",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/proposals.py",
+     "find": "uv run python -m codeatlas.proposals export           # refresh the gallery's copy"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/contributor-opens-gallery",
+   "kind": "calls",
+   "from": "codeatlas/outside/contributor",
+   "to": "codeatlas/viewer/gallery",
+   "label": "gallery.html",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/gallery.html",
+     "find": "<script type=\"module\" src=\"/src/gallery.ts\"></script>"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/skill-installs",
+   "kind": "generates",
+   "from": "codeatlas/py/skill/render",
+   "to": "codeatlas/contracts/installed-skill",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/skill/profile.py",
+     "find": "def install(profile: Profile, target: Path, *, cli: str = \"codeatlas\") -> list[Path]:",
+     "until": "path.write_text(item.text, encoding=\"utf-8\")"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/skill-reads-instructions",
+   "kind": "consumes",
+   "from": "codeatlas/py/skill/render",
+   "to": "codeatlas/py/skill/instructions",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/skill/render.py",
+     "find": "CORE_DIR = Path(__file__).parent / \"core\""
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/skill-reads-profiles",
+   "kind": "consumes",
+   "from": "codeatlas/py/skill/render",
+   "to": "codeatlas/py/skill/profiles",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/skill/profile.py",
+     "find": "PROFILES_DIR = Path(__file__).parent / \"profiles\""
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/commands-write-workspace",
+   "kind": "writes",
+   "from": "codeatlas/py/explore/commands",
+   "to": "codeatlas/work/workspace",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/explore/cli.py",
+     "find": "work.save()"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/commands-write-survey",
+   "kind": "writes",
+   "from": "codeatlas/py/explore/commands",
+   "to": "codeatlas/work/survey",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/explore/cli.py",
+     "find": "work.survey_file(source_id).write_text(json.dumps(result) + \"\\n\", encoding=\"utf-8\")",
+     "nth": 1
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/commands-write-sources",
+   "kind": "writes",
+   "from": "codeatlas/py/explore/commands",
+   "to": "codeatlas/work/fragments",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/explore/cli.py",
+     "find": "target.write_text(json.dumps({\"sources\": sources}, indent=2) + \"\\n\", encoding=\"utf-8\")"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/refs-read-survey",
+   "kind": "reads",
+   "from": "codeatlas/py/explore/commands",
+   "to": "codeatlas/work/survey",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/explore/cli.py",
+     "find": "refs = [Ref.from_row(row) for row in survey.get(\"references\", [])]"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/survey-reads-git",
+   "kind": "reads",
+   "from": "codeatlas/py/explore/survey",
+   "to": "codeatlas/outside/git",
+   "label": ".git",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/explore/gitinfo.py",
+     "find": "def read_git(root: Path) -> GitInfo:",
+     "until": "head = (git_dir / \"HEAD\").read_text(encoding=\"utf-8\").strip()"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/cite-calls-git",
+   "kind": "calls",
+   "from": "codeatlas/py/explore/cite",
+   "to": "codeatlas/outside/git",
+   "label": "git show",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/explore/rerun.py",
+     "find": "[\"git\", \"-C\", str(root), \"show\", f\"{revision}:{path}\"],"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/assemble-reads-fragments",
+   "kind": "reads",
+   "from": "codeatlas/py/explore/assemble",
+   "to": "codeatlas/work/fragments",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/explore/assemble.py",
+     "find": "fragments, problems = workspace.read_fragments()"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/assemble-reads-survey",
+   "kind": "reads",
+   "from": "codeatlas/py/explore/assemble",
+   "to": "codeatlas/work/survey",
+   "label": "line counts",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/explore/assemble.py",
+     "find": "survey = workspace.read_survey(source.get(\"id\", \"\"))"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/assemble-writes-atlas",
+   "kind": "generates",
+   "from": "codeatlas/py/explore/commands",
+   "to": "codeatlas/contracts/atlas",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/explore/cli.py",
+     "find": "out = Path(args.out) if args.out else work.path / \"atlas.json\"",
+     "until": "out.write_text(json.dumps(doc, indent=2) + \"\\n\", encoding=\"utf-8\")"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/check-reads-atlas",
+   "kind": "consumes",
+   "from": "codeatlas/py/explore/check",
+   "to": "codeatlas/contracts/atlas",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/explore/check.py",
+     "find": "atlas = Atlas.model_validate(json.loads(file.read_text(encoding=\"utf-8\")))"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/hints-write-fragment",
+   "kind": "writes",
+   "from": "codeatlas/py/live/commands",
+   "to": "codeatlas/work/fragments",
+   "label": "--out",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/live/cli.py",
+     "find": "print(f\"wrote hints for {len(found)} entities to {args.out}\")"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/history-calls-git",
+   "kind": "calls",
+   "from": "codeatlas/py/history",
+   "to": "codeatlas/outside/git",
+   "label": "git log",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/history.py",
+     "find": "[\"git\", \"-C\", str(root), \"log\", f\"-n{limit}\", \"--no-merges\","
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/history-writes-overlay",
+   "kind": "writes",
+   "from": "codeatlas/py/history",
+   "to": "codeatlas/beside/overlays",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/cli.py",
+     "find": "out = Path(args.out) if args.out else overlay_path(args.file)"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/metrics-writes-overlay",
+   "kind": "writes",
+   "from": "codeatlas/py/metrics",
+   "to": "codeatlas/beside/overlays",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/cli.py",
+     "find": "out = Path(args.out) if args.out else metrics_path(args.file)"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/history-reads-metrics",
+   "kind": "reads",
+   "from": "codeatlas/py/history",
+   "to": "codeatlas/beside/overlays",
+   "label": "today's line counts",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/cli.py",
+     "find": "# A metrics overlay beside the atlas is fresher than the atlas."
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/model-publishes-schema",
+   "kind": "publishes",
+   "from": "codeatlas/py/model",
+   "to": "codeatlas/contracts/schema",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/model/__init__.py",
+     "find": "Pydantic models for the atlas document. These are the schema's source of truth."
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/exports-write-schema",
+   "kind": "generates",
+   "from": "codeatlas/py/exports",
+   "to": "codeatlas/contracts/schema",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/schema_export.py",
+     "find": "def default_path(repo_root: Path, name: str = \"atlas\") -> Path:",
+     "until": "return repo_root / \"schema\" / name"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/exports-write-vocab-doc",
+   "kind": "generates",
+   "from": "codeatlas/py/exports",
+   "to": "codeatlas/contracts/reference-docs",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/docs.py",
+     "find": "\"\"\"Generating the vocabulary reference from the packs, so the docs cannot drift.\"\"\""
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/vocab-loads-core-pack",
+   "kind": "consumes",
+   "from": "codeatlas/py/vocab",
+   "to": "codeatlas/py/core-pack",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/vocab/registry.py",
+     "find": "return Path(str(resources.files(\"codeatlas\") / \"packs\" / \"core\"))"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/gen-reads-schema",
+   "kind": "consumes",
+   "from": "codeatlas/viewer/tooling",
+   "to": "codeatlas/contracts/schema",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/scripts/gen.mjs",
+     "find": "// The newest version's schema of a document (atlas, overlay)."
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/gen-calls-cli",
+   "kind": "calls",
+   "from": "codeatlas/viewer/tooling",
+   "to": "codeatlas/py/cli",
+   "label": "uv run codeatlas",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/scripts/gen.mjs",
+     "find": "return execFileSync(\"uv\", [\"run\", \"--quiet\", \"codeatlas\", ...args], {"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/gen-writes-types",
+   "kind": "generates",
+   "from": "codeatlas/viewer/tooling",
+   "to": "codeatlas/viewer/atlas/generated",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/scripts/gen.mjs",
+     "find": "emit(\"src/vocab/core.vocab.json\", codeatlas(\"vocab\", \"export\"));"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/gen-copies-examples",
+   "kind": "generates",
+   "from": "codeatlas/viewer/tooling",
+   "to": "codeatlas/viewer/examples",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/scripts/gen.mjs",
+     "find": "emit(`public/examples/${example.split(\"/\").pop()}`"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/gen-reads-examples",
+   "kind": "consumes",
+   "from": "codeatlas/viewer/tooling",
+   "to": "codeatlas/examples/tiny",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/scripts/gen.mjs",
+     "find": "emit(`public/examples/${example.split(\"/\").pop()}`, readFileSync(resolve(repo, example), \"utf8\"));"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/docs-script-writes-reference",
+   "kind": "generates",
+   "from": "codeatlas/viewer/tooling",
+   "to": "codeatlas/contracts/reference-docs",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/scripts/docs.mjs",
+     "find": "const target = resolve(viewer, \"../docs/viewer-reference.md\");"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/build-writes-dist",
+   "kind": "generates",
+   "from": "codeatlas/viewer/tooling",
+   "to": "codeatlas/contracts/viewer-dist",
+   "label": "vite build",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/package.json",
+     "find": "\"build\": \"tsc --noEmit && vite build\","
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/check-script-runs-pytest",
+   "kind": "calls",
+   "from": "codeatlas/ci/check-script",
+   "to": "codeatlas/tests",
+   "label": "pytest",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "scripts/check.py",
+     "find": "Step(\"pytest\", python_tool(\"pytest\", \"-q\"), REPO),"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/check-script-runs-drift",
+   "kind": "calls",
+   "from": "codeatlas/ci/check-script",
+   "to": "codeatlas/py/cli",
+   "label": "schema export --check",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "scripts/check.py",
+     "find": "Step(\"schema drift\", python_tool(\"codeatlas\", \"schema\", \"export\", \"--check\"), REPO),"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/check-script-runs-gen-check",
+   "kind": "calls",
+   "from": "codeatlas/ci/check-script",
+   "to": "codeatlas/viewer/tooling",
+   "label": "gen:check, smoke",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "scripts/check.py",
+     "find": "Step(\"viewer gen:check\", [NPM, \"run\", \"--silent\", \"gen:check\"], VIEWER),"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/check-script-runs-vitest",
+   "kind": "calls",
+   "from": "codeatlas/ci/check-script",
+   "to": "codeatlas/viewer/tests",
+   "label": "vitest",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "scripts/check.py",
+     "find": "Step(\"viewer tests\", [NPM, \"test\", \"--silent\"], VIEWER),"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/tests-read-invalid",
+   "kind": "consumes",
+   "from": "codeatlas/tests",
+   "to": "codeatlas/examples/invalid",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "tests/test_fixtures.py",
+     "find": "INVALID = EXAMPLES / \"invalid\""
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/tests-read-tiny",
+   "kind": "consumes",
+   "from": "codeatlas/tests",
+   "to": "codeatlas/examples/tiny",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "tests/test_examples.py",
+     "find": "TINY = EXAMPLES / \"tiny\" / \"tiny.atlas.json\""
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/eval-reads-expectations",
+   "kind": "consumes",
+   "from": "codeatlas/py/evaluate",
+   "to": "codeatlas/examples/eval",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/evaluate/cli.py",
+     "find": "expect = load_expectations(args.expect)"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/eval-reads-atlas",
+   "kind": "consumes",
+   "from": "codeatlas/py/evaluate",
+   "to": "codeatlas/contracts/atlas",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/evaluate/cli.py",
+     "find": "result = evaluate(atlas, expect, check=check, label=str(args.file))"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/proposals-export",
+   "kind": "generates",
+   "from": "codeatlas/proposals/tool",
+   "to": "codeatlas/viewer/proposals",
+   "label": "proposals.gen.json",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/proposals.py",
+     "find": "EXPORT = Path(\"viewer/src/proposals/proposals.gen.json\")"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/proposals-extend-core",
+   "kind": "extends",
+   "from": "codeatlas/proposals",
+   "to": "codeatlas/py/core-pack",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "proposals/shapes/drum--grooved.shape.json",
+     "find": "\"fallback\": \"drum\","
+    }
+   ]
+  }
+ ]
+}

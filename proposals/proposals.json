@@ -1,0 +1,96 @@
+{
+  "about": "Candidate replacements for core shapes. One entry per proposals/shapes/<id>.shape.json, with its builder at viewer/src/proposals/builders/<id>.ts. Check with `uv run python -m codeatlas.proposals check`; look at them in gallery.html?proposals.",
+  "proposals": [
+    {
+      "id": "drum--grooved",
+      "replaces": "drum",
+      "title": "Grooved drum",
+      "status": "candidate",
+      "rationale": "Today's drum reads as a cake tin: the band is a torus stuck on the outside. This one turns a single profile, so each band is a groove cut into the body and the top has a rounded lip. One mesh, one draw call, and the grooves pick up the outline for free.",
+      "provenance": {
+        "method": "llm-code",
+        "author": "Claude Opus 5.5, in a Claude Code session",
+        "date": "2026-12-12",
+        "brief": "Make the datastore drum read as storage at a glance, keep radius/height/bands, stay one draw call."
+      }
+    },
+    {
+      "id": "drum--platters",
+      "replaces": "drum",
+      "title": "Stacked platters",
+      "status": "candidate",
+      "rationale": "The database icon everyone already knows: a stack of discs. `bands` becomes the number of gaps between platters, so one per schema still reads. Platters are merged into one geometry, so the cost stays one draw call however many bands.",
+      "provenance": {
+        "method": "llm-code",
+        "author": "Claude Opus 5.5, in a Claude Code session",
+        "date": "2026-12-12",
+        "brief": "Datastore as the familiar stacked-disc database symbol; bands bound to schemas must stay countable."
+      }
+    },
+    {
+      "id": "orb--faceted",
+      "replaces": "orb",
+      "title": "Faceted orb",
+      "status": "candidate",
+      "rationale": "A smooth sphere has no edges to outline, so the core orb fakes three latitude lines. An icosphere has real facets: the outline works like every other shape, it reads as a made object from outside, and at the default detail it costs 80 triangles instead of about 1,650.",
+      "provenance": {
+        "method": "llm-code",
+        "author": "Claude Opus 5.5, in a Claude Code session",
+        "date": "2026-12-12",
+        "brief": "Cheaper outside-service orb with real outlines; keep radius and ring."
+      }
+    },
+    {
+      "id": "orb--cloud",
+      "replaces": "orb",
+      "title": "Cloud",
+      "status": "candidate",
+      "rationale": "Outside your control usually means somebody else's cloud. A few overlapping low-poly puffs on a flat base read as that without a label. `ring` keeps its meaning: an orbit for services many things depend on.",
+      "provenance": {
+        "method": "llm-code",
+        "author": "Claude Opus 5.5, in a Claude Code session",
+        "date": "2026-12-12",
+        "brief": "External service as a cloud silhouette; same footprint as the orb so layouts do not move."
+      }
+    },
+    {
+      "id": "beacon--lighthouse",
+      "replaces": "beacon",
+      "title": "Lighthouse",
+      "status": "candidate",
+      "rationale": "An entry point is where things come in from outside: a lighthouse. A tapered tower, a gallery ring and a lamp room whose light turns at `pulse_rate`. Unlike the core beacon, every material comes from the theme's finish, so it takes surfaces and both themes like any other shape.",
+      "provenance": {
+        "method": "llm-code",
+        "author": "Claude Opus 5.5, in a Claude Code session",
+        "date": "2026-12-12",
+        "brief": "Entry point as a lighthouse; no private materials; height and pulse_rate honoured."
+      }
+    },
+    {
+      "id": "beacon--antenna",
+      "replaces": "beacon",
+      "title": "Broadcast mast",
+      "status": "candidate",
+      "rationale": "For the other meaning of beacon, a thing that runs on its own schedule: a slim mast that sends out a ring once per beat. The ring is decoration and expands and fades; the mast and the emitter are the body and take the theme's finish.",
+      "provenance": {
+        "method": "llm-code",
+        "author": "Claude Opus 5.5, in a Claude Code session",
+        "date": "2026-12-12",
+        "brief": "Scheduled job or entry point as a radio mast emitting rings at pulse_rate."
+      }
+    },
+    {
+      "id": "gate--portal",
+      "replaces": "gate",
+      "title": "Portal wall",
+      "status": "candidate",
+      "rationale": "The core gate is posts and a beam and reads as a table from most angles. This cuts `lanes` arched doorways through one solid wall, so an interface reads as a way through. A single extruded mesh, however many lanes. Adds `arched` (default on) for square doorways.",
+      "provenance": {
+        "method": "llm-code",
+        "author": "Claude Opus 5.5, in a Claude Code session",
+        "date": "2026-12-12",
+        "brief": "Interface as a wall with N doorways, one per resource group; one draw call."
+      }
+    }
+  ]
+}

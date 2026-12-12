@@ -1,0 +1,83 @@
+name = "efcore"
+description = "Entity Framework Core: each DbContext as a database with its tables, provider, connection string name and owning project, plus migrations."
+requires = ["dotnet"]
+# One generated copy of the whole model per migration. The snapshot (kept) holds the latest.
+ignore = ["**/Migrations/*.Designer.cs"]
+
+# EF Core is a package: `Microsoft.EntityFrameworkCore*` or a provider built on it
+# (`Npgsql.EntityFrameworkCore.PostgreSQL`, `Pomelo.EntityFrameworkCore.MySql`).
+[[present]]
+file = "*.csproj"
+contains = 'Include="[\w.]*EntityFrameworkCore'
+
+[[present]]
+file = "*.fsproj"
+contains = 'Include="[\w.]*EntityFrameworkCore'
+
+[[present]]
+file = "*.vbproj"
+contains = 'Include="[\w.]*EntityFrameworkCore'
+
+# Migration files start with a timestamp, which leaves the model snapshot out. One survey line
+# per Migrations folder, however many migrations it holds.
+[[entries]]
+files = "**/migrations/[0-9]*_*.cs"
+what = "migration"
+trigger = "Someone runs `dotnet ef database update`, or a deployment step applies the schema."
+trigger_kind = "pipeline"
+
+# The app changing its own schema when it starts: easy to miss, and it decides deployment order.
+[[entries]]
+suffixes = [".cs"]
+exclude = ["**/*Tests/**", "**/*Test/**"]   # a test fixture creating its own database
+pattern = '\.Database\.(?:Migrate|MigrateAsync|EnsureCreated|EnsureCreatedAsync)\('
+what = "migrate-on-start"
+trigger = "The process starts and brings the database schema up to date itself."
+trigger_kind = "lifecycle"
+
+# Where a context is registered, to the file that declares it.
+[[references]]
+suffixes = [".cs"]
+pattern = '\bAdd\w*DbContext\w*<(?:[\w.]+\.)?(\w+)>'
+resolve = "efcore-type"
+basis = "name"
+
+# A context to its entity classes, and an entity's mapping class to the entity.
+[[references]]
+suffixes = [".cs"]
+pattern = '\b(?:DbSet|IEntityTypeConfiguration)<(?:[\w.]+\.)?(\w+)>'
+resolve = "efcore-type"
+basis = "name"
+
+# A migration or snapshot to the context it belongs to.
+[[references]]
+suffixes = [".cs"]
+pattern = '\[DbContext\(typeof\((?:[\w.]+\.)?(\w+)\)\)\]'
+resolve = "efcore-type"
+basis = "name"
+
+# Table names. By convention the DbSet property name is the table name, unless ToTable or
+# [Table] says otherwise. Group 1 is the value, so each spelling is its own row.
+[[tables]]
+suffixes = [".cs"]
+pattern = '\bDbSet<[\w.]+>\s+(\w+)\s*(?:\{|=>|=|;)'
+
+[[tables]]
+suffixes = [".cs"]
+pattern = '\.ToTable\(\s*"([^"]+)"'
+
+[[tables]]
+suffixes = [".cs"]
+pattern = '\[Table\(\s*"([^"]+)"'
+
+# The NAME of a connection string, as code asks for it. The value is a secret and never read.
+# detect.py adds the names that appsettings*.json defines.
+[[literals]]
+suffixes = [".cs"]
+pattern = '\.GetConnectionString\(\s*"([^"]+)"'
+kind = "efcore-connection"
+
+[[literals]]
+suffixes = [".cs"]
+pattern = '\["ConnectionStrings:([\w.-]+)"\]'
+kind = "efcore-connection"

@@ -1,0 +1,19 @@
+name = "node_server"
+description = "Shared ground for the Node server packs (express, fastify, hono): a router, plugin or sub-app handed to `use`, `register` or `route` is a link to the file it came from."
+# A base pack: it has no marker, no content test and no language of its own, so it is never on
+# by itself. The framework packs switch it on with `requires` and import its helpers
+# (which packages depend on a framework, names a file binds to an app) from detect.py.
+# Environment names are collected by `js_literals`.
+requires = ["node", "js_literals"]
+
+# An identifier given to `use`, `register` or `route` is a mounted router, plugin or sub-app.
+# The resolver follows each identifier on the line to the relative import that bound it in
+# the same file. The node pack has already linked the two files by the import, so a mount
+# adds to that link's count: a file that is imported and mounted weighs more than one that is
+# only imported. Only in packages that depend on a server framework. Left out: names bound by
+# a multi-line import, and inline `require("./x")` arguments, which the node pack reads.
+# The row lives here once and not in each framework pack, so one line is never counted twice.
+[[references]]
+suffixes = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"]
+pattern = '\.(?:use|register|route)\((.*)'
+resolve = "node-binding"

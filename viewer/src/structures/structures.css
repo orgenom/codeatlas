@@ -1,0 +1,206 @@
+/* Mini-map: beside the controls, clear of the stories tab and the detail panel. */
+.minimap {
+  position: absolute;
+  left: 350px;
+  bottom: 12px;
+  padding: 4px;
+  z-index: 2;
+  line-height: 0;
+}
+.minimap-canvas {
+  width: 168px;
+  height: 168px;
+  cursor: crosshair;
+  touch-action: none;
+}
+.stories-open .minimap {
+  display: none;
+}
+
+/* Dependency matrix. */
+.matrix {
+  position: absolute;
+  left: 350px;
+  bottom: 196px;
+  max-width: min(70vw, 760px);
+  max-height: 52vh;
+  padding: 8px 10px;
+  overflow: auto;
+  z-index: 3;
+}
+.stories-open .matrix {
+  bottom: calc(46% + 20px);
+}
+.matrix header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+.matrix h3 {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.matrix-grid {
+  display: grid;
+  gap: 1px;
+  align-items: center;
+  font-size: 10px;
+}
+.matrix-grid button {
+  all: unset;
+  cursor: pointer;
+  box-sizing: border-box;
+  display: block;
+}
+.matrix-grid button.matrix-cell,
+.matrix-grid button.matrix-col {
+  text-align: center;
+}
+.matrix-row {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 6px;
+  font-size: 11px;
+  height: 16px;
+  line-height: 16px;
+}
+.matrix-row .n,
+.matrix-col {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.matrix-row .n {
+  display: inline-block;
+  width: 18px;
+}
+.matrix-col {
+  text-align: center;
+  height: 16px;
+  line-height: 16px;
+}
+.matrix-row.on,
+.matrix-col.on {
+  color: var(--accent-1);
+  font-weight: 700;
+}
+.matrix-cell {
+  width: 16px;
+  height: 16px;
+  line-height: 16px;
+  text-align: center;
+  border-radius: 2px;
+  background: rgba(128, 140, 170, 0.08);
+}
+.matrix-cell.upper {
+  background: rgba(128, 140, 170, 0.03);
+}
+.matrix-cell.self {
+  background: rgba(128, 140, 170, 0.3);
+}
+.matrix-cell.full {
+  background: var(--accent-1);
+  color: #0b1020;
+  font-weight: 700;
+}
+.matrix-cell.bad-against_grain {
+  background: var(--warn);
+}
+.matrix-cell.bad-cycle,
+.matrix-cell.bad-broken_constraint {
+  background: var(--bad, #e5484d);
+  color: #fff;
+}
+.matrix-cell.on {
+  outline: 2px solid var(--ink);
+  outline-offset: -1px;
+}
+
+/* Lifecycle, findings and code in the detail panel. */
+.lifecycle {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.lifecycle .state {
+  border-left: 2px solid var(--panel-border);
+  padding-left: 8px;
+}
+.lifecycle .state.initial {
+  border-left-color: var(--good, #3fb950);
+}
+.lifecycle .state-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.lifecycle .lamp {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--accent-1);
+}
+.lifecycle .state.initial .lamp {
+  background: var(--good, #3fb950);
+}
+.lifecycle .state.final .lamp {
+  background: var(--muted);
+}
+.lifecycle p {
+  margin: 2px 0;
+}
+.lifecycle .move {
+  display: grid;
+  grid-template-columns: 14px auto;
+  column-gap: 4px;
+  font-size: 12px;
+}
+.lifecycle .move .when,
+.lifecycle .move .refs {
+  grid-column: 2;
+  color: var(--muted);
+}
+.finding {
+  border-left: 2px solid var(--warn);
+  padding-left: 8px;
+  margin-bottom: 8px;
+}
+.finding-cycle,
+.finding-broken_constraint {
+  border-left-color: var(--bad, #e5484d);
+}
+.finding p {
+  margin: 2px 0 4px;
+}
+.row.plain {
+  cursor: default;
+}
+details.cite summary {
+  cursor: pointer;
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+}
+pre.code {
+  margin: 6px 0 8px;
+  padding: 8px;
+  max-height: 260px;
+  overflow: auto;
+  font-size: 11px;
+  line-height: 1.45;
+  background: rgba(0, 0, 0, 0.28);
+  border-radius: 6px;
+  white-space: pre;
+}
+pre.code .ln {
+  display: inline-block;
+  width: 3.2em;
+  margin-right: 10px;
+  text-align: right;
+  color: var(--muted);
+  user-select: none;
+}

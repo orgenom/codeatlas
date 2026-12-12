@@ -1,0 +1,498 @@
+{
+  "overlay_version": "0.1.0",
+  "kind": "code",
+  "atlas": "tinytodo",
+  "generated_at": "2026-12-01T12:00:00+00:00",
+  "metric_defs": {
+    "files": {
+      "label": "Files",
+      "unit": "files",
+      "description": "How many files this is made of.",
+      "kind": "count",
+      "source": "code"
+    },
+    "loc": {
+      "label": "Lines of code",
+      "unit": "lines",
+      "description": "Non-blank lines in its files.",
+      "kind": "count",
+      "source": "code"
+    },
+    "complexity": {
+      "label": "Complexity",
+      "unit": "branches",
+      "description": "Decision points: if, loops, cases, catches, && and ||. A rough count, for comparing parts of one codebase.",
+      "better": "low",
+      "kind": "count",
+      "source": "code"
+    },
+    "todos": {
+      "label": "TODOs",
+      "unit": "markers",
+      "description": "TODO, FIXME, HACK and XXX left in the code.",
+      "better": "low",
+      "kind": "count",
+      "source": "code"
+    },
+    "symbols": {
+      "label": "Symbols",
+      "description": "Functions, classes and types declared here.",
+      "kind": "count",
+      "source": "code"
+    },
+    "public": {
+      "label": "Public surface",
+      "unit": "symbols",
+      "description": "Declared symbols other code can reach (exported, public, no leading _).",
+      "kind": "count",
+      "source": "code"
+    },
+    "test_files": {
+      "label": "Test files",
+      "unit": "files",
+      "description": "Files that look like tests, by name or folder.",
+      "kind": "count",
+      "source": "code"
+    },
+    "test_share": {
+      "label": "Test share",
+      "description": "Lines in test files as a share of all lines here, 0 to 1.",
+      "better": "high",
+      "kind": "ratio",
+      "source": "code"
+    },
+    "density": {
+      "label": "Branch density",
+      "unit": "per 100 lines",
+      "description": "Decision points per 100 lines. High means tangled logic.",
+      "better": "low",
+      "kind": "ratio",
+      "source": "code"
+    },
+    "change_risk": {
+      "label": "Change risk",
+      "description": "Commits weighted by complexity: busy and tangled. Needs a history overlay too.",
+      "better": "low",
+      "kind": "count",
+      "source": "derived",
+      "formula": "churn * log2(complexity + 2)"
+    }
+  },
+  "entities": {
+    "todo": {
+      "metrics": {
+        "files": 9,
+        "loc": 115,
+        "complexity": 7,
+        "todos": 0,
+        "symbols": 23,
+        "public": 19,
+        "test_files": 1,
+        "test_share": 0.113,
+        "density": 6.09
+      }
+    },
+    "todo/server": {
+      "metrics": {
+        "files": 9,
+        "loc": 115,
+        "complexity": 7,
+        "todos": 0,
+        "symbols": 23,
+        "public": 19,
+        "test_files": 1,
+        "test_share": 0.113,
+        "density": 6.09
+      }
+    },
+    "todo/server/api": {
+      "metrics": {
+        "files": 1,
+        "loc": 10,
+        "complexity": 0,
+        "todos": 0,
+        "symbols": 2,
+        "public": 2,
+        "test_share": 0.0,
+        "density": 0.0
+      },
+      "files": [
+        {
+          "path": "app/api.py",
+          "source": "tinytodo",
+          "loc": 10,
+          "symbols": [
+            {
+              "name": "post_todo",
+              "kind": "function",
+              "line": 9,
+              "end": 13,
+              "public": true
+            },
+            {
+              "name": "get_todos",
+              "kind": "function",
+              "line": 14,
+              "end": 16,
+              "public": true
+            }
+          ]
+        }
+      ]
+    },
+    "todo/server/app": {
+      "metrics": {
+        "files": 6,
+        "loc": 79,
+        "complexity": 5,
+        "todos": 0,
+        "symbols": 18,
+        "public": 15,
+        "test_share": 0.0,
+        "density": 6.33
+      }
+    },
+    "todo/server/audit": {
+      "metrics": {
+        "files": 1,
+        "loc": 7,
+        "complexity": 0,
+        "todos": 0,
+        "symbols": 1,
+        "public": 0,
+        "test_share": 0.0,
+        "density": 0.0
+      },
+      "files": [
+        {
+          "path": "app/audit.py",
+          "source": "tinytodo",
+          "loc": 7,
+          "symbols": [
+            {
+              "name": "_count",
+              "kind": "function",
+              "line": 8,
+              "end": 13
+            }
+          ]
+        }
+      ]
+    },
+    "todo/server/gen": {
+      "metrics": {
+        "files": 1,
+        "loc": 12,
+        "complexity": 2,
+        "todos": 0,
+        "symbols": 1,
+        "public": 1,
+        "test_share": 0.0,
+        "density": 16.67
+      },
+      "files": [
+        {
+          "path": "tools/gen_models.py",
+          "source": "tinytodo",
+          "loc": 12,
+          "complexity": 2,
+          "symbols": [
+            {
+              "name": "main",
+              "kind": "function",
+              "line": 9,
+              "end": 18,
+              "public": true
+            }
+          ]
+        }
+      ]
+    },
+    "todo/server/http": {
+      "metrics": {
+        "files": 1,
+        "loc": 11,
+        "complexity": 0,
+        "todos": 0,
+        "symbols": 0,
+        "public": 0,
+        "test_share": 0.0,
+        "density": 0.0
+      },
+      "files": [
+        {
+          "path": "contract/todo.openapi.json",
+          "source": "tinytodo",
+          "loc": 11
+        }
+      ]
+    },
+    "todo/server/mailer": {
+      "metrics": {
+        "files": 1,
+        "loc": 7,
+        "complexity": 0,
+        "todos": 0,
+        "symbols": 2,
+        "public": 2,
+        "test_share": 0.0,
+        "density": 0.0
+      },
+      "files": [
+        {
+          "path": "app/mailer.py",
+          "source": "tinytodo",
+          "loc": 7,
+          "symbols": [
+            {
+              "name": "render",
+              "kind": "function",
+              "line": 8,
+              "end": 11,
+              "public": true
+            },
+            {
+              "name": "send_reminder",
+              "kind": "function",
+              "line": 12,
+              "end": 13,
+              "public": true
+            }
+          ]
+        }
+      ]
+    },
+    "todo/server/models": {
+      "metrics": {
+        "files": 1,
+        "loc": 11,
+        "complexity": 0,
+        "todos": 0,
+        "symbols": 2,
+        "public": 2,
+        "test_share": 0.0,
+        "density": 0.0
+      },
+      "files": [
+        {
+          "path": "app/models_gen.py",
+          "source": "tinytodo",
+          "loc": 11,
+          "symbols": [
+            {
+              "name": "TodoIn",
+              "kind": "class",
+              "line": 6,
+              "end": 11,
+              "public": true
+            },
+            {
+              "name": "TodoOut",
+              "kind": "class",
+              "line": 12,
+              "end": 15,
+              "public": true
+            }
+          ]
+        }
+      ]
+    },
+    "todo/server/service": {
+      "metrics": {
+        "files": 1,
+        "loc": 21,
+        "complexity": 4,
+        "todos": 0,
+        "symbols": 4,
+        "public": 3,
+        "test_share": 0.0,
+        "density": 19.05
+      },
+      "files": [
+        {
+          "path": "app/service.py",
+          "source": "tinytodo",
+          "loc": 21,
+          "complexity": 4,
+          "symbols": [
+            {
+              "name": "TodoService",
+              "kind": "class",
+              "line": 8,
+              "end": 28,
+              "public": true
+            },
+            {
+              "name": "__init__",
+              "kind": "method",
+              "line": 9,
+              "end": 11
+            },
+            {
+              "name": "add",
+              "kind": "method",
+              "line": 12,
+              "end": 21,
+              "public": true
+            },
+            {
+              "name": "list",
+              "kind": "method",
+              "line": 22,
+              "end": 28,
+              "public": true
+            }
+          ]
+        }
+      ]
+    },
+    "todo/server/store": {
+      "metrics": {
+        "files": 1,
+        "loc": 23,
+        "complexity": 1,
+        "todos": 0,
+        "symbols": 7,
+        "public": 6,
+        "test_share": 0.0,
+        "density": 4.35
+      },
+      "files": [
+        {
+          "path": "app/store.py",
+          "source": "tinytodo",
+          "loc": 23,
+          "complexity": 1,
+          "symbols": [
+            {
+              "name": "Store",
+              "kind": "class",
+              "line": 8,
+              "end": 15,
+              "public": true
+            },
+            {
+              "name": "insert",
+              "kind": "method",
+              "line": 9,
+              "end": 11,
+              "public": true
+            },
+            {
+              "name": "all",
+              "kind": "method",
+              "line": 12,
+              "end": 15,
+              "public": true
+            },
+            {
+              "name": "SqliteStore",
+              "kind": "class",
+              "line": 16,
+              "end": 32,
+              "public": true
+            },
+            {
+              "name": "__init__",
+              "kind": "method",
+              "line": 17,
+              "end": 22
+            },
+            {
+              "name": "insert",
+              "kind": "method",
+              "line": 23,
+              "end": 29,
+              "public": true
+            },
+            {
+              "name": "all",
+              "kind": "method",
+              "line": 30,
+              "end": 32,
+              "public": true
+            }
+          ]
+        }
+      ]
+    },
+    "todo/server/tests": {
+      "metrics": {
+        "files": 1,
+        "loc": 13,
+        "complexity": 0,
+        "todos": 0,
+        "symbols": 4,
+        "public": 3,
+        "test_files": 1,
+        "test_share": 1.0,
+        "density": 0.0
+      }
+    },
+    "todo/server/tests/service": {
+      "metrics": {
+        "files": 1,
+        "loc": 13,
+        "complexity": 0,
+        "todos": 0,
+        "symbols": 4,
+        "public": 3,
+        "test_files": 1,
+        "test_share": 1.0,
+        "density": 0.0
+      },
+      "files": [
+        {
+          "path": "tests/test_service.py",
+          "source": "tinytodo",
+          "loc": 13,
+          "test": true,
+          "symbols": [
+            {
+              "name": "FakeStore",
+              "kind": "class",
+              "line": 9,
+              "end": 17,
+              "public": true
+            },
+            {
+              "name": "__init__",
+              "kind": "method",
+              "line": 10,
+              "end": 12
+            },
+            {
+              "name": "insert",
+              "kind": "method",
+              "line": 13,
+              "end": 17,
+              "public": true
+            },
+            {
+              "name": "test_blank_title_is_refused",
+              "kind": "function",
+              "line": 18,
+              "end": 20,
+              "public": true
+            }
+          ]
+        }
+      ]
+    },
+    "todo/server/tools": {
+      "metrics": {
+        "files": 1,
+        "loc": 12,
+        "complexity": 2,
+        "todos": 0,
+        "symbols": 1,
+        "public": 1,
+        "test_share": 0.0,
+        "density": 16.67
+      }
+    }
+  },
+  "files": {
+    "tinytodo": 9
+  }
+}

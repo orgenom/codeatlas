@@ -1,0 +1,97 @@
+name = "astro"
+description = "Astro sites: file routes and endpoints, middleware, actions, content collections, islands, on-demand routes."
+markers = ["astro.config.*"]
+# node: package.json unit, npm scripts, the page count, relative imports.
+# tsconfig: imports through a `paths` alias (`@/x`) or `baseUrl`, in .astro, .mdx and code files.
+# js_literals: `import.meta.env.X`, `process.env.X` and `fetch("/api/x")`.
+requires = ["node", "tsconfig", "js_literals"]
+# Generated types and the content cache. `dist` is left to .gitignore / the fallback list.
+ignore = [".astro"]
+
+# `.astro` itself is declared by the node pack. These are content, not code.
+[languages]
+".mdx" = { name = "mdx", role = "docs" }
+".mdoc" = { name = "markdoc", role = "docs" }
+
+# Routes, endpoints, middleware, actions and the content config are found by file path
+# in detect.py: one candidate per surface, so sixty pages are not sixty lines.
+# The rows below are the things only the text of a file can show.
+
+# A framework component with `client:*` ships JavaScript and runs in the browser. Everything
+# else in an .astro file runs once on the server (or at build) and ships none.
+# Non-capturing on purpose: the candidate is named by its file, not by the directive.
+[[entries]]
+suffixes = [".astro", ".mdx"]
+pattern = '\sclient:(?:load|idle|visible|media|only)\b'
+what = "island"
+trigger = "The browser hydrates this component on the page (on load, idle, visible or media)."
+trigger_kind = "lifecycle"
+
+[[entries]]
+suffixes = [".astro", ".mdx"]
+pattern = '\sserver:defer\b'
+what = "server-island"
+trigger = "After the page arrives, the browser requests this component's HTML from the server."
+trigger_kind = "request"
+
+# In a static site every page runs at build time. This line is what moves one route to
+# request time. `prerender = true` (the opposite, under output: "server") is left out:
+# it marks build-time work, which the page count already covers.
+[[entries]]
+suffixes = [".astro", ".ts", ".js", ".mjs", ".mts"]
+pattern = '^export\s+const\s+prerender\s*=\s*false\b'
+what = "on-demand-route"
+trigger = "A request arrives and the server renders this route then, not at build time."
+trigger_kind = "request"
+
+# A home-made integration: code that runs inside `astro dev` / `astro build`.
+# Installed integrations are listed on the unit (detail.integrations), not here.
+[[entries]]
+suffixes = [".ts", ".js", ".mjs", ".mts"]
+pattern = '''['"]astro:(?:config:setup|config:done|routes:resolved|server:setup|server:start|server:done|build:start|build:setup|build:ssr|build:generated|build:done)['"]\s*[:(]'''
+what = "integration-hook"
+trigger = "astro dev or astro build reaches this hook."
+trigger_kind = "pipeline"
+
+# The node pack does not read .mdx. A relative import there is the same thing.
+[[references]]
+suffixes = [".mdx"]
+pattern = '''\bfrom\s+['"](\.{1,2}/[^'"]+)['"]'''
+resolve = "node-relative"
+
+# `layout: ../../layouts/Post.astro` in the frontmatter of a Markdown page wraps the page.
+[[references]]
+suffixes = [".md", ".mdx"]
+pattern = '''^layout:\s*['"]?(\.{1,2}/[^'"\s]+)['"]?\s*$'''
+resolve = "node-relative"
+
+# The same line with an alias (`layout: "@/layouts/Post.astro"`): the tsconfig pack's resolver.
+[[references]]
+suffixes = [".md", ".mdx"]
+pattern = '''^layout:\s*['"]?([^.'"\s][^'"\s]*)['"]?\s*$'''
+resolve = "tsconfig-alias"
+
+# `getCollection("blog")` reads a collection by name. The name is declared in the content
+# config, so that file is the target. By name: the entries themselves are found by a loader.
+[[references]]
+suffixes = [".astro", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".mts"]
+pattern = '''\b(?:getCollection|getEntry|getEntries|getLiveCollection|getLiveEntry)\(\s*['"]([\w-]+)['"]'''
+resolve = "astro-collection"
+basis = "name"
+
+# Route literals (one per page and endpoint, from the file path) and the declared
+# collection names come from detect.py.
+
+[[literals]]
+suffixes = [".astro", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".mts"]
+pattern = '''\b(?:getCollection|getEntry|getEntries|getLiveCollection|getLiveEntry)\(\s*['"]([\w-]+)['"]'''
+kind = "astro-content-collection"
+
+# `import.meta.env.X` is collected by js_literals. This is the typed schema:
+# `API_URL: envField.string({ context: "server", access: "secret" })`.
+[[literals]]
+suffixes = [".ts", ".js", ".mjs", ".mts"]
+pattern = '''['"]?([A-Z_][A-Z0-9_]*)['"]?\s*:\s*envField\.'''
+kind = "env"
+
+# `fetch("/api/x")`, a page or island calling the site's own endpoint, is a js_literals row.

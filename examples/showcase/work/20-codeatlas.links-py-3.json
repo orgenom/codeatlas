@@ -1,0 +1,454 @@
+{
+ "relationships": [
+  {
+   "id": "codeatlas/py/live/commands-uses-codeatlas/py/live/hub",
+   "kind": "depends_on",
+   "from": "codeatlas/py/live/commands",
+   "to": "codeatlas/py/live/hub",
+   "weight": 1,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/live/snapshot.py",
+     "lines": [
+      18,
+      18
+     ],
+     "note": "names src/codeatlas/live/hub.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/live/commands-uses-codeatlas/py/live/otlp",
+   "kind": "depends_on",
+   "from": "codeatlas/py/live/commands",
+   "to": "codeatlas/py/live/otlp",
+   "weight": 1,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/live/cli.py",
+     "lines": [
+      47,
+      47
+     ],
+     "note": "names src/codeatlas/live/otlp.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/live/commands-uses-codeatlas/py/live/serve",
+   "kind": "depends_on",
+   "from": "codeatlas/py/live/commands",
+   "to": "codeatlas/py/live/serve",
+   "weight": 1,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/live/cli.py",
+     "lines": [
+      25,
+      25
+     ],
+     "note": "names src/codeatlas/live/serve.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/live/commands-uses-codeatlas/py/model",
+   "kind": "depends_on",
+   "from": "codeatlas/py/live/commands",
+   "to": "codeatlas/py/model",
+   "weight": 1,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/live/snapshot.py",
+     "lines": [
+      17,
+      17
+     ],
+     "note": "names src/codeatlas/model/overlay.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/live/hints-uses-codeatlas/py/live/resolve",
+   "kind": "depends_on",
+   "from": "codeatlas/py/live/hints",
+   "to": "codeatlas/py/live/resolve",
+   "weight": 1,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/live/hints.py",
+     "lines": [
+      27,
+      27
+     ],
+     "note": "names src/codeatlas/live/resolve.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/live/hub-uses-codeatlas/py/live/adapters",
+   "kind": "depends_on",
+   "from": "codeatlas/py/live/hub",
+   "to": "codeatlas/py/live/adapters",
+   "weight": 1,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/live/hub.py",
+     "lines": [
+      27,
+      27
+     ],
+     "note": "names src/codeatlas/live/adapters/__init__.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/live/hub-uses-codeatlas/py/live/config",
+   "kind": "depends_on",
+   "from": "codeatlas/py/live/hub",
+   "to": "codeatlas/py/live/config",
+   "weight": 1,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/live/hub.py",
+     "lines": [
+      29,
+      29
+     ],
+     "note": "names src/codeatlas/live/config.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/live/hub-uses-codeatlas/py/live/events",
+   "kind": "depends_on",
+   "from": "codeatlas/py/live/hub",
+   "to": "codeatlas/py/live/events",
+   "weight": 1,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/live/hub.py",
+     "lines": [
+      30,
+      30
+     ],
+     "note": "names src/codeatlas/live/events.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/live/hub-uses-codeatlas/py/live/resolve",
+   "kind": "depends_on",
+   "from": "codeatlas/py/live/hub",
+   "to": "codeatlas/py/live/resolve",
+   "weight": 1,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/live/hub.py",
+     "lines": [
+      31,
+      31
+     ],
+     "note": "names src/codeatlas/live/resolve.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/live/otlp-uses-codeatlas/py/live/events",
+   "kind": "depends_on",
+   "from": "codeatlas/py/live/otlp",
+   "to": "codeatlas/py/live/events",
+   "weight": 1,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/live/otlp.py",
+     "lines": [
+      22,
+      22
+     ],
+     "note": "names src/codeatlas/live/events.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/live/resolve-uses-codeatlas/py/live/config",
+   "kind": "depends_on",
+   "from": "codeatlas/py/live/resolve",
+   "to": "codeatlas/py/live/config",
+   "weight": 1,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/live/resolve.py",
+     "lines": [
+      32,
+      32
+     ],
+     "note": "names src/codeatlas/live/config.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/live/resolve-uses-codeatlas/py/live/events",
+   "kind": "depends_on",
+   "from": "codeatlas/py/live/resolve",
+   "to": "codeatlas/py/live/events",
+   "weight": 1,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/live/resolve.py",
+     "lines": [
+      33,
+      33
+     ],
+     "note": "names src/codeatlas/live/events.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/live/serve-uses-codeatlas/py/live/config",
+   "kind": "depends_on",
+   "from": "codeatlas/py/live/serve",
+   "to": "codeatlas/py/live/config",
+   "weight": 1,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/live/serve.py",
+     "lines": [
+      15,
+      15
+     ],
+     "note": "names src/codeatlas/live/config.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/live/serve-uses-codeatlas/py/live/hub",
+   "kind": "depends_on",
+   "from": "codeatlas/py/live/serve",
+   "to": "codeatlas/py/live/hub",
+   "weight": 1,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/live/serve.py",
+     "lines": [
+      16,
+      16
+     ],
+     "note": "names src/codeatlas/live/hub.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/skill/render-uses-codeatlas/py/explore/assemble",
+   "kind": "depends_on",
+   "from": "codeatlas/py/skill/render",
+   "to": "codeatlas/py/explore/assemble",
+   "weight": 1,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/skill/render.py",
+     "lines": [
+      89,
+      89
+     ],
+     "note": "names src/codeatlas/explore/stylesheet.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/skill/render-uses-codeatlas/py/vocab",
+   "kind": "depends_on",
+   "from": "codeatlas/py/skill/render",
+   "to": "codeatlas/py/vocab",
+   "weight": 1,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/skill/render.py",
+     "lines": [
+      90,
+      90
+     ],
+     "note": "names src/codeatlas/vocab/__init__.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/style-uses-codeatlas/py/model",
+   "kind": "depends_on",
+   "from": "codeatlas/py/style",
+   "to": "codeatlas/py/model",
+   "weight": 1,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/style.py",
+     "lines": [
+      15,
+      15
+     ],
+     "note": "names src/codeatlas/model/__init__.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/style-uses-codeatlas/py/vocab",
+   "kind": "depends_on",
+   "from": "codeatlas/py/style",
+   "to": "codeatlas/py/vocab",
+   "weight": 1,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/style.py",
+     "lines": [
+      16,
+      16
+     ],
+     "note": "names src/codeatlas/vocab/__init__.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/team-uses-codeatlas/py/files",
+   "kind": "depends_on",
+   "from": "codeatlas/py/team",
+   "to": "codeatlas/py/files",
+   "weight": 1,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/team/resolve.py",
+     "lines": [
+      17,
+      17
+     ],
+     "note": "names src/codeatlas/paths.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/textexport-uses-codeatlas/py/model",
+   "kind": "depends_on",
+   "from": "codeatlas/py/textexport",
+   "to": "codeatlas/py/model",
+   "weight": 1,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/textexport.py",
+     "lines": [
+      13,
+      13
+     ],
+     "note": "names src/codeatlas/model/__init__.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/view-server-uses-codeatlas/py/exports",
+   "kind": "depends_on",
+   "from": "codeatlas/py/view-server",
+   "to": "codeatlas/py/exports",
+   "weight": 1,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/viewer.py",
+     "lines": [
+      25,
+      25
+     ],
+     "note": "names src/codeatlas/export.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/view-server-uses-codeatlas/py/live/commands",
+   "kind": "depends_on",
+   "from": "codeatlas/py/view-server",
+   "to": "codeatlas/py/live/commands",
+   "weight": 1,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/viewer.py",
+     "lines": [
+      152,
+      152
+     ],
+     "note": "names src/codeatlas/live/snapshot.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/view-server-uses-codeatlas/py/live/config",
+   "kind": "depends_on",
+   "from": "codeatlas/py/view-server",
+   "to": "codeatlas/py/live/config",
+   "weight": 1,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/viewer.py",
+     "lines": [
+      118,
+      118
+     ],
+     "note": "names src/codeatlas/live/config.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/view-server-uses-codeatlas/py/validate",
+   "kind": "depends_on",
+   "from": "codeatlas/py/view-server",
+   "to": "codeatlas/py/validate",
+   "weight": 1,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/viewer.py",
+     "lines": [
+      26,
+      26
+     ],
+     "note": "names src/codeatlas/validate/__init__.py"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/py/view-server-uses-codeatlas/py/vocab",
+   "kind": "depends_on",
+   "from": "codeatlas/py/view-server",
+   "to": "codeatlas/py/vocab",
+   "weight": 1,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/viewer.py",
+     "lines": [
+      27,
+      27
+     ],
+     "note": "names src/codeatlas/vocab/__init__.py"
+    }
+   ]
+  }
+ ]
+}

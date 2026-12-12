@@ -1,0 +1,19 @@
+{
+  "entities": {
+    "mailer/render": {
+      "shape": "pebble",
+      "params": {}
+    },
+    "mailer/send": {
+      "shape": "pebble",
+      "params": {}
+    }
+  },
+  "relationships": [
+    {
+      "shape": "line",
+      "params": {}
+    }
+  ],
+  "groups": {}
+}

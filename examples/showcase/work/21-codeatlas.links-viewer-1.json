@@ -1,0 +1,976 @@
+{
+ "relationships": [
+  {
+   "id": "codeatlas/viewer/proposals-uses-codeatlas/viewer/shapes",
+   "kind": "depends_on",
+   "from": "codeatlas/viewer/proposals",
+   "to": "codeatlas/viewer/shapes",
+   "weight": 17,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/proposals/builders/beacon--antenna.ts",
+     "lines": [
+      6,
+      6
+     ],
+     "note": "names viewer/src/shapes/kit.ts"
+    },
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/proposals/builders/beacon--lighthouse.ts",
+     "lines": [
+      6,
+      6
+     ],
+     "note": "names viewer/src/shapes/kit.ts"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer/shapes-uses-codeatlas/viewer/style",
+   "kind": "depends_on",
+   "from": "codeatlas/viewer/shapes",
+   "to": "codeatlas/viewer/style",
+   "weight": 10,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/shapes/connectorKit.ts",
+     "lines": [
+      12,
+      12
+     ],
+     "note": "names viewer/src/style/themes.ts"
+    },
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/shapes/core/drum.ts",
+     "lines": [
+      17,
+      17
+     ],
+     "note": "names viewer/src/style/themes.ts"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer/layout/circuit-uses-codeatlas/viewer/shapes",
+   "kind": "depends_on",
+   "from": "codeatlas/viewer/layout/circuit",
+   "to": "codeatlas/viewer/shapes",
+   "weight": 9,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/circuit/boards.ts",
+     "lines": [
+      15,
+      15
+     ],
+     "note": "names viewer/src/shapes/kit.ts"
+    },
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/circuit/index.ts",
+     "lines": [
+      16,
+      16
+     ],
+     "note": "names viewer/src/shapes/types.ts"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer/layout/circuit-uses-codeatlas/viewer/style",
+   "kind": "depends_on",
+   "from": "codeatlas/viewer/layout/circuit",
+   "to": "codeatlas/viewer/style",
+   "weight": 7,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/circuit/boards.ts",
+     "lines": [
+      17,
+      17
+     ],
+     "note": "names viewer/src/style/themes.ts"
+    },
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/circuit/index.ts",
+     "lines": [
+      17,
+      17
+     ],
+     "note": "names viewer/src/style/skins.ts"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer/shell/plugin-api-uses-codeatlas/viewer/ui/panel",
+   "kind": "depends_on",
+   "from": "codeatlas/viewer/shell/plugin-api",
+   "to": "codeatlas/viewer/ui/panel",
+   "weight": 6,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/plugin.ts",
+     "lines": [
+      36,
+      36
+     ],
+     "note": "names viewer/src/ui/describe.ts"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer/live-uses-codeatlas/viewer/scene",
+   "kind": "depends_on",
+   "from": "codeatlas/viewer/live",
+   "to": "codeatlas/viewer/scene",
+   "weight": 5,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/live/beads.ts",
+     "lines": [
+      16,
+      16
+     ],
+     "note": "names viewer/src/scene/dataref.ts"
+    },
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/live/describe.ts",
+     "lines": [
+      2,
+      2
+     ],
+     "note": "names viewer/src/scene/dataref.ts"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer/shell/plugin-api-uses-codeatlas/viewer/style",
+   "kind": "depends_on",
+   "from": "codeatlas/viewer/shell/plugin-api",
+   "to": "codeatlas/viewer/style",
+   "weight": 5,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/plugin.ts",
+     "lines": [
+      33,
+      33
+     ],
+     "note": "names viewer/src/style/skins.ts"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer/structures-uses-codeatlas/viewer/ui/api",
+   "kind": "depends_on",
+   "from": "codeatlas/viewer/structures",
+   "to": "codeatlas/viewer/ui/api",
+   "weight": 5,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/structures/describe.ts",
+     "lines": [
+      5,
+      5
+     ],
+     "note": "names viewer/src/ui/api.ts"
+    },
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/structures/index.ts",
+     "lines": [
+      10,
+      10
+     ],
+     "note": "names viewer/src/ui/api.ts"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer/structures-uses-codeatlas/viewer/view/layers",
+   "kind": "depends_on",
+   "from": "codeatlas/viewer/structures",
+   "to": "codeatlas/viewer/view/layers",
+   "weight": 5,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/structures/index.ts",
+     "lines": [
+      11,
+      11
+     ],
+     "note": "names viewer/src/view/layers.ts"
+    },
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/structures/marksLayers.ts",
+     "lines": [
+      11,
+      11
+     ],
+     "note": "names viewer/src/view/layers.ts"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer/layout/circuit-uses-codeatlas/viewer/layout/engine",
+   "kind": "depends_on",
+   "from": "codeatlas/viewer/layout/circuit",
+   "to": "codeatlas/viewer/layout/engine",
+   "weight": 4,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/circuit/arrange.ts",
+     "lines": [
+      12,
+      12
+     ],
+     "note": "names viewer/src/layout/line.ts"
+    },
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/circuit/index.ts",
+     "lines": [
+      13,
+      13
+     ],
+     "note": "names viewer/src/layout/arrangements.ts"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer/live-uses-codeatlas/viewer/view/compose",
+   "kind": "depends_on",
+   "from": "codeatlas/viewer/live",
+   "to": "codeatlas/viewer/view/compose",
+   "weight": 4,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/live/beads.ts",
+     "lines": [
+      19,
+      19
+     ],
+     "note": "names viewer/src/view/compose.ts"
+    },
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/live/model.ts",
+     "lines": [
+      8,
+      8
+     ],
+     "note": "names viewer/src/view/edges.ts"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer/shell/plugin-api-uses-codeatlas/viewer/shapes",
+   "kind": "depends_on",
+   "from": "codeatlas/viewer/shell/plugin-api",
+   "to": "codeatlas/viewer/shapes",
+   "weight": 4,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/plugin.ts",
+     "lines": [
+      28,
+      28
+     ],
+     "note": "names viewer/src/shapes/index.ts"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer/structures-uses-codeatlas/viewer/view",
+   "kind": "depends_on",
+   "from": "codeatlas/viewer/structures",
+   "to": "codeatlas/viewer/view",
+   "weight": 4,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/structures/describe.ts",
+     "lines": [
+      7,
+      7
+     ],
+     "note": "names viewer/src/view/health.ts"
+    },
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/structures/matrix.ts",
+     "lines": [
+      6,
+      6
+     ],
+     "note": "names viewer/src/view/health.ts"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer/structures-uses-codeatlas/viewer/view/compose",
+   "kind": "depends_on",
+   "from": "codeatlas/viewer/structures",
+   "to": "codeatlas/viewer/view/compose",
+   "weight": 4,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/structures/marksLayers.ts",
+     "lines": [
+      14,
+      14
+     ],
+     "note": "names viewer/src/view/visible.ts"
+    },
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/structures/matrix.ts",
+     "lines": [
+      7,
+      7
+     ],
+     "note": "names viewer/src/view/edges.ts"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer/tooling-uses-codeatlas/viewer/shapes",
+   "kind": "depends_on",
+   "from": "codeatlas/viewer/tooling",
+   "to": "codeatlas/viewer/shapes",
+   "weight": 4,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/bench/compose.bench.ts",
+     "lines": [
+      12,
+      12
+     ],
+     "note": "names viewer/src/shapes/index.ts"
+    },
+    {
+     "source": "codeatlas",
+     "path": "viewer/scripts/reference.ts",
+     "lines": [
+      13,
+      13
+     ],
+     "note": "names viewer/src/shapes/animations.ts"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer/tooling-uses-codeatlas/viewer/style",
+   "kind": "depends_on",
+   "from": "codeatlas/viewer/tooling",
+   "to": "codeatlas/viewer/style",
+   "weight": 4,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/bench/compose.bench.ts",
+     "lines": [
+      13,
+      13
+     ],
+     "note": "names viewer/src/style/themes.ts"
+    },
+    {
+     "source": "codeatlas",
+     "path": "viewer/scripts/reference.ts",
+     "lines": [
+      16,
+      16
+     ],
+     "note": "names viewer/src/style/scales.ts"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer/view-uses-codeatlas/viewer/atlas/world",
+   "kind": "depends_on",
+   "from": "codeatlas/viewer/view",
+   "to": "codeatlas/viewer/atlas/world",
+   "weight": 4,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/view/affinity.ts",
+     "lines": [
+      5,
+      5
+     ],
+     "note": "names viewer/src/atlas/world.ts"
+    },
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/view/feeds.ts",
+     "lines": [
+      8,
+      8
+     ],
+     "note": "names viewer/src/atlas/world.ts"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer/view/compose-uses-codeatlas/viewer/atlas/world",
+   "kind": "depends_on",
+   "from": "codeatlas/viewer/view/compose",
+   "to": "codeatlas/viewer/atlas/world",
+   "weight": 4,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/view/compose.ts",
+     "lines": [
+      4,
+      4
+     ],
+     "note": "names viewer/src/atlas/world.ts"
+    },
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/view/edges.ts",
+     "lines": [
+      6,
+      6
+     ],
+     "note": "names viewer/src/atlas/world.ts"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer/view/compose-uses-codeatlas/viewer/style",
+   "kind": "depends_on",
+   "from": "codeatlas/viewer/view/compose",
+   "to": "codeatlas/viewer/style",
+   "weight": 4,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/view/compose.ts",
+     "lines": [
+      8,
+      8
+     ],
+     "note": "names viewer/src/style/looks.ts"
+    },
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/view/edges.ts",
+     "lines": [
+      7,
+      7
+     ],
+     "note": "names viewer/src/style/looks.ts"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer/view/layers-uses-codeatlas/viewer/view/compose",
+   "kind": "depends_on",
+   "from": "codeatlas/viewer/view/layers",
+   "to": "codeatlas/viewer/view/compose",
+   "weight": 4,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/view/layers.ts",
+     "lines": [
+      18,
+      18
+     ],
+     "note": "names viewer/src/view/edges.ts"
+    },
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/view/marks.ts",
+     "lines": [
+      22,
+      22
+     ],
+     "note": "names viewer/src/view/edges.ts"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer/live-uses-codeatlas/viewer/atlas/world",
+   "kind": "depends_on",
+   "from": "codeatlas/viewer/live",
+   "to": "codeatlas/viewer/atlas/world",
+   "weight": 3,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/live/beads.ts",
+     "lines": [
+      14,
+      14
+     ],
+     "note": "names viewer/src/atlas/world.ts"
+    },
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/live/layer.ts",
+     "lines": [
+      19,
+      19
+     ],
+     "note": "names viewer/src/atlas/world.ts"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer/live-uses-codeatlas/viewer/ui/api",
+   "kind": "depends_on",
+   "from": "codeatlas/viewer/live",
+   "to": "codeatlas/viewer/ui/api",
+   "weight": 3,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/live/control.ts",
+     "lines": [
+      4,
+      4
+     ],
+     "note": "names viewer/src/ui/api.ts"
+    },
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/live/describe.ts",
+     "lines": [
+      3,
+      3
+     ],
+     "note": "names viewer/src/ui/api.ts"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer/scene-uses-codeatlas/viewer/layout",
+   "kind": "depends_on",
+   "from": "codeatlas/viewer/scene",
+   "to": "codeatlas/viewer/layout",
+   "weight": 3,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/scene/SceneView.ts",
+     "lines": [
+      6,
+      6
+     ],
+     "note": "names viewer/src/layout/types.ts"
+    },
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/scene/crossings.ts",
+     "lines": [
+      8,
+      8
+     ],
+     "note": "names viewer/src/layout/types.ts"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer/scene-uses-codeatlas/viewer/shapes",
+   "kind": "depends_on",
+   "from": "codeatlas/viewer/scene",
+   "to": "codeatlas/viewer/shapes",
+   "weight": 3,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/scene/SceneView.ts",
+     "lines": [
+      19,
+      19
+     ],
+     "note": "names viewer/src/shapes/index.ts"
+    },
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/scene/extrasLayer.ts",
+     "lines": [
+      11,
+      11
+     ],
+     "note": "names viewer/src/shapes/core/figure.ts"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer/shapes-uses-codeatlas/viewer/shell/registry",
+   "kind": "depends_on",
+   "from": "codeatlas/viewer/shapes",
+   "to": "codeatlas/viewer/shell/registry",
+   "weight": 3,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/shapes/animations.ts",
+     "lines": [
+      4,
+      4
+     ],
+     "note": "names viewer/src/registry.ts"
+    },
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/shapes/surfaces.ts",
+     "lines": [
+      4,
+      4
+     ],
+     "note": "names viewer/src/registry.ts"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer/shell/app-uses-codeatlas/viewer/view/state",
+   "kind": "depends_on",
+   "from": "codeatlas/viewer/shell/app",
+   "to": "codeatlas/viewer/view/state",
+   "weight": 3,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/app.ts",
+     "lines": [
+      26,
+      26
+     ],
+     "note": "names viewer/src/view/history.ts"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer/shell/plugin-api-uses-codeatlas/viewer/layout/engine",
+   "kind": "depends_on",
+   "from": "codeatlas/viewer/shell/plugin-api",
+   "to": "codeatlas/viewer/layout/engine",
+   "weight": 3,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/plugin.ts",
+     "lines": [
+      23,
+      23
+     ],
+     "note": "names viewer/src/layout/arrangements.ts"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer/shell/plugin-api-uses-codeatlas/viewer/view",
+   "kind": "depends_on",
+   "from": "codeatlas/viewer/shell/plugin-api",
+   "to": "codeatlas/viewer/view",
+   "weight": 3,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/plugin.ts",
+     "lines": [
+      41,
+      41
+     ],
+     "note": "names viewer/src/view/feeds.ts"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer/shell/plugin-api-uses-codeatlas/viewer/view/layers",
+   "kind": "depends_on",
+   "from": "codeatlas/viewer/shell/plugin-api",
+   "to": "codeatlas/viewer/view/layers",
+   "weight": 3,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/plugin.ts",
+     "lines": [
+      43,
+      43
+     ],
+     "note": "names viewer/src/view/layers.ts"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer/story-uses-codeatlas/viewer/atlas/world",
+   "kind": "depends_on",
+   "from": "codeatlas/viewer/story",
+   "to": "codeatlas/viewer/atlas/world",
+   "weight": 3,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/story/dock.ts",
+     "lines": [
+      12,
+      12
+     ],
+     "note": "names viewer/src/atlas/world.ts"
+    },
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/story/figures.ts",
+     "lines": [
+      9,
+      9
+     ],
+     "note": "names viewer/src/atlas/world.ts"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer/structures-uses-codeatlas/viewer/ui/chrome",
+   "kind": "depends_on",
+   "from": "codeatlas/viewer/structures",
+   "to": "codeatlas/viewer/ui/chrome",
+   "weight": 3,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/structures/matrix.ts",
+     "lines": [
+      5,
+      5
+     ],
+     "note": "names viewer/src/ui/dom.ts"
+    },
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/structures/minimap.ts",
+     "lines": [
+      4,
+      4
+     ],
+     "note": "names viewer/src/ui/dom.ts"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer/style-uses-codeatlas/viewer/atlas",
+   "kind": "depends_on",
+   "from": "codeatlas/viewer/style",
+   "to": "codeatlas/viewer/atlas",
+   "weight": 3,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/style/looks.ts",
+     "lines": [
+      4,
+      4
+     ],
+     "note": "names viewer/src/atlas/types.ts"
+    },
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/style/cascade.ts",
+     "lines": [
+      17,
+      17
+     ],
+     "note": "names viewer/src/atlas/types.ts"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer/style-uses-codeatlas/viewer/shell/registry",
+   "kind": "depends_on",
+   "from": "codeatlas/viewer/style",
+   "to": "codeatlas/viewer/shell/registry",
+   "weight": 3,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/style/scales.ts",
+     "lines": [
+      4,
+      4
+     ],
+     "note": "names viewer/src/registry.ts"
+    },
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/style/skins.ts",
+     "lines": [
+      9,
+      9
+     ],
+     "note": "names viewer/src/registry.ts"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer/tooling-uses-codeatlas/viewer/layout/routing",
+   "kind": "depends_on",
+   "from": "codeatlas/viewer/tooling",
+   "to": "codeatlas/viewer/layout/routing",
+   "weight": 3,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/bench/compose.bench.ts",
+     "lines": [
+      10,
+      10
+     ],
+     "note": "names viewer/src/layout/routing.ts"
+    },
+    {
+     "source": "codeatlas",
+     "path": "viewer/scripts/reference.ts",
+     "lines": [
+      11,
+      11
+     ],
+     "note": "names viewer/src/layout/routing.ts"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer/tooling-uses-codeatlas/viewer/ui/panel",
+   "kind": "depends_on",
+   "from": "codeatlas/viewer/tooling",
+   "to": "codeatlas/viewer/ui/panel",
+   "weight": 3,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/scripts/reference.ts",
+     "lines": [
+      19,
+      19
+     ],
+     "note": "names viewer/src/ui/describe.ts"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer/ui/panel-uses-codeatlas/viewer/shell/registry",
+   "kind": "depends_on",
+   "from": "codeatlas/viewer/ui/panel",
+   "to": "codeatlas/viewer/shell/registry",
+   "weight": 3,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/ui/describe.ts",
+     "lines": [
+      12,
+      12
+     ],
+     "note": "names viewer/src/registry.ts"
+    },
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/ui/panel.ts",
+     "lines": [
+      6,
+      6
+     ],
+     "note": "names viewer/src/registry.ts"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer/ui/panel-uses-codeatlas/viewer/story",
+   "kind": "depends_on",
+   "from": "codeatlas/viewer/ui/panel",
+   "to": "codeatlas/viewer/story",
+   "weight": 3,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/ui/describe.ts",
+     "lines": [
+      15,
+      15
+     ],
+     "note": "names viewer/src/story/dock.ts"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer/view/facets-uses-codeatlas/viewer/style",
+   "kind": "depends_on",
+   "from": "codeatlas/viewer/view/facets",
+   "to": "codeatlas/viewer/style",
+   "weight": 3,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/view/facets.ts",
+     "lines": [
+      11,
+      11
+     ],
+     "note": "names viewer/src/style/cascade.ts"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer/atlas/overlay-uses-codeatlas/viewer/atlas/generated",
+   "kind": "depends_on",
+   "from": "codeatlas/viewer/atlas/overlay",
+   "to": "codeatlas/viewer/atlas/generated",
+   "weight": 2,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/atlas/overlay.ts",
+     "lines": [
+      12,
+      12
+     ],
+     "note": "names viewer/src/atlas/overlay.gen.ts"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer/atlas/world-uses-codeatlas/viewer/atlas/overlay",
+   "kind": "depends_on",
+   "from": "codeatlas/viewer/atlas/world",
+   "to": "codeatlas/viewer/atlas/overlay",
+   "weight": 2,
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/atlas/world.ts",
+     "lines": [
+      8,
+      8
+     ],
+     "note": "names viewer/src/atlas/overlay.ts"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+name = "flyway"
+description = "Flyway migrations: versioned, undo and repeatable SQL files, ordered by version."
+# The file name is the convention: V<version>__<description>.sql. A capital V, a digit and a
+# double underscore together are specific enough to be the marker. Markers are matched in
+# lower case, so `v1__init.sql` also switches the pack on; detect.py then finds nothing.
+markers = ["flyway.conf", "flyway.toml", "v[0-9]*__*.sql"]
+# The files are SQL: the sql pack counts them and collects their CREATE TABLE lines.
+requires = ["sql"]
+
+# Java-based migrations (V2__Backfill.java) and `flyway.locations` are not read:
+# detect.py groups by folder, which is what the default location (db/migration) gives.

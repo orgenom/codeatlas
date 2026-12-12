@@ -1,0 +1,211 @@
+# Live data on the map
+
+The atlas is a picture of the code. Live mode lays what the running system is
+doing on top of it: requests moving along the belts, errors ringing the box
+they came from, logs rising as sparks, a database tank filling toward its
+limit. The atlas file never changes. Everything live comes from the
+`codeatlas view` server, which reads your monitoring stack and sends the page
+small sums over a server-sent event stream.
+
+```
+your services ── OTLP ──┐
+log files ──────────────┤
+Tempo, Prometheus, ─────┼──▶ codeatlas view --live ──SSE──▶ the page
+Loki, Sentry, Grafana ──┘     places, sums, redacts         draws
+```
+
+## Try it
+
+```
+codeatlas view examples/tiny/tiny.atlas.json --demo
+```
+
+`--demo` makes up traffic along the atlas's own flows, with one slow station
+and one that fails now and then, so every part of the live layer has something
+to show. Nothing is read from your machine.
+
+To watch a real program that already speaks OpenTelemetry:
+
+```
+codeatlas view my.atlas.json --live
+OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 python -m myapp
+```
+
+To send the demo traffic as real OTLP to any receiver (a collector, or the
+viewer): `codeatlas live demo my.atlas.json --send http://localhost:4318`.
+
+## What you see
+
+| On the map | Means | Where it comes from |
+| --- | --- | --- |
+| Meter on a box | requests a second arriving there, and p95 | spans placed on it |
+| Glowing belt | calls along a link drawn by the atlas; brighter is busier | a span and its parent on two boxes |
+| Beads on a belt | single calls, in real time | the same |
+| Dashed belt | calls the atlas draws **no** link for: drift | as above, `drawn: false` |
+| Red ring | share of failed requests over the threshold | span status, error events |
+| Issue mark | a grouped error, with its count and link | Sentry, error events, tracebacks in logs |
+| Spark | a log line, warnings and errors coloured | log records |
+| Tank | how full: used against limit. A drum shows it in its own tank; other shapes get a glass tank beside them | gauges (`db.used` and `db.limit`, or the `capacity` in the live file) |
+| Port lights, ribbon glow | an outside service's lights (orb) and a way in's ribbon (gate) blink at the calls a second reaching them | spans placed on them |
+| Floor gauge | any number a backend gives a thing | Prometheus `queries`, metrics |
+
+Shapes with a gauge of their own take live numbers as params (drum `monitored` and `fill`, orb and gate `rate`), through the look feed in `viewer/src/live/layer.ts`; `viewer/src/view/feeds.ts` is the registry any other data source can use the same way. Values move in steps (5% for a level, whole calls a second for a rate), so a shape is rebuilt only when its number really changes.
+
+A closed box stands for everything inside it. It counts what arrives from
+outside, so a request that passes through three of its parts is counted once,
+and it shows the slowest part's p95.
+
+The **Live** bar at the bottom picks the window (1, 5 or 15 minutes), pauses
+and scrubs back, freezes a window into a snapshot, and opens the trays: things
+that could not be placed, and the state of each source. A badge warns when a
+service reports a different code revision than the one the atlas was drawn
+from.
+
+The panel gains a **Live** section for the selected thing: the numbers per
+window, how it was placed and how sure that is, gauges, issues and recent
+logs. On a flow it shows how many real traces follow the flow's steps in
+order (conformance), the real time of each step, and buttons to replay a
+real trace along the flow. The Time view's **Real time** switch spaces the
+flow's steps by when they really happen instead of one level each.
+
+## How names find their box
+
+Monitoring speaks in services, routes, loggers, span names and file paths.
+The atlas speaks in entity ids. Each event is placed by the first rung of this
+ladder that matches; the rung is kept as its confidence.
+
+| Rung | Confidence | Matches |
+| --- | --- | --- |
+| A rule in the live file | 1.0 | your own `rules` |
+| `codeatlas.entity` attribute | 1.0 | set it in code when you want to be exact |
+| Stack frame | 0.95 | the innermost in-app frame's file and line, against the atlas's evidence |
+| `code.*` attributes | 0.9 | `code.file.path`, `code.function.name` (OpenTelemetry semantic conventions) |
+| Route | 0.85 | `http.route` or a span named `GET /todos/{id}`, against runtime hints |
+| Other attribute hint | 0.8 | any attribute named in an entity's hints |
+| Logger | 0.75 | the logger name, against runtime hints |
+| Span name glob | 0.6 | runtime hints `spans` |
+| Service | 0.4 | `service.name`: lands on the whole service, coarse |
+
+What matches nothing is counted in the **Unplaced** tray, grouped by its
+service and name, with a ready-made rule to copy. `codeatlas live unplaced`
+prints the same list.
+
+### Runtime hints, in the atlas
+
+Each entity may carry a `runtime` object (see [atlas-format.md](atlas-format.md)):
+
+```json
+"runtime": {
+  "service": "api",
+  "routes": ["GET /todos", "POST /todos"],
+  "loggers": ["app.store"],
+  "functions": ["app.store.Store"],
+  "spans": ["db.*"],
+  "attributes": {"messaging.destination.name": "reminders"}
+}
+```
+
+They describe the code, so they belong in the atlas, and the exploration skill
+writes them. `codeatlas live hints my.atlas.json --write` reads logger, route
+and span names straight from the sources (Python, C#, JavaScript, Go, Java) and
+adds the ones it finds to the entities whose files they sit in.
+
+### The live file
+
+`<name>.live.json` sits beside the atlas. It says where data comes from and
+holds the rules for names the hints cannot settle. It holds no secrets.
+
+```json
+{
+  "sources": [
+    {"adapter": "otlp"},
+    {"adapter": "tail", "paths": ["logs/*.log"]},
+    {"id": "grafana", "adapter": "grafana", "url": "https://grafana.example.com",
+     "token": "env:GRAFANA_TOKEN",
+     "tempo": {}, "prometheus": {}, "loki": {"query": "{service_name=~\"api|bot\"}"}}
+  ],
+  "rules": [
+    {"match": {"service.name": "api", "name": "mail.*"}, "entity": "todo/server/mailer"},
+    {"match": {"name": "healthz"}, "ignore": true}
+  ],
+  "redact": ["(?i)bearer\\s+\\S+", "\\b\\d{16}\\b"],
+  "capacity": {"todo/db": 50e9},
+  "error_threshold": 0.01
+}
+```
+
+- **rules**: every key of `match` must hold (globs); `name` is the span,
+  logger or metric name, other keys are attributes. A rule places the event on
+  `entity`, or drops it with `ignore`. `kinds` limits a rule to `span`, `log`,
+  `error` or `metric`.
+- **redact**: regular expressions. Every match in a log body, error message or
+  attribute is replaced by `‹redacted›` on the server, before anything is kept
+  or sent to the page or written to a snapshot.
+- **capacity**: a known limit for things that fill, when no gauge reports one.
+
+`codeatlas live check my.atlas.json` runs the sources for a few seconds and
+reports what each read and how much of it was placed.
+
+## Sources
+
+`codeatlas live adapters` lists them. Each one's options are in its module's
+docstring under `src/codeatlas/live/adapters/`.
+
+| Adapter | Reads | Kind |
+| --- | --- | --- |
+| `otlp` | OpenTelemetry traces, logs and metrics over OTLP/HTTP (JSON, and protobuf with the `live-otlp` extra) | push |
+| `tail` | log files: JSON lines, Python and Serilog layouts, or your own regex; tracebacks become errors | push |
+| `demo` | made-up traffic along the flows | push |
+| `tempo` | Grafana Tempo trace search | poll |
+| `prometheus` | span metrics and service graph from the OpenTelemetry collector, plus your own PromQL `queries` as gauges | poll |
+| `loki` | a LogQL query | poll |
+| `sentry` | issues, placed by the frames of their latest event | poll |
+| `grafana` | Tempo, Loki and Prometheus through one Grafana service account token | poll |
+
+The `otlp` receiver listens on 127.0.0.1:4318, and the same `/v1/traces`,
+`/v1/logs` and `/v1/metrics` paths are served on the viewer's own port, so a
+collector that already holds 4318 can send a second copy to the viewer.
+
+The `grafana` adapter goes through Grafana's data source proxy,
+`/api/datasources/proxy/uid/<uid>/...`, so the backends need not be reachable
+from your machine and one Viewer-role token reaches all three. It does not use
+`/api/ds/query`: the proxy returns each backend's own answer, which the Tempo,
+Loki and Prometheus adapters already read.
+
+Poll adapters can also read a past window. That is how the scrub bar goes
+further back than the page has kept, and how `codeatlas live snapshot --since
+15m` freezes a window that is already over.
+
+Other stacks plug in through the `codeatlas.live` entry point group; see
+[extending.md](extending.md#live-adapters).
+
+## Snapshots
+
+```
+codeatlas live snapshot my.atlas.json --since 15m
+```
+
+writes `my.runtime.json`: an overlay (like `codeatlas history`) with live
+rate, errors, p95, logs and fill level per entity, plus the whole live state
+for the panel. The viewer loads it when it sits beside the atlas, with no
+server and no monitoring: send it with the atlas to show what the system was
+doing. Redaction has already been applied.
+
+## Safety
+
+- The server listens on 127.0.0.1 only. The live routes need the per-run token
+  the page is given; the OTLP paths accept only JSON or protobuf bodies, so a
+  web page cannot post to them without the browser asking first.
+- Secrets are named in the live file as `env:NAME` or `keyring:service/user`
+  and read by the adapter when it starts. The page never sees them, nor any
+  backend URL with credentials.
+- Live mode is for one person on their own machine. Sharing a live view with a
+  team means a snapshot, or each person running their own viewer.
+
+## Known limits
+
+- The adapters for Tempo, Prometheus, Loki, Sentry and Grafana are tested
+  against recorded answers, not live servers. Field names differ between
+  versions; `codeatlas live check` shows what each one actually read.
+- Placement is only as good as the hints and evidence in the atlas. Start with
+  `--demo`, then `live check`, then fill in the Unplaced tray.

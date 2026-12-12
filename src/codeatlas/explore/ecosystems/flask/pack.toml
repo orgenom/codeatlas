@@ -1,0 +1,73 @@
+name = "flask"
+description = "Flask applications: app objects, blueprints, request hooks, flask CLI commands and route paths."
+requires = ["python"]
+# Flask is a dependency, not a file. The pack is on where a Python manifest lists `flask`
+# (any case, with or without extras and a version) or where a module imports it, so a lone
+# `app.py` counts. `flask-sqlalchemy` and other extensions alone do not: the name must end there.
+
+[[present]]
+file = "pyproject.toml"
+contains = '''(?i)(?:^|["',\[=])[ \t]*flask(?:\[[^\]]*\])?\s*(?:[=<>~!;@"',#]|$)'''
+
+[[present]]
+file = "requirements*.txt"
+contains = '''(?i)(?:^|["',\[=])[ \t]*flask(?:\[[^\]]*\])?\s*(?:[=<>~!;@"',#]|$)'''
+
+[[present]]
+file = "**/requirements/*.txt"
+contains = '''(?i)(?:^|["',\[=])[ \t]*flask(?:\[[^\]]*\])?\s*(?:[=<>~!;@"',#]|$)'''
+
+[[present]]
+file = "setup.cfg"
+contains = '''(?i)(?:^|["',\[=])[ \t]*flask(?:\[[^\]]*\])?\s*(?:[=<>~!;@"',#]|$)'''
+
+[[present]]
+file = "setup.py"
+contains = '''(?i)(?:^|["',\[=])[ \t]*flask(?:\[[^\]]*\])?\s*(?:[=<>~!;@"',#]|$)'''
+
+[[present]]
+file = "Pipfile"
+contains = '''(?i)(?:^|["',\[=])[ \t]*flask(?:\[[^\]]*\])?\s*(?:[=<>~!;@"',#]|$)'''
+
+[[present]]
+file = "*.py"
+contains = '^[ \t]*(?:from|import)[ \t]+(?:flask)\b'
+
+# The python pack already reports `x = Flask(` (http-app) and `@x.route(` / `@x.get(` (http-routes).
+
+# `user_cli = AppGroup("user")`: a group of `flask user ...` commands. The python pack already
+# reports `@app.cli.command("seed")` as `cli`, so that form is not repeated here.
+[[entries]]
+suffixes = [".py"]
+pattern = '^\s*\w+\s*=\s*AppGroup\('
+what = "cli"
+trigger = "Someone runs `flask <command>`."
+trigger_kind = "person"
+
+# Hooks that run around every request of the app or of one blueprint.
+[[entries]]
+suffixes = [".py"]
+pattern = '^\s*@\w+\.(?:before|after|teardown)_(?:app_)?request\b|^\s*@\w+\.teardown_appcontext\b'
+what = "http-middleware"
+trigger = "Every request passes through."
+trigger_kind = "request"
+
+# `app.register_blueprint(auth.bp)`: followed through the file's imports (the resolver is in
+# `shared/python_apps.py`, which the fastapi pack uses too). Blueprints
+# registered by a string or in a loop stay invisible.
+[[references]]
+suffixes = [".py"]
+pattern = '\.register_blueprint\(\s*([A-Za-z_][\w.]*)'
+resolve = "python-bound-name"
+
+[[literals]]
+suffixes = [".py"]
+pattern = '''(?:^\s*@\w+\.(?:route|get|post|put|patch|delete)|\.add_url_rule)\(\s*["']([^"']+)["']'''
+kind = "route"
+
+[[literals]]
+suffixes = [".py"]
+pattern = '''\burl_prefix\s*=\s*["'](/[^"']*)["']'''
+kind = "route-prefix"
+
+# Environment reads (`os.getenv`, `os.environ`) are the python pack's `env` row.

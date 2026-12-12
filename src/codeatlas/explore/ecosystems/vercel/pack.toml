@@ -1,0 +1,26 @@
+name = "vercel"
+description = "Vercel projects: `vercel.json` crons, rewrites and function settings, and the file-based functions under `api/`."
+# `vercel.json` is the only file that says "this deploys to Vercel". A project deployed with
+# zero config has no marker and is not detected: `.vercel/` is local state and never committed.
+markers = ["vercel.json"]
+ignore = [".vercel"]
+
+# Functions are files (`api/users/[id].ts` answers `/api/users/[id]`), found in detect.py: one
+# candidate for the folder with a count, one `route` literal per file. In a Next.js project the
+# `nextjs` pack already reports pages, route handlers and middleware: this pack then adds only
+# what `vercel.json` says (crons, rewrites) and stays out of the file tree.
+
+# A cron, rewrite or legacy route that points at a function: `"path": "/api/cron/daily"`.
+# The resolver tries the Vercel `api/` layout and both Next.js routers, so a cron resolves
+# to its handler in either kind of project. A destination on another host does not match.
+[[references]]
+include = ["vercel.json"]
+pattern = '''"(?:path|destination|dest)"\s*:\s*"(/[^"?#$:*(]*)'''
+resolve = "vercel-route"
+
+# `"functions": { "api/report.ts": { "maxDuration": 60 } }`: settings for one file. A glob key
+# (`api/**/*.ts`) names no single file and does not match.
+[[references]]
+include = ["vercel.json"]
+pattern = '''^\s*"((?:api|app|pages|src)/[^"*{]+\.\w+)"\s*:\s*\{'''
+resolve = "vercel-file"

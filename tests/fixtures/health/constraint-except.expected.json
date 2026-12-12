@@ -1,0 +1,16 @@
+{
+  "findings": [
+    {
+      "kind": "broken_constraint",
+      "entities": [
+        "ui/hud",
+        "data/save"
+      ],
+      "relationships": [
+        2
+      ],
+      "constraint": "ui-no-data",
+      "text": "hud calls save. Rule: The UI never reaches the data layer."
+    }
+  ]
+}

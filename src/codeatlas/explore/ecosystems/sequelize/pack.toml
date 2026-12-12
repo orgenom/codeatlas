@@ -1,0 +1,25 @@
+name = "sequelize"
+description = "Sequelize CLI projects: the dialect, the migration folder, and table names in migrations and models."
+requires = ["node", "datastore"]   # datastore: the engine names detect.py imports
+
+# The dependency, or .sequelizerc, the only file name that is Sequelize's alone. Where a
+# package depends on sequelize and has no .sequelizerc, detect.py reads the CLI's default
+# layout beside its package.json (config/config.json, migrations/).
+# The value must look like a version, so a script of the same name does not count.
+[[present]]
+file = "package.json"
+contains = '''"sequelize(?:-cli|-typescript)?"\s*:\s*"(?:[~^<>=v ]*\d|\*|latest|next|workspace:|catalog:|npm:|file:|link:|git[+:]|github:|https?:)'''
+
+[[present]]
+file = ".sequelizerc"
+contains = '\S'
+
+[[tables]]
+suffixes = [".js", ".ts", ".cjs", ".mjs"]
+pattern = '''\bqueryInterface\.createTable\(\s*['"`](\w+)['"`]'''
+
+# A model that states its table: `tableName: "users"` in define() or init() options.
+# Without it Sequelize pluralises the model name, which is not a literal and is left out.
+[[tables]]
+suffixes = [".js", ".ts", ".cjs", ".mjs"]
+pattern = '''\btableName\s*:\s*['"`](\w+)['"`]'''

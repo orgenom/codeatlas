@@ -1,0 +1,401 @@
+// What each drawn thing says and does. Every DataRef the scene can pick has an
+// entry here, keyed by its type and part, that answers three questions:
+//
+//   card     what the hover card shows: what it is, and the values it encodes
+//   click    what a click does
+//   open     what a double click does
+//   actions  what the right-click menu offers
+//
+// Entries are a registry, so a plugin that draws a new kind of part describes
+// it the same way the core does.
+import type { DataRef } from "../scene/dataref";
+import { Registry } from "../registry";
+import { counts } from "../view/facets";
+import { flowsOnBelts } from "../view/marks";
+import { storyDock } from "../story/dock";
+import { registerFigures } from "../story/figures";
+import { flowsIn, storiesOf } from "../story/model";
+import type { Api } from "./api";
+
+export interface Card {
+  title: string;
+  /** A short word for what kind of thing this is. */
+  kind: string;
+  text?: string;
+  /** Channel readouts: "Height · Lines of code · 1,240". */
+  rows?: { label: string; value: string }[];
+  /** What a click will do, when that is not obvious. */
+  hint?: string;
+}
+
+export interface Action {
+  label: string;
+  hint?: string;
+  run(): void;
+}
+
+export interface Describer {
+  card(ref: DataRef, api: Api): Card | null;
+  click(ref: DataRef, api: Api): void;
+  open?(ref: DataRef, api: Api): void;
+  actions?(ref: DataRef, api: Api): Action[];
+}
+
+export const describers = new Registry<Describer>("describer");
+
+export function describer(ref: DataRef): Describer | undefined {
+  return describers.get(`${ref.type}.${ref.part}`) ?? describers.get(ref.type);
+}
+
+/**
+ * Wrap a registered describer so its card gains rows, leaving click, open and
+ * the menu as they were. How a structure or a plugin adds to a card the core
+ * already shows, without replacing it.
+ */
+export function extendCard(key: string, more: (ref: DataRef, api: Api, card: Card) => Card): void {
+  const base = describers.get(key);
+  if (!base) return;
+  describers.register(key, {
+    ...base,
+    card: (ref, api) => {
+      const card = base.card(ref, api);
+      return card ? more(ref, api, card) : card;
+    },
+  });
+}
+
+const name = (api: Api, id: string) => api.world.entities.get(id)?.raw.name ?? id;
+const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en")} ${n === 1 ? one : many}`;
+const CHANNEL: Record<string, string> = { height: "Height", color: "Colour", base: "Base", width: "Width", depth: "Depth" };
+
+/** Play a flow from one of its steps. */
+function playFrom(api: Api, flow: string, step: number): void {
+  api.startFlow(flow);
+  api.store.flush();
+  api.setStep(step);
+}
+
+function flowActions(api: Api, flows: { id: string; step?: number }[]): Action[] {
+  return flows.slice(0, 10).map(({ id, step }) => {
+    const flow = api.world.flows.find((f) => f.id === id);
+    return { label: `▶ ${flow?.raw.name ?? id}`, hint: flow?.raw.trigger, run: () => (step ? playFrom(api, id, step) : api.startFlow(id)) };
+  });
+}
+
+function entityActions(ref: DataRef, api: Api): Action[] {
+  const entity = api.world.entities.get(ref.id);
+  if (!entity) return [];
+  const { state } = api.store;
+  const canOpen = entity.children.length > 0 || Boolean(entity.raw.child_atlas);
+  const flows = api.world.flows.filter((f) => f.steps.some((s) => s.at === ref.id || api.world.isAncestor(ref.id, s.at)));
+  return [
+    ...(canOpen ? [{ label: state.open.has(ref.id) ? "Close" : "Open", run: () => void api.toggleOpen(ref.id) }] : []),
+    state.xray === ref.id
+      ? { label: "Put back together", hint: "Esc or X", run: () => api.xray(null) }
+      : { label: "X-ray", hint: "Pull it apart into its files and symbols (X).", run: () => api.xray(ref.id) },
+    { label: "Centre", run: () => api.reveal(ref.id) },
+    { label: "Trace what this feeds", hint: "Follow links downstream, as far as they go.", run: () => api.store.set({ trace: { id: ref.id, dir: "down", hops: 0 } }) },
+    { label: "Trace what feeds this", hint: "Follow links upstream, as far as they go.", run: () => api.store.set({ trace: { id: ref.id, dir: "up", hops: 0 } }) },
+    { label: "Isolate", hint: "Everything outside it turns to glass.", run: () => api.store.set({ filter: `in:${ref.id}`, selection: null, trace: null }) },
+    { label: "Copy link", hint: "A link to this view with this selected.", run: () => api.copyLink({ type: "entity", id: ref.id }) },
+    ...flowActions(api, flows.map((f) => ({ id: f.id }))),
+  ];
+}
+
+describers.register("entity", {
+  card(ref, api) {
+    const entity = api.world.entities.get(ref.id);
+    if (!entity) return null;
+    const rows = api.frame()?.encoding.channels(ref.id).map((c) => ({ label: `${CHANNEL[c.channel] ?? c.channel} · ${c.label}`, value: c.value })) ?? [];
+    const c = counts(api.world).get(ref.id);
+    if (c?.notes) rows.push({ label: "Notes", value: [...c.byAspect].map(([aspect, n]) => `${n} ${aspect}`).join(", ") });
+    return { title: entity.raw.name, kind: entity.raw.kind, text: entity.raw.summary ?? undefined, rows };
+  },
+  click: (ref, api) => api.select({ type: "entity", id: ref.id }),
+  // A container opens. A station with nothing inside opens into its X-ray instead.
+  open(ref, api) {
+    const entity = api.world.entities.get(ref.id);
+    if (entity && !entity.children.length && !entity.raw.child_atlas) api.xray(api.store.state.xray === ref.id ? null : ref.id);
+    else void api.toggleOpen(ref.id);
+  },
+  actions: entityActions,
+});
+
+describers.register("entity.badge", {
+  card(ref, api) {
+    const entity = api.world.entities.get(ref.id);
+    if (!entity) return null;
+    const kinds = new Map<string, number>();
+    for (const id of api.world.descendants(ref.id)) {
+      const kind = api.world.entities.get(id)!.raw.kind;
+      kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
+    }
+    const inside = [...kinds].sort((a, b) => b[1] - a[1]).map(([kind, n]) => plural(n, kind)).join(", ");
+    return {
+      title: entity.raw.name,
+      kind: "inside",
+      text: inside || (entity.raw.child_atlas ? "A separate atlas, loaded when opened." : undefined),
+      hint: "Click to open",
+    };
+  },
+  click: (ref, api) => void api.toggleOpen(ref.id),
+  open: (ref, api) => void api.toggleOpen(ref.id),
+  actions: entityActions,
+});
+
+describers.register("entity.pip", {
+  card(ref, api) {
+    const entity = api.world.entities.get(ref.id);
+    const note = entity?.raw.notes?.[ref.index ?? -1];
+    if (!entity || !note) return null;
+    const cited = note.evidence?.length ?? 0;
+    return {
+      title: entity.raw.name,
+      kind: note.aspect,
+      text: note.text,
+      rows: [{ label: "Evidence", value: cited ? plural(cited, "source pointer") : "inferred" }],
+      hint: "Click to read it with its sources",
+    };
+  },
+  click: (ref, api) => api.showNote(ref.id, ref.index ?? 0),
+  open: (ref, api) => api.showNote(ref.id, ref.index ?? 0),
+  actions: entityActions,
+});
+
+/** The flows that use a belt as drawn, by flow id, with the first step of each. */
+function beltFlows(api: Api, key: string): { id: string; step: number }[] {
+  const frame = api.frame();
+  if (!frame) return [];
+  const seen = new Map<string, number>();
+  for (const use of flowsOnBelts(api.world, frame.bundles, frame.visible).get(key) ?? []) {
+    if (!seen.has(use.flow)) seen.set(use.flow, use.step);
+  }
+  return [...seen].map(([id, step]) => ({ id, step }));
+}
+
+function edgeActions(ref: DataRef, api: Api): Action[] {
+  const bundle = api.frame()?.bundles.find((b) => b.key === ref.id);
+  if (!bundle) return [];
+  return [
+    { label: "Show its links", run: () => api.select({ type: "edge", key: ref.id }) },
+    { label: `Go to ${name(api, bundle.a)}`, run: () => api.reveal(bundle.a) },
+    { label: `Go to ${name(api, bundle.b)}`, run: () => api.reveal(bundle.b) },
+    { label: `Trace what ${name(api, bundle.b)} feeds`, run: () => api.store.set({ trace: { id: bundle.b, dir: "down", hops: 0 } }) },
+    ...flowActions(api, beltFlows(api, ref.id)),
+  ];
+}
+
+describers.register("edge", {
+  card(ref, api) {
+    const bundle = api.frame()?.bundles.find((b) => b.key === ref.id);
+    if (!bundle) return null;
+    const rels = bundle.rels.map((i) => api.world.relationships[i]!);
+    const labels = [...new Set(rels.map((r) => r.raw.label ?? r.raw.summary).filter((t): t is string => Boolean(t)))];
+    const flows = beltFlows(api, ref.id);
+    const cited = rels.reduce((n, r) => n + (r.raw.evidence?.length ?? 0), 0);
+    return {
+      title: `${name(api, bundle.a)} → ${name(api, bundle.b)}`,
+      kind: bundle.kind.replace("_", " "),
+      text: labels.slice(0, 3).join(" · ") + (labels.length > 3 ? ` · and ${labels.length - 3} more` : ""),
+      rows: [
+        { label: "Width · Links", value: String(rels.length) },
+        { label: "Crates · Flows", value: flows.length ? String(flows.length) : "none recorded" },
+        { label: cited ? "Evidence" : "See-through · Evidence", value: cited ? plural(cited, "source pointer") : "inferred" },
+      ],
+    };
+  },
+  click: (ref, api) => api.select({ type: "edge", key: ref.id }),
+  actions: edgeActions,
+});
+
+// A trunk: the stretch several belts of one look share. Its width is how many ride it.
+describers.register("edge.trunk", {
+  card(ref, api) {
+    const frame = api.frame();
+    const trunk = frame?.trunks.find((t) => t.key === ref.id);
+    if (!frame || !trunk) return null;
+    const bundles = trunk.edges.map((k) => frame.bundles.find((b) => b.key === k)).filter((b) => b !== undefined);
+    const kind = bundles[0]?.kind.replace("_", " ") ?? "link";
+    const shown = bundles.slice(0, 4).map((b) => `${name(api, b.a)} → ${name(api, b.b)}`);
+    return {
+      title: `${plural(bundles.length, "belt")} share this stretch`,
+      kind: `${kind} trunk`,
+      text: shown.join(" · ") + (bundles.length > 4 ? ` · and ${bundles.length - 4} more` : ""),
+      rows: [
+        { label: "Width · Belts riding it", value: String(bundles.length) },
+        { label: "Splits", value: String(trunk.ends.reduce((n, e) => n + e.split.length, 0)) },
+      ],
+      hint: "Click to show the links riding it",
+    };
+  },
+  click(ref, api) {
+    const trunk = api.frame()?.trunks.find((t) => t.key === ref.id);
+    if (trunk?.edges[0]) api.select({ type: "edge", key: trunk.edges[0] });
+  },
+  actions(ref, api) {
+    const trunk = api.frame()?.trunks.find((t) => t.key === ref.id);
+    return (trunk?.edges ?? []).slice(0, 8).flatMap((key) => {
+      const bundle = api.frame()?.bundles.find((b) => b.key === key);
+      return bundle ? [{ label: `Show ${name(api, bundle.a)} → ${name(api, bundle.b)}`, run: () => api.select({ type: "edge", key }) }] : [];
+    });
+  },
+});
+
+describers.register("edge.load", {
+  card(ref, api) {
+    const bundle = api.frame()?.bundles.find((b) => b.key === ref.id);
+    if (!bundle) return null;
+    const edge = api.frame()?.edges.find((e) => e.key === ref.id);
+    const flow = String(edge?.look.params.flow ?? "forward");
+    return {
+      title: `${name(api, bundle.a)} → ${name(api, bundle.b)}`,
+      kind: "traffic",
+      text: flow === "both" ? "Requests and answers both ride this belt." : "Requests ride this belt the way it points.",
+      rows: [{ label: "Loads and speed · Call rate", value: String(edge?.look.params.flow_speed ?? 1) }],
+    };
+  },
+  click: (ref, api) => api.select({ type: "edge", key: ref.id }),
+  actions: edgeActions,
+});
+
+describers.register("edge.spark", {
+  card(ref, api) {
+    const bundle = api.frame()?.bundles.find((b) => b.key === ref.id);
+    if (!bundle) return null;
+    const edge = api.frame()?.edges.find((e) => e.key === ref.id);
+    return {
+      title: `${name(api, bundle.a)} → ${name(api, bundle.b)}`,
+      kind: "publishes",
+      text: "Each spark is something published across the boundary.",
+      rows: [{ label: "Sparks · Publish rate", value: `${edge?.look.params.rate ?? 0} a second` }],
+    };
+  },
+  click: (ref, api) => api.select({ type: "edge", key: ref.id }),
+  actions: edgeActions,
+});
+
+describers.register("edge.port", {
+  card(ref, api) {
+    const bundle = api.frame()?.bundles.find((b) => b.key === ref.id);
+    if (!bundle) return null;
+    const out = ref.end === "a";
+    const n = plural(bundle.rels.length, `${bundle.kind.replace("_", " ")} link`);
+    return {
+      title: name(api, out ? bundle.a : bundle.b),
+      kind: out ? "way out" : "way in",
+      text: out ? `${n} to ${name(api, bundle.b)}` : `${n} from ${name(api, bundle.a)}`,
+      rows: [{ label: "Size · Links", value: String(bundle.rels.length) }],
+    };
+  },
+  click: (ref, api) => api.select({ type: "edge", key: ref.id }),
+  open(ref, api) {
+    const bundle = api.frame()?.bundles.find((b) => b.key === ref.id);
+    if (bundle) api.reveal(ref.end === "a" ? bundle.b : bundle.a); // Follow the belt to its other end.
+  },
+  actions: edgeActions,
+});
+
+function stepCard(api: Api, flowId: string, index: number, kind: string, hint: string): Card | null {
+  const flow = api.world.flows.find((f) => f.id === flowId);
+  const step = flow?.steps[index - 1];
+  if (!flow || !step) return null;
+  return {
+    title: flow.raw.name,
+    kind,
+    text: step.raw.caption,
+    rows: [
+      { label: "Step", value: `${index} of ${flow.steps.length}` },
+      ...(step.raw.condition ? [{ label: "Only when", value: step.raw.condition }] : []),
+    ],
+    hint,
+  };
+}
+
+describers.register("edge.crate", {
+  card: (ref, api) => stepCard(api, ref.flow!, ref.index ?? 1, "flow", "Click to play from here"),
+  click: (ref, api) => playFrom(api, ref.flow!, ref.index ?? 1),
+  actions: (ref, api) => [...flowActions(api, [{ id: ref.flow!, step: ref.index }]), ...edgeActions(ref, api)],
+});
+
+describers.register("step", {
+  card: (ref, api) => stepCard(api, ref.id, ref.index ?? 1, ref.part === "gate" ? "condition" : "current step", ref.part === "gate" ? "Click to go to this step" : "Click for its notes and sources"),
+  click(ref, api) {
+    if (api.store.state.flow?.id === ref.id && api.store.state.flow.step === ref.index) api.store.set({ panel: true, selection: null });
+    else playFrom(api, ref.id, ref.index ?? 1);
+  },
+  actions: (ref, api) => flowActions(api, [{ id: ref.id, step: ref.index }]),
+});
+
+describers.register("group", {
+  card(ref, api) {
+    const group = api.world.groups.get(ref.id);
+    if (!group) return null;
+    return {
+      title: group.raw.name,
+      kind: group.raw.kind,
+      text: group.raw.summary ?? undefined,
+      rows: [{ label: "Members", value: String(group.members.length) }],
+    };
+  },
+  click: (ref, api) => api.select({ type: "group", id: ref.id }),
+  actions(ref, api) {
+    const group = api.world.groups.get(ref.id);
+    if (!group) return [];
+    const { lenses } = api.store.state;
+    return [
+      { label: "Show its members", run: () => api.select({ type: "group", id: ref.id }) },
+      { label: "Isolate", run: () => api.store.set({ filter: `group=${ref.id}`, selection: null, trace: null }) },
+      {
+        label: lenses.has(group.raw.kind) ? `Hide every ${group.raw.kind}` : `Show every ${group.raw.kind}`,
+        run: () => {
+          const next = new Set(lenses);
+          if (!next.delete(group.raw.kind)) next.add(group.raw.kind);
+          api.store.set({ lenses: next });
+        },
+      },
+    ];
+  },
+});
+
+/** The flows that begin at a start marker, which may stand for starts inside a closed container. */
+function startFlows(api: Api, id: string): { id: string }[] {
+  return api.world.flows.filter((f) => f.steps[0] && (f.steps[0].at === id || api.world.isAncestor(id, f.steps[0].at))).map((f) => ({ id: f.id }));
+}
+
+/** The stories that pass through a start: the ones playing a flow that begins there. Each opens in the Stories dock. */
+function startStories(api: Api, id: string): Action[] {
+  const begins = new Set(startFlows(api, id).map((f) => f.id));
+  return storiesOf(api.world)
+    .filter((story) => flowsIn(story).some((f) => begins.has(f.id)))
+    .map((story) => ({ label: `◆ ${story.name}`, hint: story.summary ?? story.actor ?? undefined, run: () => storyDock()?.open(story.id) }));
+}
+
+describers.register("start", {
+  card(ref, api) {
+    const flows = startFlows(api, ref.id);
+    const stories = startStories(api, ref.id);
+    const names = [...stories.map((s) => s.label), ...flows.map((f) => api.world.flows.find((x) => x.id === f.id)!.raw.name)];
+    return {
+      title: name(api, ref.id),
+      kind: "start",
+      text: names.length ? names.slice(0, 4).join(" · ") + (names.length > 4 ? ` · and ${names.length - 4} more` : "") : "Nothing feeds this, so reading starts here.",
+      rows: [
+        ...(stories.length ? [{ label: "Stories through here", value: String(stories.length) }] : []),
+        ...(flows.length ? [{ label: "Flows that begin here", value: String(flows.length) }] : []),
+      ],
+      hint: names.length === 1 ? "Click to play it" : names.length ? "Click to choose a story or a flow" : undefined,
+    };
+  },
+  click(ref, api) {
+    const flows = startFlows(api, ref.id);
+    const stories = startStories(api, ref.id);
+    // The choice comes up where the reader clicked: stories first, then the single flows.
+    if (stories.length + flows.length > 1) api.menu([...stories, ...flowActions(api, flows)]);
+    else if (flows.length) api.startFlow(flows[0]!.id);
+    else api.select({ type: "entity", id: ref.id });
+  },
+  actions: (ref, api) => [...startStories(api, ref.id), ...flowActions(api, startFlows(api, ref.id)), ...entityActions({ type: "entity", id: ref.id }, api)],
+});
+
+// The little person standing where each story begins (story/figures.ts).
+registerFigures(describers);

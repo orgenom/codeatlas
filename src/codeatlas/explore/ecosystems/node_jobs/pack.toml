@@ -1,0 +1,33 @@
+name = "node_jobs"
+description = "Node job queues and schedules (BullMQ, Bull, node-cron, cron, node-schedule): queues, workers, queue names, cron jobs."
+requires = ["node_server"]
+
+# None of these libraries has a file of its own: each is a dependency line.
+[[present]]
+file = "package.json"
+contains = '''"(?:bullmq|bull|node-cron|cron|node-schedule)"\s*:\s*"(?:[~^<>=v ]*\d|\*|latest|next|workspace:|catalog:|npm:|file:|link:|git[+:]|github:|https?:)'''
+
+# Schedules name their library on the line, so they are safe over the whole source.
+# node-cron `cron.schedule("* * * * *", fn)`, cron `new CronJob(...)` and `CronJob.from(...)`,
+# node-schedule `schedule.scheduleJob(...)`. The name is the expression when it is quoted.
+[[entries]]
+suffixes = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"]
+exclude = ["*.test.*", "*.spec.*", "*.e2e-spec.*", "*.d.ts", "**/__tests__/**", "**/__mocks__/**"]   # not the program
+pattern = '''\bcron\.schedule\(\s*(?:['"`]([^'"`]+)['"`])?|\bnew\s+CronJob\(|\bCronJob\.from\(|\bscheduleJob\('''
+what = "schedule"
+trigger = "The clock reaches the cron expression."
+trigger_kind = "timer"
+
+# A job a BullMQ or Bull queue adds to itself on a schedule. No caller exists for these.
+# `repeat:` counts only with one of the keys a repeat option has, on the same line.
+[[entries]]
+suffixes = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"]
+exclude = ["*.test.*", "*.spec.*", "*.e2e-spec.*", "*.d.ts", "**/__tests__/**", "**/__mocks__/**"]   # not the program
+pattern = '\.upsertJobScheduler\(|\brepeat:\s*\{\s*(?:pattern|cron|every|limit)\b'
+what = "schedule"
+trigger = "The queue's repeat schedule comes due."
+trigger_kind = "timer"
+
+# Workers, queue names and job names are in detect.py: `new Worker(` is also a thread and a
+# browser worker, `.process(` and `.add(` need the names the file bound to a queue, and a
+# queue name is often a constant. Those rows run only in packages that depend on a queue library.

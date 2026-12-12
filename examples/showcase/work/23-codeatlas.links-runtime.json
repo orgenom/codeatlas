@@ -1,0 +1,589 @@
+{
+ "relationships": [
+  {
+   "id": "codeatlas/newcomer-runs-cli",
+   "kind": "calls",
+   "from": "codeatlas/outside/newcomer",
+   "to": "codeatlas/py/cli",
+   "label": "codeatlas",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/cli.py",
+     "find": "w = sub.add_parser(\"view\", help=\"Open an atlas in the 3D viewer, served on localhost.\")"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/newcomer-opens-page",
+   "kind": "calls",
+   "from": "codeatlas/outside/newcomer",
+   "to": "codeatlas/viewer/page",
+   "label": "browser",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "docs/viewer.md",
+     "find": "Without the server, `viewer/dist` is a plain static site."
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/view-server-opens-page",
+   "kind": "calls",
+   "from": "codeatlas/py/view-server",
+   "to": "codeatlas/viewer/page",
+   "label": "opens a browser",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/viewer.py",
+     "find": "webbrowser.open(url)"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/view-server-serves-dist",
+   "kind": "consumes",
+   "from": "codeatlas/py/view-server",
+   "to": "codeatlas/contracts/viewer-dist",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/viewer.py",
+     "find": "def find_viewer_dir(explicit: Path | None = None) -> Path:",
+     "until": "return candidate"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/view-server-reads-atlas",
+   "kind": "consumes",
+   "from": "codeatlas/py/view-server",
+   "to": "codeatlas/contracts/atlas",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/viewer.py",
+     "find": "report = validate_file(",
+     "until": "self.atlas, registry=self.registry, options=Options(roots=self.options.roots)"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/view-server-reads-sidecar",
+   "kind": "reads",
+   "from": "codeatlas/py/view-server",
+   "to": "codeatlas/beside/layout",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/viewer.py",
+     "find": "def read_layout(self) -> dict[str, Any]:",
+     "until": "return data if isinstance(data, dict) else {}"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/view-server-writes-sidecar",
+   "kind": "writes",
+   "from": "codeatlas/py/view-server",
+   "to": "codeatlas/beside/layout",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/viewer.py",
+     "find": "def write_layout(self, data: dict[str, Any]) -> None:",
+     "until": "self.sidecar.write_text(json.dumps(data, indent=2)"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/view-server-lists-overlays",
+   "kind": "reads",
+   "from": "codeatlas/py/view-server",
+   "to": "codeatlas/beside/overlays",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/viewer.py",
+     "find": "for p in self.atlas.parent.glob(f\"{stem}.*overlay.json\")"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/view-server-reads-snapshot",
+   "kind": "reads",
+   "from": "codeatlas/py/view-server",
+   "to": "codeatlas/beside/runtime",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/viewer.py",
+     "find": "\"runtime\": self.snapshot_path().is_file(),"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/view-server-opens-editor",
+   "kind": "calls",
+   "from": "codeatlas/py/view-server",
+   "to": "codeatlas/outside/editor",
+   "label": "process",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/viewer.py",
+     "find": "subprocess.Popen([program, *command[1:]])"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/http-api-serves",
+   "kind": "calls",
+   "from": "codeatlas/py/http-api",
+   "to": "codeatlas/py/view-server",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/viewer.py",
+     "find": "self._json(app.config())"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/host-calls-http-api",
+   "kind": "calls",
+   "from": "codeatlas/viewer/shell/host",
+   "to": "codeatlas/py/http-api",
+   "label": "HTTP",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/host.ts",
+     "find": "const response = await fetch(\"api/config\");"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/host-reads-storage",
+   "kind": "reads",
+   "from": "codeatlas/viewer/shell/host",
+   "to": "codeatlas/browser-storage",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/host.ts",
+     "find": "loadSidecar: async (atlas) => JSON.parse(localStorage.getItem(key(atlas)) ?? \"{}\"),"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/host-writes-storage",
+   "kind": "writes",
+   "from": "codeatlas/viewer/shell/host",
+   "to": "codeatlas/browser-storage",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/host.ts",
+     "find": "saveSidecar: async (atlas, sidecar) => localStorage.setItem(key(atlas), JSON.stringify(sidecar)),"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/app-sends-routes-to-worker",
+   "kind": "calls",
+   "from": "codeatlas/viewer/shell/app",
+   "to": "codeatlas/viewer/layout/worker",
+   "label": "postMessage",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/app.ts",
+     "find": "route: (routing, requests, scene) => this.routeService.route(routing, requests, scene),"
+    },
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/layout/routeService.ts",
+     "find": "worker.postMessage({ id, routing, requests, scene });"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/worker-notifies-app",
+   "kind": "notifies",
+   "from": "codeatlas/viewer/layout/worker",
+   "to": "codeatlas/viewer/shell/app",
+   "label": "routes",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/layout/routeWorker.ts",
+     "find": "(self as unknown as Worker).postMessage({ id, routes: routes ? [...routes] : null });",
+     "note": "raised when the routes are found"
+    },
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/app.ts",
+     "find": "// Routes came back from the worker: draw the current state again, which now finds them cached.",
+     "until": "this.scene.update(this.frame);",
+     "note": "wired: the app composes again and draws"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/state-notifies-app",
+   "kind": "notifies",
+   "from": "codeatlas/viewer/view/state",
+   "to": "codeatlas/viewer/shell/app",
+   "label": "change",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/view/state.ts",
+     "find": "set(patch: Partial<ViewState>): void {",
+     "note": "raised on every change"
+    },
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/app.ts",
+     "find": "this.store.subscribe((_, changed) => this.onChange(changed));",
+     "note": "wired in open()"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/chrome-sets-state",
+   "kind": "writes",
+   "from": "codeatlas/viewer/ui/chrome",
+   "to": "codeatlas/viewer/view/state",
+   "label": "view state",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/ui/chrome.ts",
+     "find": "h(\"button\", { class: \"ghost\", \"aria-label\": \"One level more\", disabled: level >= total, onclick: () => api.explodeTo(level + 1) }, \"+\"),"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/story-sets-flow",
+   "kind": "writes",
+   "from": "codeatlas/viewer/story",
+   "to": "codeatlas/viewer/view/state",
+   "label": "state.flow",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/story/dock.ts",
+     "find": "write({ flow: { id: at.beat.flow.id, step: at.step }, selection: null, playing: false, panel: true });"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/panel-opens-evidence",
+   "kind": "calls",
+   "from": "codeatlas/viewer/ui/panel",
+   "to": "codeatlas/viewer/shell/host",
+   "label": "open in editor",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/ui/panel.ts",
+     "find": "const error = await api.host.openInEditor(ref.source, ref.path, lines?.[0] ?? 1);"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/host-posts-open",
+   "kind": "calls",
+   "from": "codeatlas/viewer/shell/host",
+   "to": "codeatlas/py/http-api",
+   "label": "POST /api/open",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/host.ts",
+     "find": "const response = await fetch(config.open, { method: \"POST\", headers, body: JSON.stringify({ source, path, line }) });"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/plugin-implements-api",
+   "kind": "implements",
+   "from": "codeatlas/examples/plugin",
+   "to": "codeatlas/viewer/shell/plugin-api",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "examples/plugin/spire.plugin.js",
+     "find": "export function register(viewer) {"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/view-server-serves-plugins",
+   "kind": "consumes",
+   "from": "codeatlas/py/view-server",
+   "to": "codeatlas/examples/plugin",
+   "label": "--plugin",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/viewer.py",
+     "find": "self._file(app.plugins.get(path[len(\"/plugins/\") :]))"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/main-loads-plugins",
+   "kind": "calls",
+   "from": "codeatlas/viewer/shell/plugin-api",
+   "to": "codeatlas/examples/plugin",
+   "label": "import()",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/plugin.ts",
+     "find": "const module = (await import(/* @vite-ignore */ new URL(url, location.href).href)) as PluginModule;"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/program-sends-otlp",
+   "kind": "calls",
+   "from": "codeatlas/outside/program",
+   "to": "codeatlas/py/live/otlp-in",
+   "label": "OTLP/HTTP",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/live/adapters/otlp.py",
+     "find": "Listens on 127.0.0.1:4318 by default",
+     "until": "collector sends to when told"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/otlp-in-receives",
+   "kind": "calls",
+   "from": "codeatlas/py/live/otlp-in",
+   "to": "codeatlas/py/live/adapters",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/live/adapters/otlp.py",
+     "find": "status, answer = receiver.receive("
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/http-api-forwards-otlp",
+   "kind": "calls",
+   "from": "codeatlas/py/http-api",
+   "to": "codeatlas/py/live/hub",
+   "label": "/v1/ on the viewer's port",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/viewer.py",
+     "find": "status, data = app.hub.receive_otlp("
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/adapters-emit-to-hub",
+   "kind": "notifies",
+   "from": "codeatlas/py/live/adapters",
+   "to": "codeatlas/py/live/hub",
+   "label": "emit",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/live/adapters/otlp.py",
+     "find": "self._emit(self.emit, events)",
+     "note": "raised for each export request"
+    },
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/live/hub.py",
+     "find": "adapter.run(self.emit, self.stop_event)",
+     "note": "wired: each adapter runs in its own thread"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/hub-publishes-ticks",
+   "kind": "notifies",
+   "from": "codeatlas/py/live/hub",
+   "to": "codeatlas/py/live/serve",
+   "label": "tick",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/live/hub.py",
+     "find": "def publish(self, message: dict[str, Any]) -> None:",
+     "until": "sub.put_nowait(message)",
+     "note": "raised twice a second"
+    },
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/live/serve.py",
+     "find": "sub = hub.subscribe()",
+     "note": "wired once per open page"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/live-api-streams",
+   "kind": "calls",
+   "from": "codeatlas/py/live/live-api",
+   "to": "codeatlas/py/live/serve",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/viewer.py",
+     "find": "from .live.serve import answer, stream"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer-live-subscribes",
+   "kind": "calls",
+   "from": "codeatlas/viewer/live",
+   "to": "codeatlas/py/live/live-api",
+   "label": "SSE",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/live/store.ts",
+     "find": "const source = (this.source = new EventSource(endpoints.stream));"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/viewer-live-reads-snapshot",
+   "kind": "reads",
+   "from": "codeatlas/viewer/live",
+   "to": "codeatlas/beside/runtime",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "viewer/src/live/index.ts",
+     "find": "const snapshot = await api.host.runtime?.(file).catch(() => null);"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/config-reads-live-file",
+   "kind": "reads",
+   "from": "codeatlas/py/live/config",
+   "to": "codeatlas/beside/live-file",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/live/config.py",
+     "find": "data = json.loads(path.read_text(encoding=\"utf-8\"))"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/snapshot-writes-runtime",
+   "kind": "writes",
+   "from": "codeatlas/py/live/commands",
+   "to": "codeatlas/beside/runtime",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/live/cli.py",
+     "find": "out = Path(args.out) if args.out else snapshot_path(Path(args.file))",
+     "until": "out.write_text(json.dumps(snap, indent=1)"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/adapters-poll-tempo",
+   "kind": "calls",
+   "from": "codeatlas/py/live/adapters",
+   "to": "codeatlas/outside/monitoring/tempo",
+   "label": "TraceQL",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/live/adapters/tempo.py",
+     "find": "answer = get(f\"{self.url}/api/search\", params=params, headers=self.headers) or {}"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/adapters-poll-prometheus",
+   "kind": "calls",
+   "from": "codeatlas/py/live/adapters",
+   "to": "codeatlas/outside/monitoring/prometheus",
+   "label": "PromQL",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/live/adapters/prometheus.py",
+     "find": "f\"{self.url}/api/v1/query\","
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/adapters-poll-loki",
+   "kind": "calls",
+   "from": "codeatlas/py/live/adapters",
+   "to": "codeatlas/outside/monitoring/loki",
+   "label": "LogQL",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/live/adapters/loki.py",
+     "find": "get(f\"{self.url}/loki/api/v1/query_range\", params=params, headers=self.headers) or {}"
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/adapters-poll-sentry",
+   "kind": "calls",
+   "from": "codeatlas/py/live/adapters",
+   "to": "codeatlas/outside/monitoring/sentry",
+   "label": "REST",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/live/adapters/sentry.py",
+     "find": "url = f\"{self.url}/api/0/organizations/{self.org}/issues/?{urllib.parse.urlencode(params)}\""
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/adapters-poll-grafana",
+   "kind": "calls",
+   "from": "codeatlas/py/live/adapters",
+   "to": "codeatlas/outside/monitoring/grafana",
+   "label": "datasource proxy",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/live/adapters/grafana.py",
+     "find": "sub_options[\"url\"] = f\"{self.url}/api/datasources/proxy/uid/{uid}\""
+    }
+   ]
+  },
+  {
+   "id": "codeatlas/adapters-tail-logs",
+   "kind": "reads",
+   "from": "codeatlas/py/live/adapters",
+   "to": "codeatlas/outside/monitoring/logfiles",
+   "evidence": [
+    {
+     "source": "codeatlas",
+     "path": "src/codeatlas/live/adapters/tail.py",
+     "find": "with self.path.open(\"rb\") as handle:"
+    }
+   ]
+  }
+ ]
+}

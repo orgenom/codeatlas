@@ -1,0 +1,665 @@
+// From view state to a frame: a plain description of exactly what is on
+// screen, with every position, look and emphasis decided. The scene stage only
+// draws frames, so everything here can be tested without a browser.
+import type { World } from "../atlas/world";
+import { routers, type RouteRequest, type RouteScene } from "../layout/routing";
+import { bounds, strategies, type Placement, type Strategy, type Vec3 } from "../layout/types";
+import { shapes, type EnclosureShape } from "../shapes";
+import type { EntityLook, Look } from "../style/looks";
+import { skins } from "../style/skins";
+import { bundleEdges, bundleScale, type Bundle } from "./edges";
+import { encode, type Encoding } from "./facets";
+import { matchFilter, runTrace } from "./filter";
+import { composeMarks, type FrameMark } from "./marks";
+import { buildLayoutInput, shapeSize } from "./layoutInput";
+import { composeLayers, type FrameExtra } from "./layers";
+import { findStarts } from "./starts";
+import { findTrunks, type FrameTrunk } from "./trunks";
+import { feed } from "./feeds";
+import type { ViewState } from "./state";
+import { computeVisible, nearestVisible, type Visible } from "./visible";
+
+export interface FrameNode {
+  id: string;
+  name: string;
+  look: Look;
+  center: Vec3;
+  size: Vec3;
+  /** Outside the current focus, so drawn as glass. */
+  glass: boolean;
+  label: boolean;
+  /** Has something inside that is not shown: closed children or an unloaded child atlas. */
+  more: boolean;
+  selected: boolean;
+  /** The current flow step happens here. */
+  lit: boolean;
+  /** Recolour from a `tint` group whose lens is on. */
+  tint: { color: string; strength: number } | null;
+  /** How many things are inside, shown or not. The badge on a closed container stands for this. */
+  inside: number;
+}
+
+export interface FrameEnclosure {
+  key: string;
+  /** An open container, or a group drawn by a lens. */
+  type: "entity" | "group";
+  id: string;
+  name: string;
+  look: Look;
+  center: Vec3;
+  size: Vec3;
+  glass: boolean;
+  label: boolean;
+  selected: boolean;
+  lit: boolean;
+  /** How deep it is nested: 1 for something at the top. An open container's kerb is this high. */
+  depth?: number;
+  /** For a layer drawn as a terrace: how high its raised floor stands. Its members stand on top. */
+  terrace?: number;
+}
+
+export interface FrameEdge {
+  key: string;
+  a: string;
+  b: string;
+  look: Look;
+  directed: boolean;
+  /** Thickness multiplier from bundling. */
+  bundle: number;
+  glass: boolean;
+  /** Drawn quieter: a structural link while nothing is focused. */
+  faint: boolean;
+  selected: boolean;
+  /** No link in the bundle cites a source, so it is drawn dashed. */
+  inferred: boolean;
+  /** The route the layout worked out, or null to draw the link straight between its ends. */
+  path: Vec3[] | null;
+}
+
+/** A starting point as drawn: where to begin reading the scene. */
+export interface FrameStart {
+  /** The visible entity the marker stands at. The real start may be inside it. */
+  id: string;
+  /** Flows that begin here. Empty when the start was inferred from the links. */
+  flows: string[];
+  glass: boolean;
+  /**
+   * Gets the "Start" pin. With many flows only the busiest few starts are
+   * primary, or only the start of the flow being played. The rest keep a
+   * quiet marker, because a scene where everything says "start" says nothing.
+   */
+  primary: boolean;
+}
+
+export interface FlowMarker {
+  /** The flow and the step (from 1) the marker stands for. */
+  flow: string;
+  step: number;
+  /** The edge the step arrives by, if it is drawn. */
+  edge: string | null;
+  /** True when the drawn edge runs the other way from the step's travel. */
+  reversed: boolean;
+  /** The visible thing the step happens in. */
+  at: string;
+  /** True when `at` stands in for something inside it that is not shown. */
+  inside: boolean;
+}
+
+export interface Frame {
+  mode: Strategy["mode"];
+  /** The router links are drawn with. A name in the router registry. */
+  routing: string;
+  /** Whether a floor grid is drawn under the scene. */
+  floor: boolean;
+  /** A good direction to frame the scene from, for this layout. */
+  viewFrom: Vec3;
+  nodes: FrameNode[];
+  enclosures: FrameEnclosure[];
+  edges: FrameEdge[];
+  marker: FlowMarker | null;
+  /** Where to start reading: where flows begin. Drawn as a marker and a "Start" pin. */
+  starts: FrameStart[];
+  /** Kept for callers that need to look things up: picking, dragging, search. */
+  visible: Visible;
+  /** Positions as drawn, after the exploded view is applied. */
+  placement: Placement;
+  /** Positions before the exploded view, which is what dragging and the sidecar work in. */
+  layout: Placement;
+  bundles: Bundle[];
+  /** The links' routes are being worked out elsewhere and are not in this frame yet. A later frame has them. */
+  routesPending: boolean;
+  /**
+   * Stretches where several routed links of one look run together, with the
+   * points where each joins or leaves. Empty without a router. See view/trunks.ts.
+   */
+  trunks: FrameTrunk[];
+  /** Notes, flows, conditions and belt ends, drawn as small marks. See view/marks.ts. */
+  marks: FrameMark[];
+  /** What the switched-on layers add: rungs, pillars, arcs. See view/layers.ts. */
+  extras: FrameExtra[];
+  /** Which facts drive height, base and colour right now, and the legend for them. */
+  encoding: Encoding;
+  /** Why most of the scene is glass, when it is: a flow, a selection, a trace or a filter. */
+  focus: "flow" | "selection" | "trace" | "filter" | null;
+  /** How many entities the filter matched, or null with no filter. */
+  matched: number | null;
+  /** Info mode: every mark is drawn whatever the distance. */
+  info: boolean;
+}
+
+export interface ComposeOptions {
+  seed: number;
+  pinned: Map<string, Vec3>;
+  /** Most name pins shown at once. */
+  labelBudget?: number;
+  /**
+   * Remembers the last layout. Hovering and selecting change the frame but not
+   * the layout, so the layout is only solved again when its inputs change.
+   */
+  cache?: LayoutCache;
+  /**
+   * Route somewhere else (a worker) and come back later. When given, and the
+   * router can run there, and the scene is big enough to be worth it, links are
+   * left without a path for this frame (`routesPending`), and `done` is called
+   * once the routes are in the cache, so the caller can compose again.
+   */
+  later?: {
+    can(routing: string): boolean;
+    route(routing: string, requests: RouteRequest[], scene: RouteScene): Promise<Map<string, Vec3[]> | null>;
+    done(): void;
+  };
+}
+
+/** Fewer links than this are routed on the page: quick enough, and no belts appearing a moment late. */
+export const ROUTE_LATER_FROM = 300;
+
+export interface LayoutCache {
+  key?: string;
+  layout?: Placement;
+  /** Bump to force a new layout, for example after a shape is dragged. */
+  version: number;
+  routeKey?: string;
+  routes?: Map<string, Vec3[]> | null;
+  /**
+   * The last few layouts and routes by key, newest last, so stepping the explode
+   * slider back to a level already seen costs nothing. The version is part of
+   * every key, so bumping it leaves the old entries unused until they age out.
+   */
+  recent?: Map<string, Placement | Map<string, Vec3[]> | FrameTrunk[] | null>;
+  /** Route keys already sent off to be routed elsewhere. */
+  pending?: Set<string>;
+}
+
+/** How many layouts and route sets are kept: enough for every explode level of a deep atlas and back. */
+const KEEP = 32;
+
+/** Which links may share a trunk: those that would be drawn alike. */
+const groupOf = (e: FrameEdge) => `${e.look.shape}|${String(e.look.params.color ?? "")}|${e.inferred ? "dash" : ""}`;
+
+function recall<T extends Placement | Map<string, Vec3[]> | FrameTrunk[] | null>(cache: LayoutCache | undefined, key: string, make: () => T): T {
+  const recent = cache ? (cache.recent ??= new Map()) : null;
+  if (recent?.has(key)) {
+    const value = recent.get(key) as T;
+    recent.delete(key);
+    recent.set(key, value);
+    return value;
+  }
+  const value = make();
+  if (recent) {
+    recent.set(key, value);
+    while (recent.size > KEEP) recent.delete(recent.keys().next().value!);
+  }
+  return value;
+}
+
+const GROUP_PAD = 0.3;
+/** Most starts that get a "Start" pin when no flow is chosen. */
+export const PRIMARY_STARTS = 3;
+
+interface Focus {
+  entities: Set<string>;
+  edges: Set<string>;
+  groups: Set<string>;
+}
+
+function focusOf(
+  world: World,
+  state: ViewState,
+  visible: Visible,
+  bundles: Bundle[],
+): { focus: Focus | null; marker: FlowMarker | null; why?: Frame["focus"]; matched?: number } {
+  const focus: Focus = { entities: new Set(), edges: new Set(), groups: new Set() };
+
+  const flow = state.flow && world.flows.find((f) => f.id === state.flow!.id);
+  if (flow && state.flow!.step > 0) {
+    // Step 0 is the trigger: nothing has happened yet, so the first step is lit ahead of time.
+    const step = flow.steps[Math.min(flow.steps.length, state.flow!.step) - 1]!;
+    const at = nearestVisible(world, visible, step.at);
+    if (at) {
+      focus.entities.add(at);
+      let edge: Bundle | undefined;
+      if (step.via != null) edge = bundles.find((b) => b.rels.includes(step.via!));
+      if (edge) {
+        focus.edges.add(edge.key);
+        focus.entities.add(edge.a).add(edge.b);
+      }
+      return {
+        focus,
+        marker: { flow: flow.id, step: Math.min(flow.steps.length, state.flow!.step), edge: edge?.key ?? null, reversed: edge ? edge.a === at : false, at, inside: at !== step.at },
+        why: "flow",
+      };
+    }
+  }
+  if (flow) {
+    // On the trigger, show the whole route so the reader sees where it will go.
+    for (const step of flow.steps) {
+      const at = nearestVisible(world, visible, step.at);
+      if (at) focus.entities.add(at);
+      const edge = step.via != null ? bundles.find((b) => b.rels.includes(step.via!)) : undefined;
+      if (edge) focus.edges.add(edge.key);
+    }
+    return { focus, marker: null, why: "flow" };
+  }
+
+  // A trace: everything a thing feeds, or everything that feeds it.
+  if (state.trace && visible.has(state.trace.id)) {
+    const reached = runTrace(bundles, state.trace);
+    for (const id of reached.entities.keys()) focus.entities.add(id);
+    for (const key of reached.edges) focus.edges.add(key);
+    return { focus, marker: null, why: "trace" };
+  }
+
+  const selection = state.selection;
+  if (selection?.type === "entity" && visible.has(selection.id)) {
+    focus.entities.add(selection.id);
+    for (const bundle of bundles) {
+      if (bundle.a === selection.id || bundle.b === selection.id) {
+        focus.edges.add(bundle.key);
+        focus.entities.add(bundle.a).add(bundle.b);
+      }
+    }
+    return { focus, marker: null, why: "selection" };
+  }
+  if (selection?.type === "edge") {
+    const bundle = bundles.find((b) => b.key === selection.key);
+    if (bundle) {
+      focus.edges.add(bundle.key);
+      focus.entities.add(bundle.a).add(bundle.b);
+      return { focus, marker: null, why: "selection" };
+    }
+  }
+  if (selection?.type === "group") {
+    const group = world.groups.get(selection.id);
+    if (group) {
+      focus.groups.add(group.id);
+      for (const member of group.members) {
+        const at = nearestVisible(world, visible, member);
+        if (at) focus.entities.add(at);
+      }
+      for (const b of bundles) if (focus.entities.has(b.a) && focus.entities.has(b.b)) focus.edges.add(b.key);
+      return { focus, marker: null, why: "selection" };
+    }
+  }
+
+  // A filter: what matches stays solid. A closed container stands in for a match inside it.
+  const matched = matchFilter(world, state.filter);
+  if (matched) {
+    for (const id of matched) {
+      const at = nearestVisible(world, visible, id);
+      if (at) focus.entities.add(at);
+    }
+    for (const b of bundles) if (focus.entities.has(b.a) && focus.entities.has(b.b)) focus.edges.add(b.key);
+    return { focus, marker: null, why: "filter", matched: matched.size };
+  }
+  return { focus: null, marker: null };
+}
+
+function inside(point: Vec3, box: { center: Vec3; size: Vec3 }): boolean {
+  return [0, 1, 2].every((i) => Math.abs(point[i]! - box.center[i]!) <= box.size[i]! / 2);
+}
+
+export function compose(world: World, state: ViewState, options: ComposeOptions): Frame {
+  const strategy = strategies.getOr(state.strategy, "factory");
+  const visible = computeVisible(world, state.open, state.tierCap);
+  const cache = options.cache;
+  const encoding = encode(world, state);
+  // A layout may redraw things in its own idiom. The skin runs last, on looks
+  // the atlas and the facets have already decided, once per entity per frame.
+  const skin = skins.get(strategy.skin);
+  const dressed = new Map<string, EntityLook>();
+  // Then look feeds (view/feeds.ts) set params from data that moves, such as live traffic.
+  const lookOf = (id: string): EntityLook => {
+    let look = dressed.get(id);
+    if (look) return look;
+    const entity = world.entities.get(id)!;
+    look = encoding.looks.get(id) ?? entity.look;
+    if (skin?.entity) look = skin.entity(look, entity, world);
+    look = feed(look, entity, world, state);
+    dressed.set(id, look);
+    return look;
+  };
+  const groupLook = (id: string): Look => {
+    const group = world.groups.get(id)!;
+    return skin?.group ? skin.group(group.look, group, world) : group.look;
+  };
+  const key = [state.strategy, options.seed, cache?.version, encoding.layoutKey, world.entities.size, [...visible.values()].map((v) => `${v.id}${v.expanded ? "+" : ""}`).join(",")].join("|");
+  const laidOut = recall(cache, `layout|${key}`, () => strategy.layout(buildLayoutInput(world, visible, { ...options, lookOf })));
+  if (cache) Object.assign(cache, { key, layout: laidOut });
+  const placement = laidOut;
+  const bundles = bundleEdges(world, visible);
+  const { focus, marker, why, matched } = focusOf(world, state, visible, bundles);
+
+  // A focused container keeps everything inside it solid.
+  const solid = new Set(focus?.entities);
+  // A filter asks about each thing by itself, so there a match does not carry what is inside it.
+  if (focus && why !== "filter") {
+    for (const id of focus.entities) {
+      for (const d of world.descendants(id)) if (visible.has(d)) solid.add(d);
+    }
+  }
+
+  // Lenses: one enclosure per group of a switched-on kind, around its members.
+  const groupBoxes = new Map<string, { center: Vec3; size: Vec3 }>();
+  const tints = new Map<string, { color: string; strength: number }>();
+  const lensGroups = [...world.groups.values()].filter(
+    (g) => state.lenses.has(g.raw.kind) || focus?.groups.has(g.id),
+  );
+  const memberBoxes = (groupId: string): { center: Vec3; size: Vec3 }[] => {
+    const group = world.groups.get(groupId)!;
+    const own = group.members
+      .map((m) => nearestVisible(world, visible, m))
+      .filter((id): id is string => id != null)
+      .map((id) => placement.get(id)!);
+    const nested = lensGroups.filter((g) => g.parent === groupId).flatMap((g) => memberBoxes(g.id));
+    return [...own, ...nested];
+  };
+  const enclosures: FrameEnclosure[] = [];
+  const lensMembers = new Set<string>();
+  // Terraces: layers whose fence asks for it stand on raised floors, the top
+  // layer highest, so the architecture reads as a stepped stack before anything
+  // is pulled apart. Their members (and anything open inside them) stand on top.
+  const terraces = terraceHeights(lensGroups.filter((g) => groupLook(g.id).shape === "fence" && groupLook(g.id).params.terrace === true));
+  const raised = new Map<string, number>();
+  for (const [groupId, height] of terraces) {
+    for (const m of world.groups.get(groupId)!.members) {
+      const id = nearestVisible(world, visible, m);
+      if (!id) continue;
+      for (const v of [id, ...world.descendants(id)]) if (visible.has(v)) raised.set(v, Math.max(raised.get(v) ?? 0, height));
+    }
+  }
+  const lifted = (id: string, center: Vec3): Vec3 => {
+    const by = raised.get(id);
+    return by ? [center[0], center[1] + by, center[2]] : center;
+  };
+  for (const group of lensGroups) {
+    const look = groupLook(group.id);
+    const shape = shapes.get(look.shape) as EnclosureShape | undefined;
+    const members = group.members
+      .map((m) => nearestVisible(world, visible, m))
+      .filter((id): id is string => id != null);
+    for (const m of members) lensMembers.add(m);
+    if (shape?.tints) {
+      const color = String(look.params.color ?? "#888888");
+      const strength = Number(look.params.strength ?? 0.5);
+      for (const m of members) tints.set(m, { color, strength });
+      continue;
+    }
+    const boxes = memberBoxes(group.id);
+    if (!boxes.length) continue;
+    const [min, max] = bounds(boxes);
+    // Nested groups get a little more room each level, so their walls do not coincide.
+    let depth = 0;
+    for (let p = group.parent; p; p = world.groups.get(p)?.parent ?? null) depth++;
+    const pad = GROUP_PAD + lensGroups.filter((g) => g.parent === group.id).length * 0.25 - depth * 0.05;
+    const box = {
+      center: [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2] as Vec3,
+      size: [max[0] - min[0] + pad * 2, max[1] - min[1] + pad * 2, max[2] - min[2] + pad * 2] as Vec3,
+    };
+    groupBoxes.set(group.id, box);
+    const terrace = terraces.get(group.id);
+    enclosures.push({
+      ...(terrace !== undefined ? { terrace } : {}),
+      key: `group:${group.id}`,
+      type: "group",
+      id: group.id,
+      name: group.raw.name,
+      look,
+      ...box,
+      glass: Boolean(focus) && !focus!.groups.has(group.id),
+      label: state.labels !== "off" && look.params.label !== "never",
+      selected: state.selection?.type === "group" && state.selection.id === group.id,
+      lit: false,
+    });
+  }
+  // A lens also quiets whatever else its enclosures happen to catch.
+  const caught = (id: string, center: Vec3) =>
+    !focus && groupBoxes.size > 0 && !lensMembers.has(id) && [...groupBoxes.values()].some((b) => inside(center, b));
+
+  const selectedId = state.selection?.type === "entity" ? state.selection.id : null;
+  const nodes: FrameNode[] = [];
+  for (const v of visible.values()) {
+    const entity = world.entities.get(v.id)!;
+    const placed = placement.get(v.id)!;
+    // Shown at an earlier date, what did not exist yet is glass. An X-rayed station is glass so its floors read.
+    const isGlass = (focus ? !solid.has(v.id) : caught(v.id, placed.center)) || world.unborn(v.id) || state.xray === v.id;
+    if (v.expanded) {
+      // A lone root wraps everything, so drawing it would only add a box around the scene.
+      if (v.parent === null && world.roots.length === 1 && !strategy.frameRoot) continue;
+      enclosures.push({
+        key: `entity:${v.id}`,
+        type: "entity",
+        id: v.id,
+        name: entity.raw.name,
+        look: lookOf(v.id).expanded,
+        center: lifted(v.id, placed.center),
+        size: placed.size,
+        depth: world.ancestors(v.id).length + 1,
+        glass: focus ? !solid.has(v.id) && ![...solid].some((s) => world.isAncestor(v.id, s)) : false,
+        label: false, // Decided below, with a budget.
+        selected: selectedId === v.id,
+        lit: marker?.at === v.id,
+      });
+      continue;
+    }
+    // At an earlier date heights follow the numbers of that date. The layout is
+    // kept, so the map holds still while it grows and shrinks in place.
+    let [center, size] = [lifted(v.id, placed.center), placed.size];
+    if (world.time != null) {
+      const now = shapeSize(world, v.id, lookOf(v.id));
+      if (Math.abs(now[1] - size[1]) > 1e-3) {
+        const floor = center[1] - size[1] / 2;
+        size = [size[0], now[1], size[2]];
+        center = [center[0], floor + now[1] / 2, center[2]];
+      }
+    }
+    nodes.push({
+      id: v.id,
+      name: entity.raw.name,
+      look: lookOf(v.id),
+      center,
+      size,
+      glass: isGlass,
+      label: false,
+      more: entity.children.length > 0 || (Boolean(entity.raw.child_atlas) && !world.loadedChildren.has(v.id)),
+      selected: selectedId === v.id,
+      lit: marker?.at === v.id,
+      tint: tints.get(v.id) ?? null,
+      inside: world.descendants(v.id).length,
+    });
+  }
+
+  // Name pins. The scene shows almost no text until asked, so pins are budgeted
+  // and the most important things win.
+  // Info mode names everything at once, for as long as the key is held.
+  const budget = state.info ? Infinity : (options.labelBudget ?? (state.labels === "more" ? 48 : 12));
+  const importance = (id: string) => Number(world.entities.get(id)?.raw.layout?.importance ?? 0.5);
+  if (state.labels !== "off" || state.info) {
+    const wants = (n: FrameNode): number => {
+      if (n.selected || n.lit) return 3;
+      if (focus?.entities.has(n.id)) return 2;
+      if (n.look.params.label === "never" && !state.info) return -1;
+      if (n.look.params.label === "always") return 1;
+      // With nothing in focus, the most important things are named so the scene is not anonymous.
+      return focus && !state.info ? -1 : 0.5;
+    };
+    nodes
+      .map((n) => ({ n, rank: wants(n) }))
+      .filter((x) => x.rank > 0)
+      .sort((x, y) => y.rank - x.rank || importance(y.n.id) - importance(x.n.id))
+      .slice(0, budget)
+      .forEach((x) => (x.n.label = true));
+    // Open containers are landmarks: the shallowest ones are named so the reader can orient.
+    const containers = enclosures.filter((e) => e.type === "entity" && e.look.params.label !== "never");
+    const depthOf = (id: string) => visible.get(id)?.depth ?? 0;
+    containers
+      .sort((a, b) => depthOf(a.id) - depthOf(b.id) || importance(b.id) - importance(a.id))
+      .slice(0, state.info ? Infinity : state.labels === "more" ? 24 : 8)
+      .forEach((e) => (e.label = !e.glass || e.selected));
+    for (const e of containers) if (e.selected || e.lit) e.label = true;
+  }
+
+  const selectedEdge = state.selection?.type === "edge" ? state.selection.key : null;
+  const edges: FrameEdge[] = [];
+  for (const bundle of bundles) {
+    const inFocus = focus?.edges.has(bundle.key) ?? false;
+    if (state.edges === "focus" && !inFocus) continue;
+    edges.push({
+      key: bundle.key,
+      a: bundle.a,
+      b: bundle.b,
+      look: skin?.edge ? skin.edge(bundle.look, bundle, world) : bundle.look,
+      directed: bundle.directed,
+      bundle: bundleScale(bundle.rels.length),
+      glass: Boolean(focus) && !inFocus,
+      faint: !focus && bundle.look.shape === "line",
+      selected: selectedEdge === bundle.key,
+      inferred: bundle.rels.every((i) => !world.relationships[i]!.raw.evidence?.length),
+      path: null,
+    });
+  }
+
+  // Info mode puts the measured value beside each name, so the numbers can be read off the scene.
+  if (state.info) {
+    for (const node of nodes) {
+      const height = encoding.channels(node.id).find((c) => c.channel === "height");
+      if (height) node.name = `${node.name} · ${height.value}`;
+    }
+  }
+
+  // Routes. Like the layout they depend only on where things are, so they are
+  // worked out again only when something moved or a link appeared.
+  const routeKey = [key, state.lenses.size, [...terraces.values()].join(","), edges.map((e) => e.key).join(",")].join("#");
+  const routing = strategy.routing ?? "direct";
+  const job = (): [RouteRequest[], RouteScene] => {
+    const box = (b: { id: string; center: Vec3; size: Vec3 }) => ({ id: b.id, center: b.center, size: b.size });
+    return [
+      // Links that look alike may share a trunk.
+      edges.map((e) => ({ key: e.key, a: e.a, b: e.b, group: groupOf(e) })),
+      {
+        stations: nodes.map(box),
+        floors: enclosures
+          .filter((e) => e.type === "entity")
+          .map((e) => ({ ...box(e), plate: typeof e.look.params.thickness === "number" ? e.look.params.thickness : undefined })),
+      },
+    ];
+  };
+  const later = options.later;
+  const known = cache?.recent?.has(`routes|${routeKey}`);
+  let routesPending = false;
+  let routes: Map<string, Vec3[]> | null;
+  if (!known && cache && later && routing !== "direct" && edges.length >= ROUTE_LATER_FROM && later.can(routing)) {
+    // Big scene, router can run elsewhere: draw this frame without belts, and ask.
+    routesPending = true;
+    routes = null;
+    const pending = (cache.pending ??= new Set());
+    if (!pending.has(routeKey)) {
+      pending.add(routeKey);
+      void later.route(routing, ...job()).then((found) => {
+        pending.delete(routeKey);
+        recall(cache, `routes|${routeKey}`, () => found);
+        later.done();
+      });
+    }
+  } else {
+    routes = recall(cache, `routes|${routeKey}`, () => routers.getOr(routing, "direct")(...job()));
+    if (cache) Object.assign(cache, { routeKey, routes });
+  }
+  // Trunks depend only on the routes, so they are kept with them.
+  const trunks = routes ? recall(cache, `trunks|${routeKey}`, () => findTrunks(edges.map((e) => ({ key: e.key, group: groupOf(e), path: routes.get(e.key) ?? null })))) : [];
+  if (routes) for (const edge of edges) edge.path = routes.get(edge.key) ?? null;
+
+  // Starting points, lifted to what is visible. Two flows that begin inside the same closed container share one marker.
+  const starts = new Map<string, FrameStart>();
+  for (const start of findStarts(world)) {
+    const id = nearestVisible(world, visible, start.id);
+    if (!id) continue;
+    const glass = nodes.find((n) => n.id === id)?.glass ?? enclosures.find((e) => e.type === "entity" && e.id === id)?.glass ?? false;
+    const existing = starts.get(id);
+    if (existing) existing.flows.push(...start.flows);
+    else starts.set(id, { id, flows: [...start.flows], glass, primary: false });
+  }
+  const playing = state.flow && world.flows.find((f) => f.id === state.flow!.id);
+  if (playing) {
+    const at = playing.steps[0] && nearestVisible(world, visible, playing.steps[0].at);
+    for (const start of starts.values()) start.primary = start.id === at;
+  } else {
+    [...starts.values()]
+      .sort((a, b) => b.flows.length - a.flows.length)
+      .slice(0, PRIMARY_STARTS)
+      .forEach((start) => (start.primary = true));
+  }
+  // A start is a landmark, so it is always named.
+  if (state.labels !== "off") for (const node of nodes) if (starts.get(node.id)?.primary) node.label = true;
+
+  const marks = composeMarks({
+    world,
+    visible,
+    stations: nodes,
+    belts: edges.map((e) => ({ key: e.key, glass: e.glass, color: String(e.look.params.color ?? "#888888"), bundle: e.bundle, shape: e.look.shape, params: e.look.params, length: pathLength(e.path) })),
+    bundles,
+    flow: state.flow?.id ?? null,
+  });
+
+  // Layers: the optional things drawn over the map.
+  const boxes = new Map<string, { center: Vec3; size: Vec3; glass: boolean; station: boolean }>();
+  for (const e of enclosures) if (e.type === "entity") boxes.set(e.id, { center: e.center, size: e.size, glass: e.glass, station: false });
+  for (const n of nodes) boxes.set(n.id, { center: n.center, size: n.size, glass: n.glass, station: true });
+  const layered = composeLayers({ world, state, visible, placement, bundles, boxes, solid: focus ? solid : null, tokens: world.theme.tokens, lookOf });
+  marks.push(...layered.marks);
+  // A layer's belt colour (health) goes on the rails only, where a belt has
+  // them, so the belt, its loads and its crates keep the kind's colour and
+  // traffic and health read together. A belt without rails takes it whole.
+  for (const edge of edges) {
+    const rail = layered.edges.get(edge.key);
+    if (rail) edge.look = { ...edge.look, params: { ...edge.look.params, rail } };
+  }
+
+  return { routesPending, trunks, extras: layered.extras, marks, encoding, info: state.info, focus: focus ? (why ?? null) : null, matched: matched ?? null, mode: strategy.mode, starts: [...starts.values()], routing: strategy.routing ?? "direct", floor: Boolean(strategy.floor), viewFrom: strategy.viewFrom, nodes, enclosures, edges, marker, visible, placement, layout: laidOut, bundles };
+}
+
+/** How long a routed belt is, or undefined for a link drawn straight between its ends. */
+function pathLength(path: Vec3[] | null): number | undefined {
+  if (!path) return undefined;
+  let total = 0;
+  for (let i = 1; i < path.length; i++) total += Math.hypot(path[i]![0] - path[i - 1]![0], path[i]![1] - path[i - 1]![1], path[i]![2] - path[i - 1]![2]);
+  return total;
+}
+
+/** Raised floor per step of a terrace, and the lowest terrace's own height. */
+export const TERRACE = { base: 0.1, step: 0.22 };
+
+/**
+ * How high each layer's terrace stands. Sibling layers are ranked by their
+ * `order` (1 first), then name; the first stands highest, as a stack of layers
+ * is drawn with the top one first.
+ */
+function terraceHeights(groups: { id: string; parent: string | null; raw: { order?: number | null; name: string } }[]): Map<string, number> {
+  const out = new Map<string, number>();
+  const byParent = new Map<string | null, typeof groups>();
+  for (const g of groups) byParent.set(g.parent, [...(byParent.get(g.parent) ?? []), g]);
+  for (const siblings of byParent.values()) {
+    const ranked = [...siblings].sort((a, b) => (a.raw.order ?? Infinity) - (b.raw.order ?? Infinity) || a.raw.name.localeCompare(b.raw.name));
+    ranked.forEach((g, i) => out.set(g.id, TERRACE.base + TERRACE.step * (ranked.length - 1 - i)));
+  }
+  return out;
+}

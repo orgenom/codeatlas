@@ -1,0 +1,35 @@
+{
+  "name": "shelf",
+  "category": "node",
+  "version": "0.1",
+  "meaning": "One table of stored records: a tray ruled into columns.",
+  "good_for": [
+    "table"
+  ],
+  "fallback": "block",
+  "params": {
+    "radius": {
+      "type": "number",
+      "default": 0.7,
+      "min": 0.2,
+      "max": 10,
+      "bindable": true
+    },
+    "height": {
+      "type": "number",
+      "default": 0.35,
+      "min": 0.1,
+      "max": 20,
+      "bindable": true,
+      "description": "Bind to row count or column count."
+    },
+    "columns": {
+      "type": "integer",
+      "default": 4,
+      "min": 1,
+      "max": 40,
+      "bindable": true,
+      "description": "One stripe per column."
+    }
+  }
+}

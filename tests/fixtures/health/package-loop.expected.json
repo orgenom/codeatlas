@@ -1,0 +1,17 @@
+{
+  "findings": [
+    {
+      "kind": "cycle",
+      "entities": [
+        "billing",
+        "web"
+      ],
+      "relationships": [
+        0,
+        1
+      ],
+      "constraint": null,
+      "text": "2 things depend on each other in a loop: billing, web."
+    }
+  ]
+}

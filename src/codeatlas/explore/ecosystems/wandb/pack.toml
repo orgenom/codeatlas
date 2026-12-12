@@ -1,0 +1,63 @@
+name = "wandb"
+description = "Weights & Biases: project, entity and artifact names in tracking calls, and sweep programs."
+requires = ["python"]
+# The run folder `wandb.init` writes beside the script.
+ignore = ["wandb"]
+
+[[present]]
+file = "requirements*.txt"
+contains = '(?i)^\s*wandb\s*(?:[<>=!~\[;#@]|$)'
+
+[[present]]
+file = "pyproject.toml"
+contains = '''(?i)["']wandb\s*(?:[<>=!~\[;@]|["'])|^\s*wandb\s*=\s*["'{]'''
+
+[[present]]
+file = "setup.py"
+contains = '''(?i)["']wandb\s*(?:[<>=!~\[;@]|["'])'''
+
+[[present]]
+file = "environment*.y*ml"
+contains = '(?i)^\s*-\s*wandb\s*(?:[<>=!~\[]|$)'
+
+# A sweep file names the program an agent runs once per hyperparameter set. The key is at the
+# top level of the YAML; no other common YAML has a top-level `program:` naming a .py file.
+[[entries]]
+suffixes = [".yaml", ".yml"]
+pattern = '''^program:\s*["']?([\w./-]+\.py)'''
+what = "ml-sweep"
+trigger = "A `wandb agent` runs the program once per hyperparameter set the sweep controller picks."
+trigger_kind = "pipeline"
+
+[[entries]]
+suffixes = [".py"]
+pattern = '\bwandb\.agent\('
+what = "ml-sweep"
+trigger = "A sweep agent started in code calls the training function once per hyperparameter set."
+trigger_kind = "pipeline"
+
+# Names that address the hosted service, when they are on the line of the call. A call wrapped
+# over several lines, and names from the environment (WANDB_PROJECT), are not read here.
+[[literals]]
+suffixes = [".py"]
+pattern = '''(?:wandb\.\w+|WandbLogger)\([^)]*\bproject\s*=\s*["'](?P<value>[^"']+)["']'''
+kind = "wandb-project"
+
+[[literals]]
+suffixes = [".py"]
+pattern = '''(?:wandb\.\w+|WandbLogger)\([^)]*\bentity\s*=\s*["'](?P<value>[^"']+)["']'''
+kind = "wandb-entity"
+
+# Artifacts chain runs: one logs `wandb.Artifact("name", type="model")`, another asks for
+# `use_artifact("name:latest")`. The value keeps the alias as written.
+[[literals]]
+suffixes = [".py"]
+pattern = '''\bwandb\.Artifact\(\s*(?:name\s*=\s*)?f?["'](?P<value>[^"']+)["'](?:[^)]*\btype\s*=\s*["'](?P<type>[^"']+)["'])?'''
+kind = "wandb-artifact"
+role = "producer"
+
+[[literals]]
+suffixes = [".py"]
+pattern = '''\.use_artifact\(\s*f?["'](?P<value>[^"']+)["']'''
+kind = "wandb-artifact"
+role = "consumer"
