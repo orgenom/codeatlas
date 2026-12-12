@@ -33,6 +33,10 @@ import { decodeView, encodeView } from "./view/url";
 import { defaultOpen, levels, openLevel, openToLevel, reveal } from "./view/visible";
 import { Vocab } from "./vocab/vocab";
 import { pace } from "./story/pace";
+import { eyeOf } from "./scene/eye";
+import { zoomOpen } from "./view/zoomOpen";
+import { planOf } from "./circuit/floorplan";
+import { treeOf } from "./view/layoutInput";
 
 /** Seconds each step stays up during autoplay. Slow on purpose: the point is to follow along. */
 /** View state keys that are saved with the sidecar because they are preferences, not a place. */
@@ -67,6 +71,8 @@ export class App {
   private api: Api | null = null;
   private statsEl: HTMLElement | null = null;
   private statsTimer = 0;
+  /** Zoom opens zones (view/zoomOpen.ts): what it has opened, the pose it last looked from, and whether a change is its own. */
+  private zoom = { timer: 0, opened: new Set<string>(), pose: "", still: 0, own: false };
   private history = new History<Place>((a, b) => placeKey(a) === placeKey(b));
   private restoring = false;
   private pointer = { x: 0, y: 0 };
@@ -195,6 +201,8 @@ export class App {
     this.store = new Store(state);
     this.api = this.makeApi(world, this.store);
     this.store.subscribe((_, changed) => this.onChange(changed));
+    this.zoom.opened = new Set();
+    this.watchZoom();
     const theme = this.theme(state.theme);
     this.applyTheme(theme);
     await loading.step("Laying out and drawing the map", 0.6, size);
@@ -302,7 +310,10 @@ export class App {
     if (changed?.has("quality")) scene.setQuality(state.quality);
     if (has("stats")) this.showStats(state.stats);
 
-    if (changed && this.frame && PLACE.some((k) => changed.has(k))) this.remember();
+    // Anything else that changes what is open takes over: zooming gives up what it had opened.
+    if (changed?.has("open") && !this.zoom.own) this.zoom.opened = new Set();
+    if (has("open", "strategy")) this.zoom.pose = "";
+    if (changed && this.frame && !this.zoom.own && PLACE.some((k) => changed.has(k))) this.remember();
     const quiet = new Set<keyof ViewState>(["panel", "outline", "playing", "camera", "quality", "stats"]);
     const affectsFrame = !changed || [...changed].some((k) => !quiet.has(k));
     if (affectsFrame) {
@@ -398,6 +409,49 @@ export class App {
       ...(state.filter || state.trace || state.selection ? [{ label: "Clear the focus", run: () => api.store.set({ filter: "", trace: null, selection: null }) }] : []),
       { label: "Copy link to this view", run: () => api.copyLink() },
     ];
+  }
+
+  /**
+   * Zoom opens zones. Looked at a few times a second, acted on only once the
+   * camera has been still for two looks, so nothing opens under a moving view.
+   * Only on a planned circuit board, where opening moves nothing. `?zoomopen=0` turns it off.
+   */
+  private watchZoom(): void {
+    window.clearInterval(this.zoom.timer);
+    if (new URLSearchParams(location.search).get("zoomopen") === "0") return;
+    this.zoom.timer = window.setInterval(() => {
+      const { world, store, scene, frame } = this;
+      if (!world || !store || !scene || !frame) return;
+      if (store.state.strategy !== "circuit" || store.state.flow || !planOf(treeOf(world))) return;
+      const pose = JSON.stringify(scene.pose());
+      if (pose !== this.zoom.pose) {
+        this.zoom.pose = pose;
+        this.zoom.still = 0;
+        return;
+      }
+      if (++this.zoom.still !== 2) return;
+      const tree = treeOf(world);
+      const plan = planOf(tree)!;
+      // The plan's outlines are in board coordinates; one drawn zone says where the board stands in the scene.
+      const drawn = frame.enclosures.find((e) => e.type === "entity" && plan.rect.has(e.id));
+      const at = drawn && plan.rect.get(drawn.id)!;
+      const shift = drawn && at ? [drawn.center[0] - (at.x + at.w / 2), drawn.center[2] - (at.z + at.d / 2)] : [0, 0];
+      const outline = (id: string) => {
+        const r = plan.rect.get(id);
+        return r ? { id, center: [r.x + r.w / 2 + shift[0]!, 0, r.z + r.d / 2 + shift[1]!] as [number, number, number], size: [r.w, 0.5, r.d] as [number, number, number] } : null;
+      };
+      const eye = eyeOf(scene.camera, scene.renderer.domElement.clientHeight);
+      const next = zoomOpen(tree, outline, store.state.open, this.zoom.opened, eye);
+      if (!next) return;
+      this.zoom.opened = next.zoomed;
+      this.zoom.own = true;
+      try {
+        store.set({ open: next.open });
+        store.flush();
+      } finally {
+        this.zoom.own = false;
+      }
+    }, 200);
   }
 
   /** A small readout in the corner, for seeing what the scene costs on this machine. */
