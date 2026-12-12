@@ -22,6 +22,8 @@ import type { Skin } from "../style/skins";
 import { railsOf } from "../view/rails";
 import { treeOf } from "../view/layoutInput";
 import { lidSize, planOf } from "./floorplan";
+import { bundleScale } from "../view/edges";
+import { lanesFor, TRACE } from "./trace";
 
 const NODE: Record<string, { shape: string; extra?: Record<string, boolean> }> = {
   block: { shape: "chip" },
@@ -36,6 +38,22 @@ const NODE: Record<string, { shape: string; extra?: Record<string, boolean> }> =
   figure: { shape: "standee" },
   shelf: { shape: "memory", extra: { stick: true } },
 };
+/** Narrowest and widest a bus is drawn on a planned board, in board units. The channel it runs in is `PLAN.channel` wide. */
+export const BUS = { min: 0.25, perDoubling: 0.1, max: 1.3 };
+
+/**
+ * The `width` parameter that makes a trace carrying `count` relationships as
+ * wide as a bus should be: wider by a fixed step each time the count doubles,
+ * never wider than fits a channel beside another bus. In steps, so buses of
+ * about the same load share one drawn shape.
+ */
+export function busWidth(count: number): number {
+  const total = Math.min(BUS.max, BUS.min + BUS.perDoubling * Math.log2(Math.max(1, count)));
+  const lanes = lanesFor(bundleScale(count));
+  const lane = total / (1 + TRACE.pitch * (lanes - 1));
+  return +(Math.round(lane / TRACE.lane / 0.5) * 0.5).toFixed(1);
+}
+
 const EDGE_WIDTH: Record<string, number> = { line: 0.8, arc: 1, pipe: 1.3 };
 const GROUP: Record<string, number> = { dome: 0.55, fence: 0, plate: 0 };
 
@@ -154,11 +172,14 @@ export const circuitSkin: Skin = {
     return { shape, requested: look.requested, params, expanded };
   },
 
-  edge(look): Look {
+  edge(look, bundle, world): Look {
     const width = EDGE_WIDTH[look.shape];
     if (width == null) return look;
     // `was` keeps the factory shape, so marks (live traffic pulses) still know a pipe from a line.
-    return { shape: "trace", requested: look.requested, params: { ...look.params, width: Number(look.params.width ?? 1) * width, was: look.shape } };
+    const params = { ...look.params, width: Number(look.params.width ?? 1) * width, was: look.shape };
+    // On a planned board a trace sized for one chip is a hair: a bus is as wide as what it carries, within its channel.
+    if (bundle && world && planOf(treeOf(world))) params.width = busWidth(bundle.rels.length);
+    return { shape: "trace", requested: look.requested, params };
   },
 
   group(look): Look {

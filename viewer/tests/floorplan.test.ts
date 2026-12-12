@@ -11,7 +11,9 @@ import { strategies, type Placement } from "../src/layout/types";
 import { skins } from "../src/style/skins";
 import { bundleEdges, detailEdges } from "../src/view/edges";
 import { buildLayoutInput, treeOf } from "../src/view/layoutInput";
-import { RAIL_MIN, railsOf } from "../src/view/rails";
+import { RAIL_MIN, railsOf, railUsers } from "../src/view/rails";
+import { compose } from "../src/view/compose";
+import { initialState } from "../src/view/state";
 import { computeVisible, levels, openToLevel } from "../src/view/visible";
 import { ctx, tinyWorld } from "./helpers";
 
@@ -201,5 +203,18 @@ describe("rails", () => {
     expect(detailEdges(world, visible, user, new Set(wires.map((b) => b.key))).some((b) => b.b === id)).toBe(true);
     // Picking the rail itself does not fan out hundreds of wires.
     expect(detailEdges(world, visible, id, new Set()).filter((b) => b.b === id).length).toBe(0);
+  });
+
+  it("lights the parts that use a picked rail and dims the rest", () => {
+    const world = synthWorld(3000, RAIL_MIN + 50);
+    const id = [...railsOf(world).keys()][0]!;
+    expect(railUsers(world, id).length).toBeGreaterThanOrEqual(RAIL_MIN);
+    expect(railUsers(world, world.relationships.find((r) => r.to === id)!.from)).toEqual([]);
+    const frame = compose(world, initialState({ open: openToLevel(world, 9), strategy: "circuit", selection: { type: "entity", id } }), { seed: 7, pinned: new Map() });
+    const users = new Set(railUsers(world, id));
+    const solid = frame.nodes.filter((n) => !n.glass).map((n) => n.id);
+    expect(solid.filter((n) => users.has(n)).length).toBeGreaterThanOrEqual(RAIL_MIN);
+    expect(frame.nodes.some((n) => n.glass)).toBe(true);
+    expect(frame.edges.filter((e) => e.b === id).length).toBe(0);
   });
 });

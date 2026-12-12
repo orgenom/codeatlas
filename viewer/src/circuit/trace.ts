@@ -24,6 +24,8 @@ import { COPPER, GOLD } from "./kit";
 
 /** Most lanes drawn for one bundle. A bigger bundle is still this wide. */
 export const LANES = 5;
+/** One lane's width per unit of the `width` parameter, and the lane pitch as a multiple of that width. */
+export const TRACE = { lane: 0.035, pitch: 2.6 };
 /** A level change smaller than this is a step between zones, not a drop off the board. */
 const DROP = 0.2;
 const MAX_POINTS = 64;
@@ -145,10 +147,10 @@ export const trace: ConnectorShape = {
     const health = str(p, "rail", "");
     const opacity = num(p, "opacity", 1);
     const lanes = lanesFor(ctx.bundle);
-    const width = 0.035 * num(p, "width", 1);
-    const pitch = width * 2.6;
+    const width = TRACE.lane * num(p, "width", 1);
+    const pitch = width * TRACE.pitch;
     const dashed = Boolean(ctx.inferred);
-    const height = 0.016;
+    const height = Math.max(0.016, width * 0.25); // A wide bus stands proud enough to be seen from across a big board.
     const wire = 0.022; // Each ribbon wire's radius.
     const ribbon = wire * 2.3; // Wire to wire.
 

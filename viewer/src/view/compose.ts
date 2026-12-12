@@ -19,6 +19,7 @@ import { findTrunks, type FrameTrunk } from "./trunks";
 import { feed } from "./feeds";
 import type { ViewState } from "./state";
 import { computeVisible, nearestVisible, type Visible } from "./visible";
+import { railUsers } from "./rails";
 import { applyVisibility, hiddenEntities, type Inventory } from "./visibility";
 
 export interface FrameNode {
@@ -312,6 +313,11 @@ function focusOf(
         focus.edges.add(bundle.key);
         focus.entities.add(bundle.a).add(bundle.b);
       }
+    }
+    // A rail's links are not drawn, so picking it lights what taps it: the parts stay solid and the rest goes to glass.
+    for (const user of railUsers(world, selection.id)) {
+      const at = nearestVisible(world, visible, user);
+      if (at) focus.entities.add(at);
     }
     return { focus, marker: null, why: "selection" };
   }

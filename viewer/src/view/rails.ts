@@ -50,3 +50,19 @@ export function railsOf(world: World, count = RAIL_COUNT, least = RAIL_MIN): Map
 export function isTap(world: World, rel: { from: string; to: string }): boolean {
   return railsOf(world).has(rel.to);
 }
+
+const taps = new WeakMap<World, Map<string, string[]>>();
+
+/** The things that link to a rail. Empty for anything that is not a rail. */
+export function railUsers(world: World, rail: string): readonly string[] {
+  if (!railsOf(world).has(rail)) return [];
+  let by = taps.get(world);
+  if (!by) taps.set(world, (by = new Map()));
+  let users = by.get(rail);
+  if (!users) {
+    const seen = new Set<string>();
+    for (const rel of world.relationships) if (rel.to === rail && rel.from !== rail) seen.add(rel.from);
+    by.set(rail, (users = [...seen]));
+  }
+  return users;
+}

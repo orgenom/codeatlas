@@ -63,3 +63,21 @@ describe("the bus router", () => {
     expect(new Set(tails.map((t) => `${t[0]![0].toFixed(1)},${t[0]![2].toFixed(1)}`)).size).toBe(4);
   });
 });
+
+describe("bus width on a planned board", () => {
+  it("grows with what the bus carries and stays inside a channel", async () => {
+    const { busWidth, BUS } = await import("../src/circuit/skin");
+    const { lanesFor, TRACE } = await import("../src/circuit/trace");
+    const { bundleScale } = await import("../src/view/edges");
+    const { PLAN } = await import("../src/circuit/floorplan");
+    const drawn = (count: number) => {
+      const lane = busWidth(count) * TRACE.lane;
+      return lane * (1 + TRACE.pitch * (lanesFor(bundleScale(count)) - 1));
+    };
+    expect(drawn(1)).toBeGreaterThan(0.2);
+    expect(drawn(5000)).toBeGreaterThan(drawn(40));
+    expect(drawn(40)).toBeGreaterThan(drawn(1));
+    expect(drawn(100000)).toBeLessThan(PLAN.channel / 2);
+    expect(BUS.max).toBeLessThan(PLAN.channel / 2);
+  });
+});
