@@ -110,6 +110,76 @@ describe("the floorplan", () => {
   });
 });
 
+/** A board of plain zones, one zone every other zone uses, and a zone of look-alike ports. */
+function boardWorld(): World {
+  const entities: Record<string, unknown>[] = [{ id: "os", kind: "repository", name: "os" }];
+  const relationships: Record<string, unknown>[] = [];
+  const add = (id: string, kind: string, parent: string) => entities.push({ id, kind, name: id.split("/").pop(), parent });
+  const zones = ["drivers", "fs", "net", "mm", "sound"];
+  add("os/shared", "package", "os");
+  for (let m = 0; m < 300; m++) add(`os/shared/h${m}`, "module", "os/shared");
+  for (const zone of zones) {
+    add(`os/${zone}`, "package", "os");
+    for (let m = 0; m < 300; m++) {
+      add(`os/${zone}/m${m}`, "module", `os/${zone}`);
+      relationships.push({ id: `l${relationships.length}`, kind: "depends_on", from: `os/${zone}/m${m}`, to: `os/shared/h${(m * 7) % 300}` });
+    }
+  }
+  add("os/ports", "package", "os");
+  for (const port of ["alpha", "arm", "mips", "ppc", "riscv", "s390", "sparc", "x86"]) {
+    add(`os/ports/${port}`, "package", "os/ports");
+    for (const part of ["boot", "kernel", "mm", port === "x86" ? "kvm" : "lib"]) {
+      add(`os/ports/${port}/${part}`, "package", `os/ports/${port}`);
+      for (let m = 0; m < (port === "x86" ? 30 : 12); m++) add(`os/ports/${port}/${part}/m${m}`, "module", `os/ports/${port}/${part}`);
+    }
+  }
+  const loaded = loadAtlas({ ...(synthAtlas(10) as object), entities, relationships });
+  const world = new World(ctx);
+  world.addDoc(loaded.atlas!);
+  return world;
+}
+
+describe("the backplane and card slots", () => {
+  it("makes the zone every other zone uses a spine across the board, with zones on both sides", () => {
+    const world = boardWorld();
+    const plan = planOf(treeOf(world))!;
+    expect(plan.spine).toBe("os/shared");
+    expect(plan.cut.get("os")).toBe("backplane");
+    const spine = plan.rect.get("os/shared")!;
+    // It runs the length of the board's longer side.
+    expect(spine.w).toBeGreaterThan(plan.board.w * 0.9);
+    const above = ["drivers", "fs", "net", "mm", "sound", "ports"].filter((z) => plan.rect.get(`os/${z}`)!.z < spine.z);
+    expect(above.length).toBeGreaterThan(0);
+    expect(above.length).toBeLessThan(6);
+  });
+
+  it("lines look-alike folders up as cards, with the same folder in the same place on every card", () => {
+    const world = boardWorld();
+    const plan = planOf(treeOf(world))!;
+    expect(plan.cut.get("os/ports")).toBe("slots");
+    expect(plan.cut.get("os/drivers")).toBeUndefined();
+    const ports = ["alpha", "arm", "mips", "ppc", "riscv", "s390", "sparc", "x86"].map((p) => plan.rect.get(`os/ports/${p}`)!);
+    // In name order along the row, all the same depth.
+    for (let i = 1; i < ports.length; i++) {
+      expect(ports[i]!.x).toBeGreaterThan(ports[i - 1]!.x);
+      expect(Math.abs(ports[i]!.d - ports[0]!.d)).toBeLessThan(1);
+    }
+    // `boot` is the first folder on every card: nearest the card's own corner.
+    for (const port of ["alpha", "mips", "x86"]) {
+      const card = plan.rect.get(`os/ports/${port}`)!;
+      const boot = plan.rect.get(`os/ports/${port}/boot`)!;
+      const mm = plan.rect.get(`os/ports/${port}/mm`)!;
+      expect(boot.x - card.x + (boot.z - card.z)).toBeLessThan(mm.x - card.x + (mm.z - card.z));
+    }
+  });
+
+  it("finds no spine on a board whose zones mostly keep to themselves", () => {
+    const plan = planOf(treeOf(synthWorld(4000)))!;
+    expect(plan.spine).toBeNull();
+    expect([...plan.cut.values()]).not.toContain("backplane");
+  });
+});
+
 describe("rails", () => {
   it("has none on a small map, or without something that many things link to", () => {
     expect(railsOf(tinyWorld()).size).toBe(0);

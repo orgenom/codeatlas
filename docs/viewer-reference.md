@@ -209,6 +209,8 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | `rail` | node | no, drawn by a skin |  |
 | `board` | enclosure | no, drawn by a skin |  |
 | `zone` | enclosure | no, drawn by a skin |  |
+| `backplane` | enclosure | no, drawn by a skin |  |
+| `card` | enclosure | no, drawn by a skin |  |
 | `chassis` | enclosure | no, drawn by a skin |  |
 | `shield` | enclosure | no, drawn by a skin |  |
 | `trace` | connector | no, drawn by a skin |  |

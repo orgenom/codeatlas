@@ -111,6 +111,12 @@ export const circuitSkin: Skin = {
         ? { shape: "board", requested: null, params: { color: maskFor(entity, world), opacity: 1, label, padding: 1, thickness: 0.55 } }
         : { shape: "zone", requested: null, params: { color: world.theme.tokens.ink ?? "#ffffff", opacity: 1, label, padding: 0.5, thickness: 0.02 } };
 
+    // On a big board the spine is drawn as a backplane, and a look-alike folder in a row of slots as a card.
+    if (!system && !board && entity.children.length) {
+      const plan = planOf(treeOf(world));
+      const special = plan?.spine === entity.id ? "backplane" : plan && entity.parent && plan.cut.get(entity.parent) === "slots" ? "card" : null;
+      if (special) expanded.shape = special;
+    }
     // On a big board a closed folder is a package that fills the folder's outline (circuit/floorplan.ts).
     if (entity.children.length) {
       const plan = planOf(treeOf(world));

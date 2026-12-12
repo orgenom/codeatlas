@@ -17,6 +17,18 @@
 //      neighbours, so the cut separates things that talk least.
 //   4. Files of one folder are not cut: they stand in rows in one block.
 //
+// Two shapes from real hardware are used where the tree has them:
+//
+//   backplane  When one top zone is what every other zone talks to (in the
+//              kernel, include/), it is the spine: a band across the middle
+//              of the board with the other zones on both sides of it, the
+//              way cards plug into a backplane that carries the shared bus.
+//   slots      When the folders of a container are look-alikes (arch/arm,
+//              arch/x86 and twenty more, each with boot, kernel, mm), they
+//              are cards in a row of slots, in name order, and inside every
+//              card the same folder sits in the same place, so two cards can
+//              be compared by eye.
+//
 // A container's outline depends only on the whole tree, never on what is open.
 // So opening a folder reveals what is inside it and moves nothing: a closed
 // folder is a package that fills the same outline (the `package` shape).
@@ -50,6 +62,9 @@ export interface Rect {
   d: number;
 }
 
+/** How a container's children were laid: cut by links, as cards in slots, or around a spine. */
+export type Cut = "cut" | "slots" | "backplane";
+
 export interface Plan {
   /** The outline of every container, in board coordinates centred on the board. */
   rect: Map<string, Rect>;
@@ -59,6 +74,10 @@ export interface Plan {
   parts: Map<string, number>;
   /** The loose parts of a container, in the order they stand. */
   loose: Map<string, string[]>;
+  /** Containers whose children are cards in slots, or sit round a spine. Others are plain cuts. */
+  cut: Map<string, Cut>;
+  /** The spine of the board, when it has one. */
+  spine: string | null;
   board: Rect;
   /** Chip area over board area, as achieved. */
   share: number;
@@ -66,13 +85,13 @@ export interface Plan {
 
 const plans = new WeakMap<Tree, { stamp: number; plan: Plan | null }>();
 
-interface Item {
+export interface Item {
   id: string | null; // null: the block of loose parts
   need: number;
 }
 
 /** Put items in an order where strongly linked ones are neighbours: grow a chain from the busiest, adding to whichever end pulls harder. */
-function chain(items: Item[], near: readonly Affinity[]): Item[] {
+export function chain(items: Item[], near: readonly Affinity[]): Item[] {
   if (items.length < 3 || !near.length) return items;
   const index = new Map(items.map((item, i) => [item.id, i]));
   const n = items.length;
@@ -218,6 +237,75 @@ function squarify(items: Item[], outline: Rect, out: Map<Item, Rect>): void {
 /** Longer side over shorter side, at most, before a cut counts as a sliver. */
 const SLIVER = 4;
 
+/** A row of cards: each item a strip across the shorter side, in order. Two rows when one would make slivers. */
+function slots(items: Item[], rect: Rect, out: Map<Item, Rect>): void {
+  let total = 0;
+  for (const item of items) total += item.need;
+  const along = Math.max(rect.w, rect.d);
+  const across = Math.min(rect.w, rect.d);
+  const typical = (along / items.length) || 1;
+  const rowsOf = across / typical > SLIVER * 1.5 && items.length >= 8 ? 2 : 1;
+  let start = 0;
+  let acc = 0;
+  for (let r = 0; r < rowsOf; r++) {
+    // Each row takes items until it holds its share of the need.
+    let end = start;
+    let sum = 0;
+    while (end < items.length && (r === rowsOf - 1 || sum + items[end]!.need / 2 < total / rowsOf)) sum += items[end++]!.need;
+    const band = (sum / total) * across;
+    let at = 0;
+    for (let i = start; i < end; i++) {
+      const length = (items[i]!.need / sum) * along;
+      out.set(items[i]!, rect.w >= rect.d ? { x: rect.x + at, z: rect.z + acc, w: length, d: band } : { x: rect.x + acc, z: rect.z + at, w: band, d: length });
+      at += length;
+    }
+    acc += band;
+    start = end;
+  }
+}
+
+/** Fewest folders a container needs before they can be cards in slots. */
+const SLOTS_FROM = 6;
+
+/** Whether the folders inside a container are look-alikes: at least three folder names are found in most of them. */
+function alike(tree: Tree, folders: string[]): boolean {
+  if (folders.length < SLOTS_FROM) return false;
+  const seen = new Map<string, number>();
+  for (const folder of folders) {
+    for (const child of tree.children(folder)) {
+      if (!tree.children(child).length) continue;
+      const name = tree.name(child);
+      seen.set(name, (seen.get(name) ?? 0) + 1);
+    }
+  }
+  let shared = 0;
+  for (const count of seen.values()) if (count >= folders.length * 0.6) shared++;
+  return shared >= 3;
+}
+
+/** The zone every other zone talks to, if there is one: it takes part in most of the links between zones, with most of the zones. */
+function spineOf(items: Item[], near: readonly Affinity[]): Item | null {
+  if (items.length < 4) return null;
+  const ids = new Set(items.map((item) => item.id));
+  const weight = new Map<string, number>();
+  const partners = new Map<string, Set<string>>();
+  let all = 0;
+  for (const link of near) {
+    if (!ids.has(link.a) || !ids.has(link.b)) continue;
+    all += link.weight;
+    for (const [me, other] of [[link.a, link.b], [link.b, link.a]] as const) {
+      weight.set(me, (weight.get(me) ?? 0) + link.weight);
+      if (!partners.has(me)) partners.set(me, new Set());
+      partners.get(me)!.add(other);
+    }
+  }
+  let best: Item | null = null;
+  for (const item of items) if (item.id && (weight.get(item.id) ?? 0) > (best ? (weight.get(best.id!) ?? 0) : 0)) best = item;
+  if (!best || !all) return null;
+  const share = weight.get(best.id!)! / all;
+  return share >= 0.6 && partners.get(best.id!)!.size >= (items.length - 1) * 0.6 ? best : null;
+}
+
 /** The plan for a whole tree, or null when it is small enough for the line arrangement. Worked out once per tree. */
 export function planOf(tree: Tree, knobs = PLAN): Plan | null {
   const kept = plans.get(tree);
@@ -278,21 +366,75 @@ export function planOf(tree: Tree, knobs = PLAN): Plan | null {
 
   const rect = new Map<string, Rect>();
   const rows = new Map<string, Rect>();
+  const cuts = new Map<string, Cut>();
+  const carded = new Set<string>();
+  let spineId: string | null = null;
   const w = Math.sqrt(area * knobs.aspect);
   const board: Rect = { x: -w / 2, z: -area / w / 2, w, d: area / w };
   const cut = (id: string, outline: Rect, depth: number) => {
     if (id !== TOP) rect.set(id, outline);
     const items: Item[] = inside(id).map((child) => ({ id: child, need: need.get(child)! }));
     const files = looseOf(id).length;
-    const ordered = chain(items, tree.near(id === TOP ? "" : id));
-    if (files) ordered.unshift({ id: null, need: files * cell });
-    if (!ordered.length) return;
+    const near = tree.near(id === TOP ? "" : id);
+    const byName = (a: Item, b: Item) => (tree.name(a.id!) < tree.name(b.id!) ? -1 : 1);
+    const loose: Item | null = files ? { id: null, need: files * cell } : null;
     const placed = new Map<Item, Rect>();
-    bisect(ordered, outline, placed);
-    // Bisecting keeps linked zones together but can leave a small zone as a sliver beside a big one. Then squares win.
-    let sliver = false;
-    for (const r of placed.values()) if (Math.max(r.w / r.d, r.d / r.w) > SLIVER) sliver = true;
-    if (sliver) squarify(ordered, outline, placed);
+    /** Cut a rectangle between items by links, falling back to squares where that leaves slivers. */
+    const byLinks = (list: Item[], into: Rect) => {
+      if (!list.length) return;
+      const part = new Map<Item, Rect>();
+      bisect(list, into, part);
+      let sliver = false;
+      for (const r of part.values()) if (Math.max(r.w / r.d, r.d / r.w) > SLIVER) sliver = true;
+      if (sliver) squarify(list, into, part);
+      for (const [item, r] of part) placed.set(item, r);
+    };
+    const spine = id === top ? spineOf(items, near) : null;
+    if (spine) {
+      // The spine is a band across the middle of the longer side. The rest is split in two halves that need about the same.
+      cuts.set(id, "backplane");
+      spineId = spine.id;
+      const rest = chain(items.filter((item) => item !== spine), near);
+      if (loose) rest.unshift(loose);
+      let total = spine.need;
+      for (const item of rest) total += item.need;
+      let acc = 0;
+      let split = 1;
+      let off = Infinity;
+      const half = (total - spine.need) / 2;
+      for (let i = 0; i < rest.length - 1; i++) {
+        acc += rest[i]!.need;
+        if (Math.abs(acc - half) < off) {
+          off = Math.abs(acc - half);
+          split = i + 1;
+        }
+      }
+      const first = rest.slice(0, split);
+      const a = first.reduce((sum, item) => sum + item.need, 0) / total;
+      const s = spine.need / total;
+      const wide = outline.w >= outline.d;
+      const band = (from: number, share: number): Rect =>
+        wide ? { x: outline.x, z: outline.z + outline.d * from, w: outline.w, d: outline.d * share } : { x: outline.x + outline.w * from, z: outline.z, w: outline.w * share, d: outline.d };
+      byLinks(first, band(0, a));
+      placed.set(spine, band(a, s));
+      byLinks(rest.slice(split), band(a + s, 1 - a - s));
+    } else if (alike(tree, items.map((item) => item.id!))) {
+      cuts.set(id, "slots");
+      const cards = [...items].sort(byName);
+      if (loose) cards.unshift(loose);
+      slots(cards, outline, placed);
+    } else if (carded.has(id)) {
+      // Inside a card, folders go by name and never by links, so the same folder is in the same place on every card.
+      const list = [...items].sort(byName);
+      if (loose) list.unshift(loose);
+      if (list.length) bisect(list, outline, placed);
+    } else {
+      const ordered = chain(items, near);
+      if (loose) ordered.unshift(loose);
+      byLinks(ordered, outline);
+    }
+    if (cuts.get(id) === "slots") for (const item of items) carded.add(item.id!);
+    if (!placed.size) return;
     for (const [item, r] of placed) {
       if (item.id === null) {
         rows.set(id, r);
@@ -305,7 +447,7 @@ export function planOf(tree: Tree, knobs = PLAN): Plan | null {
   };
   cut(top, board, 0);
   if (!single) loose.set(TOP, looseOf(TOP));
-  const plan: Plan = { rect, rows, parts, loose, board, share: (all * knobs.chip) / area };
+  const plan: Plan = { rect, rows, parts, loose, board, cut: cuts, spine: spineId, share: (all * knobs.chip) / area };
   if (knobs === PLAN) plans.set(tree, { stamp, plan });
   return plan;
 }

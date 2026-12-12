@@ -4,6 +4,12 @@
 //            solder mask colour is the board's own, so boards tell apart.
 //   zone     an open package: an area marked out on the board in silkscreen.
 //            It adds no height, as on a real board.
+//   backplane  the open spine of a big board (circuit/floorplan.ts): the zone
+//            every other zone uses. Copper bus bars run its whole length, one
+//            per level of gold the eye can count (up to six), so it reads as
+//            what carries the shared signals.
+//   card     an open look-alike folder standing in a row of slots: a zone
+//            with gold edge fingers along the side that plugs in.
 //   chassis  the open system: the tray every board is mounted on.
 //   shield   a group drawn by a lens: a frame on the board in the group's
 //            colour, with walls when the group is a runtime boundary (things
@@ -206,6 +212,52 @@ export const shield: EnclosureShape = {
       out.add(new THREE.Mesh(boxes(frame(w, d, 0.025, walls, y + walls / 2)), flat(color, 0.28)));
       out.add(at(new THREE.Mesh(new THREE.BoxGeometry(w, 0.012, d), flat(color, 0.1)), 0, y + walls, 0));
     }
+    return out;
+  },
+};
+
+export const backplane: EnclosureShape = {
+  category: "enclosure",
+  build(p, ctx) {
+    const [w, h, d] = ctx.size;
+    const t = Math.max(0.01, num(p, "thickness", 0.02));
+    const y = -h / 2 + t;
+    const long = w >= d;
+    const [length, across] = long ? [w, d] : [d, w];
+    // Bus bars along the whole length, near both edges, leaving the middle for what stands on it.
+    const bars: Box[] = [];
+    const count = Math.max(2, Math.min(6, Math.floor(across / 3)));
+    const pitch = Math.min(0.5, (across * 0.12) / count);
+    for (let i = 0; i < count; i++) {
+      for (const side of [-1, 1]) {
+        const off = side * (across / 2 - 0.2 - i * pitch * 1.6);
+        bars.push(long ? [length - 0.4, 0.012, pitch, 0, y + 0.006, off] : [pitch, 0.012, length - 0.4, off, y + 0.006, 0]);
+      }
+    }
+    return group(
+      at(new THREE.Mesh(new THREE.BoxGeometry(w, t, d), flat(GOLD, 0.1 * opacityOf(p))), 0, -h / 2 + t / 2, 0),
+      new THREE.Mesh(boxes(frame(w, d, 0.05, 0.008, y + 0.004)), flat(GOLD, 0.9)),
+      new THREE.Mesh(boxes(bars), lit(GOLD, opacityOf(p), { metalness: 0.5, roughness: 0.35 })),
+    );
+  },
+};
+
+export const card: EnclosureShape = {
+  category: "enclosure",
+  build(p, ctx) {
+    const [w, h, d] = ctx.size;
+    const out = zone.build(p, ctx);
+    const t = Math.max(0.01, num(p, "thickness", 0.02));
+    const y = -h / 2 + t;
+    // Edge fingers along one short side: where the card plugs in.
+    const along = w <= d ? w : d;
+    const n = Math.max(3, Math.min(40, Math.floor(along / 0.5)));
+    const fingers: Box[] = [];
+    for (let i = 0; i < n; i++) {
+      const off = ((i + 0.5) / n - 0.5) * (along - 0.3);
+      fingers.push(w <= d ? [(along / n) * 0.55, 0.012, 0.5, off, y + 0.006, d / 2 - 0.3] : [0.5, 0.012, (along / n) * 0.55, w / 2 - 0.3, y + 0.006, off]);
+    }
+    out.add(new THREE.Mesh(boxes(fingers), lit(GOLD, opacityOf(p), { metalness: 0.5, roughness: 0.35 })));
     return out;
   },
 };

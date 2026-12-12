@@ -47,6 +47,8 @@ export interface Tree {
   children(id: string): readonly string[];
   /** Affinities between the children of a container ("" for the roots). */
   near(container: string): readonly Affinity[];
+  /** A thing's name, for strategies that line up things of the same name. */
+  name(id: string): string;
 }
 
 export interface LayoutInput {

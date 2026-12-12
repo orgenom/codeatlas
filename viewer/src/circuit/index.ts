@@ -16,7 +16,7 @@ import { strategies } from "../layout/types";
 import { shapes } from "../shapes/types";
 import { skins } from "../style/skins";
 import { pcb } from "./arrange";
-import { board, chassis, shield, zone } from "./boards";
+import { backplane, board, card, chassis, shield, zone } from "./boards";
 import { floorplan } from "./floorplan";
 import { chip, crystal, header, jack, led, lid, memory, module, rail, rom, smd, standee } from "./parts";
 import "./router";
@@ -38,6 +38,8 @@ shapes
   .register("rail", rail)
   .register("board", board)
   .register("zone", zone)
+  .register("backplane", backplane)
+  .register("card", card)
   .register("chassis", chassis)
   .register("shield", shield)
   .register("trace", trace);

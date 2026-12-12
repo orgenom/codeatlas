@@ -31,6 +31,7 @@ export function treeOf(world: World): Tree {
       },
       children: (id) => world.entities.get(id)?.children ?? NONE,
       near: (container) => links(world).affinities.get(container) ?? NONE,
+      name: (id) => world.entities.get(id)?.raw.name ?? id,
     };
     trees.set(world, tree);
   }

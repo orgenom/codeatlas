@@ -19,6 +19,7 @@ import { FloorGrid, hi, inside, lo, type GridRules, type Port } from "../layout/
 import { builtinRouters, clean, corners, routers, type RouteBox, type Router } from "../layout/routing";
 import { PLATE } from "../layout/engine";
 import type { Vec3 } from "../layout/types";
+import { busRouter } from "./bus";
 
 
 /** Height of a trace above the floor it runs on. */
@@ -71,11 +72,30 @@ const RULES: GridRules = {
   budget: 40000,
 };
 
+/** A grid cell wider than this cannot follow chips. */
+const CELL_MAX = 0.6;
+
+/** Whether the scene is too big to search trace by trace: the grid's cells would be wider than CELL_MAX. */
+export function tooBig(scene: { stations: RouteBox[]; floors: RouteBox[] }): boolean {
+  let [x0, x1, z0, z1] = [Infinity, -Infinity, Infinity, -Infinity];
+  for (const list of [scene.floors, scene.stations]) {
+    for (const box of list) {
+      x0 = Math.min(x0, lo(box, 0));
+      x1 = Math.max(x1, hi(box, 0));
+      z0 = Math.min(z0, lo(box, 2));
+      z1 = Math.max(z1, hi(box, 2));
+    }
+  }
+  return Math.sqrt(((x1 - x0) * (z1 - z0)) / RULES.cells) > CELL_MAX;
+}
+
 export const traceRouter: Router = (requests, scene) => {
   const out = new Map<string, Vec3[]>();
   const boxes = new Map<string, RouteBox>();
   for (const box of [...scene.floors, ...scene.stations]) boxes.set(box.id, box);
   if (!boxes.size) return out;
+  // On a board so big that a grid cell would be wider than a chip, links run as buses in the channels (circuit/bus.ts).
+  if (tooBig(scene)) return busRouter(requests, scene);
   const grid = new FloorGrid(scene, RULES);
   const { cell, nx, standing, used, floorY } = grid;
   const [ix, iz, cx, cz] = [grid.ix.bind(grid), grid.iz.bind(grid), grid.cx.bind(grid), grid.cz.bind(grid)];
