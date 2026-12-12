@@ -1,0 +1,220 @@
+{
+ "entities": [
+  {
+   "id": "shop/services/ad",
+   "runtime": {
+    "service": "ad",
+    "spans": [
+     "oteldemo.AdService/*"
+    ]
+   }
+  },
+  {
+   "id": "shop/services/cart",
+   "runtime": {
+    "service": "cart"
+   }
+  },
+  {
+   "id": "shop/services/checkout",
+   "runtime": {
+    "service": "checkout"
+   }
+  },
+  {
+   "id": "shop/services/currency",
+   "runtime": {
+    "service": "currency",
+    "spans": [
+     "oteldemo.CurrencyService/*",
+     "Currency/*"
+    ]
+   }
+  },
+  {
+   "id": "shop/services/email",
+   "runtime": {
+    "service": "email",
+    "routes": [
+     "POST /send_order_confirmation"
+    ]
+   }
+  },
+  {
+   "id": "shop/services/payment",
+   "runtime": {
+    "service": "payment"
+   }
+  },
+  {
+   "id": "shop/services/product-catalog",
+   "runtime": {
+    "service": "product-catalog"
+   }
+  },
+  {
+   "id": "shop/services/quote",
+   "runtime": {
+    "service": "quote",
+    "routes": [
+     "POST /getquote"
+    ]
+   }
+  },
+  {
+   "id": "shop/services/recommendation",
+   "runtime": {
+    "service": "recommendation",
+    "spans": [
+     "oteldemo.RecommendationService/*"
+    ]
+   }
+  },
+  {
+   "id": "shop/services/shipping",
+   "runtime": {
+    "service": "shipping",
+    "routes": [
+     "POST /get-quote",
+     "POST /ship-order"
+    ]
+   }
+  },
+  {
+   "id": "shop/services/accounting",
+   "runtime": {
+    "service": "accounting"
+   }
+  },
+  {
+   "id": "shop/services/fraud-detection",
+   "runtime": {
+    "service": "fraud-detection"
+   }
+  },
+  {
+   "id": "shop/edge/frontend",
+   "runtime": {
+    "service": "frontend"
+   }
+  },
+  {
+   "id": "shop/edge/frontend/pages",
+   "runtime": {
+    "service": "frontend-web"
+   }
+  },
+  {
+   "id": "shop/edge/proxy",
+   "runtime": {
+    "service": "frontend-proxy"
+   }
+  },
+  {
+   "id": "shop/edge/image-provider",
+   "runtime": {
+    "service": "image-provider"
+   }
+  },
+  {
+   "id": "shop/edge/load-generator",
+   "runtime": {
+    "service": "load-generator"
+   }
+  },
+  {
+   "id": "shop/flags/flagd",
+   "runtime": {
+    "service": "flagd"
+   }
+  },
+  {
+   "id": "shop/flags/flagd-ui",
+   "runtime": {
+    "service": "flagd-ui"
+   }
+  },
+  {
+   "id": "shop/data/kafka",
+   "runtime": {
+    "service": "kafka"
+   }
+  },
+  {
+   "id": "shop/telemetry/docs",
+   "runtime": {
+    "service": "telemetry-docs"
+   }
+  },
+  {
+   "id": "shop/ai/agent",
+   "runtime": {
+    "service": "agent",
+    "routes": [
+     "POST /prompt"
+    ]
+   }
+  },
+  {
+   "id": "shop/ai/mcp",
+   "runtime": {
+    "service": "mcp"
+   }
+  },
+  {
+   "id": "shop/ai/chatbot",
+   "runtime": {
+    "service": "chatbot"
+   }
+  },
+  {
+   "id": "shop/services/cart/service",
+   "runtime": {
+    "spans": [
+     "oteldemo.CartService/*"
+    ]
+   }
+  },
+  {
+   "id": "shop/services/checkout/main",
+   "runtime": {
+    "spans": [
+     "oteldemo.CheckoutService/*"
+    ]
+   }
+  },
+  {
+   "id": "shop/services/product-catalog/main",
+   "runtime": {
+    "spans": [
+     "oteldemo.ProductCatalogService/*"
+    ]
+   }
+  },
+  {
+   "id": "shop/services/payment/charge",
+   "runtime": {
+    "spans": [
+     "oteldemo.PaymentService/*"
+    ]
+   }
+  },
+  {
+   "id": "shop/edge/frontend/api",
+   "runtime": {
+    "routes": [
+     "GET /api/cart",
+     "POST /api/cart",
+     "DELETE /api/cart",
+     "POST /api/checkout",
+     "GET /api/currency",
+     "GET /api/data",
+     "GET /api/products",
+     "GET /api/products/{productId}",
+     "GET /api/recommendations",
+     "GET /api/shipping"
+    ]
+   }
+  }
+ ]
+}

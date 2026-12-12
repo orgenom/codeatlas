@@ -1,0 +1,29 @@
+# Sends a copy of the demo's traces and logs to CodeAtlas (`codeatlas view --live`).
+# Copy over src/otel-collector/otelcol-config-extras.yml in a clone of the demo, then `make start`.
+#
+# The collector replaces arrays when it merges config files, so the upstream
+# exporter names are repeated here. This file is for the default stack
+# (`make start`: full + observability). For `make start-minimal`, keep only
+# `debug`, `span_metrics` and `otlp_http/codeatlas` in each list.
+
+exporters:
+  otlp_http/codeatlas:
+    # host.docker.internal is the machine Docker runs on (Docker Desktop).
+    # On Linux, add `extra_hosts: ["host.docker.internal:host-gateway"]` to the
+    # otel-collector service, and note that CodeAtlas listens on 127.0.0.1 only.
+    endpoint: http://host.docker.internal:4318
+    encoding: json
+    compression: none
+    tls:
+      insecure: true
+    sending_queue:
+      enabled: false
+    retry_on_failure:
+      enabled: false
+
+service:
+  pipelines:
+    traces:
+      exporters: [otlp_grpc/jaeger, debug, span_metrics, otlp_http/codeatlas]
+    logs:
+      exporters: [opensearch, debug, otlp_http/codeatlas]

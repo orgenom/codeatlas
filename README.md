@@ -59,6 +59,7 @@ More in [the exploration skill](docs/skill.md).
 | `launch/` | `CodeAtlas.cmd` and `codeatlas.sh`: one-step starters for people who only want to look. |
 | `examples/plugin/` | A worked example of a third-party pack and the viewer plugin that draws its shape. |
 | `examples/tiny/` | A small, complete example atlas with the sample project it describes. |
+| `examples/otel-demo/` | A real-world example: the OpenTelemetry Demo (15 services, 11 languages) mapped by the skill, with simulated traffic and the config to watch the running demo live. |
 | `examples/invalid/` | One small atlas per diagnostic code. The tests run on these. |
 | `docs/` | The format reference, the user guides and how to extend it. |
 

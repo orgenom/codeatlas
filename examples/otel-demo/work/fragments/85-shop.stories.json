@@ -1,0 +1,372 @@
+{
+ "stories": [
+  {
+   "id": "shop/shopper-buys",
+   "name": "A shopper buys a telescope",
+   "actor": "A shopper",
+   "summary": "From the home page to an order in the ledger, or a declined card.",
+   "beats": [
+    {
+     "kind": "flow",
+     "flow": "shop/shop-opens"
+    },
+    {
+     "kind": "repeat",
+     "label": "per product looked at",
+     "times": 3,
+     "beats": [
+      {
+       "kind": "moment",
+       "caption": "The shopper clicks a product card.",
+       "at": "shop/edge/frontend/pages"
+      },
+      {
+       "kind": "flow",
+       "flow": "shop/product-viewed"
+      },
+      {
+       "kind": "together",
+       "tracks": [
+        {
+         "label": "recommendations",
+         "beats": [
+          {
+           "kind": "flow",
+           "flow": "shop/recommendations-listed"
+          }
+         ]
+        },
+        {
+         "label": "ads",
+         "beats": [
+          {
+           "kind": "flow",
+           "flow": "shop/ads-shown"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "choice",
+       "branches": [
+        {
+         "when": "they want it",
+         "beats": [
+          {
+           "kind": "flow",
+           "flow": "shop/item-added"
+          }
+         ]
+        },
+        {
+         "when": "otherwise",
+         "beats": []
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "flow",
+     "flow": "shop/shipping-previewed",
+     "caption": "The cart page shows what shipping will cost."
+    },
+    {
+     "kind": "moment",
+     "caption": "The shopper fills in an address and a card number."
+    },
+    {
+     "kind": "flow",
+     "flow": "shop/order-placed"
+    },
+    {
+     "kind": "choice",
+     "branches": [
+      {
+       "when": "the charge goes through, in the full stack",
+       "beats": [
+        {
+         "kind": "together",
+         "tracks": [
+          {
+           "label": "accounting",
+           "beats": [
+            {
+             "kind": "flow",
+             "flow": "shop/order-accounted"
+            }
+           ]
+          },
+          {
+           "label": "fraud detection",
+           "beats": [
+            {
+             "kind": "flow",
+             "flow": "shop/order-screened"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "when": "the card is declined",
+       "beats": [
+        {
+         "kind": "flow",
+         "flow": "shop/payment-declined"
+        },
+        {
+         "kind": "moment",
+         "caption": "The shopper sees a card error and can try again.",
+         "at": "shop/edge/frontend/pages"
+        }
+       ]
+      }
+     ],
+     "notes": [
+      {
+       "aspect": "when",
+       "text": "Both consumers only exist in the full stack. In the minimal stack an order ends when PlaceOrder returns.",
+       "evidence": [
+        {
+         "source": "shop",
+         "path": "compose.full.yaml",
+         "find": "# Kafka used by Checkout, Accounting, and Fraud Detection services"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/shopper-asks-assistant",
+   "name": "A shopper lets the assistant shop",
+   "actor": "A shopper",
+   "summary": "A chat message turns into the same API calls a browser makes.",
+   "beats": [
+    {
+     "kind": "moment",
+     "caption": "The shopper opens /chatbot and asks for a telescope under 100 dollars.",
+     "at": "shop/ai/chatbot"
+    },
+    {
+     "kind": "flow",
+     "flow": "shop/assistant-asked"
+    },
+    {
+     "kind": "repeat",
+     "label": "per tool the model calls",
+     "beats": [
+      {
+       "kind": "choice",
+       "branches": [
+        {
+         "when": "it looks a product up",
+         "beats": [
+          {
+           "kind": "flow",
+           "flow": "shop/product-viewed"
+          }
+         ]
+        },
+        {
+         "when": "it adds to the cart",
+         "beats": [
+          {
+           "kind": "flow",
+           "flow": "shop/item-added"
+          }
+         ]
+        },
+        {
+         "when": "it checks out",
+         "beats": [
+          {
+           "kind": "flow",
+           "flow": "shop/order-placed"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "notes": [
+      {
+       "aspect": "how",
+       "text": "The agent loops until the model stops asking for tools, or the recursion limit is reached.",
+       "evidence": [
+        {
+         "source": "shop",
+         "path": "src/agent/src/agents/agents.py",
+         "find": "runaway_iterations = get_int_feature_flag(\"aiRunawayAgent\")"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "moment",
+     "caption": "The answer appears in the chat.",
+     "at": "shop/ai/chatbot"
+    }
+   ]
+  },
+  {
+   "id": "shop/mobile-shopper-orders",
+   "name": "A mobile shopper orders from the app",
+   "actor": "A mobile shopper",
+   "summary": "The same shop from a phone.",
+   "beats": [
+    {
+     "kind": "flow",
+     "flow": "shop/mobile-shops"
+    },
+    {
+     "kind": "flow",
+     "flow": "shop/item-added",
+     "caption": "A product is added from the app."
+    },
+    {
+     "kind": "moment",
+     "caption": "The shopper opens the cart tab and fills in the form."
+    },
+    {
+     "kind": "flow",
+     "flow": "shop/order-placed"
+    }
+   ]
+  },
+  {
+   "id": "shop/operator-runs-drill",
+   "name": "An operator runs a failure drill",
+   "actor": "A demo operator",
+   "summary": "Start the stack, let traffic flow, break something, and find it in the telemetry.",
+   "beats": [
+    {
+     "kind": "flow",
+     "flow": "shop/stack-started"
+    },
+    {
+     "kind": "together",
+     "tracks": [
+      {
+       "label": "simulated shoppers",
+       "beats": [
+        {
+         "kind": "repeat",
+         "label": "every few seconds, for ever",
+         "beats": [
+          {
+           "kind": "flow",
+           "flow": "shop/load-generated"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "label": "every service",
+       "beats": [
+        {
+         "kind": "repeat",
+         "label": "every export interval",
+         "beats": [
+          {
+           "kind": "flow",
+           "flow": "shop/telemetry-exported"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "moment",
+     "caption": "The operator opens /feature to choose a fault.",
+     "at": "shop/flags/flagd-ui/web"
+    },
+    {
+     "kind": "choice",
+     "branches": [
+      {
+       "when": "they switch a flag by hand",
+       "beats": [
+        {
+         "kind": "flow",
+         "flow": "shop/flag-switched"
+        }
+       ]
+      },
+      {
+       "when": "they start a schedule",
+       "beats": [
+        {
+         "kind": "flow",
+         "flow": "shop/flags-scheduled"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "choice",
+     "branches": [
+      {
+       "when": "the flag is paymentFailure",
+       "beats": [
+        {
+         "kind": "flow",
+         "flow": "shop/payment-declined",
+         "caption": "Checkouts start failing."
+        }
+       ]
+      },
+      {
+       "when": "the flag is valkeyMemoryPressure",
+       "beats": [
+        {
+         "kind": "flow",
+         "flow": "shop/valkey-pressured"
+        }
+       ]
+      },
+      {
+       "when": "another flag",
+       "beats": []
+      }
+     ]
+    },
+    {
+     "kind": "moment",
+     "caption": "The operator watches the error rate rise in Grafana and opens a failing trace in Jaeger.",
+     "at": "shop/telemetry/grafana"
+    }
+   ]
+  },
+  {
+   "id": "shop/contributor-changes-contract",
+   "name": "A contributor changes the contract",
+   "actor": "A contributor",
+   "summary": "A change to demo.proto, from the edit to green checks.",
+   "beats": [
+    {
+     "kind": "flow",
+     "flow": "shop/contract-changed"
+    },
+    {
+     "kind": "moment",
+     "caption": "The contributor commits the regenerated code and opens a pull request."
+    },
+    {
+     "kind": "flow",
+     "flow": "shop/pr-checked"
+    }
+   ]
+  }
+ ]
+}

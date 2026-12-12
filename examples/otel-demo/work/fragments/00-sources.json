@@ -1,0 +1,68 @@
+{
+ "sources": [
+  {
+   "id": "shop",
+   "kind": "git",
+   "url": "https://github.com/open-telemetry/opentelemetry-demo",
+   "revision": "bc82e79",
+   "url_template": "{url}/blob/{revision}/{path}#L{start}-L{end}",
+   "ignore": [
+    "*.md",
+    "**/*.md",
+    "LICENSE",
+    "**/*.lock",
+    "**/package-lock.json",
+    "**/packages.lock.json",
+    "**/gradle.lockfile",
+    "**/go.sum",
+    "**/requirements.txt",
+    "**/gradle/wrapper/**",
+    "**/gradlew",
+    "**/gradlew.bat",
+    "**/*.png",
+    "**/*.jpg",
+    "**/*.svg",
+    "**/*.ico",
+    "**/*.ttf",
+    "src/agent/fixtures/**",
+    "src/grafana/provisioning/dashboards/demo/*.json",
+    "src/currency/build/**"
+   ],
+   "depth": "package",
+   "name": "OpenTelemetry Demo",
+   "commands": [
+    {
+     "does": "run",
+     "cmd": "make start",
+     "note": "Full stack with Kafka, Jaeger, Prometheus, OpenSearch and Grafana. Shop at http://localhost:8080"
+    },
+    {
+     "does": "run",
+     "cmd": "make start-minimal",
+     "note": "The shop and collector only."
+    },
+    {
+     "does": "build",
+     "cmd": "make build"
+    },
+    {
+     "does": "test",
+     "cmd": "make run-telemetry-tests"
+    },
+    {
+     "does": "lint",
+     "cmd": "make check"
+    },
+    {
+     "does": "setup",
+     "cmd": "make install-tools"
+    }
+   ],
+   "needs": [
+    "docker",
+    "docker compose v2",
+    "make"
+   ]
+  }
+ ]
+}

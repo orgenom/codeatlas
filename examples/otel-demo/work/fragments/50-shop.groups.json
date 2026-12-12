@@ -1,0 +1,454 @@
+{
+ "groups": [
+  {
+   "id": "container/shop-ad",
+   "kind": "container",
+   "name": "ad",
+   "members": [
+    "shop/services/ad"
+   ],
+   "summary": "The ad compose service."
+  },
+  {
+   "id": "container/shop-cart",
+   "kind": "container",
+   "name": "cart",
+   "members": [
+    "shop/services/cart"
+   ],
+   "summary": "The cart compose service."
+  },
+  {
+   "id": "container/shop-checkout",
+   "kind": "container",
+   "name": "checkout",
+   "members": [
+    "shop/services/checkout"
+   ],
+   "summary": "The checkout compose service."
+  },
+  {
+   "id": "container/shop-currency",
+   "kind": "container",
+   "name": "currency",
+   "members": [
+    "shop/services/currency"
+   ],
+   "summary": "The currency compose service."
+  },
+  {
+   "id": "container/shop-email",
+   "kind": "container",
+   "name": "email",
+   "members": [
+    "shop/services/email"
+   ],
+   "summary": "The email compose service."
+  },
+  {
+   "id": "container/shop-payment",
+   "kind": "container",
+   "name": "payment",
+   "members": [
+    "shop/services/payment"
+   ],
+   "summary": "The payment compose service."
+  },
+  {
+   "id": "container/shop-product-catalog",
+   "kind": "container",
+   "name": "product-catalog",
+   "members": [
+    "shop/services/product-catalog"
+   ],
+   "summary": "The product-catalog compose service."
+  },
+  {
+   "id": "container/shop-quote",
+   "kind": "container",
+   "name": "quote",
+   "members": [
+    "shop/services/quote"
+   ],
+   "summary": "The quote compose service."
+  },
+  {
+   "id": "container/shop-recommendation",
+   "kind": "container",
+   "name": "recommendation",
+   "members": [
+    "shop/services/recommendation"
+   ],
+   "summary": "The recommendation compose service."
+  },
+  {
+   "id": "container/shop-shipping",
+   "kind": "container",
+   "name": "shipping",
+   "members": [
+    "shop/services/shipping"
+   ],
+   "summary": "The shipping compose service."
+  },
+  {
+   "id": "container/shop-accounting",
+   "kind": "container",
+   "name": "accounting",
+   "members": [
+    "shop/services/accounting"
+   ],
+   "summary": "The accounting compose service."
+  },
+  {
+   "id": "container/shop-fraud-detection",
+   "kind": "container",
+   "name": "fraud-detection",
+   "members": [
+    "shop/services/fraud-detection"
+   ],
+   "summary": "The fraud-detection compose service."
+  },
+  {
+   "id": "container/shop-frontend",
+   "kind": "container",
+   "name": "frontend",
+   "members": [
+    "shop/edge/frontend/api",
+    "shop/edge/frontend/rpc-gateways"
+   ],
+   "summary": "The frontend compose service."
+  },
+  {
+   "id": "container/shop-frontend-proxy",
+   "kind": "container",
+   "name": "frontend-proxy",
+   "members": [
+    "shop/edge/proxy",
+    "shop/edge/front-door"
+   ],
+   "summary": "The frontend-proxy compose service."
+  },
+  {
+   "id": "container/shop-image-provider",
+   "kind": "container",
+   "name": "image-provider",
+   "members": [
+    "shop/edge/image-provider"
+   ],
+   "summary": "The image-provider compose service."
+  },
+  {
+   "id": "container/shop-load-generator",
+   "kind": "container",
+   "name": "load-generator",
+   "members": [
+    "shop/edge/load-generator"
+   ],
+   "summary": "The load-generator compose service."
+  },
+  {
+   "id": "container/shop-flagd",
+   "kind": "container",
+   "name": "flagd",
+   "members": [
+    "shop/flags/flagd"
+   ],
+   "summary": "The flagd compose service."
+  },
+  {
+   "id": "container/shop-flagd-ui",
+   "kind": "container",
+   "name": "flagd-ui",
+   "members": [
+    "shop/flags/flagd-ui"
+   ],
+   "summary": "The flagd-ui compose service."
+  },
+  {
+   "id": "container/shop-astronomy-db",
+   "kind": "container",
+   "name": "astronomy-db",
+   "members": [
+    "shop/data/postgres"
+   ],
+   "summary": "The astronomy-db compose service."
+  },
+  {
+   "id": "container/shop-valkey-cart",
+   "kind": "container",
+   "name": "valkey-cart",
+   "members": [
+    "shop/data/valkey"
+   ],
+   "summary": "The valkey-cart compose service."
+  },
+  {
+   "id": "container/shop-kafka",
+   "kind": "container",
+   "name": "kafka",
+   "members": [
+    "shop/data/kafka"
+   ],
+   "summary": "The kafka compose service."
+  },
+  {
+   "id": "container/shop-otel-collector",
+   "kind": "container",
+   "name": "otel-collector",
+   "members": [
+    "shop/telemetry/collector"
+   ],
+   "summary": "The otel-collector compose service."
+  },
+  {
+   "id": "container/shop-jaeger",
+   "kind": "container",
+   "name": "jaeger",
+   "members": [
+    "shop/telemetry/jaeger"
+   ],
+   "summary": "The jaeger compose service."
+  },
+  {
+   "id": "container/shop-prometheus",
+   "kind": "container",
+   "name": "prometheus",
+   "members": [
+    "shop/telemetry/prometheus"
+   ],
+   "summary": "The prometheus compose service."
+  },
+  {
+   "id": "container/shop-opensearch",
+   "kind": "container",
+   "name": "opensearch",
+   "members": [
+    "shop/telemetry/opensearch"
+   ],
+   "summary": "The opensearch compose service."
+  },
+  {
+   "id": "container/shop-grafana",
+   "kind": "container",
+   "name": "grafana",
+   "members": [
+    "shop/telemetry/grafana"
+   ],
+   "summary": "The grafana compose service."
+  },
+  {
+   "id": "container/shop-opamp-server",
+   "kind": "container",
+   "name": "opamp-server",
+   "members": [
+    "shop/telemetry/opamp"
+   ],
+   "summary": "The opamp-server compose service."
+  },
+  {
+   "id": "container/shop-telemetry-docs",
+   "kind": "container",
+   "name": "telemetry-docs",
+   "members": [
+    "shop/telemetry/docs"
+   ],
+   "summary": "The telemetry-docs compose service."
+  },
+  {
+   "id": "container/shop-agent",
+   "kind": "container",
+   "name": "agent",
+   "members": [
+    "shop/ai/agent"
+   ],
+   "summary": "The agent compose service."
+  },
+  {
+   "id": "container/shop-mcp",
+   "kind": "container",
+   "name": "mcp",
+   "members": [
+    "shop/ai/mcp"
+   ],
+   "summary": "The mcp compose service."
+  },
+  {
+   "id": "container/shop-chatbot",
+   "kind": "container",
+   "name": "chatbot",
+   "members": [
+    "shop/ai/chatbot"
+   ],
+   "summary": "The chatbot compose service."
+  },
+  {
+   "id": "process/shop-browser",
+   "kind": "process",
+   "name": "the shopper's browser",
+   "members": [
+    "shop/edge/frontend/pages",
+    "shop/edge/frontend/ui",
+    "shop/edge/frontend/client-gateway"
+   ],
+   "summary": "Frontend code that runs in the browser and reports as frontend-web."
+  },
+  {
+   "id": "network/shop-default",
+   "kind": "network",
+   "name": "opentelemetry-demo network",
+   "members": [
+    "shop/edge",
+    "shop/services",
+    "shop/data",
+    "shop/flags",
+    "shop/ai",
+    "shop/telemetry"
+   ],
+   "summary": "One compose network: every container reaches every other by service name.",
+   "notes": [
+    {
+     "aspect": "rule",
+     "text": "Only the proxy publishes a port to the host by default. Everything else is reached through it.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "compose.yaml",
+       "find": "# Frontend Proxy (Envoy)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "domain/shop-minimal",
+   "kind": "domain",
+   "name": "Stack: minimal",
+   "members": [
+    "shop/edge",
+    "shop/services/ad",
+    "shop/services/cart",
+    "shop/services/checkout",
+    "shop/services/currency",
+    "shop/services/email",
+    "shop/services/payment",
+    "shop/services/product-catalog",
+    "shop/services/quote",
+    "shop/services/recommendation",
+    "shop/services/shipping",
+    "shop/data/postgres",
+    "shop/data/valkey",
+    "shop/flags",
+    "shop/telemetry/collector",
+    "shop/telemetry/docs"
+   ],
+   "summary": "What compose.yaml alone runs: the shop, flags and a collector that only prints.",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "make start-minimal runs only this.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "Makefile",
+       "find": "start-minimal:"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "domain/shop-full",
+   "kind": "domain",
+   "name": "Stack: full adds",
+   "members": [
+    "shop/services/accounting",
+    "shop/services/fraud-detection",
+    "shop/data/kafka"
+   ],
+   "summary": "compose.full.yaml adds Kafka and the two services that consume orders from it.",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "The same file also patches checkout with KAFKA_ADDR, which is what makes it publish.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "compose.full.yaml",
+       "find": "# Patch checkout to add Kafka dependency in full mode"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "domain/shop-observability",
+   "kind": "domain",
+   "name": "Stack: observability adds",
+   "members": [
+    "shop/telemetry/jaeger",
+    "shop/telemetry/prometheus",
+    "shop/telemetry/opensearch",
+    "shop/telemetry/grafana",
+    "shop/telemetry/opamp"
+   ],
+   "summary": "compose.observability.yaml adds the backends and patches the collector to export to them."
+  },
+  {
+   "id": "domain/shop-agentic",
+   "kind": "domain",
+   "name": "Stack: agentic adds",
+   "members": [
+    "shop/ai/agent",
+    "shop/ai/mcp",
+    "shop/ai/chatbot"
+   ],
+   "summary": "compose.agent.yaml adds the assistant and tells the load generator to use it."
+  },
+  {
+   "id": "domain/shop-ordering",
+   "kind": "domain",
+   "name": "Ordering",
+   "members": [
+    "shop/services/checkout",
+    "shop/services/payment",
+    "shop/services/shipping",
+    "shop/services/quote",
+    "shop/services/email",
+    "shop/services/cart",
+    "shop/data/kafka",
+    "shop/services/accounting",
+    "shop/services/fraud-detection",
+    "shop/data/postgres/order",
+    "shop/data/postgres/orderitem",
+    "shop/data/postgres/shipping"
+   ],
+   "summary": "Everything an order touches from the cart to the ledger."
+  },
+  {
+   "id": "domain/shop-catalogue",
+   "kind": "domain",
+   "name": "Catalogue",
+   "members": [
+    "shop/services/product-catalog",
+    "shop/services/recommendation",
+    "shop/services/ad",
+    "shop/services/currency",
+    "shop/edge/image-provider",
+    "shop/data/postgres/products"
+   ],
+   "summary": "What is for sale and how it is shown."
+  },
+  {
+   "id": "domain/shop-failure-injection",
+   "kind": "domain",
+   "name": "Failure injection",
+   "members": [
+    "shop/flags",
+    "shop/services/ad/problems",
+    "shop/services/cart/pressure",
+    "shop/edge/load-generator"
+   ],
+   "summary": "The code and data that exist only to break things on demand."
+  }
+ ]
+}

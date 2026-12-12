@@ -1,0 +1,34 @@
+{
+ "entities": [
+  {
+   "id": "shop",
+   "kind": "repository",
+   "name": "OpenTelemetry Demo",
+   "summary": "The Astronomy Shop: a small web shop built as many services in many languages, to show OpenTelemetry at work.",
+   "tech": [
+    "docker compose",
+    "opentelemetry",
+    "grpc",
+    "kafka",
+    "postgresql"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": "README.md"
+    },
+    {
+     "source": "shop",
+     "path": "AGENTS.md"
+    }
+   ],
+   "links": [
+    {
+     "kind": "docs",
+     "url": "https://opentelemetry.io/docs/demo/",
+     "label": "Demo documentation"
+    }
+   ]
+  }
+ ]
+}

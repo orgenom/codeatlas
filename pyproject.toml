@@ -51,6 +51,8 @@ select = ["E", "F", "I", "UP", "B"]
 "tests/test_explore.py" = ["E501"]
 "tests/test_pack_*.py" = ["E501"]
 "tests/test_skill.py" = ["E501"]
+# The run's fragment tables: one entity, link or step per line.
+"examples/otel-demo/build/*.py" = ["E501"]
 
 [tool.pyright]
 include = ["src"]

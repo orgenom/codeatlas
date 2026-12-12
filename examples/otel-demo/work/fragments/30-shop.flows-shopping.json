@@ -1,0 +1,671 @@
+{
+ "flows": [
+  {
+   "id": "shop/shop-opens",
+   "name": "A shopper opens the shop",
+   "trigger": "A shopper loads http://localhost:8080/.",
+   "summary": "From the first request to a page of products priced in the shopper's currency.",
+   "steps": [
+    {
+     "at": "shop/edge/front-door",
+     "caption": "The page request reaches Envoy on port 8080.",
+     "via": "shop/shopper-opens-shop"
+    },
+    {
+     "at": "shop/edge/proxy",
+     "caption": "Envoy starts the trace and picks a route by path prefix.",
+     "via": "shop/front-door-to-proxy",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/frontend-proxy/envoy.tmpl.yaml",
+       "find": "stat_prefix: ingress_http"
+      }
+     ]
+    },
+    {
+     "at": "shop/edge/frontend/pages",
+     "caption": "Next.js serves the home page.",
+     "via": "shop/proxy-routes-frontend",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/frontend-proxy/envoy.tmpl.yaml",
+       "find": "route: { cluster: frontend }"
+      }
+     ]
+    },
+    {
+     "at": "shop/edge/frontend/ui",
+     "caption": "The page mounts its providers and product list.",
+     "via": "shop/pages-use-ui"
+    },
+    {
+     "at": "shop/edge/frontend/client-gateway",
+     "caption": "The browser fetches /api/products with the chosen currency.",
+     "via": "shop/ui-uses-client-gateway",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/frontend/pages/index.tsx",
+       "find": "queryFn: () => ApiGateway.listProducts(selectedCurrency),"
+      }
+     ]
+    },
+    {
+     "at": "shop/edge/frontend/api",
+     "caption": "The products route asks for the whole catalogue.",
+     "via": "shop/client-gateway-calls-api",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/frontend/pages/api/products/index.ts",
+       "find": "await ProductCatalogService.listProducts(currencyCode as string);"
+      }
+     ]
+    },
+    {
+     "at": "shop/edge/frontend/rpc-gateways",
+     "caption": "ListProducts goes out over gRPC.",
+     "via": "shop/api-uses-rpc-gateways",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/frontend/gateways/rpc/ProductCatalog.gateway.ts",
+       "find": "client.listProducts("
+      }
+     ]
+    },
+    {
+     "at": "shop/services/product-catalog/main",
+     "caption": "The handler runs one query for every product.",
+     "via": "shop/gateway-calls-catalog",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/product-catalog/main.go",
+       "find": "func (p *productCatalog) ListProducts(ctx context.Context, req *pb.Empty) (*pb.ListProductsResponse, error) {"
+      }
+     ]
+    },
+    {
+     "at": "shop/data/postgres/products",
+     "caption": "Rows come back from catalog.products.",
+     "via": "shop/catalog-reads-products",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/product-catalog/main.go",
+       "find": "// Query all products with categories"
+      }
+     ],
+     "carries": "the product list"
+    },
+    {
+     "at": "shop/services/currency",
+     "caption": "Each price is converted, one call per product.",
+     "via": "shop/gateway-calls-currency",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/frontend/services/ProductCatalog.service.ts",
+       "find": "? await CurrencyGateway.convert(price, currencyCode)"
+      }
+     ],
+     "condition": "Only when the shopper's currency is not USD."
+    }
+   ]
+  },
+  {
+   "id": "shop/product-viewed",
+   "name": "A product is viewed",
+   "trigger": "The browser asks GET /api/products/{id}.",
+   "summary": "One product, read from the database, with a failure switch on the way.",
+   "steps": [
+    {
+     "at": "shop/edge/frontend/api",
+     "caption": "The product route receives the id.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/frontend/gateways/Api.gateway.ts",
+       "find": "url: `${basePath}/products/${productId}`,"
+      }
+     ]
+    },
+    {
+     "at": "shop/edge/frontend/rpc-gateways",
+     "caption": "GetProduct goes out over gRPC.",
+     "via": "shop/api-uses-rpc-gateways",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/frontend/gateways/rpc/ProductCatalog.gateway.ts",
+       "find": "client.getProduct("
+      }
+     ]
+    },
+    {
+     "at": "shop/services/product-catalog/main",
+     "caption": "The handler checks the failure flag for this product id, then queries.",
+     "via": "shop/gateway-calls-catalog",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/product-catalog/main.go",
+       "find": "// GetProduct will fail on a specific product when feature flag is enabled"
+      }
+     ]
+    },
+    {
+     "at": "shop/data/postgres/products",
+     "caption": "One row is read by id.",
+     "via": "shop/catalog-reads-products",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/product-catalog/main.go",
+       "find": "// Query single product by ID"
+      }
+     ],
+     "carries": "one product"
+    }
+   ]
+  },
+  {
+   "id": "shop/recommendations-listed",
+   "name": "Recommendations are listed",
+   "trigger": "The product page asks GET /api/recommendations.",
+   "summary": "Other products to show, minus the ones already on screen.",
+   "steps": [
+    {
+     "at": "shop/edge/frontend/api",
+     "caption": "The recommendations route receives the product ids on screen.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/frontend/pages/api/recommendations.ts",
+       "find": "await RecommendationsGateway.listRecommendations("
+      }
+     ]
+    },
+    {
+     "at": "shop/edge/frontend/rpc-gateways",
+     "caption": "ListRecommendations goes out over gRPC.",
+     "via": "shop/api-uses-rpc-gateways",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/frontend/gateways/rpc/Recommendations.gateway.ts",
+       "find": "client.listRecommendations("
+      }
+     ]
+    },
+    {
+     "at": "shop/services/recommendation",
+     "caption": "The service reads the cache flag, then takes product ids from cache or catalogue.",
+     "via": "shop/gateway-calls-recommendation",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/recommendation/src/main/java/oteldemo/recommendation/RecommendationService.java",
+       "find": "public void listRecommendations("
+      }
+     ]
+    },
+    {
+     "at": "shop/services/product-catalog/main",
+     "caption": "On a cache miss the whole catalogue is listed.",
+     "via": "shop/recommendation-calls-catalog",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/recommendation/src/main/java/oteldemo/recommendation/RecommendationService.java",
+       "find": ".listProducts(Empty.getDefaultInstance()).getProductsList().stream()"
+      }
+     ],
+     "condition": "Only on a cache miss."
+    },
+    {
+     "at": "shop/data/postgres/products",
+     "caption": "The product rows are read.",
+     "via": "shop/catalog-reads-products",
+     "carries": "product ids"
+    }
+   ]
+  },
+  {
+   "id": "shop/ads-shown",
+   "name": "Ads are shown",
+   "trigger": "The product page asks GET /api/data with the product's categories.",
+   "summary": "Ads chosen by category, through a service with three switchable JVM faults.",
+   "steps": [
+    {
+     "at": "shop/edge/frontend/api",
+     "caption": "The data route receives the context keys.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/frontend/pages/api/data.ts",
+       "find": "await AdGateway.listAds("
+      }
+     ]
+    },
+    {
+     "at": "shop/edge/frontend/rpc-gateways",
+     "caption": "GetAds goes out over gRPC.",
+     "via": "shop/api-uses-rpc-gateways",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/frontend/gateways/rpc/Ad.gateway.ts",
+       "find": "client.getAds("
+      }
+     ]
+    },
+    {
+     "at": "shop/services/ad",
+     "caption": "Ads are picked by category, or at random with no category.",
+     "via": "shop/gateway-calls-ad",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/ad/src/main/java/oteldemo/AdService.java",
+       "find": "public void getAds(AdRequest req, StreamObserver<AdResponse> responseObserver) {"
+      }
+     ],
+     "carries": "two ads"
+    },
+    {
+     "at": "shop/flags/flagd",
+     "caption": "adFailure, adHighCpu and adManualGc are evaluated for the request.",
+     "via": "shop/ad-reads-flags",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/ad/src/main/java/oteldemo/AdService.java",
+       "find": "cpuload.execute(ffClient.getBooleanValue(AD_HIGH_CPU_FEATURE_FLAG, false, evaluationContext));"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/item-added",
+   "name": "An item is added to the cart",
+   "trigger": "A shopper presses Add To Cart: POST /api/cart.",
+   "summary": "From the button to a hash in Valkey that expires in an hour.",
+   "steps": [
+    {
+     "at": "shop/edge/frontend/api",
+     "caption": "The cart route receives the item and the session id.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/frontend/pages/api/cart.ts",
+       "find": "await CartGateway.addItem(userId, item!);"
+      }
+     ]
+    },
+    {
+     "at": "shop/edge/frontend/rpc-gateways",
+     "caption": "AddItem goes out over gRPC, then GetCart for the new total.",
+     "via": "shop/api-uses-rpc-gateways",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/frontend/gateways/rpc/Cart.gateway.ts",
+       "find": "client.addItem("
+      }
+     ]
+    },
+    {
+     "at": "shop/services/cart/service",
+     "caption": "The handler passes the item to the store.",
+     "via": "shop/gateway-calls-cart",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/cart/src/services/CartService.cs",
+       "find": "await _cartStore.AddItemAsync(request.UserId, request.Item.ProductId, request.Item.Quantity);"
+      }
+     ]
+    },
+    {
+     "at": "shop/services/cart/store",
+     "caption": "The cart is read, changed and serialised again.",
+     "via": "shop/cart-service-uses-store",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/cart/src/cartstore/ValkeyCartStore.cs",
+       "find": "await db.HashGetAsync(userId, CartFieldName);",
+       "nth": 1
+      }
+     ]
+    },
+    {
+     "at": "shop/data/valkey",
+     "caption": "The cart is written back and its 60 minute expiry renewed.",
+     "via": "shop/cart-writes-valkey",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/cart/src/cartstore/ValkeyCartStore.cs",
+       "find": "await db.HashSetAsync(userId, [new HashEntry(CartFieldName, cart.ToByteArray())]);"
+      }
+     ],
+     "carries": "the cart as protobuf"
+    }
+   ]
+  },
+  {
+   "id": "shop/shipping-previewed",
+   "name": "A shipping cost is previewed",
+   "trigger": "The cart page asks GET /api/shipping.",
+   "summary": "A quote from Rust, priced in PHP, converted in C++.",
+   "steps": [
+    {
+     "at": "shop/edge/frontend/api",
+     "caption": "The shipping route receives the items and address.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/frontend/pages/api/shipping.ts",
+       "find": "await ShippingGateway.getShippingCost("
+      }
+     ]
+    },
+    {
+     "at": "shop/edge/frontend/rpc-gateways",
+     "caption": "The quote request is posted as JSON, not gRPC.",
+     "via": "shop/api-uses-rpc-gateways",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/frontend/gateways/http/Shipping.gateway.ts",
+       "find": "const response = await fetch(`${SHIPPING_ADDR}/get-quote`, {"
+      }
+     ]
+    },
+    {
+     "at": "shop/services/shipping",
+     "caption": "The get-quote handler counts the items.",
+     "via": "shop/gateway-calls-shipping",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/shipping/src/shipping_service.rs",
+       "find": "#[post(\"/get-quote\")]"
+      }
+     ]
+    },
+    {
+     "at": "shop/services/quote",
+     "caption": "The quote service prices the shipment by item count.",
+     "via": "shop/shipping-calls-quote",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/quote/app/routes.php",
+       "find": "$quote = round($costPerItem * $numberOfItems, 2);"
+      }
+     ],
+     "carries": "a cost in USD"
+    },
+    {
+     "at": "shop/services/currency",
+     "caption": "The cost is converted to the shopper's currency.",
+     "via": "shop/gateway-calls-currency",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/frontend/pages/api/shipping.ts",
+       "find": "await CurrencyGateway.convert(costUsd!, currencyCode as string);"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/order-placed",
+   "name": "An order is placed",
+   "trigger": "A shopper submits the checkout form.",
+   "summary": "The longest path in the shop: one request through nine services and onto Kafka.",
+   "steps": [
+    {
+     "at": "shop/edge/front-door",
+     "caption": "POST /api/checkout reaches Envoy.",
+     "via": "shop/shopper-opens-shop"
+    },
+    {
+     "at": "shop/edge/proxy",
+     "caption": "Envoy starts the trace and picks a route by path prefix.",
+     "via": "shop/front-door-to-proxy",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/frontend-proxy/envoy.tmpl.yaml",
+       "find": "stat_prefix: ingress_http"
+      }
+     ]
+    },
+    {
+     "at": "shop/edge/frontend/api",
+     "caption": "The checkout route forwards the order.",
+     "via": "shop/proxy-routes-frontend",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/frontend/pages/api/checkout.ts",
+       "find": "placeOrderResponse = await CheckoutGateway.placeOrder(orderData);"
+      }
+     ]
+    },
+    {
+     "at": "shop/edge/frontend/rpc-gateways",
+     "caption": "PlaceOrder goes out over gRPC.",
+     "via": "shop/api-uses-rpc-gateways",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/frontend/gateways/rpc/Checkout.gateway.ts",
+       "find": "client.placeOrder("
+      }
+     ],
+     "carries": "address, card and session id"
+    },
+    {
+     "at": "shop/services/checkout/main",
+     "caption": "PlaceOrder starts and gives the order an id.",
+     "via": "shop/gateway-calls-checkout",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/checkout/main.go",
+       "find": "orderID, err := uuid.NewUUID()"
+      }
+     ]
+    },
+    {
+     "at": "shop/services/cart/service",
+     "caption": "The shopper's cart is fetched.",
+     "via": "shop/checkout-calls-cart",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/checkout/main.go",
+       "find": "func (cs *checkout) getUserCart(ctx context.Context, userID string) ([]*pb.CartItem, error) {"
+      }
+     ]
+    },
+    {
+     "at": "shop/services/product-catalog/main",
+     "caption": "Each item's price is looked up.",
+     "via": "shop/checkout-calls-catalog",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/checkout/main.go",
+       "find": "func (cs *checkout) prepOrderItems(ctx context.Context, items []*pb.CartItem, userCurrency string) ([]*pb.OrderItem, error) {"
+      }
+     ]
+    },
+    {
+     "at": "shop/services/currency",
+     "caption": "Prices are converted to the shopper's currency.",
+     "via": "shop/checkout-calls-currency",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/checkout/main.go",
+       "find": "func (cs *checkout) convertCurrency(ctx context.Context, from *pb.Money, toCurrency string) (*pb.Money, error) {"
+      }
+     ]
+    },
+    {
+     "at": "shop/services/shipping",
+     "caption": "A shipping quote is requested.",
+     "via": "shop/checkout-calls-shipping",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/checkout/main.go",
+       "find": "cs.shippingSvcAddr+\"/get-quote\""
+      }
+     ]
+    },
+    {
+     "at": "shop/services/quote",
+     "caption": "The quote service prices the shipment.",
+     "via": "shop/shipping-calls-quote",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/shipping/src/shipping_service/quote.rs",
+       "find": "\"/getquote\""
+      }
+     ]
+    },
+    {
+     "at": "shop/services/payment/charge",
+     "caption": "The card is validated and a transaction id returned.",
+     "via": "shop/checkout-calls-payment",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/checkout/main.go",
+       "find": "txID, err := cs.chargeCard(ctx, total, req.CreditCard)"
+      }
+     ],
+     "carries": "card details and the total"
+    },
+    {
+     "at": "shop/services/shipping",
+     "caption": "The order is shipped and gets a tracking id.",
+     "via": "shop/checkout-calls-shipping",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/checkout/main.go",
+       "find": "cs.shippingSvcAddr+\"/ship-order\""
+      }
+     ],
+     "carries": "a tracking id"
+    },
+    {
+     "at": "shop/services/cart/service",
+     "caption": "The cart is emptied. A failure here is ignored.",
+     "via": "shop/checkout-calls-cart",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/checkout/main.go",
+       "find": "_ = cs.emptyUserCart(ctx, req.UserId)"
+      }
+     ]
+    },
+    {
+     "at": "shop/services/email",
+     "caption": "A confirmation email is rendered and logged.",
+     "via": "shop/checkout-calls-email",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/checkout/main.go",
+       "find": "cs.emailSvcAddr+\"/send_order_confirmation\""
+      }
+     ]
+    },
+    {
+     "at": "shop/services/checkout/kafka",
+     "caption": "The order result is handed to the Kafka producer.",
+     "via": "shop/checkout-uses-kafka",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/checkout/main.go",
+       "find": "cs.sendToPostProcessor(ctx, orderResult)"
+      }
+     ],
+     "condition": "Only when KAFKA_ADDR is set: the full stack."
+    },
+    {
+     "at": "shop/data/kafka/orders",
+     "caption": "The order lands on the orders topic and the request returns.",
+     "via": "shop/checkout-publishes-order",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/checkout/main.go",
+       "find": "case cs.KafkaProducerClient.Input() <- &msg:"
+      }
+     ],
+     "carries": "OrderResult protobuf"
+    }
+   ]
+  },
+  {
+   "id": "shop/payment-declined",
+   "name": "A payment is declined",
+   "trigger": "The payment service refuses the charge.",
+   "summary": "What the shopper sees when paymentFailure is on or the card is bad.",
+   "steps": [
+    {
+     "at": "shop/services/checkout/main",
+     "caption": "The charge error stops the order before anything ships.",
+     "via": "shop/checkout-calls-payment",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/checkout/main.go",
+       "find": "return nil, status.Errorf(codes.Internal, \"failed to charge card: %+v\", err)"
+      }
+     ]
+    },
+    {
+     "at": "shop/edge/frontend/rpc-gateways",
+     "caption": "The gRPC error travels back to the frontend.",
+     "via": "shop/gateway-calls-checkout"
+    },
+    {
+     "at": "shop/edge/frontend/api",
+     "caption": "The route recognises a declined card and answers 422 PAYMENT_FAILED.",
+     "via": "shop/api-uses-rpc-gateways",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/frontend/pages/api/checkout.ts",
+       "find": "code: 'PAYMENT_FAILED',"
+      }
+     ]
+    }
+   ],
+   "forks": {
+    "flow": "shop/order-placed",
+    "after": 11,
+    "when": "The charge fails."
+   }
+  }
+ ]
+}

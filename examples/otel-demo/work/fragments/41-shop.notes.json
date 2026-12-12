@@ -1,0 +1,1074 @@
+{
+ "entities": [
+  {
+   "id": "shop/services/email",
+   "notes": [
+    {
+     "aspect": "why",
+     "text": "No mail leaves the stack: the rendered email becomes a log record so it can be found in the logs backend.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/email/README.md",
+       "find": "rendering it as a log message."
+      }
+     ]
+    },
+    {
+     "aspect": "risk",
+     "text": "emailMemoryLeak pads every email and stops clearing the test mailer, so memory grows until the container is killed.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/email/email_server.rb",
+       "find": "# We use this to create a memory leak."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/services/ad",
+   "notes": [
+    {
+     "aspect": "why",
+     "text": "It is the plain Java example and carries three JVM faults: failures, CPU load and forced garbage collection.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/ad/README.md",
+       "find": "The Ad service provides advertisement based on context keys."
+      }
+     ]
+    },
+    {
+     "aspect": "risk",
+     "text": "With adFailure on, one request in ten throws.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/ad/src/main/java/oteldemo/AdService.java",
+       "find": "if (ffClient.getBooleanValue(AD_FAILURE, false, evaluationContext) && random.nextInt(10) == 0) {"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/services/ad/problems",
+   "notes": [
+    {
+     "aspect": "why",
+     "text": "Kept apart from the service so the injected faults are easy to tell from real logic.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/ad/src/main/java/oteldemo/problempattern/CPULoad.java",
+       "find": "This class is designed to simulate a high CPU load scenario."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/services/recommendation",
+   "notes": [
+    {
+     "aspect": "why",
+     "text": "It shows the OpenTelemetry Spring Boot starter, where the ad service shows the Java agent.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/recommendation/README.md",
+       "find": "This service uses the OpenTelemetry Spring Boot starter so the demo shows a"
+      }
+     ]
+    },
+    {
+     "aspect": "risk",
+     "text": "recommendationCacheFailure makes every cache miss append the catalogue plus a quarter of the cache to itself, so it grows without limit.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/recommendation/src/main/java/oteldemo/recommendation/RecommendationService.java",
+       "find": "// cache miss appends the catalog plus a quarter of the cache to itself."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/services/recommendation/tests",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "One test class covers the handler and the cache switch.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/recommendation/src/test/java/oteldemo/recommendation/RecommendationServiceTests.java",
+       "find": "class RecommendationServiceTests"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/services/accounting",
+   "notes": [
+    {
+     "aspect": "why",
+     "text": "It is the system's only durable record of an order: checkout itself stores nothing.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/accounting/README.md",
+       "find": "This service consumes new orders from a Kafka topic."
+      }
+     ]
+    },
+    {
+     "aspect": "when",
+     "text": "Runs only in the full stack, alongside Kafka.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "compose.full.yaml",
+       "find": "# Accounting service (Kafka consumer)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/services/accounting/consumer",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "All three rows are added and saved in one SaveChanges call, so an order is stored whole or not at all.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/accounting/Consumer.cs",
+       "find": "dbContext.SaveChanges();"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/services/accounting/tests",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "ConsumerTests exercises the consumer without a broker.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/accounting/tests/ConsumerTests.cs",
+       "find": "class ConsumerTests"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/services/fraud-detection",
+   "notes": [
+    {
+     "aspect": "why",
+     "text": "A second, independent consumer of the same topic, so the demo has consumer lag and a dead consumer to show.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/fraud-detection/README.md",
+       "find": "This service receives new orders by a Kafka topic and returns cases which are"
+      }
+     ]
+    },
+    {
+     "aspect": "risk",
+     "text": "kafkaQueueProblems makes it sleep per record, and kafkaConsumerDead makes it leave the group, so lag builds while checkout keeps publishing.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/fraud-detection/src/main/kotlin/frauddetection/main.kt",
+       "find": "// kafkaConsumerDead: leave the group and stop polling; re-subscribe when off"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/services/fraud-detection/main",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "It reads from the start of the topic, so orders published before it joined the group are still processed.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/fraud-detection/src/main/kotlin/frauddetection/main.kt",
+       "find": "// Read from the start of the topic so a freshly-joined consumer group still"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/services/fraud-detection/tests",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "MainTest covers the loop and OrderMetricsTest the business metrics.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/fraud-detection/src/test/java/frauddetection/OrderMetricsTest.java",
+       "find": "class OrderMetricsTest"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/data/postgres",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "init.sql creates both schemas and seeds the products when the container is first created.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/postgresql/init.sql",
+       "find": "CREATE DATABASE astronomy_db OWNER astronomy_user;"
+      }
+     ]
+    },
+    {
+     "aspect": "rule",
+     "text": "The application user may read and update the catalogue but not insert into it.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/postgresql/init.sql",
+       "find": "GRANT SELECT, UPDATE ON ALL TABLES IN SCHEMA catalog TO astronomy_user;"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/data/postgres/products",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "Seeded by init.sql and never changed by the shop.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/postgresql/init.sql",
+       "find": "INSERT INTO catalog.products"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/data/postgres/order",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "Written only by the accounting consumer.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/postgresql/init.sql",
+       "find": "GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA accounting TO astronomy_user;"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/data/postgres/orderitem",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "Written only by the accounting consumer.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/postgresql/init.sql",
+       "find": "GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA accounting TO astronomy_user;"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/data/postgres/shipping",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "Written only by the accounting consumer.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/postgresql/init.sql",
+       "find": "GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA accounting TO astronomy_user;"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/data/valkey",
+   "notes": [
+    {
+     "aspect": "rule",
+     "text": "Only the cart service uses it.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "compose.yaml",
+       "find": "# Valkey used by Cart service"
+      }
+     ]
+    },
+    {
+     "aspect": "how",
+     "text": "Its log is written to a shared volume so the collector can tail it for out-of-memory lines.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "compose.yaml",
+       "find": "exec valkey-server --logfile /data/valkey.log"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/data/kafka",
+   "notes": [
+    {
+     "aspect": "why",
+     "text": "It decouples checkout from accounting and fraud detection: an order is done before either has seen it.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/kafka/README.md",
+       "find": "This is used as a message queue service to connect the checkout service with"
+      }
+     ]
+    },
+    {
+     "aspect": "how",
+     "text": "Topics are created on first use, so nothing declares the orders topic ahead of time.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/kafka/Dockerfile",
+       "find": "ENV KAFKA_AUTO_CREATE_TOPICS_ENABLE=true"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/data/kafka/orders",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "Two consumer groups read it independently: accounting and fraud-detection.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/fraud-detection/src/main/kotlin/frauddetection/main.kt",
+       "find": "const val groupID = \"fraud-detection\""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/flags/flagd",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "It is the stock flagd image started against a file: it watches demo.flagd.json and serves evaluations over gRPC and OFREP.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "compose.yaml",
+       "find": "\"file:./etc/flagd/demo.flagd.json\""
+      }
+     ]
+    },
+    {
+     "aspect": "how",
+     "text": "The browser reaches it too, through the proxy's /flagservice route.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/frontend/pages/_app.tsx",
+       "find": "* We connect to flagd through the envoy proxy, straight from the browser,"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/flags/flag-file",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "Every flag ships off. Changing defaultVariant in this file is the whole act of turning a failure on.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/flagd/demo.flagd.json",
+       "find": "\"paymentFailure\": {"
+      }
+     ]
+    },
+    {
+     "aspect": "risk",
+     "text": "The file is bind-mounted from the checkout, so toggling a flag in the UI changes a tracked file in the working tree.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "compose.yaml",
+       "find": "- ./src/flagd:/etc/flagd"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/flags/flagd-ui",
+   "notes": [
+    {
+     "aspect": "why",
+     "text": "flagd has no UI of its own, and editing JSON by hand mid-demo is error prone.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/flagd-ui/README.md",
+       "find": "This application provides a user interface for configuring the feature"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/flags/flagd-ui/web",
+   "notes": [
+    {
+     "aspect": "when",
+     "text": "An operator opens /feature on the proxy, or a script posts to /feature/api/write.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/flagd-ui/lib/flagd_ui_web/router.ex",
+       "find": "post \"/write\", FeatureController, :write"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/flags/flagd-ui/storage",
+   "notes": [
+    {
+     "aspect": "rule",
+     "text": "Writes go to a temporary file and are renamed into place, so flagd never reads half a file.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/flagd-ui/lib/flagd_ui/storage.ex",
+       "find": "# rename/2 is atomic on the same filesystem, plain File.write!/2 is not."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/flags/flagd-ui/scheduler",
+   "notes": [
+    {
+     "aspect": "when",
+     "text": "Runs once an operator starts a schedule, then fires on its own timers until stopped.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/flagd-ui/lib/flagd_ui/scheduler.ex",
+       "find": "def start_schedule(server \\\\ Scheduler, config),"
+      }
+     ]
+    },
+    {
+     "aspect": "how",
+     "text": "Each revert message carries an epoch, so a timer left over from a stopped schedule is ignored.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/flagd-ui/lib/flagd_ui/scheduler.ex",
+       "find": "def handle_info({:revert, epoch, flag}, %{running: true, epoch: epoch} = state) do"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/flags/flagd-ui/tests",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "storage_test and scheduler_test cover the two GenServers.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/flagd-ui/test/flagd_ui/storage_test.exs",
+       "find": "defmodule"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/ai/chatbot",
+   "notes": [
+    {
+     "aspect": "why",
+     "text": "It keeps the browser UI apart from the agent, so the agent can also be driven by the load generator.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/chatbot/README.md",
+       "find": "interface and forwards user messages to the Agent service."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/ai/agent",
+   "notes": [
+    {
+     "aspect": "why",
+     "text": "It demonstrates GenAI telemetry: every model call and tool call becomes a span.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/agent/README.md",
+       "find": "through a LangGraph ReAct agent, and uses either built-in shop tools or"
+      }
+     ]
+    },
+    {
+     "aspect": "risk",
+     "text": "aiRunawayAgent tells the model to keep calling tools until it hits the recursion limit.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/agent/src/agents/agents.py",
+       "find": "runaway_iterations = get_int_feature_flag(\"aiRunawayAgent\")"
+      }
+     ]
+    },
+    {
+     "aspect": "how",
+     "text": "With MCP_ENABLED it lists its tools from the MCP server. Otherwise it uses the same functions built in.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/agent/src/agents/agents.py",
+       "find": "mcp_enabled = os.getenv(\"MCP_ENABLED\", \"False\") == \"True\"",
+       "nth": 1
+      }
+     ]
+    },
+    {
+     "aspect": "how",
+     "text": "Recorded model replies in fixtures/ let the agent be tested without a live model."
+    }
+   ]
+  },
+  {
+   "id": "shop/ai/mcp",
+   "notes": [
+    {
+     "aspect": "why",
+     "text": "It shows tools served over a protocol boundary, where the agent's built-in tools run in process.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/mcp/README.md",
+       "find": "The MCP service exposes the OpenTelemetry Astronomy Shop demo's tools over the"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/ai/tools",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "One file is copied into both the agent and the MCP image at build time, so the two can never drift apart.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/agent/Dockerfile",
+       "find": "COPY src/shared/tools.py src/agents"
+      }
+     ]
+    },
+    {
+     "aspect": "how",
+     "text": "Every tool is a plain HTTP call to the shop's /api routes: the assistant has no back door.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/shared/tools.py",
+       "find": "BASE_URL = os.getenv(\"APPLICATION_ENDPOINT\", \"localhost:8080\")"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/ai/llm",
+   "notes": [
+    {
+     "aspect": "risk",
+     "text": "aiSlowResponse delays every model reply by five or ten seconds.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/agent/src/agents/llm.py",
+       "find": "delay_ms = get_int_feature_flag(\"aiSlowResponse\")",
+       "nth": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/telemetry/collector",
+   "notes": [
+    {
+     "aspect": "why",
+     "text": "Services only know one address. Where telemetry ends up is decided here, not in any service.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": ".env",
+       "find": "OTEL_EXPORTER_OTLP_ENDPOINT=http://${OTEL_COLLECTOR_HOST}:${OTEL_COLLECTOR_PORT_HTTP}"
+      }
+     ]
+    },
+    {
+     "aspect": "how",
+     "text": "Besides receiving OTLP it scrapes Valkey, PostgreSQL, nginx, Docker and the host for metrics.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/otel-collector/otelcol-config.yml",
+       "find": "receivers: [docker_stats, http_check/frontend-proxy, host_metrics, nginx, otlp, redis, postgresql, prometheus/ad, span_metrics]"
+      }
+     ]
+    },
+    {
+     "aspect": "rule",
+     "text": "Spans pass a redaction step before export, so card numbers and emails do not reach a backend.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/otel-collector/otelcol-config.yml",
+       "find": "transform/redact_sensitive_data:",
+       "nth": 1
+      }
+     ]
+    },
+    {
+     "aspect": "how",
+     "text": "To send telemetry anywhere else, add an exporter in otelcol-config-extras.yml: the file is merged last.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "compose.extras.yaml",
+       "find": "# Then add your exporter config to src/otel-collector/otelcol-config-extras.yml."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/telemetry/collector/otlp",
+   "notes": [
+    {
+     "aspect": "when",
+     "text": "Continuously: each SDK batches and exports every few seconds while the stack runs."
+    }
+   ]
+  },
+  {
+   "id": "shop/telemetry/jaeger",
+   "notes": [
+    {
+     "aspect": "when",
+     "text": "Present only with compose.observability.yaml.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "compose.observability.yaml",
+       "find": "# Jaeger"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/telemetry/prometheus",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "The collector pushes to Prometheus's OTLP endpoint. Prometheus scrapes nothing itself.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/otel-collector/otelcol-config-observability.yml",
+       "find": "endpoint: \"http://prometheus:9090/api/v1/otlp\""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/telemetry/opensearch",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "Logs land in indices named otel-logs*, which the trace-based tests count.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "test/telemetry/conftest.py",
+       "find": "/otel-logs*/_count"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/telemetry/grafana",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "Datasources link signals to each other: a metric exemplar opens its trace in Jaeger, a trace opens its logs.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/grafana/provisioning/datasources/default.yaml",
+       "find": "urlDisplayLabel: View in Jaeger UI"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/telemetry/opamp",
+   "notes": [
+    {
+     "aspect": "why",
+     "text": "It shows remote agent management: the collector, cart and chatbot each connect as managed agents.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/opamp-server/README.md",
+       "find": "The OpenTelemetry Collector connects to this service through the Collector"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/telemetry/schema",
+   "notes": [
+    {
+     "aspect": "rule",
+     "text": "Define a new attribute or metric here before using it in code. The schema is the single source of truth.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "AGENTS.md",
+       "find": "Define any genuinely new attribute or metric in the registry before using it"
+      }
+     ]
+    },
+    {
+     "aspect": "rule",
+     "text": "Demo attributes use the demo. prefix. app. is reserved for client-side instrumentation.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "AGENTS.md",
+       "find": "Use the `demo.` prefix for demo specific attributes."
+      }
+     ]
+    },
+    {
+     "aspect": "rule",
+     "text": "Prefer an upstream semantic convention attribute over a demo one when it exists.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "AGENTS.md",
+       "find": "Prefer an upstream semantic convention attribute over a demo specific one"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/telemetry/docs",
+   "notes": [
+    {
+     "aspect": "why",
+     "text": "People read rendered pages, not registry YAML.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/telemetry-docs/README.md",
+       "find": "documents all custom attributes and metrics used across the OpenTelemetry Demo"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/proto",
+   "notes": [
+    {
+     "aspect": "why",
+     "text": "One file shared by every language keeps ten services agreeing on the wire format.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "pb/demo.proto",
+       "find": "service CartService {"
+      }
+     ]
+    },
+    {
+     "aspect": "when",
+     "text": "Editing it is the start of a change: stubs for Go and TypeScript must be regenerated and committed.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "Makefile",
+       "find": "did you forget to run \"make docker-generate-protobuf\"?"
+      }
+     ]
+    },
+    {
+     "aspect": "risk",
+     "text": "Go and TypeScript stubs are committed. C#, Java, C++ and Node build theirs at image build time, so a stale stub only shows in two languages."
+    }
+   ]
+  },
+  {
+   "id": "shop/build/make",
+   "notes": [
+    {
+     "aspect": "when",
+     "text": "A person runs make start, make start-minimal or make start-agentic to bring a stack up.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "Makefile",
+       "find": "start-minimal:"
+      }
+     ]
+    },
+    {
+     "aspect": "how",
+     "text": "Each start target layers a different set of compose files: minimal, full with observability, profiling or agentic.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "Makefile",
+       "find": "start-agentic:"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/build/compose",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "compose.yaml is the minimal shop. full adds Kafka and its consumers, observability adds the backends, agent adds the assistant.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "compose.full.yaml",
+       "find": "# Patch checkout to add Kafka dependency in full mode"
+      }
+     ]
+    },
+    {
+     "aspect": "how",
+     "text": "compose.extras.yaml is left empty for forks: add a vendor backend there without touching the base files.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "compose.extras.yaml",
+       "find": "# Then add your exporter config to src/otel-collector/otelcol-config-extras.yml."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/build/images",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "A stack run from a checkout pulls these unless make build has built local ones.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "Makefile",
+       "find": "build:",
+       "nth": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/build/ci",
+   "notes": [
+    {
+     "aspect": "when",
+     "text": "Every pull request and every push to main.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": ".github/workflows/checks.yml",
+       "find": "pull_request:"
+      }
+     ]
+    },
+    {
+     "aspect": "how",
+     "text": "The trace-based tests wait for a maintainer's approval before running on a contributor's pull request.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": ".github/workflows/run-telemetry-tests.yml",
+       "find": "\"$REVIEW_STATE\" == \"approved\""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/build/tools",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "docker-gen-proto.sh runs protoc in containers, so nobody needs the toolchains installed.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "docker-gen-proto.sh",
+       "find": "gen_proto_ts frontend"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/build/trace-tests",
+   "notes": [
+    {
+     "aspect": "why",
+     "text": "The product here is telemetry, so the tests check traces, metrics and logs in the backends, not HTTP responses.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "test/telemetry/README.md",
+       "find": "- Sanity-check that each service sends expected telemetry to the"
+      }
+     ]
+    },
+    {
+     "aspect": "how",
+     "text": "A warm-up probe places a real order first and waits until every backend has data.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "test/telemetry/conftest.py",
+       "find": "def _drive_checkout(session, product_id):"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop",
+   "notes": [
+    {
+     "aspect": "why",
+     "text": "It exists as a realistic system to demonstrate instrumentation, for vendors to build on, and for OpenTelemetry contributors to test against.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "README.md",
+       "find": "- Provide a realistic example of a distributed system that can be used to"
+      }
+     ]
+    },
+    {
+     "aspect": "rule",
+     "text": "Avoid code comments unless one is truly needed: a regex, or a workaround tied to a tracked issue.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "AGENTS.md",
+       "find": "Avoid adding comments all over the code."
+      }
+     ]
+    },
+    {
+     "aspect": "rule",
+     "text": "Rules for AI agents live in AGENTS.md. CLAUDE.md only imports it.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "CLAUDE.md",
+       "find": "@AGENTS.md"
+      }
+     ]
+    },
+    {
+     "aspect": "rule",
+     "text": "Disclose AI help in a commit with an Assisted-by trailer.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "AGENTS.md",
+       "find": "should be disclosed through an Assisted-by: commit message trailer."
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

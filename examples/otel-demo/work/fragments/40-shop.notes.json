@@ -1,0 +1,989 @@
+{
+ "entities": [
+  {
+   "id": "shop/people",
+   "notes": [
+    {
+     "aspect": "why",
+     "text": "The demo has three audiences: shoppers who generate traffic, operators who break and observe it, and contributors who change it."
+    }
+   ]
+  },
+  {
+   "id": "shop/edge",
+   "notes": [
+    {
+     "aspect": "why",
+     "text": "Every user-facing interface is reached through one Envoy origin, so the browser never talks to a backend service directly.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/frontend-proxy/README.md",
+       "find": "This service acts as a reverse proxy for the various user-facing web interfaces."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/services",
+   "notes": [
+    {
+     "aspect": "why",
+     "text": "Each service is written in a different language on purpose: the demo exists to show OpenTelemetry across languages in a near real-world system.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "README.md",
+       "find": "distributed system intended to illustrate the implementation of OpenTelemetry in"
+      }
+     ]
+    },
+    {
+     "aspect": "rule",
+     "text": "Do not add a new service without agreeing it with the maintainers first.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "AGENTS.md",
+       "find": "Do not add new services without collaborating with the maintainers"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/data",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "Only PostgreSQL holds lasting data. Valkey carts expire after an hour and the Kafka topic is a hand-off, not a record."
+    }
+   ]
+  },
+  {
+   "id": "shop/flags",
+   "notes": [
+    {
+     "aspect": "why",
+     "text": "Every flag injects a fault (failed payments, slow images, memory leaks) so there is something for the telemetry to reveal.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/flagd/demo.flagd.json",
+       "find": "\"description\": \"Fail payment service charge requests n%\""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/ai",
+   "notes": [
+    {
+     "aspect": "when",
+     "text": "These three services start only when compose.agent.yaml is layered on top of the base stack.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "compose.agent.yaml",
+       "find": "# Patch frontend-proxy to expose chatbot host/port and depend on chatbot"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/telemetry",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "The base stack only prints telemetry to the collector's debug exporter. Jaeger, Prometheus, OpenSearch and Grafana arrive with compose.observability.yaml.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "compose.yaml",
+       "find": "# Add compose.observability.yaml to enable Jaeger, Prometheus, OpenSearch, Grafana, and OpAMP."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/build",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "One Makefile fronts everything: it layers the compose files, builds images and runs the trace-based tests.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "Makefile",
+       "find": "run-telemetry-tests: start"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/people/shopper",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "A session id generated in the browser stands in for a user: there are no accounts or logins.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/frontend/gateways/Session.gateway.ts",
+       "find": "userId: v4(),"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/people/mobile-shopper",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "The app talks to the same /api routes through the proxy, so the backend cannot tell it from the web shop.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/react-native-app/README.md",
+       "find": "Content was taken from the web app example in src/frontend and modified to work"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/people/operator",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "Everything an operator uses hangs off the proxy: /feature for flags, /grafana, /jaeger and /loadgen.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/frontend-proxy/envoy.tmpl.yaml",
+       "find": "match: { prefix: \"/loadgen/\" }"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/people/contributor",
+   "notes": [
+    {
+     "aspect": "rule",
+     "text": "AI agents may only post text on issues and pull requests that a human wrote or approved word for word.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "AGENTS.md",
+       "find": "The most important rule is never to post AI-generated content on issues or PRs."
+      }
+     ]
+    },
+    {
+     "aspect": "rule",
+     "text": "Changes must be tested by hand locally before a pull request is opened.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "AGENTS.md",
+       "find": "Manually test all changes locally before creating a PR"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/edge/front-door",
+   "notes": [
+    {
+     "aspect": "when",
+     "text": "Any HTTP request to localhost:8080. The path prefix decides which service answers.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/frontend-proxy/envoy.tmpl.yaml",
+       "find": "- match: { prefix: \"/\" }"
+      }
+     ]
+    },
+    {
+     "aspect": "risk",
+     "text": "The catch-all \"/\" route must stay last: Envoy takes the first matching prefix.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/frontend-proxy/envoy.tmpl.yaml",
+       "find": "# Default/catch-all route - keep last since prefix"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/edge/proxy",
+   "notes": [
+    {
+     "aspect": "why",
+     "text": "One origin for the shop, Grafana, Jaeger, flagd-ui, Locust and the chatbot avoids cross-origin setup and gives every request a first span.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/frontend-proxy/README.md",
+       "find": "This service acts as a reverse proxy for the various user-facing web interfaces."
+      }
+     ]
+    },
+    {
+     "aspect": "how",
+     "text": "The template is filled with environment variables when the container starts, not at build time.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/frontend-proxy/README.md",
+       "find": "Environment variables are substituted at deploy-time."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/edge/frontend",
+   "notes": [
+    {
+     "aspect": "why",
+     "text": "It is split in two layers so the browser only ever speaks REST, while the server side speaks gRPC to the services.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/frontend/README.md",
+       "find": "2. API layer. Connects the client to the backend services by exposing REST endpoints."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/edge/frontend/pages",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "_app.tsx wraps every page in the OpenFeature provider, so flags are read in the browser as well as in services.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/frontend/pages/_app.tsx",
+       "find": "new FlagdWebProvider({"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/edge/frontend/ui",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "Providers own all server state through react-query and expose it to components by context.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/frontend/providers/Cart.provider.tsx",
+       "find": "useQuery({"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/edge/frontend/client-gateway",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "Every call carries the session id and currency as query parameters: the API layer keeps no state of its own.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/frontend/gateways/Api.gateway.ts",
+       "find": "const basePath = '/api';"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/edge/frontend/api",
+   "notes": [
+    {
+     "aspect": "when",
+     "text": "A browser, the mobile app, the load generator or the AI tools call /api/cart, /api/checkout, /api/products and the rest.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/frontend/pages/api/cart.ts",
+       "find": "case 'POST': {"
+      }
+     ]
+    },
+    {
+     "aspect": "how",
+     "text": "Each handler is wrapped in InstrumentationMiddleware, which records request metrics and ties the handler to the active span.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/frontend/pages/api/checkout.ts",
+       "find": "export default InstrumentationMiddleware(handler);"
+      }
+     ]
+    },
+    {
+     "aspect": "risk",
+     "text": "A declined payment is told apart from an outage by matching the text of the gRPC error, not by a status code.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/frontend/pages/api/checkout.ts",
+       "find": "if (details.startsWith(PAYMENT_FAILURE_PREFIX)) {"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/edge/frontend/rpc-gateways",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "Addresses come from *_ADDR environment variables set in compose, so a gateway never names a host.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/frontend/gateways/rpc/Cart.gateway.ts",
+       "find": "const { CART_ADDR = '' } = process.env;"
+      }
+     ]
+    },
+    {
+     "aspect": "how",
+     "text": "Prices are stored in USD. ProductCatalog.service converts each one through the currency service when another currency is chosen.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/frontend/services/ProductCatalog.service.ts",
+       "find": "currencyCode !== defaultCurrencyCode"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/edge/frontend/telemetry",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "The browser exports its own traces and logs under the service name frontend-web, through the proxy's /otlp-http route.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "compose.yaml",
+       "find": "WEB_OTEL_SERVICE_NAME=frontend-web"
+      }
+     ]
+    },
+    {
+     "aspect": "how",
+     "text": "Images keep a relative URL so the same proxy origin serves them in server and client rendering.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/frontend/utils/imageLoader.js",
+       "find": "Images are served through the same frontend-proxy origin as the application."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/edge/frontend/protos",
+   "notes": [
+    {
+     "aspect": "rule",
+     "text": "Never edit by hand: regenerate with make docker-generate-protobuf after changing pb/demo.proto.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "Makefile",
+       "find": "docker-generate-protobuf:"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/edge/frontend/e2e",
+   "notes": [
+    {
+     "aspect": "when",
+     "text": "make run-frontend-tests runs them in a container against a running stack.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "Makefile",
+       "find": "run-frontend-tests:"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/edge/image-provider",
+   "notes": [
+    {
+     "aspect": "why",
+     "text": "Static images get their own traced service so slow image loads show up as spans.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/image-provider/nginx.conf.template",
+       "find": "otel_span_name image-provider;"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/edge/mobile",
+   "notes": [
+    {
+     "aspect": "why",
+     "text": "It shows mobile instrumentation against the same backend, reusing the web shop's gateway code.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/react-native-app/README.md",
+       "find": "Content was taken from the web app example in src/frontend and modified to work"
+      }
+     ]
+    },
+    {
+     "aspect": "risk",
+     "text": "On the Android emulator localhost means the emulator itself, so the app swaps in the emulator's host loopback address.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/react-native-app/utils/Localhost.ts",
+       "find": "// The Android emulator has a special loopback for localhost"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/edge/load-generator",
+   "notes": [
+    {
+     "aspect": "why",
+     "text": "Without it an idle demo emits no telemetry worth looking at.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/load-generator/README.md",
+       "find": "The load generator creates simulated traffic to the demo."
+      }
+     ]
+    },
+    {
+     "aspect": "when",
+     "text": "Starts with the stack and runs five users, each waiting one to ten seconds between tasks.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/load-generator/locustfile.py",
+       "find": "wait_time = between(1, 10)"
+      }
+     ]
+    },
+    {
+     "aspect": "how",
+     "text": "Every request carries baggage synthetic_request=true, which payment uses to avoid recording a real charge.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/load-generator/locustfile.py",
+       "find": "ctx = baggage.set_baggage(\"synthetic_request\", \"true\", context=ctx)"
+      }
+     ]
+    },
+    {
+     "aspect": "how",
+     "text": "Task weights set the mix: product views 10, recommendations, ads and cart views 3 each, add to cart 2, checkout 1 and multi-item checkout 1.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/load-generator/locustfile.py",
+       "find": "@task(10)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/services/checkout",
+   "notes": [
+    {
+     "aspect": "why",
+     "text": "It is the orchestrator: the only service that calls six others, so one PlaceOrder trace crosses most of the system.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/checkout/README.md",
+       "find": "This service provides checkout services for the application."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/services/checkout/main",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "PlaceOrder runs strictly in order: prepare, charge, ship, empty cart, email, publish. A failure in the first three aborts the order.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/checkout/main.go",
+       "find": "txID, err := cs.chargeCard(ctx, total, req.CreditCard)"
+      }
+     ]
+    },
+    {
+     "aspect": "risk",
+     "text": "A failed confirmation email only logs a warning: the order still succeeds.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/checkout/main.go",
+       "find": "logger.WarnContext(ctx, \"failed to send order confirmation: \"+err.Error(),"
+      }
+     ]
+    },
+    {
+     "aspect": "risk",
+     "text": "With paymentUnreachable on, the charge is sent to an address that does not exist, so the call fails as Unavailable.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/checkout/main.go",
+       "find": "if flags.PaymentUnreachable.Value(ctx, openfeature.EvaluationContext{}) {"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/services/checkout/kafka",
+   "notes": [
+    {
+     "aspect": "when",
+     "text": "Only used when KAFKA_ADDR is set, which compose.full.yaml does. The minimal stack never publishes.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/checkout/main.go",
+       "find": "// send to kafka only if kafka broker address is set"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/services/checkout/money",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "Money is whole units plus billionths, and Sum refuses two amounts in different currencies.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/checkout/money/money.go",
+       "find": "func Sum("
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/services/checkout/flags",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "go generate reads flags.json and writes one typed accessor per flag.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/checkout/main.go",
+       "find": "//go:generate openfeature generate -o flags --package-name flags go"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/services/checkout/genproto",
+   "notes": [
+    {
+     "aspect": "rule",
+     "text": "Generated from pb/demo.proto. Regenerate, do not edit.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "docker-gen-proto.sh",
+       "find": "gen_proto_go checkout"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/services/checkout/tests",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "Plain go test files beside the code they check."
+    }
+   ]
+  },
+  {
+   "id": "shop/services/cart",
+   "notes": [
+    {
+     "aspect": "why",
+     "text": "Carts are short-lived session state, so they live in a cache and not in the database.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/cart/README.md",
+       "find": "This service stores user shopping carts in Valkey."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/services/cart/program",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "A second store pointing at badhost:1234 is registered on purpose: the cartFailure flag routes EmptyCart to it.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/cart/src/Program.cs",
+       "find": "\"badhost:1234\""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/services/cart/service",
+   "notes": [
+    {
+     "aspect": "risk",
+     "text": "With cartFailure on, a share of EmptyCart calls go to a store that cannot connect. Checkout ignores the error, so the cart stays full.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/cart/src/services/CartService.cs",
+       "find": "var cartFailureRate = await _featureFlagHelper.GetDoubleValueAsync(\"cartFailure\", 0);"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/services/cart/store",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "Each write renews a 60 minute expiry, so an abandoned cart disappears on its own.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/cart/src/cartstore/ValkeyCartStore.cs",
+       "find": "await db.KeyExpireAsync(userId, TimeSpan.FromMinutes(60));",
+       "nth": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/services/cart/pressure",
+   "notes": [
+    {
+     "aspect": "when",
+     "text": "Runs for the life of the process, re-reading the flag on a timer.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/cart/src/services/ValkeyMemoryPressureService.cs",
+       "find": "protected override async Task ExecuteAsync(CancellationToken stoppingToken)"
+      }
+     ]
+    },
+    {
+     "aspect": "how",
+     "text": "It sets Valkey's maxmemory just under current use with no eviction, so the next cart write is rejected as out of memory.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/flagd/demo.flagd.json",
+       "find": "Sets the cart service's Valkey maxmemory just below its current usage"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/services/cart/tests",
+   "notes": [
+    {
+     "aspect": "how",
+     "text": "CartServiceTests drives the gRPC handlers against a real store.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/cart/tests/CartServiceTests.cs",
+       "find": "class CartServiceTests"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/services/product-catalog",
+   "notes": [
+    {
+     "aspect": "why",
+     "text": "It is the only reader of the product table, so every price and name on screen comes through it.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/product-catalog/main.go",
+       "find": "func loadProductsFromDB(ctx context.Context) ([]*pb.Product, error) {"
+      }
+     ]
+    },
+    {
+     "aspect": "history",
+     "text": "The README still shows the service parsing a product JSON file. The code now queries the database instead.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/product-catalog/README.md",
+       "find": "successfully parsed product catalog json"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/services/product-catalog/main",
+   "notes": [
+    {
+     "aspect": "risk",
+     "text": "productCatalogFailure makes GetProduct fail for one specific product only, so the fault looks intermittent.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/product-catalog/main.go",
+       "find": "// GetProduct will fail on a specific product when feature flag is enabled"
+      }
+     ]
+    },
+    {
+     "aspect": "risk",
+     "text": "productCatalogLockContention takes an exclusive lock on the products table in a loop, stalling every reader.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/product-catalog/main.go",
+       "find": "LOCK TABLE catalog.products IN ACCESS EXCLUSIVE MODE"
+      }
+     ]
+    },
+    {
+     "aspect": "how",
+     "text": "Any query slower than one second is logged as a slow query.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/product-catalog/main.go",
+       "find": "const slowQueryThreshold = time.Second"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/services/product-catalog/generated",
+   "notes": [
+    {
+     "aspect": "rule",
+     "text": "Generated from flags.json and pb/demo.proto. Regenerate, do not edit.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "docker-gen-proto.sh",
+       "find": "gen_proto_go product-catalog"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/services/currency",
+   "notes": [
+    {
+     "aspect": "why",
+     "text": "It is the C++ example, and the highest-volume service: every non-USD price shown is one Convert call.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/currency/README.md",
+       "find": "The Currency Service does the conversion from one currency to another."
+      }
+     ]
+    },
+    {
+     "aspect": "how",
+     "text": "Rates are a hard-coded map against the euro. Nothing is fetched at run time.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/currency/src/server.cpp",
+       "find": "std::unordered_map<std::string, double> currency_conversion"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/services/payment",
+   "notes": [
+    {
+     "aspect": "why",
+     "text": "It stands in for a payment provider, and is where the demo's best-known failure, paymentFailure, is injected.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/payment/README.md",
+       "find": "This service is responsible for processing and validating payments through the"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/services/payment/charge",
+   "notes": [
+    {
+     "aspect": "risk",
+     "text": "paymentFailure fails a set share of charges, and marks each failed one as a gold loyalty customer.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/payment/charge.js",
+       "find": "throw new Error('Payment request failed. Invalid token. demo.user_context.loyalty_level=gold');"
+      }
+     ]
+    },
+    {
+     "aspect": "rule",
+     "text": "Synthetic requests from the load generator are validated but never recorded as charged.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/payment/charge.js",
+       "find": "// Do not charge synthetic requests."
+      }
+     ]
+    },
+    {
+     "aspect": "rule",
+     "text": "Only VISA and MasterCard are accepted, and an expired card is refused.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/payment/charge.js",
+       "find": "Only VISA or MasterCard is accepted."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/services/shipping",
+   "notes": [
+    {
+     "aspect": "why",
+     "text": "It gives the impression of fulfilment: nothing ships, but checkout gets a price and a tracking id.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/shipping/README.md",
+       "find": "and the impression of order fulfillment & shipping processes."
+      }
+     ]
+    },
+    {
+     "aspect": "risk",
+     "text": "intlShippingSlowdown delays ship-order for addresses outside the US by five or ten seconds.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/shipping/src/shipping_service.rs",
+       "find": "feature_flag_key = \"intlShippingSlowdown\","
+      }
+     ]
+    },
+    {
+     "aspect": "history",
+     "text": "demo.proto still declares a ShippingService, but the service is called over HTTP JSON, not gRPC.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/shipping/src/shipping_service.rs",
+       "find": "#[post(\"/get-quote\")]"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/services/quote",
+   "notes": [
+    {
+     "aspect": "why",
+     "text": "It is the PHP example, and exists only so shipping has something to call.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/quote/README.md",
+       "find": "based on the number of items to be shipped."
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

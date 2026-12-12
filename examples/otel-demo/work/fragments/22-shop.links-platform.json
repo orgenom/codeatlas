@@ -1,0 +1,647 @@
+{
+ "relationships": [
+  {
+   "id": "shop/flag-ui-tests-verify-storage",
+   "kind": "verifies",
+   "from": "shop/flags/flagd-ui/tests",
+   "to": "shop/flags/flagd-ui/storage",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/flagd-ui/test/flagd_ui/storage_test.exs",
+     "find": "defmodule"
+    }
+   ]
+  },
+  {
+   "id": "shop/flag-ui-tests-verify-scheduler",
+   "kind": "verifies",
+   "from": "shop/flags/flagd-ui/tests",
+   "to": "shop/flags/flagd-ui/scheduler",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/flagd-ui/test/flagd_ui/scheduler_test.exs",
+     "find": "defmodule"
+    }
+   ]
+  },
+  {
+   "id": "shop/chatbot-calls-agent",
+   "kind": "calls",
+   "from": "shop/ai/chatbot",
+   "to": "shop/ai/agent",
+   "label": "HTTP /prompt",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/chatbot/src/chat_interface/chat_interface.py",
+     "find": "agentBaseUrl=f\"http://{os.getenv('AGENT_ENDPOINT', '0.0.0.0')}:{os.getenv('AGENT_PORT', '8010')}/prompt\","
+    }
+   ]
+  },
+  {
+   "id": "shop/chatbot-reports-opamp",
+   "kind": "calls",
+   "from": "shop/ai/chatbot",
+   "to": "shop/telemetry/opamp",
+   "label": "OpAMP",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "compose.agent.yaml",
+     "find": "- OPAMP_SERVER_ENDPOINT=https://${OPAMP_SERVER_HOST}:4320/v1/opamp"
+    }
+   ]
+  },
+  {
+   "id": "shop/agent-calls-mcp",
+   "kind": "calls",
+   "from": "shop/ai/agent",
+   "to": "shop/ai/mcp",
+   "label": "MCP",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/agent/src/agents/agents.py",
+     "find": "MCPAdapter(self.mcp_server_url)"
+    }
+   ]
+  },
+  {
+   "id": "shop/agent-calls-llm",
+   "kind": "calls",
+   "from": "shop/ai/agent",
+   "to": "shop/ai/llm",
+   "label": "OpenAI API",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/agent/src/agents/llm.py",
+     "find": "kwargs.setdefault(\"openai_api_base\", os.getenv(\"LLM_BASE_URL\"))"
+    }
+   ]
+  },
+  {
+   "id": "shop/agent-reads-flags",
+   "kind": "calls",
+   "from": "shop/ai/agent",
+   "to": "shop/flags/flagd",
+   "label": "flagd",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/agent/src/agents/feature_flags.py",
+     "find": "host = os.environ.get(\"FLAGD_HOST\") or \"flagd\""
+    }
+   ]
+  },
+  {
+   "id": "shop/tools-call-api",
+   "kind": "calls",
+   "from": "shop/ai/tools",
+   "to": "shop/edge/frontend/api",
+   "label": "HTTP /api",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/shared/tools.py",
+     "find": "url = f\"http://{BASE_URL}/api/checkout\""
+    }
+   ]
+  },
+  {
+   "id": "shop/services-export-otlp",
+   "kind": "calls",
+   "from": "shop/services",
+   "to": "shop/telemetry/collector/otlp",
+   "label": "OTLP",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": ".env",
+     "find": "OTEL_EXPORTER_OTLP_ENDPOINT=http://${OTEL_COLLECTOR_HOST}:${OTEL_COLLECTOR_PORT_HTTP}"
+    }
+   ],
+   "summary": "Every backend service exports traces, metrics and logs here."
+  },
+  {
+   "id": "shop/ai-exports-otlp",
+   "kind": "calls",
+   "from": "shop/ai",
+   "to": "shop/telemetry/collector/otlp",
+   "label": "OTLP",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "compose.agent.yaml",
+     "find": "- OTEL_SERVICE_NAME=agent"
+    }
+   ]
+  },
+  {
+   "id": "shop/otlp-feeds-collector",
+   "kind": "calls",
+   "from": "shop/telemetry/collector/otlp",
+   "to": "shop/telemetry/collector",
+   "label": "pipelines",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/otel-collector/otelcol-config.yml",
+     "find": "receivers: [otlp]",
+     "nth": 1
+    }
+   ]
+  },
+  {
+   "id": "shop/collector-writes-jaeger",
+   "kind": "writes",
+   "from": "shop/telemetry/collector",
+   "to": "shop/telemetry/jaeger",
+   "label": "traces",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/otel-collector/otelcol-config-observability.yml",
+     "find": "endpoint: \"jaeger:4317\""
+    }
+   ]
+  },
+  {
+   "id": "shop/collector-writes-prometheus",
+   "kind": "writes",
+   "from": "shop/telemetry/collector",
+   "to": "shop/telemetry/prometheus",
+   "label": "metrics",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/otel-collector/otelcol-config-observability.yml",
+     "find": "endpoint: \"http://prometheus:9090/api/v1/otlp\""
+    }
+   ]
+  },
+  {
+   "id": "shop/collector-writes-opensearch",
+   "kind": "writes",
+   "from": "shop/telemetry/collector",
+   "to": "shop/telemetry/opensearch",
+   "label": "logs",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/otel-collector/otelcol-config-observability.yml",
+     "find": "endpoint: \"http://opensearch:9200\""
+    }
+   ]
+  },
+  {
+   "id": "shop/collector-reports-opamp",
+   "kind": "calls",
+   "from": "shop/telemetry/collector",
+   "to": "shop/telemetry/opamp",
+   "label": "OpAMP",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/otel-collector/otelcol-config-observability.yml",
+     "find": "endpoint: wss://opamp-server:4320/v1/opamp"
+    }
+   ]
+  },
+  {
+   "id": "shop/collector-scrapes-valkey",
+   "kind": "reads",
+   "from": "shop/telemetry/collector",
+   "to": "shop/data/valkey",
+   "label": "metrics scrape",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/otel-collector/otelcol-config.yml",
+     "find": "endpoint: \"valkey-cart:6379\""
+    }
+   ]
+  },
+  {
+   "id": "shop/collector-scrapes-postgres",
+   "kind": "reads",
+   "from": "shop/telemetry/collector",
+   "to": "shop/data/postgres",
+   "label": "metrics scrape",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/otel-collector/otelcol-config.yml",
+     "find": "endpoint: ${POSTGRES_HOST}:${POSTGRES_PORT}"
+    }
+   ]
+  },
+  {
+   "id": "shop/collector-scrapes-kafka",
+   "kind": "reads",
+   "from": "shop/telemetry/collector",
+   "to": "shop/data/kafka",
+   "label": "metrics scrape",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/otel-collector/otelcol-config-full.yml",
+     "find": "kafkametrics:",
+     "nth": 1
+    }
+   ]
+  },
+  {
+   "id": "shop/collector-scrapes-images",
+   "kind": "calls",
+   "from": "shop/telemetry/collector",
+   "to": "shop/edge/image-provider",
+   "label": "nginx status",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/otel-collector/otelcol-config.yml",
+     "find": "endpoint: http://${env:IMAGE_PROVIDER_HOST}:${env:IMAGE_PROVIDER_PORT}/status"
+    }
+   ]
+  },
+  {
+   "id": "shop/grafana-reads-prometheus",
+   "kind": "reads",
+   "from": "shop/telemetry/grafana",
+   "to": "shop/telemetry/prometheus",
+   "label": "PromQL",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/grafana/provisioning/datasources/default.yaml",
+     "find": "url: http://prometheus:9090"
+    }
+   ]
+  },
+  {
+   "id": "shop/grafana-reads-jaeger",
+   "kind": "reads",
+   "from": "shop/telemetry/grafana",
+   "to": "shop/telemetry/jaeger",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/grafana/provisioning/datasources/jaeger.yaml",
+     "find": "url: http://jaeger:16686/jaeger/ui"
+    }
+   ]
+  },
+  {
+   "id": "shop/grafana-reads-opensearch",
+   "kind": "reads",
+   "from": "shop/telemetry/grafana",
+   "to": "shop/telemetry/opensearch",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/grafana/provisioning/datasources/opensearch.yaml",
+     "find": "url: http://opensearch:9200/"
+    }
+   ]
+  },
+  {
+   "id": "shop/docs-consume-schema",
+   "kind": "consumes",
+   "from": "shop/telemetry/docs",
+   "to": "shop/telemetry/schema",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/telemetry-docs/Dockerfile",
+     "find": "COPY --chown=weaver:weaver telemetry-schema ./telemetry-schema"
+    }
+   ]
+  },
+  {
+   "id": "shop/services-follow-schema",
+   "kind": "consumes",
+   "from": "shop/services",
+   "to": "shop/telemetry/schema",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "AGENTS.md",
+     "find": "service declares the telemetry it emits under `services/`."
+    }
+   ],
+   "summary": "Each service's custom attributes and metrics are declared in the registry."
+  },
+  {
+   "id": "shop/tools-generate-checkout-stubs",
+   "kind": "generates",
+   "from": "shop/build/tools",
+   "to": "shop/services/checkout/genproto",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "docker-gen-proto.sh",
+     "find": "gen_proto_go checkout"
+    }
+   ]
+  },
+  {
+   "id": "shop/tools-generate-catalog-stubs",
+   "kind": "generates",
+   "from": "shop/build/tools",
+   "to": "shop/services/product-catalog/generated",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "docker-gen-proto.sh",
+     "find": "gen_proto_go product-catalog"
+    }
+   ]
+  },
+  {
+   "id": "shop/tools-generate-frontend-stubs",
+   "kind": "generates",
+   "from": "shop/build/tools",
+   "to": "shop/edge/frontend/protos",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "docker-gen-proto.sh",
+     "find": "gen_proto_ts frontend"
+    }
+   ]
+  },
+  {
+   "id": "shop/tools-consume-proto",
+   "kind": "consumes",
+   "from": "shop/build/tools",
+   "to": "shop/proto",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "docker-gen-proto.sh",
+     "find": "/build/pb/demo.proto'",
+     "nth": 1
+    }
+   ]
+  },
+  {
+   "id": "shop/cart-consumes-proto",
+   "kind": "consumes",
+   "from": "shop/services/cart",
+   "to": "shop/proto",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/cart/src/cart.csproj",
+     "find": "<Protobuf Include=\"$(ProtosDir)\\**\\*.proto\" GrpcServices=\"Both\" />"
+    }
+   ]
+  },
+  {
+   "id": "shop/accounting-consumes-proto",
+   "kind": "consumes",
+   "from": "shop/services/accounting",
+   "to": "shop/proto",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/accounting/Accounting.csproj",
+     "find": "<Protobuf Include=\"$(ProtosDir)\\demo.proto\" GrpcServices=\"none\" />"
+    }
+   ]
+  },
+  {
+   "id": "shop/ad-consumes-proto",
+   "kind": "consumes",
+   "from": "shop/services/ad",
+   "to": "shop/proto",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/ad/build.gradle",
+     "find": "// Default protoSourceDir is in /opentelemetry-demo/pb."
+    }
+   ]
+  },
+  {
+   "id": "shop/recommendation-consumes-proto",
+   "kind": "consumes",
+   "from": "shop/services/recommendation",
+   "to": "shop/proto",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/recommendation/build.gradle",
+     "find": "// Default protoSourceDir is in /opentelemetry-demo/pb."
+    }
+   ]
+  },
+  {
+   "id": "shop/payment-consumes-proto",
+   "kind": "consumes",
+   "from": "shop/services/payment",
+   "to": "shop/proto",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/payment/index.js",
+     "find": "protoLoader.loadSync('demo.proto')"
+    }
+   ]
+  },
+  {
+   "id": "shop/currency-consumes-proto",
+   "kind": "consumes",
+   "from": "shop/services/currency",
+   "to": "shop/proto",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/currency/CMakeLists.txt",
+     "find": "add_dependencies(currency demo-proto)"
+    }
+   ]
+  },
+  {
+   "id": "shop/make-runs-compose",
+   "kind": "calls",
+   "from": "shop/build/make",
+   "to": "shop/build/compose",
+   "label": "docker compose",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "Makefile",
+     "find": "DOCKER_COMPOSE_FILES_FULL=$(DOCKER_COMPOSE_FILES_CORE) -f compose.full.yaml"
+    }
+   ]
+  },
+  {
+   "id": "shop/make-runs-trace-tests",
+   "kind": "calls",
+   "from": "shop/build/make",
+   "to": "shop/build/trace-tests",
+   "label": "docker run",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "Makefile",
+     "find": "run-telemetry-tests: start"
+    }
+   ]
+  },
+  {
+   "id": "shop/make-runs-tools",
+   "kind": "calls",
+   "from": "shop/build/make",
+   "to": "shop/build/tools",
+   "label": "script",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "Makefile",
+     "find": "docker-generate-protobuf:"
+    }
+   ]
+  },
+  {
+   "id": "shop/compose-consumes-images",
+   "kind": "consumes",
+   "from": "shop/build/compose",
+   "to": "shop/build/images",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "compose.yaml",
+     "find": "image: ${IMAGE_NAME}:${DEMO_VERSION}-checkout"
+    }
+   ]
+  },
+  {
+   "id": "shop/compose-starts-front-door",
+   "kind": "calls",
+   "from": "shop/build/compose",
+   "to": "shop/edge/front-door",
+   "label": "starts",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "compose.yaml",
+     "find": "# Frontend Proxy (Envoy)"
+    }
+   ]
+  },
+  {
+   "id": "shop/ci-builds-images",
+   "kind": "generates",
+   "from": "shop/build/ci",
+   "to": "shop/build/images",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": ".github/workflows/build-images.yml",
+     "find": "/.github/workflows/component-build-images.yml"
+    }
+   ]
+  },
+  {
+   "id": "shop/ci-runs-make",
+   "kind": "calls",
+   "from": "shop/build/ci",
+   "to": "shop/build/make",
+   "label": "make",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": ".github/workflows/run-telemetry-tests.yml",
+     "find": "run: make run-telemetry-tests",
+     "nth": 1
+    }
+   ]
+  },
+  {
+   "id": "shop/ci-checks-schema",
+   "kind": "verifies",
+   "from": "shop/build/ci",
+   "to": "shop/telemetry/schema",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": ".github/workflows/checks.yml",
+     "find": "weaver-check:",
+     "nth": 1
+    }
+   ]
+  },
+  {
+   "id": "shop/trace-tests-verify-collector",
+   "kind": "verifies",
+   "from": "shop/build/trace-tests",
+   "to": "shop/telemetry/collector",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "test/telemetry/test_collector.py",
+     "find": "def test_",
+     "nth": 1
+    }
+   ]
+  },
+  {
+   "id": "shop/trace-tests-read-jaeger",
+   "kind": "reads",
+   "from": "shop/build/trace-tests",
+   "to": "shop/telemetry/jaeger",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "test/telemetry/conftest.py",
+     "find": "f\"{jaeger_url}/jaeger/ui/api/v3/traces\","
+    }
+   ]
+  },
+  {
+   "id": "shop/trace-tests-read-prometheus",
+   "kind": "reads",
+   "from": "shop/build/trace-tests",
+   "to": "shop/telemetry/prometheus",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "test/telemetry/conftest.py",
+     "find": "def _prometheus_service_count():"
+    }
+   ]
+  },
+  {
+   "id": "shop/trace-tests-read-opensearch",
+   "kind": "reads",
+   "from": "shop/build/trace-tests",
+   "to": "shop/telemetry/opensearch",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "test/telemetry/conftest.py",
+     "find": "/otel-logs*/_count"
+    }
+   ]
+  },
+  {
+   "id": "shop/trace-tests-verify-services",
+   "kind": "verifies",
+   "from": "shop/build/trace-tests",
+   "to": "shop/services",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "test/telemetry/test_traces.py",
+     "find": "def test_",
+     "nth": 1
+    }
+   ]
+  }
+ ]
+}

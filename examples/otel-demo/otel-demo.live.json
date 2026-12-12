@@ -1,0 +1,20 @@
+{
+  "sources": [
+    {"adapter": "otlp"}
+  ],
+  "rules": [
+    {"match": {"name": "grpc.health.v1.Health/Check"}, "ignore": true},
+    {"match": {"db.system": "redis"}, "entity": "shop/data/valkey"},
+    {"match": {"db.system.name": "redis"}, "entity": "shop/data/valkey"},
+    {"match": {"db.system": "postgresql"}, "entity": "shop/data/postgres"},
+    {"match": {"db.system.name": "postgresql"}, "entity": "shop/data/postgres"},
+    {"match": {"messaging.destination.name": "orders", "service.name": "checkout"}, "entity": "shop/data/kafka/orders"}
+  ],
+  "redact": ["\\b\\d{4}[- ]?\\d{4}[- ]?\\d{4}[- ]?\\d{4}\\b", "[\\w.+-]+@[\\w-]+\\.[\\w.]+"],
+  "capacity": {
+    "shop/data/valkey": 20e6,
+    "shop/data/postgres": 80e6,
+    "shop/data/kafka": 620e6
+  },
+  "error_threshold": 0.01
+}

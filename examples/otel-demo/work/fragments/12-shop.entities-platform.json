@@ -1,0 +1,600 @@
+{
+ "entities": [
+  {
+   "id": "shop/flags",
+   "kind": "cluster",
+   "name": "Feature flags",
+   "summary": "flagd, its flag file and the UI that edits it. Flags here switch failures on, not features.",
+   "parent": "shop"
+  },
+  {
+   "id": "shop/ai",
+   "kind": "cluster",
+   "name": "AI assistant",
+   "summary": "A chat UI, a ReAct agent and an MCP server that shop on a user's behalf. Runs only in the agentic stack.",
+   "parent": "shop"
+  },
+  {
+   "id": "shop/telemetry",
+   "kind": "cluster",
+   "name": "Telemetry",
+   "summary": "The collector every service exports to, the backends that store signals, and the schema they must follow.",
+   "parent": "shop"
+  },
+  {
+   "id": "shop/build",
+   "kind": "cluster",
+   "name": "Build, run and CI",
+   "summary": "How the stack is started, tested and released.",
+   "parent": "shop"
+  },
+  {
+   "id": "shop/flags/flagd",
+   "kind": "external_service",
+   "name": "flagd",
+   "summary": "The OpenFeature flag daemon every service asks before it decides whether to misbehave.",
+   "parent": "shop/flags",
+   "tech": [
+    "flagd",
+    "openfeature"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": "compose.yaml",
+     "find": "# Flagd, feature flagging service",
+     "until": "\"file:./etc/flagd/demo.flagd.json\""
+    }
+   ],
+   "origin": "external"
+  },
+  {
+   "id": "shop/flags/flag-file",
+   "kind": "datastore",
+   "name": "demo.flagd.json",
+   "summary": "The 22 failure flags, their variants and which one is on.",
+   "parent": "shop/flags",
+   "tech": [
+    "json"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": "src/flagd"
+    }
+   ]
+  },
+  {
+   "id": "shop/flags/flagd-ui",
+   "kind": "package",
+   "name": "flagd-ui",
+   "summary": "A Phoenix LiveView app for switching flags by hand or on a schedule.",
+   "parent": "shop/flags",
+   "tech": [
+    "elixir",
+    "phoenix",
+    "liveview"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": "src/flagd-ui"
+    }
+   ]
+  },
+  {
+   "id": "shop/flags/flagd-ui/web",
+   "kind": "interface",
+   "name": "Flag UI /feature",
+   "summary": "The dashboard, advanced JSON editor and scheduler pages, plus a small read and write API.",
+   "parent": "shop/flags/flagd-ui",
+   "tech": [
+    "elixir",
+    "phoenix"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": "src/flagd-ui/lib/flagd_ui_web"
+    },
+    {
+     "source": "shop",
+     "path": "src/flagd-ui/lib/flagd_ui_web.ex"
+    },
+    {
+     "source": "shop",
+     "path": "src/flagd-ui/assets"
+    }
+   ]
+  },
+  {
+   "id": "shop/flags/flagd-ui/storage",
+   "kind": "module",
+   "name": "Storage",
+   "summary": "A GenServer that owns the flag file: reads it once, then serialises every write.",
+   "parent": "shop/flags/flagd-ui",
+   "tech": [
+    "elixir"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": "src/flagd-ui/lib/flagd_ui/storage.ex"
+    },
+    {
+     "source": "shop",
+     "path": "src/flagd-ui/lib/flagd_ui"
+    },
+    {
+     "source": "shop",
+     "path": "src/flagd-ui/lib/flagd_ui.ex"
+    },
+    {
+     "source": "shop",
+     "path": "src/flagd-ui/config"
+    },
+    {
+     "source": "shop",
+     "path": "src/flagd-ui/mix.exs"
+    },
+    {
+     "source": "shop",
+     "path": "src/flagd-ui/rel"
+    },
+    {
+     "source": "shop",
+     "path": "src/flagd-ui/priv"
+    },
+    {
+     "source": "shop",
+     "path": "src/flagd-ui/Dockerfile"
+    },
+    {
+     "source": "shop",
+     "path": "src/flagd-ui/.*"
+    }
+   ]
+  },
+  {
+   "id": "shop/flags/flagd-ui/scheduler",
+   "kind": "module",
+   "name": "Scheduler",
+   "summary": "Turns chosen flags on for an interval and back off again, on repeat.",
+   "parent": "shop/flags/flagd-ui",
+   "tech": [
+    "elixir"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": "src/flagd-ui/lib/flagd_ui/scheduler.ex"
+    }
+   ]
+  },
+  {
+   "id": "shop/flags/flagd-ui/tests",
+   "kind": "package",
+   "name": "flagd-ui tests",
+   "summary": "ExUnit tests for storage, the scheduler, controllers and LiveViews.",
+   "parent": "shop/flags/flagd-ui",
+   "tech": [
+    "elixir",
+    "exunit"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": "src/flagd-ui/test"
+    }
+   ],
+   "tags": [
+    "tests"
+   ]
+  },
+  {
+   "id": "shop/ai/chatbot",
+   "kind": "package",
+   "name": "chatbot",
+   "summary": "A Gradio chat page that forwards each message to the agent.",
+   "parent": "shop/ai",
+   "tech": [
+    "python",
+    "gradio"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": "src/chatbot"
+    }
+   ]
+  },
+  {
+   "id": "shop/ai/agent",
+   "kind": "package",
+   "name": "agent",
+   "summary": "A LangGraph ReAct agent behind POST /prompt that answers by calling shop tools.",
+   "parent": "shop/ai",
+   "tech": [
+    "python",
+    "fastapi",
+    "langgraph"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": "src/agent"
+    }
+   ]
+  },
+  {
+   "id": "shop/ai/mcp",
+   "kind": "package",
+   "name": "mcp",
+   "summary": "A FastMCP server that offers the shop tools over the Model Context Protocol.",
+   "parent": "shop/ai",
+   "tech": [
+    "python",
+    "fastmcp"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": "src/mcp"
+    }
+   ]
+  },
+  {
+   "id": "shop/ai/tools",
+   "kind": "module",
+   "name": "shared tools.py",
+   "summary": "Eleven shop actions as functions: list products, add to cart, check out and so on.",
+   "parent": "shop/ai",
+   "tech": [
+    "python",
+    "httpx"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": "src/shared"
+    }
+   ]
+  },
+  {
+   "id": "shop/ai/llm",
+   "kind": "external_service",
+   "name": "LLM endpoint",
+   "summary": "Any OpenAI-compatible chat model, named by LLM_BASE_URL.",
+   "parent": "shop/ai",
+   "tech": [
+    "openai api"
+   ],
+   "origin": "external"
+  },
+  {
+   "id": "shop/telemetry/collector",
+   "kind": "package",
+   "name": "otel-collector",
+   "summary": "Collector configuration in layers: base, full, observability and extras.",
+   "parent": "shop/telemetry",
+   "tech": [
+    "opentelemetry collector",
+    "yaml"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": "src/otel-collector"
+    }
+   ],
+   "layout": {
+    "importance": 1
+   }
+  },
+  {
+   "id": "shop/telemetry/collector/otlp",
+   "kind": "interface",
+   "name": "OTLP :4317 / :4318",
+   "summary": "Where every service, the proxy and the browser send traces, metrics and logs.",
+   "parent": "shop/telemetry/collector",
+   "tech": [
+    "otlp"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": "src/otel-collector/otelcol-config.yml",
+     "find": "endpoint: ${env:OTEL_COLLECTOR_HOST}:${env:OTEL_COLLECTOR_PORT_GRPC}"
+    }
+   ]
+  },
+  {
+   "id": "shop/telemetry/jaeger",
+   "kind": "datastore",
+   "name": "jaeger",
+   "summary": "Stores and shows traces.",
+   "parent": "shop/telemetry",
+   "tech": [
+    "jaeger"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": "src/jaeger"
+    }
+   ]
+  },
+  {
+   "id": "shop/telemetry/prometheus",
+   "kind": "datastore",
+   "name": "prometheus",
+   "summary": "Stores metrics, received over OTLP rather than scraped.",
+   "parent": "shop/telemetry",
+   "tech": [
+    "prometheus"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": "src/prometheus"
+    }
+   ]
+  },
+  {
+   "id": "shop/telemetry/opensearch",
+   "kind": "datastore",
+   "name": "opensearch",
+   "summary": "Stores logs.",
+   "parent": "shop/telemetry",
+   "tech": [
+    "opensearch"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": "src/opensearch"
+    }
+   ]
+  },
+  {
+   "id": "shop/telemetry/grafana",
+   "kind": "package",
+   "name": "grafana",
+   "summary": "Provisioned datasources, twelve dashboards and alert rules.",
+   "parent": "shop/telemetry",
+   "tech": [
+    "grafana"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": "src/grafana"
+    }
+   ]
+  },
+  {
+   "id": "shop/telemetry/opamp",
+   "kind": "package",
+   "name": "opamp-server",
+   "summary": "The reference OpAMP server, built from upstream, that agents report their status to.",
+   "parent": "shop/telemetry",
+   "tech": [
+    "go",
+    "opamp"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": "src/opamp-server"
+    }
+   ]
+  },
+  {
+   "id": "shop/telemetry/schema",
+   "kind": "artifact",
+   "name": "telemetry-schema",
+   "summary": "A Weaver registry defining every custom attribute and metric the demo may emit.",
+   "parent": "shop/telemetry",
+   "tech": [
+    "yaml",
+    "weaver"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": "telemetry-schema"
+    }
+   ]
+  },
+  {
+   "id": "shop/telemetry/docs",
+   "kind": "package",
+   "name": "telemetry-docs",
+   "summary": "Builds the schema into a documentation site and serves it at /telemetry.",
+   "parent": "shop/telemetry",
+   "tech": [
+    "mkdocs",
+    "weaver",
+    "nginx"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": "src/telemetry-docs"
+    }
+   ]
+  },
+  {
+   "id": "shop/build/make",
+   "kind": "module",
+   "name": "Makefile",
+   "summary": "The front panel: start, stop, build, test, lint and generate.",
+   "parent": "shop/build",
+   "tech": [
+    "make"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": "Makefile"
+    }
+   ]
+  },
+  {
+   "id": "shop/build/compose",
+   "kind": "package",
+   "name": "compose files",
+   "summary": "Seven compose files that layer into stacks, plus the .env that names every port and image.",
+   "parent": "shop/build",
+   "tech": [
+    "docker compose"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": "compose*.yaml"
+    },
+    {
+     "source": "shop",
+     "path": ".env"
+    },
+    {
+     "source": "shop",
+     "path": ".env.override"
+    },
+    {
+     "source": "shop",
+     "path": "otel-config.yml"
+    },
+    {
+     "source": "shop",
+     "path": "buildkitd.toml"
+    },
+    {
+     "source": "shop",
+     "path": ".dockerignore"
+    }
+   ],
+   "tags": [
+    "tooling"
+   ]
+  },
+  {
+   "id": "shop/build/images",
+   "kind": "artifact",
+   "name": "container images",
+   "summary": "One image per service, published as ghcr.io/open-telemetry/demo:<version>-<service>.",
+   "parent": "shop/build",
+   "tech": [
+    "oci"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": ".env",
+     "find": "IMAGE_NAME=ghcr.io/open-telemetry/demo"
+    }
+   ]
+  },
+  {
+   "id": "shop/build/ci",
+   "kind": "package",
+   "name": "GitHub workflows",
+   "summary": "Nineteen workflows: checks, image builds, trace-based tests, releases and repository hygiene.",
+   "parent": "shop/build",
+   "tech": [
+    "github actions"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": ".github"
+    }
+   ],
+   "tags": [
+    "ci"
+   ]
+  },
+  {
+   "id": "shop/build/tools",
+   "kind": "package",
+   "name": "scripts and tools",
+   "summary": "Protobuf generation scripts, image-change detection and repository lint tooling.",
+   "parent": "shop/build",
+   "tech": [
+    "shell",
+    "python",
+    "go"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": "internal"
+    },
+    {
+     "source": "shop",
+     "path": "docker-gen-proto.sh"
+    },
+    {
+     "source": "shop",
+     "path": "ide-gen-proto.sh"
+    },
+    {
+     "source": "shop",
+     "path": "package.json"
+    },
+    {
+     "source": "shop",
+     "path": ".chloggen"
+    },
+    {
+     "source": "shop",
+     "path": ".yamllint"
+    },
+    {
+     "source": "shop",
+     "path": ".yamlignore"
+    },
+    {
+     "source": "shop",
+     "path": ".markdownlint.yaml"
+    },
+    {
+     "source": "shop",
+     "path": ".licenserc.json"
+    },
+    {
+     "source": "shop",
+     "path": ".gitattributes"
+    },
+    {
+     "source": "shop",
+     "path": ".gitignore"
+    }
+   ],
+   "tags": [
+    "tooling"
+   ]
+  },
+  {
+   "id": "shop/build/trace-tests",
+   "kind": "package",
+   "name": "telemetry tests",
+   "summary": "pytest suites that start from the backends and assert each service sent the right signals.",
+   "parent": "shop/build",
+   "tech": [
+    "python",
+    "pytest"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": "test/telemetry"
+    }
+   ],
+   "tags": [
+    "tests"
+   ]
+  }
+ ]
+}

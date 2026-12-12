@@ -1,0 +1,711 @@
+{
+ "relationships": [
+  {
+   "id": "shop/loadgen-calls-agent",
+   "kind": "calls",
+   "from": "shop/edge/load-generator",
+   "to": "shop/ai/agent",
+   "label": "HTTP /prompt",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/load-generator/locustfile.py",
+     "find": "f\"http://{agent_endpoint}:{agent_port}/prompt\","
+    }
+   ]
+  },
+  {
+   "id": "shop/loadgen-reads-flags",
+   "kind": "calls",
+   "from": "shop/edge/load-generator",
+   "to": "shop/flags/flagd",
+   "label": "OFREP",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/load-generator/locustfile.py",
+     "find": "flood_count = get_flagd_value(\"loadGeneratorFloodHomepage\")"
+    }
+   ]
+  },
+  {
+   "id": "shop/checkout-calls-cart",
+   "kind": "calls",
+   "from": "shop/services/checkout/main",
+   "to": "shop/services/cart/service",
+   "label": "gRPC",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/checkout/main.go",
+     "find": "svc.cartSvcClient = pb.NewCartServiceClient(c)"
+    }
+   ]
+  },
+  {
+   "id": "shop/checkout-calls-catalog",
+   "kind": "calls",
+   "from": "shop/services/checkout/main",
+   "to": "shop/services/product-catalog/main",
+   "label": "gRPC",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/checkout/main.go",
+     "find": "svc.productCatalogSvcClient = pb.NewProductCatalogServiceClient(c)"
+    }
+   ]
+  },
+  {
+   "id": "shop/checkout-calls-currency",
+   "kind": "calls",
+   "from": "shop/services/checkout/main",
+   "to": "shop/services/currency",
+   "label": "gRPC",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/checkout/main.go",
+     "find": "svc.currencySvcClient = pb.NewCurrencyServiceClient(c)"
+    }
+   ]
+  },
+  {
+   "id": "shop/checkout-calls-shipping",
+   "kind": "calls",
+   "from": "shop/services/checkout/main",
+   "to": "shop/services/shipping",
+   "label": "HTTP",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/checkout/main.go",
+     "find": "cs.shippingSvcAddr+\"/get-quote\"",
+     "note": "quote"
+    },
+    {
+     "source": "shop",
+     "path": "src/checkout/main.go",
+     "find": "cs.shippingSvcAddr+\"/ship-order\"",
+     "note": "ship"
+    }
+   ]
+  },
+  {
+   "id": "shop/checkout-calls-payment",
+   "kind": "calls",
+   "from": "shop/services/checkout/main",
+   "to": "shop/services/payment/charge",
+   "label": "gRPC",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/checkout/main.go",
+     "find": "svc.paymentSvcClient = pb.NewPaymentServiceClient(c)"
+    }
+   ]
+  },
+  {
+   "id": "shop/checkout-calls-email",
+   "kind": "calls",
+   "from": "shop/services/checkout/main",
+   "to": "shop/services/email",
+   "label": "HTTP",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/checkout/main.go",
+     "find": "cs.emailSvcAddr+\"/send_order_confirmation\""
+    }
+   ]
+  },
+  {
+   "id": "shop/checkout-publishes-order",
+   "kind": "writes",
+   "from": "shop/services/checkout/kafka",
+   "to": "shop/data/kafka/orders",
+   "label": "produce",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/checkout/main.go",
+     "find": "case cs.KafkaProducerClient.Input() <- &msg:"
+    }
+   ],
+   "notes": [
+    {
+     "aspect": "risk",
+     "text": "The send waits for the broker's acknowledgement inside the request, so a slow broker slows PlaceOrder.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/checkout/main.go",
+       "find": "case successMsg := <-cs.KafkaProducerClient.Successes():"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/checkout-reads-flags",
+   "kind": "calls",
+   "from": "shop/services/checkout/main",
+   "to": "shop/flags/flagd",
+   "label": "flagd",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/checkout/main.go",
+     "find": "err = openfeature.SetProvider(provider)"
+    }
+   ]
+  },
+  {
+   "id": "shop/checkout-tests-verify-main",
+   "kind": "verifies",
+   "from": "shop/services/checkout/tests",
+   "to": "shop/services/checkout/main",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/checkout/main_test.go",
+     "find": "func Test",
+     "nth": 1
+    }
+   ]
+  },
+  {
+   "id": "shop/checkout-tests-verify-money",
+   "kind": "verifies",
+   "from": "shop/services/checkout/tests",
+   "to": "shop/services/checkout/money",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/checkout/money/money_test.go",
+     "find": "func Test",
+     "nth": 1
+    }
+   ]
+  },
+  {
+   "id": "shop/checkout-tests-verify-kafka",
+   "kind": "verifies",
+   "from": "shop/services/checkout/tests",
+   "to": "shop/services/checkout/kafka",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/checkout/kafka/producer_test.go",
+     "find": "func Test",
+     "nth": 1
+    }
+   ]
+  },
+  {
+   "id": "shop/cart-service-uses-store",
+   "kind": "depends_on",
+   "from": "shop/services/cart/service",
+   "to": "shop/services/cart/store",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/cart/src/services/CartService.cs",
+     "find": "public CartService(ICartStore cartStore, ICartStore badCartStore, IFeatureClient featureFlagService)"
+    }
+   ]
+  },
+  {
+   "id": "shop/cart-pressure-uses-store",
+   "kind": "depends_on",
+   "from": "shop/services/cart/pressure",
+   "to": "shop/services/cart/store",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/cart/src/services/ValkeyMemoryPressureService.cs",
+     "find": "internal sealed class ValkeyMemoryPressureService(ValkeyCartStore cartStore, ILogger<ValkeyCartStore> logger) : BackgroundService"
+    }
+   ]
+  },
+  {
+   "id": "shop/cart-reads-valkey",
+   "kind": "reads",
+   "from": "shop/services/cart/store",
+   "to": "shop/data/valkey",
+   "label": "HGET",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/cart/src/cartstore/ValkeyCartStore.cs",
+     "find": "await db.HashGetAsync(userId, CartFieldName);",
+     "nth": 1
+    }
+   ]
+  },
+  {
+   "id": "shop/cart-writes-valkey",
+   "kind": "writes",
+   "from": "shop/services/cart/store",
+   "to": "shop/data/valkey",
+   "label": "HSET",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/cart/src/cartstore/ValkeyCartStore.cs",
+     "find": "await db.HashSetAsync(userId, [new HashEntry(CartFieldName, cart.ToByteArray())]);"
+    }
+   ]
+  },
+  {
+   "id": "shop/cart-reads-flags",
+   "kind": "calls",
+   "from": "shop/services/cart/program",
+   "to": "shop/flags/flagd",
+   "label": "flagd",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/cart/src/Program.cs",
+     "find": ".AddProvider(_ => new FlagdProvider())"
+    }
+   ]
+  },
+  {
+   "id": "shop/cart-store-reads-flags",
+   "kind": "calls",
+   "from": "shop/services/cart/store",
+   "to": "shop/flags/flagd",
+   "label": "flagd",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/cart/src/cartstore/ValkeyCartStore.cs",
+     "find": "await _featureClient.GetBooleanValueAsync(\"cartMetricCardinalityOverflow\", false);"
+    }
+   ]
+  },
+  {
+   "id": "shop/cart-reports-opamp",
+   "kind": "calls",
+   "from": "shop/services/cart/program",
+   "to": "shop/telemetry/opamp",
+   "label": "OpAMP",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/cart/src/Program.cs",
+     "find": "var opampEndpoint = builder.Configuration[\"OPAMP_SERVER_ENDPOINT\"];"
+    }
+   ]
+  },
+  {
+   "id": "shop/cart-tests-verify-service",
+   "kind": "verifies",
+   "from": "shop/services/cart/tests",
+   "to": "shop/services/cart/service",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/cart/tests/CartServiceTests.cs",
+     "find": "public class CartServiceTests"
+    }
+   ]
+  },
+  {
+   "id": "shop/cart-tests-verify-store",
+   "kind": "verifies",
+   "from": "shop/services/cart/tests",
+   "to": "shop/services/cart/store",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/cart/tests/ValkeyMemoryPressureTests.cs",
+     "find": "class ValkeyMemoryPressureTests"
+    }
+   ]
+  },
+  {
+   "id": "shop/catalog-reads-products",
+   "kind": "reads",
+   "from": "shop/services/product-catalog/main",
+   "to": "shop/data/postgres/products",
+   "label": "SQL",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/product-catalog/main.go",
+     "find": "// Query all products with categories"
+    }
+   ]
+  },
+  {
+   "id": "shop/catalog-locks-products",
+   "kind": "writes",
+   "from": "shop/services/product-catalog/main",
+   "to": "shop/data/postgres/products",
+   "label": "LOCK",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/product-catalog/main.go",
+     "find": "LOCK TABLE catalog.products IN ACCESS EXCLUSIVE MODE"
+    }
+   ],
+   "notes": [
+    {
+     "aspect": "risk",
+     "text": "This is the injected lock contention, not a real write: it only runs while productCatalogLockContention is on.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/product-catalog/main.go",
+       "find": "enabled := flags.ProductCatalogLockContention.Value(ctx, openfeature.NewTargetlessEvaluationContext(nil))"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/catalog-reads-flags",
+   "kind": "calls",
+   "from": "shop/services/product-catalog/main",
+   "to": "shop/flags/flagd",
+   "label": "flagd",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/product-catalog/main.go",
+     "find": "provider, err := newFeatureFlagProvider()"
+    }
+   ]
+  },
+  {
+   "id": "shop/recommendation-calls-catalog",
+   "kind": "calls",
+   "from": "shop/services/recommendation",
+   "to": "shop/services/product-catalog/main",
+   "label": "gRPC",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/recommendation/src/main/java/oteldemo/recommendation/RecommendationService.java",
+     "find": ".listProducts(Empty.getDefaultInstance()).getProductsList().stream()"
+    }
+   ]
+  },
+  {
+   "id": "shop/recommendation-reads-flags",
+   "kind": "calls",
+   "from": "shop/services/recommendation",
+   "to": "shop/flags/flagd",
+   "label": "flagd",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/recommendation/src/main/java/oteldemo/recommendation/RecommendationService.java",
+     "find": "if (featureFlags.getBooleanValue(CACHE_FAILURE_FLAG, false)) {"
+    }
+   ]
+  },
+  {
+   "id": "shop/recommendation-tests-verify",
+   "kind": "verifies",
+   "from": "shop/services/recommendation/tests",
+   "to": "shop/services/recommendation",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/recommendation/src/test/java/oteldemo/recommendation/RecommendationServiceTests.java",
+     "find": "class RecommendationServiceTests {"
+    }
+   ]
+  },
+  {
+   "id": "shop/ad-reads-flags",
+   "kind": "calls",
+   "from": "shop/services/ad",
+   "to": "shop/flags/flagd",
+   "label": "flagd",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/ad/src/main/java/oteldemo/AdService.java",
+     "find": "FlagdProvider flagdProvider = new FlagdProvider(options);"
+    }
+   ]
+  },
+  {
+   "id": "shop/ad-uses-problems",
+   "kind": "depends_on",
+   "from": "shop/services/ad",
+   "to": "shop/services/ad/problems",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/ad/src/main/java/oteldemo/AdService.java",
+     "find": "import oteldemo.problempattern.CPULoad;"
+    }
+   ]
+  },
+  {
+   "id": "shop/payment-reads-flags",
+   "kind": "calls",
+   "from": "shop/services/payment/charge",
+   "to": "shop/flags/flagd",
+   "label": "flagd",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/payment/charge.js",
+     "find": "await OpenFeature.getClient().getNumberValue(\"paymentFailure\", 0);"
+    }
+   ]
+  },
+  {
+   "id": "shop/payment-index-uses-charge",
+   "kind": "depends_on",
+   "from": "shop/services/payment",
+   "to": "shop/services/payment/charge",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/payment/index.js",
+     "find": "const charge = require('./charge')"
+    }
+   ]
+  },
+  {
+   "id": "shop/shipping-calls-quote",
+   "kind": "calls",
+   "from": "shop/services/shipping",
+   "to": "shop/services/quote",
+   "label": "HTTP",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/shipping/src/shipping_service/quote.rs",
+     "find": "\"/getquote\""
+    }
+   ]
+  },
+  {
+   "id": "shop/shipping-reads-flags",
+   "kind": "calls",
+   "from": "shop/services/shipping",
+   "to": "shop/flags/flagd",
+   "label": "flagd",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/shipping/src/main.rs",
+     "find": "let provider = FlagdProvider::new(FlagdOptions {"
+    }
+   ]
+  },
+  {
+   "id": "shop/email-reads-flags",
+   "kind": "calls",
+   "from": "shop/services/email",
+   "to": "shop/flags/flagd",
+   "label": "flagd",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/email/email_server.rb",
+     "find": "flag_key: \"emailMemoryLeak\""
+    }
+   ]
+  },
+  {
+   "id": "shop/accounting-reads-orders",
+   "kind": "reads",
+   "from": "shop/services/accounting/consumer",
+   "to": "shop/data/kafka/orders",
+   "label": "consume",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/accounting/Consumer.cs",
+     "find": "_consumer.Subscribe(TopicName);"
+    }
+   ]
+  },
+  {
+   "id": "shop/accounting-writes-order",
+   "kind": "writes",
+   "from": "shop/services/accounting/consumer",
+   "to": "shop/data/postgres/order",
+   "label": "EF Core",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/accounting/Consumer.cs",
+     "find": "dbContext.Add(orderEntity);"
+    }
+   ]
+  },
+  {
+   "id": "shop/accounting-writes-orderitem",
+   "kind": "writes",
+   "from": "shop/services/accounting/consumer",
+   "to": "shop/data/postgres/orderitem",
+   "label": "EF Core",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/accounting/Consumer.cs",
+     "find": "dbContext.Add(orderItem);"
+    }
+   ]
+  },
+  {
+   "id": "shop/accounting-writes-shipping",
+   "kind": "writes",
+   "from": "shop/services/accounting/consumer",
+   "to": "shop/data/postgres/shipping",
+   "label": "EF Core",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/accounting/Consumer.cs",
+     "find": "dbContext.Add(shipping);"
+    }
+   ]
+  },
+  {
+   "id": "shop/accounting-tests-verify",
+   "kind": "verifies",
+   "from": "shop/services/accounting/tests",
+   "to": "shop/services/accounting/consumer",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/accounting/tests/ConsumerTests.cs",
+     "find": "public class ConsumerTests"
+    }
+   ]
+  },
+  {
+   "id": "shop/fraud-reads-orders",
+   "kind": "reads",
+   "from": "shop/services/fraud-detection/main",
+   "to": "shop/data/kafka/orders",
+   "label": "consume",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/fraud-detection/src/main/kotlin/frauddetection/main.kt",
+     "find": "subscribe(listOf(topic))",
+     "nth": 1
+    }
+   ]
+  },
+  {
+   "id": "shop/fraud-reads-flags",
+   "kind": "calls",
+   "from": "shop/services/fraud-detection/main",
+   "to": "shop/flags/flagd",
+   "label": "flagd",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/fraud-detection/src/main/kotlin/frauddetection/main.kt",
+     "find": "val flagdProvider = FlagdProvider(options)"
+    }
+   ]
+  },
+  {
+   "id": "shop/fraud-tests-verify",
+   "kind": "verifies",
+   "from": "shop/services/fraud-detection/tests",
+   "to": "shop/services/fraud-detection/main",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/fraud-detection/src/test/kotlin/frauddetection/MainTest.kt",
+     "find": "class MainTest"
+    }
+   ]
+  },
+  {
+   "id": "shop/flagd-reads-file",
+   "kind": "reads",
+   "from": "shop/flags/flagd",
+   "to": "shop/flags/flag-file",
+   "label": "file watch",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "compose.yaml",
+     "find": "\"file:./etc/flagd/demo.flagd.json\""
+    }
+   ]
+  },
+  {
+   "id": "shop/storage-reads-file",
+   "kind": "reads",
+   "from": "shop/flags/flagd-ui/storage",
+   "to": "shop/flags/flag-file",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/flagd-ui/lib/flagd_ui/storage.ex",
+     "find": "case File.read(@file_path) do"
+    }
+   ]
+  },
+  {
+   "id": "shop/storage-writes-file",
+   "kind": "writes",
+   "from": "shop/flags/flagd-ui/storage",
+   "to": "shop/flags/flag-file",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/flagd-ui/lib/flagd_ui/storage.ex",
+     "find": "File.rename!(tmp_path, @file_path)"
+    }
+   ]
+  },
+  {
+   "id": "shop/flag-ui-uses-storage",
+   "kind": "depends_on",
+   "from": "shop/flags/flagd-ui/web",
+   "to": "shop/flags/flagd-ui/storage",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/flagd-ui/lib/flagd_ui_web/live/dashboard.ex",
+     "find": "Phoenix.PubSub.subscribe(FlagdUi.PubSub, FlagdUi.Storage.topic())"
+    }
+   ]
+  },
+  {
+   "id": "shop/flag-ui-uses-scheduler",
+   "kind": "depends_on",
+   "from": "shop/flags/flagd-ui/web",
+   "to": "shop/flags/flagd-ui/scheduler",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/flagd-ui/lib/flagd_ui_web/live/scheduler.ex",
+     "find": "case FlagdUi.Scheduler.start_schedule(config) do"
+    }
+   ]
+  },
+  {
+   "id": "shop/scheduler-uses-storage",
+   "kind": "depends_on",
+   "from": "shop/flags/flagd-ui/scheduler",
+   "to": "shop/flags/flagd-ui/storage",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/flagd-ui/lib/flagd_ui/scheduler.ex",
+     "find": "def handle_info({:revert, epoch, flag}, %{running: true, epoch: epoch} = state) do"
+    }
+   ]
+  }
+ ]
+}

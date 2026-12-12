@@ -1,0 +1,101 @@
+{
+ "entities": [
+  {
+   "id": "shop/ai/mcp",
+   "runtime": {
+    "loggers": [
+     "mcp.src.mcp_server.astronomy_shop_mcp_server"
+    ]
+   }
+  },
+  {
+   "id": "shop/edge/load-generator",
+   "runtime": {
+    "spans": [
+     "browser_add_to_cart",
+     "browser_change_currency",
+     "user_add_to_cart",
+     "user_ask_agent",
+     "user_browse_product",
+     "user_checkout_multi",
+     "user_checkout_single",
+     "user_flood_home",
+     "user_get_ads",
+     "user_get_recommendations",
+     "user_index",
+     "user_session_start",
+     "user_view_cart"
+    ]
+   }
+  },
+  {
+   "id": "shop/flags/flagd",
+   "runtime": {
+    "service": "flagd"
+   }
+  },
+  {
+   "id": "shop/services/accounting/consumer",
+   "runtime": {
+    "loggers": [
+     "Consumer"
+    ],
+    "spans": [
+     "order-consumed"
+    ]
+   }
+  },
+  {
+   "id": "shop/services/cart/pressure",
+   "runtime": {
+    "loggers": [
+     "ValkeyCartStore"
+    ]
+   }
+  },
+  {
+   "id": "shop/services/cart/program",
+   "runtime": {
+    "loggers": [
+     "Program",
+     "ValkeyCartStore"
+    ],
+    "routes": [
+     "GET /"
+    ]
+   }
+  },
+  {
+   "id": "shop/services/cart/service",
+   "runtime": {
+    "loggers": [
+     "HealthServiceImpl"
+    ]
+   }
+  },
+  {
+   "id": "shop/services/cart/store",
+   "runtime": {
+    "loggers": [
+     "ValkeyCartStore"
+    ]
+   }
+  },
+  {
+   "id": "shop/services/checkout/main",
+   "runtime": {
+    "spans": [
+     "prepareOrderItemsAndShippingQuoteFromCart"
+    ]
+   }
+  },
+  {
+   "id": "shop/services/payment/charge",
+   "runtime": {
+    "spans": [
+     "charge"
+    ]
+   }
+  }
+ ]
+}

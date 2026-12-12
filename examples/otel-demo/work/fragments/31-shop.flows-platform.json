@@ -1,0 +1,758 @@
+{
+ "flows": [
+  {
+   "id": "shop/order-accounted",
+   "name": "An order is recorded",
+   "trigger": "A new message appears on the orders topic.",
+   "summary": "The only place an order is stored for good.",
+   "steps": [
+    {
+     "at": "shop/services/accounting/consumer",
+     "caption": "The background consumer polls Kafka.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/accounting/Consumer.cs",
+       "find": "var consumeResult = _consumer.Consume(stoppingToken);"
+      }
+     ]
+    },
+    {
+     "at": "shop/data/kafka/orders",
+     "caption": "The next order message is taken from the topic.",
+     "via": "shop/accounting-reads-orders",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/accounting/Consumer.cs",
+       "find": "_consumer.Subscribe(TopicName);"
+      }
+     ],
+     "carries": "OrderResult protobuf"
+    },
+    {
+     "at": "shop/data/postgres/order",
+     "caption": "The order row is added.",
+     "via": "shop/accounting-writes-order",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/accounting/Consumer.cs",
+       "find": "dbContext.Add(orderEntity);"
+      }
+     ]
+    },
+    {
+     "at": "shop/data/postgres/orderitem",
+     "caption": "One row per order line is added.",
+     "via": "shop/accounting-writes-orderitem",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/accounting/Consumer.cs",
+       "find": "dbContext.Add(orderItem);"
+      }
+     ]
+    },
+    {
+     "at": "shop/data/postgres/shipping",
+     "caption": "The shipping row is added and all three are saved together.",
+     "via": "shop/accounting-writes-shipping",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/accounting/Consumer.cs",
+       "find": "dbContext.SaveChanges();"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/order-screened",
+   "name": "An order is screened",
+   "trigger": "A new message appears on the orders topic.",
+   "summary": "The second consumer: metrics per order, and two ways to fall behind.",
+   "steps": [
+    {
+     "at": "shop/services/fraud-detection/main",
+     "caption": "The consumer polls the orders topic.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/fraud-detection/src/main/kotlin/frauddetection/main.kt",
+       "find": "subscribe(listOf(topic))",
+       "nth": 1
+      }
+     ]
+    },
+    {
+     "at": "shop/data/kafka/orders",
+     "caption": "A batch of order messages is taken.",
+     "via": "shop/fraud-reads-orders",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/fraud-detection/src/main/kotlin/frauddetection/main.kt",
+       "find": "val orders = OrderResult.parseFrom(record.value())"
+      }
+     ],
+     "carries": "OrderResult protobuf"
+    },
+    {
+     "at": "shop/flags/flagd",
+     "caption": "kafkaQueueProblems and kafkaConsumerDead decide whether it sleeps or leaves the group.",
+     "via": "shop/fraud-reads-flags",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/fraud-detection/src/main/kotlin/frauddetection/main.kt",
+       "find": "val intValue = client.getIntegerValue(ff, 0)"
+      }
+     ]
+    },
+    {
+     "at": "shop/telemetry/collector/otlp",
+     "caption": "Order and sales metrics leave for the collector.",
+     "via": "shop/services-export-otlp",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/fraud-detection/src/main/kotlin/frauddetection/main.kt",
+       "find": "val orderMetrics = OrderMetrics(GlobalOpenTelemetry.get())"
+      }
+     ],
+     "carries": "demo.business.orders"
+    }
+   ]
+  },
+  {
+   "id": "shop/flag-switched",
+   "name": "A failure flag is switched on",
+   "trigger": "An operator picks a variant on the /feature dashboard.",
+   "summary": "From a click in the UI to a service that starts failing.",
+   "steps": [
+    {
+     "at": "shop/flags/flagd-ui/web",
+     "caption": "The dashboard receives the flag and the chosen variant.",
+     "via": "shop/operator-opens-flag-ui",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/flagd-ui/lib/flagd_ui_web/live/dashboard.ex",
+       "find": "GenServer.cast(Storage, {:write, target, variant})"
+      }
+     ]
+    },
+    {
+     "at": "shop/flags/flagd-ui/storage",
+     "caption": "Storage changes the flag's default variant in memory.",
+     "via": "shop/flag-ui-uses-storage",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/flagd-ui/lib/flagd_ui/storage.ex",
+       "find": "def handle_cast({:write, flag_name, flag_value}, state) do"
+      }
+     ]
+    },
+    {
+     "at": "shop/flags/flag-file",
+     "caption": "The whole file is rewritten through a temporary file and a rename.",
+     "via": "shop/storage-writes-file",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/flagd-ui/lib/flagd_ui/storage.ex",
+       "find": "File.rename!(tmp_path, @file_path)"
+      }
+     ],
+     "carries": "the flag file"
+    },
+    {
+     "at": "shop/flags/flagd",
+     "caption": "flagd sees the file change and reloads its flags.",
+     "via": "shop/flagd-reads-file",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "compose.yaml",
+       "find": "\"file:./etc/flagd/demo.flagd.json\""
+      }
+     ]
+    },
+    {
+     "at": "shop/services/payment/charge",
+     "caption": "The next charge evaluates paymentFailure and may now fail.",
+     "via": "shop/payment-reads-flags",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/payment/charge.js",
+       "find": "await OpenFeature.getClient().getNumberValue(\"paymentFailure\", 0);"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/flags-scheduled",
+   "name": "Flags flip on a schedule",
+   "trigger": "A schedule started on /feature/scheduler reaches its next interval.",
+   "summary": "Faults that come and go by themselves, for unattended demos.",
+   "steps": [
+    {
+     "at": "shop/flags/flagd-ui/scheduler",
+     "caption": "The interval timer fires and the scheduler picks its flags.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/flagd-ui/lib/flagd_ui/scheduler.ex",
+       "find": "def handle_info({:begin_interval, epoch}, %{running: true, epoch: epoch} = state) do"
+      }
+     ]
+    },
+    {
+     "at": "shop/flags/flagd-ui/storage",
+     "caption": "Each chosen flag is switched on, and a revert timer is set.",
+     "via": "shop/scheduler-uses-storage",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/flagd-ui/lib/flagd_ui/scheduler.ex",
+       "find": "revert_timer = Process.send_after(self(), {:revert, epoch, flag}, duration_ms)"
+      }
+     ]
+    },
+    {
+     "at": "shop/flags/flag-file",
+     "caption": "The file is rewritten with the flag on.",
+     "via": "shop/storage-writes-file"
+    },
+    {
+     "at": "shop/flags/flagd",
+     "caption": "flagd reloads. Services see the fault until the revert timer turns it off.",
+     "via": "shop/flagd-reads-file"
+    }
+   ]
+  },
+  {
+   "id": "shop/load-generated",
+   "name": "Simulated shoppers shop",
+   "trigger": "The load generator starts with the stack and never stops.",
+   "summary": "Where the demo's background traffic comes from.",
+   "steps": [
+    {
+     "at": "shop/edge/load-generator",
+     "caption": "Each Locust user waits 1 to 10 seconds, then picks a weighted task.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/load-generator/locustfile.py",
+       "find": "wait_time = between(1, 10)"
+      }
+     ]
+    },
+    {
+     "at": "shop/edge/front-door",
+     "caption": "The task calls the shop through the proxy, like a browser would.",
+     "via": "shop/loadgen-calls-shop",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/load-generator/locustfile.py",
+       "find": "self.client.get(\"/api/cart\")"
+      }
+     ],
+     "carries": "baggage synthetic_request=true"
+    },
+    {
+     "at": "shop/edge/proxy",
+     "caption": "Envoy routes it to the frontend.",
+     "via": "shop/front-door-to-proxy"
+    },
+    {
+     "at": "shop/edge/frontend/api",
+     "caption": "The same /api routes a real shopper uses do the work.",
+     "via": "shop/proxy-routes-frontend"
+    },
+    {
+     "at": "shop/ai/agent",
+     "caption": "One task posts a question straight to the agent.",
+     "via": "shop/loadgen-calls-agent",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/load-generator/locustfile.py",
+       "find": "f\"http://{agent_endpoint}:{agent_port}/prompt\","
+      }
+     ],
+     "condition": "Only in the agentic stack."
+    }
+   ]
+  },
+  {
+   "id": "shop/assistant-asked",
+   "name": "The assistant is asked",
+   "trigger": "A shopper types a question into the chat at /chatbot.",
+   "summary": "A question becomes model calls and tool calls, and the tools use the public API.",
+   "steps": [
+    {
+     "at": "shop/edge/front-door",
+     "caption": "The chat request reaches Envoy.",
+     "via": "shop/shopper-opens-shop"
+    },
+    {
+     "at": "shop/edge/proxy",
+     "caption": "Envoy starts the trace and picks a route by path prefix.",
+     "via": "shop/front-door-to-proxy",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/frontend-proxy/envoy.tmpl.yaml",
+       "find": "stat_prefix: ingress_http"
+      }
+     ]
+    },
+    {
+     "at": "shop/ai/chatbot",
+     "caption": "The Gradio page takes the message and history.",
+     "via": "shop/proxy-routes-chatbot",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/chatbot/src/chat_interface/chat_interface.py",
+       "find": "def chat_with_agent(self, message, history, request: gr.Request):"
+      }
+     ]
+    },
+    {
+     "at": "shop/ai/agent",
+     "caption": "The message is posted to /prompt and a ReAct agent is built for it.",
+     "via": "shop/chatbot-calls-agent",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/agent/src/agents/agents.py",
+       "find": "self.app.post(\"/prompt\")(self.handle_prompt)"
+      }
+     ]
+    },
+    {
+     "at": "shop/ai/llm",
+     "caption": "The model decides whether to answer or call a tool.",
+     "via": "shop/agent-calls-llm",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/agent/src/agents/agents.py",
+       "find": "result = await agent.ainvoke("
+      }
+     ]
+    },
+    {
+     "at": "shop/ai/mcp",
+     "caption": "The chosen tool is invoked over MCP.",
+     "via": "shop/agent-calls-mcp",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/agent/src/agents/agents.py",
+       "find": "return await self.mcp_server.list_tools()"
+      }
+     ],
+     "condition": "Only when MCP_ENABLED is True. Otherwise the tool runs inside the agent."
+    },
+    {
+     "at": "shop/ai/tools",
+     "caption": "The tool function builds an HTTP request.",
+     "via": "shop/mcp-uses-tools",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/mcp/src/mcp_server/astronomy_shop_mcp_server.py",
+       "find": "self.mcp.tool(\"add_to_cart\")(tools.add_to_cart)"
+      }
+     ]
+    },
+    {
+     "at": "shop/edge/frontend/api",
+     "caption": "The shop API is called exactly as a browser would call it.",
+     "via": "shop/tools-call-api",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/shared/tools.py",
+       "find": "url = f\"http://{BASE_URL}/api/checkout\""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/telemetry-exported",
+   "name": "Telemetry reaches the backends",
+   "trigger": "A service's SDK exports a batch of spans, metrics or logs.",
+   "summary": "The path every signal takes, and where sensitive data is removed.",
+   "steps": [
+    {
+     "at": "shop/telemetry/collector/otlp",
+     "caption": "The batch arrives over OTLP.",
+     "via": "shop/services-export-otlp",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/otel-collector/otelcol-config.yml",
+       "find": "endpoint: ${env:OTEL_COLLECTOR_HOST}:${env:OTEL_COLLECTOR_PORT_HTTP}"
+      }
+     ]
+    },
+    {
+     "at": "shop/telemetry/collector",
+     "caption": "Spans are sanitised and redacted, and span metrics are derived from them.",
+     "via": "shop/otlp-feeds-collector",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/otel-collector/otelcol-config.yml",
+       "find": "processors: [resource_detection, memory_limiter, transform/sanitize_spans, gen_ai_normalizer, transform/redact_sensitive_data, redaction]"
+      }
+     ]
+    },
+    {
+     "at": "shop/telemetry/jaeger",
+     "caption": "Traces are sent to Jaeger.",
+     "via": "shop/collector-writes-jaeger",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/otel-collector/otelcol-config-observability.yml",
+       "find": "endpoint: \"jaeger:4317\""
+      }
+     ],
+     "carries": "traces",
+     "condition": "Only with the observability stack."
+    },
+    {
+     "at": "shop/telemetry/prometheus",
+     "caption": "Metrics are pushed to Prometheus.",
+     "via": "shop/collector-writes-prometheus",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/otel-collector/otelcol-config-observability.yml",
+       "find": "endpoint: \"http://prometheus:9090/api/v1/otlp\""
+      }
+     ],
+     "carries": "metrics"
+    },
+    {
+     "at": "shop/telemetry/opensearch",
+     "caption": "Logs are indexed in OpenSearch.",
+     "via": "shop/collector-writes-opensearch",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/otel-collector/otelcol-config-observability.yml",
+       "find": "endpoint: \"http://opensearch:9200\""
+      }
+     ],
+     "carries": "logs"
+    },
+    {
+     "at": "shop/telemetry/grafana",
+     "caption": "Dashboards query all three and link them to each other.",
+     "via": "shop/grafana-reads-prometheus",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/grafana/provisioning/datasources/default.yaml",
+       "find": "url: http://prometheus:9090"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/valkey-pressured",
+   "name": "Valkey is pushed out of memory",
+   "trigger": "The cart's background loop finds valkeyMemoryPressure switched on.",
+   "summary": "A fault applied to the datastore itself, then lifted when the flag goes off.",
+   "steps": [
+    {
+     "at": "shop/services/cart/pressure",
+     "caption": "The loop wakes and asks the store to reconcile.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/cart/src/services/ValkeyMemoryPressureService.cs",
+       "find": "protected override async Task ExecuteAsync(CancellationToken stoppingToken)"
+      }
+     ]
+    },
+    {
+     "at": "shop/services/cart/store",
+     "caption": "The store reads the flag and compares it with what it last applied.",
+     "via": "shop/cart-pressure-uses-store",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/cart/src/cartstore/ValkeyCartStore.cs",
+       "find": "await ValkeyMemoryPressure.ReconcileAsync("
+      }
+     ]
+    },
+    {
+     "at": "shop/flags/flagd",
+     "caption": "valkeyMemoryPressure is evaluated.",
+     "via": "shop/cart-store-reads-flags"
+    },
+    {
+     "at": "shop/data/valkey",
+     "caption": "maxmemory is set just under current use with no eviction, so cart writes fail.",
+     "via": "shop/cart-writes-valkey",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/cart/src/cartstore/ValkeyMemoryPressure.cs",
+       "find": "var setPolicy = transaction.ExecuteAsync(\"CONFIG\", \"SET\", \"maxmemory-policy\", \"noeviction\");"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/mobile-shops",
+   "name": "A mobile shopper browses",
+   "trigger": "Someone opens the React Native app.",
+   "summary": "The app is a second client of the same API.",
+   "steps": [
+    {
+     "at": "shop/edge/mobile",
+     "caption": "The products tab loads.",
+     "via": "shop/mobile-shopper-uses-app",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/react-native-app/gateways/Api.gateway.ts",
+       "find": "url: `${basePath}/products`,"
+      }
+     ]
+    },
+    {
+     "at": "shop/edge/front-door",
+     "caption": "The request goes to the proxy on the developer's machine.",
+     "via": "shop/mobile-calls-api",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/react-native-app/utils/Localhost.ts",
+       "find": "// The Android emulator has a special loopback for localhost"
+      }
+     ]
+    },
+    {
+     "at": "shop/edge/proxy",
+     "caption": "Envoy routes it to the frontend.",
+     "via": "shop/front-door-to-proxy"
+    },
+    {
+     "at": "shop/edge/frontend/api",
+     "caption": "The same /api routes answer.",
+     "via": "shop/proxy-routes-frontend"
+    }
+   ]
+  },
+  {
+   "id": "shop/stack-started",
+   "name": "The stack is started",
+   "trigger": "An operator runs make start.",
+   "summary": "From one command to a shop on port 8080.",
+   "steps": [
+    {
+     "at": "shop/build/make",
+     "caption": "The start target picks its compose files.",
+     "via": "shop/operator-runs-make",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "Makefile",
+       "find": "DOCKER_COMPOSE_FILES_FULL=$(DOCKER_COMPOSE_FILES_CORE) -f compose.full.yaml"
+      }
+     ]
+    },
+    {
+     "at": "shop/build/compose",
+     "caption": "docker compose merges the files into one stack.",
+     "via": "shop/make-runs-compose",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "compose.full.yaml",
+       "find": "# Patch checkout to add Kafka dependency in full mode"
+      }
+     ]
+    },
+    {
+     "at": "shop/build/images",
+     "caption": "Images are pulled from ghcr.io, or built locally first.",
+     "via": "shop/compose-consumes-images",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": ".env",
+       "find": "IMAGE_NAME=ghcr.io/open-telemetry/demo"
+      }
+     ]
+    },
+    {
+     "at": "shop/edge/front-door",
+     "caption": "Envoy starts last, once the frontend and the tools it routes to are healthy.",
+     "via": "shop/compose-starts-front-door",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "compose.yaml",
+       "find": "# Frontend Proxy (Envoy)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/pr-checked",
+   "name": "A pull request is checked",
+   "trigger": "A contributor opens or updates a pull request.",
+   "summary": "Lint, schema check, image builds, then tests that read real telemetry.",
+   "steps": [
+    {
+     "at": "shop/build/ci",
+     "caption": "The checks workflow starts.",
+     "via": "shop/contributor-opens-pr",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": ".github/workflows/checks.yml",
+       "find": "pull_request:"
+      }
+     ]
+    },
+    {
+     "at": "shop/telemetry/schema",
+     "caption": "Weaver checks the telemetry registry.",
+     "via": "shop/ci-checks-schema",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": ".github/workflows/checks.yml",
+       "find": "weaver-check:",
+       "nth": 1
+      }
+     ]
+    },
+    {
+     "at": "shop/build/images",
+     "caption": "Images are built for the services the change touches.",
+     "via": "shop/ci-builds-images",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": ".github/workflows/build-images.yml",
+       "find": "/.github/workflows/component-build-images.yml"
+      }
+     ]
+    },
+    {
+     "at": "shop/build/make",
+     "caption": "Once a maintainer approves, CI starts the full stack.",
+     "via": "shop/ci-runs-make",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": ".github/workflows/run-telemetry-tests.yml",
+       "find": "\"$REVIEW_STATE\" == \"approved\""
+      }
+     ]
+    },
+    {
+     "at": "shop/build/trace-tests",
+     "caption": "The pytest container runs against the live stack.",
+     "via": "shop/make-runs-trace-tests",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "Makefile",
+       "find": "run-telemetry-tests: start"
+      }
+     ]
+    },
+    {
+     "at": "shop/telemetry/jaeger",
+     "caption": "Tests read back traces and assert each service sent what it should.",
+     "via": "shop/trace-tests-read-jaeger",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "test/telemetry/conftest.py",
+       "find": "f\"{jaeger_url}/jaeger/ui/api/v3/traces\","
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/contract-changed",
+   "name": "The contract is changed",
+   "trigger": "A contributor edits pb/demo.proto.",
+   "summary": "One file changes and generated code in three places has to follow.",
+   "steps": [
+    {
+     "at": "shop/proto",
+     "caption": "A message or RPC is added to demo.proto.",
+     "via": "shop/contributor-edits-proto"
+    },
+    {
+     "at": "shop/build/tools",
+     "caption": "make docker-generate-protobuf runs protoc in containers.",
+     "via": "shop/tools-consume-proto",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "docker-gen-proto.sh",
+       "find": "gen_proto_go checkout"
+      }
+     ]
+    },
+    {
+     "at": "shop/services/checkout/genproto",
+     "caption": "Go stubs for checkout are rewritten.",
+     "via": "shop/tools-generate-checkout-stubs"
+    },
+    {
+     "at": "shop/services/product-catalog/generated",
+     "caption": "Go stubs for the catalogue are rewritten.",
+     "via": "shop/tools-generate-catalog-stubs",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "docker-gen-proto.sh",
+       "find": "gen_proto_go product-catalog"
+      }
+     ]
+    },
+    {
+     "at": "shop/edge/frontend/protos",
+     "caption": "TypeScript types for the frontend are rewritten.",
+     "via": "shop/tools-generate-frontend-stubs",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "docker-gen-proto.sh",
+       "find": "gen_proto_ts frontend"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

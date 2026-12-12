@@ -1,0 +1,58 @@
+{
+ "entities": [
+  {
+   "id": "shop/edge/mobile",
+   "tags": [
+    "entry-point"
+   ]
+  },
+  {
+   "id": "shop/edge/load-generator",
+   "tags": [
+    "entry-point"
+   ]
+  },
+  {
+   "id": "shop/services/accounting/consumer",
+   "tags": [
+    "entry-point"
+   ]
+  },
+  {
+   "id": "shop/services/fraud-detection/main",
+   "tags": [
+    "entry-point"
+   ]
+  },
+  {
+   "id": "shop/services/cart/pressure",
+   "tags": [
+    "entry-point"
+   ]
+  },
+  {
+   "id": "shop/flags/flagd-ui/scheduler",
+   "tags": [
+    "entry-point"
+   ]
+  },
+  {
+   "id": "shop/build/make",
+   "tags": [
+    "entry-point"
+   ]
+  },
+  {
+   "id": "shop/build/ci",
+   "tags": [
+    "entry-point"
+   ]
+  },
+  {
+   "id": "shop/proto",
+   "tags": [
+    "entry-point"
+   ]
+  }
+ ]
+}

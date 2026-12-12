@@ -1,0 +1,784 @@
+{
+ "relationships": [
+  {
+   "id": "shop/pages-use-ui",
+   "kind": "depends_on",
+   "from": "shop/edge/frontend/pages",
+   "to": "shop/edge/frontend/ui",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/frontend/pages/404.tsx",
+     "lines": [
+      6,
+      6
+     ]
+    },
+    {
+     "source": "shop",
+     "path": "src/frontend/pages/500.tsx",
+     "lines": [
+      6,
+      6
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/api-uses-rpc-gateways",
+   "kind": "depends_on",
+   "from": "shop/edge/frontend/api",
+   "to": "shop/edge/frontend/rpc-gateways",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/frontend/pages/api/cart.ts",
+     "lines": [
+      5,
+      5
+     ]
+    },
+    {
+     "source": "shop",
+     "path": "src/frontend/pages/api/checkout.ts",
+     "lines": [
+      9,
+      9
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/api-uses-telemetry",
+   "kind": "depends_on",
+   "from": "shop/edge/frontend/api",
+   "to": "shop/edge/frontend/telemetry",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/frontend/pages/api/cart.ts",
+     "lines": [
+      9,
+      9
+     ]
+    },
+    {
+     "source": "shop",
+     "path": "src/frontend/pages/api/checkout.ts",
+     "lines": [
+      7,
+      7
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/rpc-gateways-use-protos",
+   "kind": "depends_on",
+   "from": "shop/edge/frontend/rpc-gateways",
+   "to": "shop/edge/frontend/protos",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/frontend/gateways/http/Shipping.gateway.ts",
+     "lines": [
+      4,
+      4
+     ]
+    },
+    {
+     "source": "shop",
+     "path": "src/frontend/gateways/rpc/Ad.gateway.ts",
+     "lines": [
+      5,
+      5
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/ui-uses-client-gateway",
+   "kind": "depends_on",
+   "from": "shop/edge/frontend/ui",
+   "to": "shop/edge/frontend/client-gateway",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/frontend/components/Cart/CartDetail.tsx",
+     "lines": [
+      9,
+      9
+     ]
+    },
+    {
+     "source": "shop",
+     "path": "src/frontend/components/CartItems/CartItems.tsx",
+     "lines": [
+      6,
+      6
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/pages-use-telemetry",
+   "kind": "depends_on",
+   "from": "shop/edge/frontend/pages",
+   "to": "shop/edge/frontend/telemetry",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/frontend/pages/_app.tsx",
+     "lines": [
+      12,
+      12
+     ]
+    },
+    {
+     "source": "shop",
+     "path": "src/frontend/pages/index.tsx",
+     "lines": [
+      12,
+      12
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/cart-program-uses-service",
+   "kind": "depends_on",
+   "from": "shop/services/cart/program",
+   "to": "shop/services/cart/service",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/cart/src/Program.cs",
+     "lines": [
+      124,
+      124
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/catalog-uses-generated",
+   "kind": "depends_on",
+   "from": "shop/services/product-catalog/main",
+   "to": "shop/services/product-catalog/generated",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/product-catalog/main.go",
+     "lines": [
+      40,
+      40
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/agent-uses-tools",
+   "kind": "depends_on",
+   "from": "shop/ai/agent",
+   "to": "shop/ai/tools",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/agent/Dockerfile",
+     "lines": [
+      19,
+      19
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/mcp-uses-tools",
+   "kind": "depends_on",
+   "from": "shop/ai/mcp",
+   "to": "shop/ai/tools",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/mcp/Dockerfile",
+     "lines": [
+      19,
+      19
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/cart-program-uses-pressure",
+   "kind": "depends_on",
+   "from": "shop/services/cart/program",
+   "to": "shop/services/cart/pressure",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/cart/src/Program.cs",
+     "lines": [
+      53,
+      53
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/checkout-uses-flags",
+   "kind": "depends_on",
+   "from": "shop/services/checkout/main",
+   "to": "shop/services/checkout/flags",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/checkout/main.go",
+     "lines": [
+      46,
+      46
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/checkout-uses-genproto",
+   "kind": "depends_on",
+   "from": "shop/services/checkout/main",
+   "to": "shop/services/checkout/genproto",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/checkout/main.go",
+     "lines": [
+      47,
+      47
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/checkout-uses-kafka",
+   "kind": "depends_on",
+   "from": "shop/services/checkout/main",
+   "to": "shop/services/checkout/kafka",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/checkout/main.go",
+     "lines": [
+      48,
+      48
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/checkout-uses-money",
+   "kind": "depends_on",
+   "from": "shop/services/checkout/main",
+   "to": "shop/services/checkout/money",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/checkout/main.go",
+     "lines": [
+      49,
+      49
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/shopper-opens-shop",
+   "kind": "calls",
+   "from": "shop/people/shopper",
+   "to": "shop/edge/front-door",
+   "label": "browser",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/frontend-proxy/envoy.tmpl.yaml",
+     "find": "port_value: ${ENVOY_PORT}"
+    }
+   ]
+  },
+  {
+   "id": "shop/mobile-shopper-uses-app",
+   "kind": "calls",
+   "from": "shop/people/mobile-shopper",
+   "to": "shop/edge/mobile",
+   "label": "taps"
+  },
+  {
+   "id": "shop/operator-opens-flag-ui",
+   "kind": "calls",
+   "from": "shop/people/operator",
+   "to": "shop/flags/flagd-ui/web",
+   "label": "browser",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/frontend-proxy/envoy.tmpl.yaml",
+     "find": "match: { prefix: \"/feature\" }"
+    }
+   ]
+  },
+  {
+   "id": "shop/operator-runs-make",
+   "kind": "calls",
+   "from": "shop/people/operator",
+   "to": "shop/build/make",
+   "label": "make start",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "Makefile",
+     "find": "start:",
+     "nth": 1
+    }
+   ]
+  },
+  {
+   "id": "shop/operator-reads-dashboards",
+   "kind": "calls",
+   "from": "shop/people/operator",
+   "to": "shop/telemetry/grafana",
+   "label": "browser",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/frontend-proxy/envoy.tmpl.yaml",
+     "find": "match: { prefix: \"/grafana/\" }"
+    }
+   ]
+  },
+  {
+   "id": "shop/contributor-opens-pr",
+   "kind": "calls",
+   "from": "shop/people/contributor",
+   "to": "shop/build/ci",
+   "label": "pull request",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": ".github/workflows/checks.yml",
+     "find": "pull_request:"
+    }
+   ]
+  },
+  {
+   "id": "shop/contributor-edits-proto",
+   "kind": "calls",
+   "from": "shop/people/contributor",
+   "to": "shop/proto",
+   "label": "edits"
+  },
+  {
+   "id": "shop/front-door-to-proxy",
+   "kind": "calls",
+   "from": "shop/edge/front-door",
+   "to": "shop/edge/proxy",
+   "label": "HTTP",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/frontend-proxy/envoy.tmpl.yaml",
+     "find": "stat_prefix: ingress_http"
+    }
+   ]
+  },
+  {
+   "id": "shop/proxy-routes-frontend",
+   "kind": "calls",
+   "from": "shop/edge/proxy",
+   "to": "shop/edge/frontend",
+   "label": "/",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/frontend-proxy/envoy.tmpl.yaml",
+     "find": "route: { cluster: frontend }"
+    }
+   ]
+  },
+  {
+   "id": "shop/proxy-routes-images",
+   "kind": "calls",
+   "from": "shop/edge/proxy",
+   "to": "shop/edge/image-provider",
+   "label": "/images",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/frontend-proxy/envoy.tmpl.yaml",
+     "find": "match: { prefix: \"/images/\" }"
+    }
+   ]
+  },
+  {
+   "id": "shop/proxy-routes-flagd",
+   "kind": "calls",
+   "from": "shop/edge/proxy",
+   "to": "shop/flags/flagd",
+   "label": "/flagservice",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/frontend-proxy/envoy.tmpl.yaml",
+     "find": "match: { prefix: \"/flagservice/\" }"
+    }
+   ]
+  },
+  {
+   "id": "shop/proxy-routes-flag-ui",
+   "kind": "calls",
+   "from": "shop/edge/proxy",
+   "to": "shop/flags/flagd-ui/web",
+   "label": "/feature",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/frontend-proxy/envoy.tmpl.yaml",
+     "find": "cluster: flagd-ui"
+    }
+   ]
+  },
+  {
+   "id": "shop/proxy-routes-loadgen",
+   "kind": "calls",
+   "from": "shop/edge/proxy",
+   "to": "shop/edge/load-generator",
+   "label": "/loadgen",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/frontend-proxy/envoy.tmpl.yaml",
+     "find": "route: { cluster: loadgen, prefix_rewrite: \"/\" }"
+    }
+   ],
+   "notes": [
+    {
+     "aspect": "why",
+     "text": "Not a real cycle: the proxy only serves Locust's web page at /loadgen, while Locust sends its shop traffic in through the proxy.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": "src/load-generator/README.md",
+       "find": "You can access the web interface to Locust at `http://localhost:8080/loadgen/`."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/proxy-routes-otlp",
+   "kind": "calls",
+   "from": "shop/edge/proxy",
+   "to": "shop/telemetry/collector/otlp",
+   "label": "/otlp-http",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/frontend-proxy/envoy.tmpl.yaml",
+     "find": "match: { prefix: \"/otlp-http/\" }"
+    }
+   ],
+   "notes": [
+    {
+     "aspect": "why",
+     "text": "The browser cannot reach the collector directly, so the proxy forwards its OTLP to it.",
+     "evidence": [
+      {
+       "source": "shop",
+       "path": ".env",
+       "find": "PUBLIC_OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://localhost:8080/otlp-http/v1/traces"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop/proxy-routes-grafana",
+   "kind": "calls",
+   "from": "shop/edge/proxy",
+   "to": "shop/telemetry/grafana",
+   "label": "/grafana",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/frontend-proxy/envoy.tmpl.yaml",
+     "find": "cluster: grafana",
+     "nth": 1
+    }
+   ]
+  },
+  {
+   "id": "shop/proxy-routes-jaeger",
+   "kind": "calls",
+   "from": "shop/edge/proxy",
+   "to": "shop/telemetry/jaeger",
+   "label": "/jaeger",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/frontend-proxy/envoy.tmpl.yaml",
+     "find": "route: { cluster: jaeger }"
+    }
+   ]
+  },
+  {
+   "id": "shop/proxy-routes-opamp",
+   "kind": "calls",
+   "from": "shop/edge/proxy",
+   "to": "shop/telemetry/opamp",
+   "label": "/opamp",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/frontend-proxy/envoy.tmpl.yaml",
+     "find": "route: { cluster: opamp, prefix_rewrite: \"/\" }"
+    }
+   ]
+  },
+  {
+   "id": "shop/proxy-routes-docs",
+   "kind": "calls",
+   "from": "shop/edge/proxy",
+   "to": "shop/telemetry/docs",
+   "label": "/telemetry",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/frontend-proxy/envoy.tmpl.yaml",
+     "find": "match: { prefix: \"/telemetry/\" }"
+    }
+   ]
+  },
+  {
+   "id": "shop/proxy-routes-chatbot",
+   "kind": "calls",
+   "from": "shop/edge/proxy",
+   "to": "shop/ai/chatbot",
+   "label": "/chatbot",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/frontend-proxy/envoy.tmpl.yaml",
+     "find": "cluster: chatbot",
+     "nth": 1
+    }
+   ]
+  },
+  {
+   "id": "shop/proxy-traces",
+   "kind": "calls",
+   "from": "shop/edge/proxy",
+   "to": "shop/telemetry/collector/otlp",
+   "label": "OTLP",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/frontend-proxy/envoy.tmpl.yaml",
+     "find": "cluster: opentelemetry_collector_http",
+     "nth": 1
+    }
+   ]
+  },
+  {
+   "id": "shop/client-gateway-calls-api",
+   "kind": "calls",
+   "from": "shop/edge/frontend/client-gateway",
+   "to": "shop/edge/frontend/api",
+   "label": "fetch /api",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/frontend/gateways/Api.gateway.ts",
+     "find": "const basePath = '/api';"
+    }
+   ]
+  },
+  {
+   "id": "shop/pages-read-flags",
+   "kind": "calls",
+   "from": "shop/edge/frontend/pages",
+   "to": "shop/flags/flagd",
+   "label": "flagd-web",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/frontend/pages/_app.tsx",
+     "find": "pathPrefix: 'flagservice',"
+    }
+   ]
+  },
+  {
+   "id": "shop/browser-exports-otlp",
+   "kind": "calls",
+   "from": "shop/edge/frontend/telemetry",
+   "to": "shop/telemetry/collector/otlp",
+   "label": "OTLP/HTTP",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": ".env",
+     "find": "PUBLIC_OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://localhost:8080/otlp-http/v1/traces"
+    }
+   ]
+  },
+  {
+   "id": "shop/frontend-loads-images",
+   "kind": "calls",
+   "from": "shop/edge/frontend/telemetry",
+   "to": "shop/edge/image-provider",
+   "label": "/images",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/frontend/utils/imageLoader.js",
+     "find": "export default function imageLoader({ src, width, quality }) {"
+    }
+   ]
+  },
+  {
+   "id": "shop/gateway-calls-ad",
+   "kind": "calls",
+   "from": "shop/edge/frontend/rpc-gateways",
+   "to": "shop/services/ad",
+   "label": "gRPC",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/frontend/gateways/rpc/Ad.gateway.ts",
+     "find": "client.getAds("
+    }
+   ]
+  },
+  {
+   "id": "shop/gateway-calls-cart",
+   "kind": "calls",
+   "from": "shop/edge/frontend/rpc-gateways",
+   "to": "shop/services/cart/service",
+   "label": "gRPC",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/frontend/gateways/rpc/Cart.gateway.ts",
+     "find": "client.addItem("
+    }
+   ]
+  },
+  {
+   "id": "shop/gateway-calls-checkout",
+   "kind": "calls",
+   "from": "shop/edge/frontend/rpc-gateways",
+   "to": "shop/services/checkout/main",
+   "label": "gRPC",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/frontend/gateways/rpc/Checkout.gateway.ts",
+     "find": "client.placeOrder("
+    }
+   ]
+  },
+  {
+   "id": "shop/gateway-calls-currency",
+   "kind": "calls",
+   "from": "shop/edge/frontend/rpc-gateways",
+   "to": "shop/services/currency",
+   "label": "gRPC",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/frontend/gateways/rpc/Currency.gateway.ts",
+     "find": "client.convert("
+    }
+   ]
+  },
+  {
+   "id": "shop/gateway-calls-catalog",
+   "kind": "calls",
+   "from": "shop/edge/frontend/rpc-gateways",
+   "to": "shop/services/product-catalog/main",
+   "label": "gRPC",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/frontend/gateways/rpc/ProductCatalog.gateway.ts",
+     "find": "client.listProducts("
+    }
+   ]
+  },
+  {
+   "id": "shop/gateway-calls-recommendation",
+   "kind": "calls",
+   "from": "shop/edge/frontend/rpc-gateways",
+   "to": "shop/services/recommendation",
+   "label": "gRPC",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/frontend/gateways/rpc/Recommendations.gateway.ts",
+     "find": "client.listRecommendations("
+    }
+   ]
+  },
+  {
+   "id": "shop/gateway-calls-shipping",
+   "kind": "calls",
+   "from": "shop/edge/frontend/rpc-gateways",
+   "to": "shop/services/shipping",
+   "label": "HTTP",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/frontend/gateways/http/Shipping.gateway.ts",
+     "find": "const response = await fetch(`${SHIPPING_ADDR}/get-quote`, {"
+    }
+   ]
+  },
+  {
+   "id": "shop/e2e-verifies-pages",
+   "kind": "verifies",
+   "from": "shop/edge/frontend/e2e",
+   "to": "shop/edge/frontend/pages",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/frontend/cypress/e2e/Checkout.cy.ts",
+     "find": "describe("
+    }
+   ]
+  },
+  {
+   "id": "shop/mobile-calls-api",
+   "kind": "calls",
+   "from": "shop/edge/mobile",
+   "to": "shop/edge/front-door",
+   "label": "HTTP /api",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/react-native-app/gateways/Api.gateway.ts",
+     "find": "const basePath = \"/api\";"
+    }
+   ]
+  },
+  {
+   "id": "shop/loadgen-calls-shop",
+   "kind": "calls",
+   "from": "shop/edge/load-generator",
+   "to": "shop/edge/front-door",
+   "label": "HTTP",
+   "evidence": [
+    {
+     "source": "shop",
+     "path": "src/load-generator/locustfile.py",
+     "find": "self.client.post(\"/api/checkout\", json=checkout_person)",
+     "nth": 1
+    }
+   ]
+  }
+ ]
+}

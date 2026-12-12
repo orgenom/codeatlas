@@ -1,0 +1,400 @@
+{
+  "sim_version": "0.1.0",
+  "about": "Simulated traffic shaped like the demo's load generator: 5 Locust users, task weights from src/load-generator/locustfile.py, store limits from the compose memory limits. Step times are estimates, not measurements. Not connected to anything. See docs/live.md#simulated-traffic.",
+  "load": 0.9,
+  "errors": 1.0,
+  "latency": 1.0,
+  "wave": {
+    "period": 600.0,
+    "depth": 0.15
+  },
+  "spikes": {
+    "every": 0.0,
+    "length": 20.0,
+    "factor": 4.0
+  },
+  "seed": null,
+  "flows": {
+    "shop/shop-opens": {
+      "share": 1.0,
+      "why": "Locust weight 1 (index)"
+    },
+    "shop/product-viewed": {
+      "share": 10.0,
+      "why": "Locust weight 10 (browse_product)"
+    },
+    "shop/recommendations-listed": {
+      "share": 3.0,
+      "why": "Locust weight 3 (get_recommendations)"
+    },
+    "shop/ads-shown": {
+      "share": 3.0,
+      "why": "Locust weight 3 (get_ads)"
+    },
+    "shop/item-added": {
+      "share": 4.0,
+      "why": "Locust weight 2 (add_to_cart) plus one add per checkout"
+    },
+    "shop/shipping-previewed": {
+      "share": 0.5,
+      "why": "only a real browser on the cart page asks; Locust's view_cart does not"
+    },
+    "shop/order-placed": {
+      "share": 2.0,
+      "why": "Locust weight 1 (checkout) + 1 (checkout_multi)"
+    },
+    "shop/order-accounted": {
+      "share": 2.0,
+      "why": "once per order placed; full stack only"
+    },
+    "shop/order-screened": {
+      "share": 2.0,
+      "why": "once per order placed; full stack only"
+    },
+    "shop/telemetry-exported": {
+      "share": 2.0,
+      "why": "the collector batches; every request above feeds it"
+    },
+    "shop/payment-declined": {
+      "share": 0.0,
+      "why": "paymentFailure is off by default; raise this to rehearse the drill"
+    },
+    "shop/valkey-pressured": {
+      "share": 0.0,
+      "why": "valkeyMemoryPressure is off by default"
+    },
+    "shop/flag-switched": {
+      "share": 0.0,
+      "why": "an operator does this by hand"
+    },
+    "shop/flags-scheduled": {
+      "share": 0.0,
+      "why": "runs only when an operator has scheduled a flag"
+    },
+    "shop/load-generated": {
+      "share": 0.0,
+      "why": "this is the load itself: counting it again would double the traffic"
+    },
+    "shop/assistant-asked": {
+      "share": 0.0,
+      "why": "agentic stack only; Locust weight 3 (ask_agent) when it is up"
+    },
+    "shop/mobile-shops": {
+      "share": 0.0,
+      "why": "the mobile app is run by hand"
+    },
+    "shop/stack-started": {
+      "share": 0.0,
+      "why": "set off by a person: make start"
+    },
+    "shop/pr-checked": {
+      "share": 0.0,
+      "why": "set off by a person opening a pull request"
+    },
+    "shop/contract-changed": {
+      "share": 0.0,
+      "why": "set off by a person changing the code"
+    }
+  },
+  "stations": {
+    "shop/ai/agent": {
+      "ms": 8.37,
+      "error_rate": 0.002
+    },
+    "shop/ai/chatbot": {
+      "ms": 12.23,
+      "error_rate": 0.002
+    },
+    "shop/ai/llm": {
+      "ms": 900.0,
+      "error_rate": 0.001,
+      "why": "estimate"
+    },
+    "shop/ai/mcp": {
+      "ms": 6.7,
+      "error_rate": 0.002
+    },
+    "shop/ai/tools": {
+      "ms": 12.93,
+      "error_rate": 0.002
+    },
+    "shop/build/ci": {
+      "ms": 1.03,
+      "error_rate": 0.002
+    },
+    "shop/build/compose": {
+      "ms": 2.89,
+      "error_rate": 0.002
+    },
+    "shop/build/images": {
+      "ms": 4.4,
+      "error_rate": 0.002
+    },
+    "shop/build/make": {
+      "ms": 2.5,
+      "error_rate": 0.002
+    },
+    "shop/build/tools": {
+      "ms": 15.12,
+      "error_rate": 0.002
+    },
+    "shop/build/trace-tests": {
+      "ms": 8.36,
+      "error_rate": 0.002
+    },
+    "shop/data/kafka/orders": {
+      "ms": 4.0,
+      "error_rate": 0.001,
+      "why": "estimate"
+    },
+    "shop/data/postgres/order": {
+      "ms": 4.0,
+      "error_rate": 0.001,
+      "why": "estimate"
+    },
+    "shop/data/postgres/orderitem": {
+      "ms": 4.0,
+      "error_rate": 0.001,
+      "why": "estimate"
+    },
+    "shop/data/postgres/products": {
+      "ms": 3.0,
+      "error_rate": 0.001,
+      "why": "estimate"
+    },
+    "shop/data/postgres/shipping": {
+      "ms": 4.0,
+      "error_rate": 0.001,
+      "why": "estimate"
+    },
+    "shop/data/valkey": {
+      "ms": 1.0,
+      "error_rate": 0.001,
+      "why": "estimate"
+    },
+    "shop/edge/front-door": {
+      "ms": 1.0,
+      "error_rate": 0.001,
+      "why": "estimate"
+    },
+    "shop/edge/frontend/api": {
+      "ms": 8.0,
+      "error_rate": 0.001,
+      "why": "estimate"
+    },
+    "shop/edge/frontend/client-gateway": {
+      "ms": 1.0,
+      "error_rate": 0.001,
+      "why": "estimate"
+    },
+    "shop/edge/frontend/pages": {
+      "ms": 30.0,
+      "error_rate": 0.001,
+      "why": "estimate"
+    },
+    "shop/edge/frontend/protos": {
+      "ms": 5.22,
+      "error_rate": 0.002
+    },
+    "shop/edge/frontend/rpc-gateways": {
+      "ms": 1.0,
+      "error_rate": 0.001,
+      "why": "estimate"
+    },
+    "shop/edge/frontend/ui": {
+      "ms": 2.24,
+      "error_rate": 0.002
+    },
+    "shop/edge/load-generator": {
+      "ms": 7.07,
+      "error_rate": 0.002
+    },
+    "shop/edge/mobile": {
+      "ms": 19.27,
+      "error_rate": 0.002
+    },
+    "shop/edge/proxy": {
+      "ms": 1.0,
+      "error_rate": 0.001,
+      "why": "estimate"
+    },
+    "shop/flags/flag-file": {
+      "ms": 1.0,
+      "error_rate": 0.001,
+      "why": "estimate"
+    },
+    "shop/flags/flagd": {
+      "ms": 2.0,
+      "error_rate": 0.0,
+      "why": "estimate"
+    },
+    "shop/flags/flagd-ui/scheduler": {
+      "ms": 19.34,
+      "error_rate": 0.002
+    },
+    "shop/flags/flagd-ui/storage": {
+      "ms": 19.56,
+      "error_rate": 0.002
+    },
+    "shop/flags/flagd-ui/web": {
+      "ms": 3.0,
+      "error_rate": 0.002
+    },
+    "shop/proto": {
+      "ms": 4.48,
+      "error_rate": 0.002
+    },
+    "shop/services/accounting/consumer": {
+      "ms": 15.0,
+      "error_rate": 0.001,
+      "why": "estimate"
+    },
+    "shop/services/ad": {
+      "ms": 4.0,
+      "error_rate": 0.001,
+      "why": "estimate"
+    },
+    "shop/services/cart/pressure": {
+      "ms": 11.05,
+      "error_rate": 0.002
+    },
+    "shop/services/cart/service": {
+      "ms": 3.0,
+      "error_rate": 0.001,
+      "why": "estimate"
+    },
+    "shop/services/cart/store": {
+      "ms": 1.0,
+      "error_rate": 0.001,
+      "why": "estimate"
+    },
+    "shop/services/checkout/genproto": {
+      "ms": 5.52,
+      "error_rate": 0.002
+    },
+    "shop/services/checkout/kafka": {
+      "ms": 3.0,
+      "error_rate": 0.001,
+      "why": "estimate"
+    },
+    "shop/services/checkout/main": {
+      "ms": 12.0,
+      "error_rate": 0.001,
+      "why": "estimate"
+    },
+    "shop/services/currency": {
+      "ms": 1.0,
+      "error_rate": 0.001,
+      "why": "estimate"
+    },
+    "shop/services/email": {
+      "ms": 20.0,
+      "error_rate": 0.001,
+      "why": "estimate"
+    },
+    "shop/services/fraud-detection/main": {
+      "ms": 5.0,
+      "error_rate": 0.001,
+      "why": "estimate"
+    },
+    "shop/services/payment/charge": {
+      "ms": 3.0,
+      "error_rate": 0.0,
+      "why": "estimate"
+    },
+    "shop/services/product-catalog/generated": {
+      "ms": 17.18,
+      "error_rate": 0.002
+    },
+    "shop/services/product-catalog/main": {
+      "ms": 4.0,
+      "error_rate": 0.001,
+      "why": "estimate"
+    },
+    "shop/services/quote": {
+      "ms": 5.0,
+      "error_rate": 0.001,
+      "why": "estimate"
+    },
+    "shop/services/recommendation": {
+      "ms": 60.0,
+      "error_rate": 0.001,
+      "why": "a hot spot, estimate: asks the catalogue for every product before it picks"
+    },
+    "shop/services/shipping": {
+      "ms": 3.0,
+      "error_rate": 0.001,
+      "why": "estimate"
+    },
+    "shop/telemetry/collector": {
+      "ms": 2.0,
+      "error_rate": 0.001,
+      "why": "estimate"
+    },
+    "shop/telemetry/collector/otlp": {
+      "ms": 1.0,
+      "error_rate": 0.001,
+      "why": "estimate"
+    },
+    "shop/telemetry/grafana": {
+      "ms": 3.62,
+      "error_rate": 0.002
+    },
+    "shop/telemetry/jaeger": {
+      "ms": 5.0,
+      "error_rate": 0.001,
+      "why": "estimate"
+    },
+    "shop/telemetry/opensearch": {
+      "ms": 10.0,
+      "error_rate": 0.001,
+      "why": "estimate"
+    },
+    "shop/telemetry/prometheus": {
+      "ms": 8.0,
+      "error_rate": 0.001,
+      "why": "estimate"
+    },
+    "shop/telemetry/schema": {
+      "ms": 1.05,
+      "error_rate": 0.002
+    }
+  },
+  "stores": {
+    "shop/data/postgres": {
+      "used": 0.5,
+      "limit": 80000000.0,
+      "growth": 0.01
+    },
+    "shop/data/valkey": {
+      "used": 0.3,
+      "limit": 20000000.0,
+      "growth": 0.0
+    },
+    "shop/data/kafka": {
+      "used": 0.6,
+      "limit": 620000000.0,
+      "growth": 0.005
+    },
+    "shop/flags/flag-file": {
+      "used": 0.1,
+      "limit": 75000000.0,
+      "growth": 0.0
+    },
+    "shop/telemetry/jaeger": {
+      "used": 0.5,
+      "limit": 1200000000.0,
+      "growth": 0.02
+    },
+    "shop/telemetry/prometheus": {
+      "used": 0.6,
+      "limit": 200000000.0,
+      "growth": 0.01
+    },
+    "shop/telemetry/opensearch": {
+      "used": 0.6,
+      "limit": 1000000000.0,
+      "growth": 0.02
+    }
+  }
+}

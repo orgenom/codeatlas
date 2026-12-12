@@ -1,0 +1,390 @@
+{
+ "entities": [
+  {
+   "id": "shop/people",
+   "kind": "cluster",
+   "name": "People",
+   "summary": "Everyone who uses or runs the shop.",
+   "parent": "shop"
+  },
+  {
+   "id": "shop/edge",
+   "kind": "cluster",
+   "name": "Storefront",
+   "summary": "What a shopper touches: the proxy, the web shop, the mobile app, images, and the simulated shoppers.",
+   "parent": "shop"
+  },
+  {
+   "id": "shop/people/shopper",
+   "kind": "actor",
+   "name": "A shopper",
+   "summary": "Anyone browsing and buying in the web shop.",
+   "parent": "shop/people"
+  },
+  {
+   "id": "shop/people/mobile-shopper",
+   "kind": "actor",
+   "name": "A mobile shopper",
+   "summary": "Someone using the React Native app instead of the browser.",
+   "parent": "shop/people"
+  },
+  {
+   "id": "shop/people/operator",
+   "kind": "actor",
+   "name": "A demo operator",
+   "summary": "Whoever runs the stack: starts it, switches failure flags and reads the dashboards.",
+   "parent": "shop/people"
+  },
+  {
+   "id": "shop/people/contributor",
+   "kind": "actor",
+   "name": "A contributor",
+   "summary": "A developer changing a service, the contract or the telemetry schema.",
+   "parent": "shop/people"
+  },
+  {
+   "id": "shop/edge/front-door",
+   "kind": "interface",
+   "name": "Front door :8080",
+   "summary": "The one public port. Every browser, app and load-generator request enters here.",
+   "parent": "shop/edge",
+   "tech": [
+    "envoy"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": "src/frontend-proxy/envoy.tmpl.yaml",
+     "find": "port_value: ${ENVOY_PORT}"
+    }
+   ],
+   "layout": {
+    "importance": 1
+   }
+  },
+  {
+   "id": "shop/edge/proxy",
+   "kind": "package",
+   "name": "frontend-proxy",
+   "summary": "Envoy configuration: one route per user-facing tool, plus tracing and access logs.",
+   "parent": "shop/edge",
+   "tech": [
+    "envoy",
+    "yaml"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": "src/frontend-proxy"
+    }
+   ]
+  },
+  {
+   "id": "shop/edge/frontend",
+   "kind": "package",
+   "name": "frontend",
+   "summary": "The Next.js web shop: pages in the browser and an /api layer on the server that fronts the backend.",
+   "parent": "shop/edge",
+   "tech": [
+    "typescript",
+    "next.js",
+    "react"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": "src/frontend"
+    }
+   ],
+   "layout": {
+    "importance": 1
+   }
+  },
+  {
+   "id": "shop/edge/frontend/pages",
+   "kind": "package",
+   "name": "pages",
+   "summary": "The five screens: home, product, cart, order confirmation and error pages.",
+   "parent": "shop/edge/frontend",
+   "tech": [
+    "typescript",
+    "react"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": "src/frontend/pages/*.tsx"
+    },
+    {
+     "source": "shop",
+     "path": "src/frontend/pages/cart"
+    },
+    {
+     "source": "shop",
+     "path": "src/frontend/pages/product"
+    }
+   ]
+  },
+  {
+   "id": "shop/edge/frontend/ui",
+   "kind": "package",
+   "name": "components and providers",
+   "summary": "React components plus the Cart, Currency and Ad providers that hold client state.",
+   "parent": "shop/edge/frontend",
+   "tech": [
+    "typescript",
+    "react",
+    "styled-components"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": "src/frontend/components"
+    },
+    {
+     "source": "shop",
+     "path": "src/frontend/providers"
+    },
+    {
+     "source": "shop",
+     "path": "src/frontend/styles"
+    },
+    {
+     "source": "shop",
+     "path": "src/frontend/types"
+    }
+   ]
+  },
+  {
+   "id": "shop/edge/frontend/client-gateway",
+   "kind": "module",
+   "name": "Api.gateway",
+   "summary": "The browser's only way to the server: one fetch wrapper per /api route.",
+   "parent": "shop/edge/frontend",
+   "tech": [
+    "typescript"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": "src/frontend/gateways/Api.gateway.ts"
+    },
+    {
+     "source": "shop",
+     "path": "src/frontend/gateways/Session.gateway.ts"
+    },
+    {
+     "source": "shop",
+     "path": "src/frontend/utils/Request.ts"
+    }
+   ]
+  },
+  {
+   "id": "shop/edge/frontend/api",
+   "kind": "interface",
+   "name": "Shop API /api/*",
+   "summary": "Eight REST routes served by Next.js. Each one turns a browser call into gRPC or HTTP calls to services.",
+   "parent": "shop/edge/frontend",
+   "tech": [
+    "typescript",
+    "next.js"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": "src/frontend/pages/api"
+    }
+   ],
+   "layout": {
+    "importance": 1
+   }
+  },
+  {
+   "id": "shop/edge/frontend/rpc-gateways",
+   "kind": "package",
+   "name": "service gateways",
+   "summary": "One thin client per backend service: six over gRPC, shipping over HTTP.",
+   "parent": "shop/edge/frontend",
+   "tech": [
+    "typescript",
+    "grpc"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": "src/frontend/gateways/rpc"
+    },
+    {
+     "source": "shop",
+     "path": "src/frontend/gateways/http"
+    },
+    {
+     "source": "shop",
+     "path": "src/frontend/services"
+    }
+   ]
+  },
+  {
+   "id": "shop/edge/frontend/telemetry",
+   "kind": "package",
+   "name": "telemetry and utils",
+   "summary": "Browser and server OpenTelemetry setup, the image loader and small helpers.",
+   "parent": "shop/edge/frontend",
+   "tech": [
+    "typescript",
+    "opentelemetry"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": "src/frontend/utils"
+    },
+    {
+     "source": "shop",
+     "path": "src/frontend/next.config.js"
+    },
+    {
+     "source": "shop",
+     "path": "src/frontend/package.json"
+    },
+    {
+     "source": "shop",
+     "path": "src/frontend/tsconfig.json"
+    },
+    {
+     "source": "shop",
+     "path": "src/frontend/eslint.config.mjs"
+    },
+    {
+     "source": "shop",
+     "path": "src/frontend/Dockerfile"
+    },
+    {
+     "source": "shop",
+     "path": "src/frontend/.*"
+    }
+   ]
+  },
+  {
+   "id": "shop/edge/frontend/protos",
+   "kind": "package",
+   "name": "protos (generated)",
+   "summary": "TypeScript types and gRPC clients generated from demo.proto.",
+   "parent": "shop/edge/frontend",
+   "tech": [
+    "typescript",
+    "ts-proto"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": "src/frontend/protos"
+    },
+    {
+     "source": "shop",
+     "path": "src/frontend/genproto"
+    }
+   ],
+   "origin": "generated"
+  },
+  {
+   "id": "shop/edge/frontend/e2e",
+   "kind": "package",
+   "name": "cypress tests",
+   "summary": "Five browser tests: home, product, checkout, declined payment and a slow interaction.",
+   "parent": "shop/edge/frontend",
+   "tech": [
+    "typescript",
+    "cypress"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": "src/frontend/cypress"
+    },
+    {
+     "source": "shop",
+     "path": "src/frontend/cypress.config.ts"
+    },
+    {
+     "source": "shop",
+     "path": "src/frontend/Dockerfile.cypress"
+    }
+   ],
+   "tags": [
+    "tests"
+   ]
+  },
+  {
+   "id": "shop/edge/image-provider",
+   "kind": "package",
+   "name": "image-provider",
+   "summary": "nginx serving the product photos and banner, with the OpenTelemetry module tracing each request.",
+   "parent": "shop/edge",
+   "tech": [
+    "nginx"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": "src/image-provider"
+    }
+   ]
+  },
+  {
+   "id": "shop/edge/mobile",
+   "kind": "package",
+   "name": "react-native-app",
+   "summary": "An Expo React Native shop with products, cart and settings tabs.",
+   "parent": "shop/edge",
+   "tech": [
+    "typescript",
+    "react-native",
+    "expo"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": "src/react-native-app"
+    }
+   ]
+  },
+  {
+   "id": "shop/edge/load-generator",
+   "kind": "package",
+   "name": "load-generator",
+   "summary": "Locust users that browse, fill carts and check out forever, so the stack always has traffic.",
+   "parent": "shop/edge",
+   "tech": [
+    "python",
+    "locust",
+    "playwright"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": "src/load-generator"
+    }
+   ]
+  },
+  {
+   "id": "shop/proto",
+   "kind": "artifact",
+   "name": "demo.proto",
+   "summary": "The one gRPC contract: ten services and every message they exchange.",
+   "parent": "shop",
+   "tech": [
+    "protobuf"
+   ],
+   "source": [
+    {
+     "source": "shop",
+     "path": "pb"
+    }
+   ],
+   "layout": {
+    "importance": 1
+   }
+  }
+ ]
+}

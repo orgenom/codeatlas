@@ -1,0 +1,199 @@
+# Proposals from the exploration run. Nothing here is agreed until a maintainer copies it into .codeatlas/team.toml.
+# Owners: .github/CODEOWNERS gives the whole repository to @open-telemetry/demo-approvers, so no owner is proposed.
+# .github/component_owners.yml names individual reviewers per component; the map shows teams, not people, so it is not copied.
+
+# ---- homes: where each kind of thing goes
+
+[[home]]
+id = "attribute"
+for = "custom attribute definition"
+aliases = ["attribute", "semantic convention", "demo attribute"]
+where = "telemetry-schema/attributes/"
+name = "{domain}.yaml"
+example = "telemetry-schema/attributes/cart.yaml"
+summary = "Attributes are grouped by business domain. Define one here before any code uses it (AGENTS.md, Telemetry conventions)."
+recipe = "add-telemetry"
+
+[[home]]
+id = "metric"
+for = "custom metric definition"
+aliases = ["metric", "instrument", "counter", "histogram"]
+where = "telemetry-schema/metrics/"
+name = "{service}.yaml"
+example = "telemetry-schema/metrics/cart.yaml"
+summary = "Metrics are grouped by the service that records them."
+
+[[home]]
+id = "service-telemetry"
+for = "list of the telemetry one service emits"
+aliases = ["service schema", "signal list"]
+where = "telemetry-schema/services/"
+name = "{service}.yaml"
+example = "telemetry-schema/services/checkout.yaml"
+summary = "Each service declares the attributes and metrics it emits."
+
+[[home]]
+id = "api-route"
+for = "shop API route"
+aliases = ["endpoint", "REST route", "api handler"]
+where = "src/frontend/pages/api/**"
+example = "src/frontend/pages/api/cart.ts"
+summary = "Next.js maps each file under pages/api to a route under /api."
+
+[[home]]
+id = "service-gateway"
+for = "gRPC client for a backend service"
+aliases = ["gateway", "grpc client"]
+where = "src/frontend/gateways/rpc/"
+name = "{service}.gateway.ts"
+example = "src/frontend/gateways/rpc/Cart.gateway.ts"
+summary = "One gateway per service, reading its address from a *_ADDR variable."
+
+[[home]]
+id = "browser-test"
+for = "browser end-to-end test"
+aliases = ["cypress test", "e2e test"]
+where = "src/frontend/cypress/e2e/"
+name = "{screen}.cy.ts"
+example = "src/frontend/cypress/e2e/Checkout.cy.ts"
+
+[[home]]
+id = "dashboard"
+for = "Grafana dashboard"
+aliases = ["dashboard", "board"]
+where = "src/grafana/provisioning/dashboards/demo/"
+name = "{name}.json"
+example = "src/grafana/provisioning/dashboards/demo/demo-dashboard.json"
+summary = "Grafana loads every JSON file in this folder at start-up."
+
+[[home]]
+id = "workflow"
+for = "CI workflow"
+aliases = ["github action", "pipeline"]
+where = ".github/workflows/"
+example = ".github/workflows/checks.yml"
+
+# ---- terms: the project's own words
+
+[[term]]
+term = "Astronomy Shop"
+means = "The shop the demo pretends to be: telescopes and accessories. Used interchangeably with 'the demo'."
+aliases = ["webstore", "the demo"]
+maps = ["shop"]
+
+[[term]]
+term = "synthetic request"
+means = "A request made by the load generator. It carries baggage synthetic_request=true, and payment does not record a charge for it."
+aliases = ["synthetic traffic"]
+maps = ["shop/edge/load-generator", "shop/services/payment/charge"]
+
+[[term]]
+term = "feature flag"
+means = "Here, a switch that turns a fault on: failed payments, a memory leak, a slow image. Not a product feature."
+aliases = ["failure flag", "failure scenario", "flag"]
+maps = ["shop/flags/flag-file", "shop/flags/flagd", "domain/shop-failure-injection"]
+
+[[term]]
+term = "minimal stack"
+means = "compose.yaml alone: the shop, flags and a collector that prints. 'Full' adds Kafka and its consumers, 'observability' the backends."
+aliases = ["minimal", "full", "full stack"]
+maps = ["domain/shop-minimal", "domain/shop-full", "domain/shop-observability"]
+
+# ---- guides
+
+[[guide]]
+id = "add-telemetry"
+kind = "recipe"
+name = "Add a custom attribute or metric"
+for = ["programmer", "contributor"]
+
+[[guide.beats]]
+kind = "edit"
+home = "attribute"
+caption = "Define the attribute in the registry first, with the demo. prefix. Reuse an existing or upstream one if it fits."
+show = { source = "shop", path = "AGENTS.md", find = "Define any genuinely new attribute or metric in the registry before using it" }
+
+[[guide.beats]]
+kind = "edit"
+home = "service-telemetry"
+caption = "Add it to the list of what the service emits."
+
+[[guide.beats]]
+kind = "edit"
+at = "shop/services"
+caption = "Only now record it in the service's code."
+
+[[guide.beats]]
+kind = "edit"
+at = "shop/build/ci"
+caption = "The Weaver check job fails the build if the registry is invalid."
+show = { source = "shop", path = ".github/workflows/checks.yml", find = "weaver-check:", nth = 1 }
+
+[[guide]]
+id = "start-here"
+kind = "tour"
+name = "Start here: one order, end to end"
+for = ["newcomer"]
+
+[[guide.beats]]
+kind = "stop"
+at = "shop/edge/front-door"
+caption = "Everything enters through Envoy on port 8080. The path prefix picks the service."
+
+[[guide.beats]]
+kind = "stop"
+at = "shop/edge/frontend/api"
+caption = "The browser only speaks REST to these routes. They speak gRPC to the services."
+
+[[guide.beats]]
+kind = "stop"
+at = "shop/services/checkout/main"
+caption = "PlaceOrder is the busiest function in the system: it calls six other services in order."
+show = { source = "shop", path = "src/checkout/main.go", find = "txID, err := cs.chargeCard(ctx, total, req.CreditCard)" }
+
+[[guide.beats]]
+kind = "stop"
+at = "shop/proto"
+caption = "One contract for every language. Change it here, then regenerate."
+
+[[guide.beats]]
+kind = "stop"
+at = "shop/data/kafka/orders"
+caption = "A placed order is published here. Accounting stores it and fraud detection measures it, each at its own pace."
+
+[[guide.beats]]
+kind = "stop"
+at = "shop/flags/flag-file"
+caption = "Every fault the demo can show is a flag in this file. The UI at /feature edits it."
+
+[[guide.beats]]
+kind = "stop"
+at = "shop/telemetry/collector"
+caption = "All telemetry passes through here. Add an exporter in the extras file to send it somewhere new."
+
+# ---- sensitivity (a person confirms these)
+
+# src/checkout/main.go: with emitRawPii on, PlaceOrder sets the raw email and card number as span attributes.
+[[entity]]
+id = "shop/services/checkout/main"
+tags = ["pii", "payment"]
+
+# src/payment/charge.js: receives the card number, expiry and CVV.
+[[entity]]
+id = "shop/services/payment/charge"
+tags = ["payment"]
+
+# src/email/email_server.rb: receives the shopper's email address and order.
+[[entity]]
+id = "shop/services/email"
+tags = ["pii"]
+
+# src/postgresql/init.sql: accounting.shipping holds street addresses.
+[[entity]]
+id = "shop/data/postgres/shipping"
+tags = ["pii"]
+
+# src/otel-collector/otelcol-config.yml: every signal passes through, and redaction happens here.
+[[entity]]
+id = "shop/telemetry/collector"
+tags = ["telemetry"]
