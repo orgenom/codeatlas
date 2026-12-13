@@ -56,6 +56,7 @@ def test_tiny_needs_02_for_every_feature_but_the_tags_and_runtime_hints() -> Non
     # Tiny carries no runtime hints: the live tests add them where they need them.
     unused = {
         "tags minor-entry and standalone",
+        "group kind stack",
         "entity runtime hints",
         "constraint exceptions, evidence and notes",
         "metric definition better, kind, source and formula",

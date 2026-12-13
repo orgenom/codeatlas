@@ -11,6 +11,7 @@ another, from the most precise to the least, and the first that matches wins:
     route     http.route or the request path, server side     0.85
     attribute an attribute hint                               0.8
     logger    logger name or module prefix                    0.75
+    store     a client span that names a database or broker   0.7
     span      span name glob                                  0.6
     service   service.name only: lands on the deployable      0.4
 
@@ -29,6 +30,7 @@ from dataclasses import dataclass
 from pathlib import PurePosixPath
 from typing import Any
 
+from ..paths import is_glob
 from .config import Rule
 from .events import Event
 
@@ -40,6 +42,7 @@ CONFIDENCE = {
     "route": 0.85,
     "attribute": 0.8,
     "logger": 0.75,
+    "store": 0.7,
     "span": 0.6,
     "service": 0.4,
 }
@@ -52,6 +55,36 @@ ROUTE_KEYS = ("http.route",)
 PATH_KEYS = ("url.path", "http.target")
 METHOD_KEYS = ("http.request.method", "http.method")
 LOGGER_KEYS = ("logger.name", "log.logger", "logger")
+#: What a client span says it talks to: the system, then the thing inside it.
+STORE_SYSTEM_KEYS = ("db.system.name", "db.system", "messaging.system")
+STORE_PART_KEYS = (
+    "messaging.destination.name",
+    "db.collection.name",
+    "db.sql.table",
+    "db.namespace",
+    "db.name",
+)
+#: Kinds a client span can land on.
+STORE_KINDS = frozenset({"datastore", "table", "collection", "queue", "topic"})
+#: Names a system goes by in an atlas, beyond the one OpenTelemetry gives it.
+STORE_ALIASES = {
+    "redis": ("redis", "valkey", "keydb", "dragonfly"),
+    "postgresql": ("postgresql", "postgres", "pg", "timescale", "cockroach"),
+    "mysql": ("mysql", "mariadb"),
+    "mariadb": ("mariadb", "mysql"),
+    "mssql": ("mssql", "sqlserver", "sql-server"),
+    "microsoft.sql_server": ("mssql", "sqlserver", "sql-server"),
+    "mongodb": ("mongodb", "mongo"),
+    "kafka": ("kafka", "redpanda"),
+    "rabbitmq": ("rabbitmq", "rabbit", "amqp"),
+    "aws_sqs": ("sqs",),
+    "aws.dynamodb": ("dynamodb", "dynamo"),
+    "dynamodb": ("dynamodb", "dynamo"),
+    "elasticsearch": ("elasticsearch", "elastic", "opensearch"),
+    "opensearch": ("opensearch", "elasticsearch"),
+    "other_sql": ("sqlite", "sql"),
+    "sqlite": ("sqlite",),
+}
 
 #: Kinds that describe data or contracts. A stack frame in a file they cite belongs to the
 #: code beside them.
@@ -211,16 +244,22 @@ class Resolver:
         self._implicit_services: dict[str, str] = {}
         self._routes: list[tuple[str | None, str, re.Pattern[str], str]] = []
         self._attributes: list[tuple[str, re.Pattern[str], str]] = []
+        #: Stores and their parts, by the words in their id, name and technology.
+        self._stores: list[tuple[str, frozenset[str]]] = []
+        #: What each entity is linked to, for telling two stores of one system apart.
+        self._linked: dict[str, set[str]] = {}
         self._cache: dict[tuple[Any, ...], Placement] = {}
         self.unplaced: Counter[tuple[str, str]] = Counter()
         self.placed: Counter[str] = Counter()
         self._index(atlas, prefix="")
+        self._index_links(atlas, prefix="")
 
     # -- building ---------------------------------------------------------------------
 
     def add_child(self, atlas: dict[str, Any], under: str) -> None:
         """Index a child atlas, whose ids the viewer writes as ``under::id``."""
         self._index(atlas, prefix=f"{under}::", under=under)
+        self._index_links(atlas, prefix=f"{under}::")
         self._cache.clear()
 
     def _index(self, atlas: dict[str, Any], prefix: str, under: str | None = None) -> None:
@@ -238,7 +277,7 @@ class Resolver:
                 parts = tuple(path_parts(path))
                 if not parts:
                     continue
-                globbed = any(ch in path for ch in "*?[")
+                globbed = is_glob(path)
                 is_file = "." in parts[-1] and not globbed
                 lines = tuple(ref["lines"]) if ref.get("lines") else None
                 entry = _PathEntry(
@@ -277,6 +316,12 @@ class Resolver:
                 self._attributes.append(
                     (str(key), re.compile(fnmatch.translate(str(pattern))), ident)
                 )
+            if raw.get("kind") in STORE_KINDS:
+                words = [ident.rsplit("/", 1)[-1], str(raw.get("name", ""))]
+                words += [str(t) for t in raw.get("tech") or []]
+                tokens = {t for w in words for t in slug(w).split("-") if t}
+                tokens |= {slug(w) for w in words if w}
+                self._stores.append((ident, frozenset(tokens)))
             if raw.get("kind") in (
                 "repository",
                 "system",
@@ -288,6 +333,50 @@ class Resolver:
                 for name in (raw["id"].rsplit("/", 1)[-1], raw.get("name", "")):
                     if name:
                         self._implicit_services.setdefault(slug(name), ident)
+
+    def _index_links(self, atlas: dict[str, Any], prefix: str) -> None:
+        for rel in atlas.get("relationships", []):
+            if rel.get("from") and rel.get("to"):
+                self._linked.setdefault(prefix + rel["from"], set()).add(prefix + rel["to"])
+
+    def by_store(self, event: Event) -> tuple[str, str] | None:
+        """The datastore, table, queue or topic a client span says it talks to.
+
+        ``db.system.name=redis`` picks the stores whose name, id or technology says
+        redis (or a name it goes by, such as valkey). A destination, table or database
+        name then picks the part inside. Two stores of one system that the span does
+        not tell apart are narrowed to the one its service is linked to; if that still
+        leaves two, nothing is picked.
+        """
+        system = first(event, STORE_SYSTEM_KEYS)
+        if system is None:
+            return None
+        names = STORE_ALIASES.get(str(system).lower(), (slug(str(system)),))
+        stores = [i for i, tokens in self._stores if any(n in tokens for n in names)]
+        if not stores:
+            return None
+        why = f"{system}"
+        if len(stores) > 1:
+            roots = [i for i in stores if not any(a in stores for a in self.ancestors(i))]
+            service = self._services.get(event.service or "")
+            if len(roots) > 1 and service:
+                users = {service, *(e for e in self.entities if service in self.ancestors(e))}
+                reached = {t for u in users for t in self._linked.get(u, ())}
+                reached |= {a for t in list(reached) for a in self.ancestors(t)}
+                roots = [i for i in roots if i in reached] or roots
+            if len(roots) != 1:
+                return None
+            stores = roots
+        store = stores[0]
+        for key in STORE_PART_KEYS:
+            part = event.get(key)
+            if part is None:
+                continue
+            leaf = slug(str(part).rsplit(".", 1)[-1])
+            for ident, tokens in self._stores:
+                if store in self.ancestors(ident) and (leaf in tokens or slug(str(part)) in tokens):
+                    return ident, f"{why} {part}"
+        return store, why
 
     def depth(self, ident: str) -> int:
         depth = 0
@@ -437,6 +526,9 @@ class Resolver:
                     if event.get(k) is not None
                 )
             ),
+            tuple(str(event.get(k)) for k in STORE_SYSTEM_KEYS + STORE_PART_KEYS)
+            if event.span_kind in ("client", "producer")
+            else None,
         )
 
     def _label(self, event: Event) -> tuple[str, str]:
@@ -544,6 +636,11 @@ class Resolver:
             hit = self._modules.find(str(logger))
             if hit:
                 return Placement(hit[0], CONFIDENCE["logger"], "logger", str(logger))
+
+        if event.kind == "span" and event.span_kind in ("client", "producer"):
+            hit = self.by_store(event)
+            if hit:
+                return Placement(hit[0], CONFIDENCE["store"], "store", hit[1])
 
         if event.kind == "span" and event.name:
             hit = self._spans.find(event.name)

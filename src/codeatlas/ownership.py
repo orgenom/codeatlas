@@ -10,7 +10,8 @@ the order entities were written in.
 
 Two kinds of reference are not claims:
 
-- A reference with ``lines`` is a **citation**. A datastore that cites the
+- A reference with ``lines`` (or, in a fragment, a ``find`` quote that will become
+  lines) is a **citation**. A datastore that cites the
   three lines that open it does not own the file those lines are in.
 - A reference to the whole source (``.``) is a **catch-all**. A repository or
   system entity that names ``.`` accounts for everything, which says nothing
@@ -61,7 +62,12 @@ class Entry:
         """From a model :class:`~codeatlas.model.Entity` or a plain dict."""
         if isinstance(entity, dict):
             refs = tuple(
-                (str(r.get("source", "")), str(r.get("path", "")), r.get("lines"))
+                (
+                    str(r.get("source", "")),
+                    str(r.get("path", "")),
+                    # A quote not yet turned into lines (a fragment) is a citation all the same.
+                    r.get("lines") or (r.get("find") and [0, 0]) or None,
+                )
                 for r in entity.get("source", []) or []
             )
             return cls(str(entity.get("id")), entity.get("parent"), entity.get("kind"), refs)

@@ -318,6 +318,24 @@ def register(sub: Any, parse_roots: Roots, registry_for: Callable[[Any], Registr
                 print(_refs_text(source_id, refs, doc, args.depth, args.include_linked), end="")
         return 0
 
+    def cmd_edges(args: argparse.Namespace) -> int:
+        from .edges import compare, parse
+
+        target = Path(args.target)
+        if target.is_dir():
+            doc = _merged(Workspace.load(target))
+        else:
+            doc = json.loads(target.read_text(encoding="utf-8"))
+        pairs, problems = parse(Path(args.expect).read_text(encoding="utf-8"))
+        for problem in problems:
+            print(f"{args.expect}: {problem}", file=sys.stderr)
+        if not pairs:
+            print(f"{args.expect}: no `from -> to` pairs.", file=sys.stderr)
+            return 1
+        report = compare(doc, pairs)
+        print(report.text())
+        return 0 if report.ok and not problems else 1
+
     def cmd_cite(args: argparse.Namespace) -> int:
         found = _all_roots(args, parse_roots)
         if args.source not in found:
@@ -422,6 +440,15 @@ def register(sub: Any, parse_roots: Roots, registry_for: Callable[[Any], Registr
         "output is the same whatever the fragments hold.",
     )  # fmt: skip
     r.set_defaults(func=cmd_refs)
+
+    e = sub.add_parser(
+        "edges",
+        help="Compare the atlas's links with a map the repository keeps itself: a file of "
+        "`from -> to` lines.",
+    )
+    e.add_argument("target", help="An atlas file, or a work folder.")
+    e.add_argument("--expect", required=True, metavar="FILE", help="One `from -> to` per line.")
+    e.set_defaults(func=cmd_edges)
 
     t = sub.add_parser("cite", help="Find the lines of a phrase, as a source reference.")
     t.add_argument("path", help="File path relative to the source root.")

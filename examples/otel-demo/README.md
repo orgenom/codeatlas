@@ -8,10 +8,10 @@ by hand, and every link cites the line it was read from.
 
 | File | What it is |
 |---|---|
-| `otel-demo.atlas.json` | 95 entities, 145 links, 20 flows, 5 stories, 40 groups (one container per compose service, and which stack tier starts it). |
+| `otel-demo.atlas.json` | 95 entities, 145 links, 20 flows, 5 stories, 40 groups (one container per compose service, and a `stack` group per compose tier). |
 | `otel-demo.overlay.json` | Git history, counts only (no author names). |
 | `otel-demo.sim.json` | Simulated traffic shaped like the demo's load generator. |
-| `otel-demo.live.json` | The live file: an OTLP source, rules for database and Kafka spans, redaction of card numbers and email addresses. |
+| `otel-demo.live.json` | The live file: an OTLP source, a rule that drops health checks, redaction of card numbers and email addresses, store limits. |
 | `otelcol-config-extras.yml` | Drop-in collector config that sends the running demo's telemetry to CodeAtlas. |
 | `work/` | The skill run's fragments and team proposals. |
 | `build/` | The scripts the run wrote its fragments with, so the run can be repeated. |
@@ -57,8 +57,8 @@ collector may also need host networking there.
 
 How names are placed: each service's `OTEL_SERVICE_NAME` is a runtime hint on
 its entity, gRPC spans match `oteldemo.<Service>/*`, HTTP spans match the
-routes read from the code, and the rules in the live file move Valkey,
-Postgres and Kafka client spans onto the store they talk to.
+routes read from the code, and Valkey, Postgres and Kafka client spans land on
+the store they name (`db.system.name`, `messaging.destination.name`).
 `codeatlas live unplaced examples/otel-demo/otel-demo.atlas.json --listen 60`
 prints whatever could not be placed, as rules to fill in.
 
@@ -92,10 +92,10 @@ python examples/otel-demo/build/gen_links.py
 python examples/otel-demo/build/gen_flows.py
 uv run codeatlas assemble work -o out/otel-demo.atlas.json
 uv run codeatlas live hints out/otel-demo.atlas.json --work work --out work/fragments/90-system.runtime.json
-python examples/otel-demo/build/fix_hints.py
 uv run codeatlas assemble work -o out/otel-demo.atlas.json
 python examples/otel-demo/build/tune_sim.py out/otel-demo.sim.json
 uv run codeatlas check out/otel-demo.atlas.json --work work
+uv run codeatlas edges work --expect examples/otel-demo/build/edges.txt
 uv run codeatlas history out/otel-demo.atlas.json --work work --counts-only
 ```
 

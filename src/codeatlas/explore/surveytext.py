@@ -377,6 +377,8 @@ def render(result: dict[str, Any], view: View) -> str:
 @section("guidance", "Read first (role, why)", rows=True)
 def _guidance(result: dict[str, Any], view: View) -> list[str]:
     rows = _select(result["guidance"], view, "path", None)
+    if not (view.full or view.sections):
+        rows = _fold_alike(rows)
     limit = len(rows) if view.full or view.sections else min(view.limit, len(rows))
     out = ["## Read first (role, why)"]
     out += [f"  {g['path']:<44} {g['role']:<9} {g['reason']}" for g in rows[:limit]]
@@ -386,6 +388,46 @@ def _guidance(result: dict[str, Any], view: View) -> list[str]:
         out.append(f"  ... and {more} more documents: {view.hint('guidance')}")
     elif more:
         out.append(f"  ... and {more} more documents, ranked lower")
+    return out
+
+
+#: How many documents of one name and score are listed before the rest become one row.
+ALIKE_SHOWN = 3
+
+
+def _fold_alike(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Thirty packages each with a README are one fact, not thirty rows.
+
+    Documents below the top folder that share a file name, role and score keep their
+    first few (the survey ranks them by how much code they sit beside) and the rest
+    become one row that says how many and where.
+    """
+    groups: dict[tuple[str, str, int], list[dict[str, Any]]] = {}
+    for row in rows:
+        path = str(row["path"])
+        if "/" in path:
+            key = (path.rsplit("/", 1)[-1], str(row["role"]), int(row.get("score", 0)))
+            groups.setdefault(key, []).append(row)
+    out: list[dict[str, Any]] = []
+    folded: set[tuple[str, str, int]] = set()
+    for row in rows:
+        path = str(row["path"])
+        key = (path.rsplit("/", 1)[-1], str(row["role"]), int(row.get("score", 0)))
+        alike = groups.get(key, []) if "/" in path else []
+        if len(alike) <= ALIKE_SHOWN + 1:
+            out.append(row)
+        elif any(row is r for r in alike[:ALIKE_SHOWN]):
+            out.append(row)
+        elif key not in folded:
+            folded.add(key)
+            rest = alike[ALIKE_SHOWN:]
+            tops = sorted({str(r["path"]).split("/", 1)[0] for r in rest})
+            where = ", ".join(tops[:3]) + (", ..." if len(tops) > 3 else "")
+            out.append({
+                "path": f"{len(rest)} more {key[0]} (under {where})",
+                "role": key[1],
+                "reason": "one per part: read the one for the part you are mapping",
+            })  # fmt: skip
     return out
 
 

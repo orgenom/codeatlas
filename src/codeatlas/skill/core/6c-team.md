@@ -18,6 +18,8 @@ It assembles the fragments in memory and lists, per source: home candidates (fol
 
 CODEOWNERS and `team.toml` already decide most owners; `assemble` applies them. For an entity the scan lists under "no owner", propose an owner only when the repository shows who looks after it: a `MAINTAINERS` or `OWNERS` file, a README section, a package's `author` or `maintainers` field. Cite where you read it in a comment. Never guess from commit authors: rule 10 says the map shows responsibility, not people.
 
+A file that lists **reviewers per component** (`.github/component_owners.yml`, or a `MAINTAINERS`/`OWNERS` list in a folder) is one small team per part, not one owner per person. The scan prints `component_owners.yml` as ready `[[team]]` and `[[owner]]` tables: one team named after the part, the listed people as its `handles`. Copy the ones whose path an entity accounts for into the proposed file. For a `MAINTAINERS` or `OWNERS` list, write the same shape by hand. The map then answers "who looks after this" with a team, and the handles say how to reach it.
+
 ```toml
 # README.md lines 40-44: "The billing module is maintained by the payments team."
 [[owner]]

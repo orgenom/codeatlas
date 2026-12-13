@@ -22,7 +22,7 @@ The built-in CodeAtlas vocabulary. Loaded the same way as any third-party pack.
 | `artifact` | 2 | A file-like product: a contract, an installer, an image. | `tablet` |
 | `asset_set` | 3 | A folder of non-code files used together: textures, sounds, models, levels, fonts, design tokens. | `shelf` |
 | `actor` | 1 | A person or outside role that uses the system. | `figure` |
-| `table` | 3 | One table, collection or keyspace inside a datastore. | `shelf` |
+| `table` | 3 | One part of a datastore that code reads or writes by name: a table, collection or keyspace in a database, a topic, queue or stream in a broker. | `shelf` |
 
 ### Relationship kinds
 
@@ -51,6 +51,7 @@ The built-in CodeAtlas vocabulary. Loaded the same way as any third-party pack.
 | `host` | Members run on one machine. | `plate` |
 | `layer` | An ordered architectural layer. Layers are what an exploded view pulls apart. | `fence` |
 | `domain` | A feature area that spans the structure. | `tint` |
+| `stack` | Members are started together as one deployable set: a compose file or profile, a Helm release, an environment tier. Stacks may nest or overlap. | `tint` |
 
 ### Note aspects
 

@@ -3,7 +3,7 @@
   "atlas_version": "0.2.0",
   "meta": {
     "title": "OpenTelemetry Demo",
-    "generated_at": "2026-12-12T23:32:33Z",
+    "generated_at": "2026-12-13T00:05:19Z",
     "generator": {
       "name": "codeatlas-skill",
       "version": "0.2.0",
@@ -1149,11 +1149,11 @@
         }
       ],
       "runtime": {
-        "service": "currency",
         "spans": [
           "oteldemo.CurrencyService/*",
           "Currency/*"
-        ]
+        ],
+        "service": "currency"
       },
       "metrics": {
         "loc": 691
@@ -1201,6 +1201,9 @@
         }
       ],
       "runtime": {
+        "spans": [
+          "oteldemo.PaymentService/*"
+        ],
         "service": "payment"
       },
       "metrics": {
@@ -1278,11 +1281,11 @@
         }
       ],
       "runtime": {
-        "service": "shipping",
         "routes": [
           "POST /get-quote",
           "POST /ship-order"
-        ]
+        ],
+        "service": "shipping"
       },
       "metrics": {
         "loc": 3578
@@ -1329,10 +1332,14 @@
         }
       ],
       "runtime": {
-        "service": "quote",
         "routes": [
+          "GET /logger",
           "POST /getquote"
-        ]
+        ],
+        "spans": [
+          "calculate-quote"
+        ],
+        "service": "quote"
       },
       "metrics": {
         "loc": 3852
@@ -1394,10 +1401,13 @@
         }
       ],
       "runtime": {
-        "service": "email",
         "routes": [
           "POST /send_order_confirmation"
-        ]
+        ],
+        "spans": [
+          "send_email"
+        ],
+        "service": "email"
       },
       "metrics": {
         "loc": 709
@@ -1462,10 +1472,14 @@
         }
       ],
       "runtime": {
-        "service": "ad",
+        "loggers": [
+          "oteldemo.AdService"
+        ],
         "spans": [
+          "getRandomAds",
           "oteldemo.AdService/*"
-        ]
+        ],
+        "service": "ad"
       },
       "metrics": {
         "loc": 1220
@@ -1528,10 +1542,14 @@
         }
       ],
       "runtime": {
-        "service": "recommendation",
+        "loggers": [
+          "oteldemo.recommendation.RecommendationService"
+        ],
         "spans": [
+          "get_product_list",
           "oteldemo.RecommendationService/*"
-        ]
+        ],
+        "service": "recommendation"
       },
       "metrics": {
         "loc": 1140
@@ -3353,16 +3371,16 @@
       ],
       "runtime": {
         "routes": [
-          "GET /api/cart",
-          "POST /api/cart",
           "DELETE /api/cart",
-          "POST /api/checkout",
+          "GET /api/cart",
           "GET /api/currency",
           "GET /api/data",
           "GET /api/products",
           "GET /api/products/{productId}",
           "GET /api/recommendations",
-          "GET /api/shipping"
+          "GET /api/shipping",
+          "POST /api/cart",
+          "POST /api/checkout"
         ]
       },
       "metrics": {
@@ -3699,8 +3717,8 @@
       ],
       "runtime": {
         "spans": [
-          "prepareOrderItemsAndShippingQuoteFromCart",
-          "oteldemo.CheckoutService/*"
+          "oteldemo.CheckoutService/*",
+          "prepareOrderItemsAndShippingQuoteFromCart"
         ]
       },
       "metrics": {
@@ -3980,11 +3998,7 @@
       ],
       "runtime": {
         "loggers": [
-          "Program",
-          "ValkeyCartStore"
-        ],
-        "routes": [
-          "GET /"
+          "Program"
         ]
       },
       "metrics": {
@@ -4153,11 +4167,6 @@
           ]
         }
       ],
-      "runtime": {
-        "loggers": [
-          "ValkeyCartStore"
-        ]
-      },
       "metrics": {
         "loc": 28
       },
@@ -4410,8 +4419,7 @@
       ],
       "runtime": {
         "spans": [
-          "charge",
-          "oteldemo.PaymentService/*"
+          "charge"
         ]
       },
       "metrics": {
@@ -4460,6 +4468,13 @@
           ]
         }
       ],
+      "runtime": {
+        "loggers": [
+          "oteldemo.problempattern.CPULoad",
+          "oteldemo.problempattern.GarbageCollectionTrigger",
+          "oteldemo.problempattern.MemoryUtils"
+        ]
+      },
       "metrics": {
         "loc": 225
       },
@@ -8191,9 +8206,9 @@
       ]
     },
     {
-      "id": "domain/shop-minimal",
-      "kind": "domain",
-      "name": "Stack: minimal",
+      "id": "stack/shop-minimal",
+      "kind": "stack",
+      "name": "Minimal",
       "members": [
         "shop/edge",
         "shop/services/ad",
@@ -8229,12 +8244,13 @@
             }
           ]
         }
-      ]
+      ],
+      "order": 0
     },
     {
-      "id": "domain/shop-full",
-      "kind": "domain",
-      "name": "Stack: full adds",
+      "id": "stack/shop-full",
+      "kind": "stack",
+      "name": "Full adds",
       "members": [
         "shop/services/accounting",
         "shop/services/fraud-detection",
@@ -8257,12 +8273,13 @@
             }
           ]
         }
-      ]
+      ],
+      "order": 1
     },
     {
-      "id": "domain/shop-observability",
-      "kind": "domain",
-      "name": "Stack: observability adds",
+      "id": "stack/shop-observability",
+      "kind": "stack",
+      "name": "Observability adds",
       "members": [
         "shop/telemetry/jaeger",
         "shop/telemetry/prometheus",
@@ -8270,18 +8287,20 @@
         "shop/telemetry/grafana",
         "shop/telemetry/opamp"
       ],
-      "summary": "compose.observability.yaml adds the backends and patches the collector to export to them."
+      "summary": "compose.observability.yaml adds the backends and patches the collector to export to them.",
+      "order": 2
     },
     {
-      "id": "domain/shop-agentic",
-      "kind": "domain",
-      "name": "Stack: agentic adds",
+      "id": "stack/shop-agentic",
+      "kind": "stack",
+      "name": "Agentic adds",
       "members": [
         "shop/ai/agent",
         "shop/ai/mcp",
         "shop/ai/chatbot"
       ],
-      "summary": "compose.agent.yaml adds the assistant and tells the load generator to use it."
+      "summary": "compose.agent.yaml adds the assistant and tells the load generator to use it.",
+      "order": 3
     },
     {
       "id": "domain/shop-ordering",
@@ -10518,6 +10537,15 @@
   ],
   "teams": [
     {
+      "id": "ad-reviewers",
+      "name": "ad reviewers",
+      "handles": [
+        "@jack-berg",
+        "@mateuszrzeszutek",
+        "@trask"
+      ]
+    },
+    {
       "id": "open-telemetry/demo-approvers",
       "name": "@open-telemetry/demo-approvers",
       "contact": "@open-telemetry/demo-approvers",
@@ -10527,6 +10555,15 @@
     }
   ],
   "owner_rules": [
+    {
+      "origin": "proposed",
+      "source": "shop",
+      "path": "src/ad/",
+      "teams": [
+        "ad-reviewers"
+      ],
+      "file": "shop.proposed.toml"
+    },
     {
       "origin": "codeowners",
       "source": "shop",
@@ -11006,9 +11043,9 @@
         "full stack"
       ],
       "maps": [
-        "domain/shop-minimal",
-        "domain/shop-full",
-        "domain/shop-observability"
+        "stack/shop-minimal",
+        "stack/shop-full",
+        "stack/shop-observability"
       ],
       "status": "proposed"
     }

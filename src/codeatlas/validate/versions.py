@@ -28,8 +28,8 @@ RELEASES: dict[str, str] = {
     "state, kinds actor, table, verifies and notifies, tags minor-entry and standalone, teams "
     "and owners, links, run commands, runtime hints, constraint exceptions, evidence and "
     "notes, metric definitions' better, kind, source and formula, and team knowledge: homes, "
-    "terms, lenses, guides with stop and edit beats, decisions, entity stage, kind asset_set "
-    "and relationship kind loads.",
+    "terms, lenses, guides with stop and edit beats, decisions, entity stage, kind asset_set, "
+    "relationship kind loads and group kind stack.",
 }
 
 Finder = Callable[[Atlas], Iterable[str]]
@@ -203,6 +203,15 @@ def _kinds(*names: str) -> Finder:
 
 
 feature("kinds actor and table", "0.2.0")(_kinds("actor", "table"))
+
+
+@feature("group kind stack", "0.2.0")
+def _stacks(atlas: Atlas) -> Iterator[str]:
+    for i, group in enumerate(atlas.groups):
+        if group.kind == "stack":
+            yield f"/groups/{i}/kind"
+
+
 feature("relationship kinds verifies and notifies", "0.2.0")(_kinds("verifies", "notifies"))
 
 

@@ -25,8 +25,10 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 from ..paths import covers
-from . import adr, assets, cochange, glossary, homes, tours
+from . import adr, assets, cochange, componentowners, glossary, homes, tours
 
+#: Parts of a reviewers-per-component file the text scan prints in full.
+OWNER_PARTS_SHOWN = 2
 #: Rows of one decision log printed by the scan; the rest are counted.
 LOG_SHOWN = 5
 
@@ -174,6 +176,18 @@ def _unowned(doc: dict[str, Any]) -> list[str]:
     return sorted(top)[:LIMIT]
 
 
+def _component_owners(root: Path) -> dict[str, Any] | None:
+    found = componentowners.read(root)
+    if not found or not found[1]:
+        return None
+    file, components = found
+    return {
+        "file": file,
+        "components": [{"path": c.path, "people": len(c.handles)} for c in components],
+        "proposal": componentowners.proposal(file, components),
+    }
+
+
 def scan_source(doc: dict[str, Any], source: str, root: Path, files: list[str]) -> dict[str, Any]:
     entities = doc.get("entities", [])
     found_assets = assets.scan(root, files)
@@ -202,6 +216,7 @@ def scan_source(doc: dict[str, Any], source: str, root: Path, files: list[str]) 
         "asset_entities": covered,
         "recipes": [r.to_dict() for r in cochange.recipes(root, files)[:LIMIT]],
         "unowned": _unowned(doc),
+        "component_owners": _component_owners(root),
         **_hints(root, files, entities, source),
     }
 
@@ -265,6 +280,23 @@ def text(report: list[dict[str, Any]]) -> str:
                 lines.append(f"  {r['adds_in']} ({r['commits']} commits): {also}")
         if s["unowned"]:
             lines.append("no owner: " + ", ".join(s["unowned"]))
+        owners = s.get("component_owners")
+        if owners:
+            lines.append(
+                f"reviewers per component ({owners['file']}, {len(owners['components'])} parts): "
+                "one team per part, never one owner per person. Copy what fits into the "
+                "proposed team file (an [[owner]] row decides only files no CODEOWNERS line "
+                "matches):"
+            )
+            rows = owners["proposal"].splitlines()
+            shown = 1 + 10 * OWNER_PARTS_SHOWN  # the comment, then ten lines a part
+            lines += ["  " + row for row in rows[:shown]]
+            if len(rows) > shown:
+                rest = len(owners["components"]) - OWNER_PARTS_SHOWN
+                lines.append(
+                    f"  ... and {rest} more parts of the same shape: `team scan --format json` "
+                    "has them all under component_owners.proposal"
+                )
         if s["deprecated"]:
             lines.append(
                 "deprecation markers: "

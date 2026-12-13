@@ -272,6 +272,18 @@ def role_of(path: str, packs: list[Any] | None = None) -> str | None:
     return language.role if language else None
 
 
+def _rank_guidance(found: list[Guidance], loc: dict[str, int]) -> list[Guidance]:
+    """Best first. Documents with the same score (a README in each of thirty packages) are
+    ordered by how much code sits in their folder, so the big parts' documents come first."""
+    weight: dict[str, int] = defaultdict(int)
+    for path, lines in loc.items():
+        folder = path.rpartition("/")[0]
+        while folder:
+            weight[folder] += lines
+            folder = folder.rpartition("/")[0]
+    return sorted(found, key=lambda g: (-g.score, -weight[g.path.rpartition("/")[0]], g.path))
+
+
 def _tree(loc: dict[str, int], files: list[str], depth: int) -> list[dict[str, Any]]:
     count: dict[str, int] = defaultdict(int)
     lines: dict[str, int] = defaultdict(int)
@@ -311,7 +323,7 @@ def survey_source(
             roles[language] = role_of(path, packs) or "code"
     references = scan_references(files, packs, findings.references)
     code = [p for p in files.files if role_of(p, packs) == "code"]
-    guidance = sorted(findings.guidance, key=lambda g: (-g.score, g.path))
+    guidance = _rank_guidance(findings.guidance, loc)
     return {
         "source": source_id,
         "git": read_git(root).to_dict(),

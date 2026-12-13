@@ -69,23 +69,44 @@ def _canon(value: Any) -> str:
     return json.dumps(value, sort_keys=True)
 
 
+def _setter(where: str, setters: dict[str, str], default: str) -> str:
+    """The fragment that wrote the value at a path: the nearest recorded one above it."""
+    while where:
+        if where in setters:
+            return setters[where]
+        where = where.rpartition("/")[0]
+    return default
+
+
 def _merge_value(
-    old: Any, new: Any, where: str, origin: tuple[str, str], clashes: list[Clash], field: str
+    old: Any,
+    new: Any,
+    where: str,
+    origin: tuple[str, str],
+    clashes: list[Clash],
+    field: str,
+    setters: dict[str, str],
 ) -> Any:
     if isinstance(old, dict) and isinstance(new, dict):
         out = dict(old)
         for key, value in new.items():
             if key in out:
-                out[key] = _merge_value(out[key], value, f"{where}/{key}", origin, clashes, key)
+                out[key] = _merge_value(
+                    out[key], value, f"{where}/{key}", origin, clashes, key, setters
+                )
             else:
                 out[key] = value
+                # A later fragment may add a field; a clash on it is with that fragment,
+                # not with the one that first wrote the item.
+                setters[f"{where}/{key}"] = origin[1]
         return out
     if isinstance(old, list) and isinstance(new, list) and field not in ORDERED:
         seen = {_canon(v) for v in old}
         return old + [v for v in new if _canon(v) not in seen]
     if _canon(old) != _canon(new):
+        first = _setter(where, setters, origin[0])
         clashes.append(
-            Clash(where, origin[0], origin[1], f"{_canon(old)[:80]} is not {_canon(new)[:80]}")
+            Clash(where, first, origin[1], f"{_canon(old)[:80]} is not {_canon(new)[:80]}")
         )
     return old
 
@@ -99,6 +120,7 @@ def merge_fragments(
     index: dict[str, dict[Hashable, int]] = {name: {} for name in KEYED}
     owner: dict[tuple[str, Hashable], str] = {}
     object_owner: dict[str, str] = {}
+    setters: dict[str, str] = {}
 
     for name, fragment in fragments:
         unknown = sorted(k for k in fragment if k not in SECTIONS and not k.startswith(("x-", "$")))
@@ -118,7 +140,9 @@ def merge_fragments(
                     label = ">".join(map(str, key)) if isinstance(key, tuple) else str(key)
                     where = f"/{section}/{label}"
                     origin = (owner[(section, key)], name)
-                    items[at] = _merge_value(items[at], item, where, origin, clashes, section)
+                    items[at] = _merge_value(
+                        items[at], item, where, origin, clashes, section, setters
+                    )
         for section in APPENDED:
             if section in fragment:
                 seen = {_canon(v) for v in out.setdefault(section, [])}
@@ -127,7 +151,13 @@ def merge_fragments(
             if section in fragment:
                 origin = (object_owner.setdefault(section, name), name)
                 out[section] = _merge_value(
-                    out.get(section, {}), fragment[section], f"/{section}", origin, clashes, section
+                    out.get(section, {}),
+                    fragment[section],
+                    f"/{section}",
+                    origin,
+                    clashes,
+                    section,
+                    setters,
                 )
     return out, clashes
 

@@ -1,6 +1,16 @@
 # Proposals from the exploration run. Nothing here is agreed until a maintainer copies it into .codeatlas/team.toml.
 # Owners: .github/CODEOWNERS gives the whole repository to @open-telemetry/demo-approvers, so no owner is proposed.
-# .github/component_owners.yml names individual reviewers per component; the map shows teams, not people, so it is not copied.
+# .github/component_owners.yml lists reviewers per component: one team per component, the people as its handles.
+# CODEOWNERS has a `*` line, so it still decides the owner of every file; this records who reviews src/ad.
+
+[[team]]
+id = "ad-reviewers"
+name = "ad reviewers"
+handles = ["@jack-berg", "@mateuszrzeszutek", "@trask"]
+
+[[owner]]
+path = "src/ad/"
+team = "ad-reviewers"
 
 # ---- homes: where each kind of thing goes
 
@@ -97,7 +107,7 @@ maps = ["shop/flags/flag-file", "shop/flags/flagd", "domain/shop-failure-injecti
 term = "minimal stack"
 means = "compose.yaml alone: the shop, flags and a collector that prints. 'Full' adds Kafka and its consumers, 'observability' the backends."
 aliases = ["minimal", "full", "full stack"]
-maps = ["domain/shop-minimal", "domain/shop-full", "domain/shop-observability"]
+maps = ["stack/shop-minimal", "stack/shop-full", "stack/shop-observability"]
 
 # ---- guides
 

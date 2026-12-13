@@ -61,7 +61,7 @@
     },
     "table": {
       "tier": 3,
-      "meaning": "One table, collection or keyspace inside a datastore.",
+      "meaning": "One part of a datastore that code reads or writes by name: a table, collection or keyspace in a database, a topic, queue or stream in a broker.",
       "default_shape": "shelf"
     }
   },
@@ -168,6 +168,10 @@
     },
     "domain": {
       "meaning": "A feature area that spans the structure.",
+      "default_shape": "tint"
+    },
+    "stack": {
+      "meaning": "Members are started together as one deployable set: a compose file or profile, a Helm release, an environment tier. Stacks may nest or overlap.",
       "default_shape": "tint"
     }
   },

@@ -84,6 +84,7 @@ ladder that matches; the rung is kept as its confidence.
 | Route | 0.85 | `http.route` or a span named `GET /todos/{id}`, against runtime hints |
 | Other attribute hint | 0.8 | any attribute named in an entity's hints |
 | Logger | 0.75 | the logger name, against runtime hints |
+| Store | 0.7 | a client or producer span that names a system (`db.system.name`, `messaging.system`) lands on the datastore, table, queue or topic whose name, id or `tech` says it (`redis` also finds `valkey`). A destination, table or database name picks the part inside. Two stores of one system are told apart by which one the calling service is linked to |
 | Span name glob | 0.6 | runtime hints `spans` |
 | Service | 0.4 | `service.name`: lands on the whole service, coarse |
 
@@ -201,6 +202,19 @@ developer sets off (editing a contract, a build) do not run at all. Each step
 takes a typical time for its kind of thing (a way in a few ms, a database a few
 more, an outside service 150 ms), and one step is slow and one fails now and
 then, marked `"why": "a hot spot"`, so the map has something to show.
+
+A few things the first guess reads from the atlas rather than assuming:
+
+- A flow that starts at a build or deploy tool (`tech` such as `make`, `docker
+  compose`, `github actions`) does not run, even when a story plays it.
+- A flow that starts at a load generator (Locust, k6 and the like) does not run:
+  it is the load, and counting it again would double the traffic.
+- An `external_service` that a container, process or host group holds, or that
+  has a runtime service name, is started with the system, so it gets a local
+  call's time and not 150 ms.
+- A store's limit comes from `capacity` in `<name>.live.json` when it is
+  there. Otherwise it is marked `"why": "a guess"`: 256 MB for an in-memory
+  store such as Redis or Valkey, 50 GB for the rest.
 
 | Field | Means |
 | --- | --- |

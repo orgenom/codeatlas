@@ -298,18 +298,18 @@ G("network/shop-default", "network", "opentelemetry-demo network", ["shop/edge",
   "One compose network: every container reaches every other by service name.",
   notes=[{"aspect": "rule", "text": "Only the proxy publishes a port to the host by default. Everything else is reached through it.",
           "evidence": [C("compose.yaml", "# Frontend Proxy (Envoy)")]}])
-G("domain/shop-minimal", "domain", "Stack: minimal", ["shop/edge", SV + "/ad", SV + "/cart", SV + "/checkout", SV + "/currency", SV + "/email", SV + "/payment",
+G("stack/shop-minimal", "stack", "Minimal", ["shop/edge", SV + "/ad", SV + "/cart", SV + "/checkout", SV + "/currency", SV + "/email", SV + "/payment",
   SV + "/product-catalog", SV + "/quote", SV + "/recommendation", SV + "/shipping", "shop/data/postgres", "shop/data/valkey", "shop/flags", TE + "/collector", TE + "/docs"],
   "What compose.yaml alone runs: the shop, flags and a collector that only prints.",
-  notes=[{"aspect": "how", "text": "make start-minimal runs only this.", "evidence": [C("Makefile", "start-minimal:")]}])
-G("domain/shop-full", "domain", "Stack: full adds", [SV + "/accounting", SV + "/fraud-detection", "shop/data/kafka"],
+  notes=[{"aspect": "how", "text": "make start-minimal runs only this.", "evidence": [C("Makefile", "start-minimal:")]}], order=0)
+G("stack/shop-full", "stack", "Full adds", [SV + "/accounting", SV + "/fraud-detection", "shop/data/kafka"],
   "compose.full.yaml adds Kafka and the two services that consume orders from it.",
   notes=[{"aspect": "how", "text": "The same file also patches checkout with KAFKA_ADDR, which is what makes it publish.",
-          "evidence": [C("compose.full.yaml", "# Patch checkout to add Kafka dependency in full mode")]}])
-G("domain/shop-observability", "domain", "Stack: observability adds", [TE + "/jaeger", TE + "/prometheus", TE + "/opensearch", TE + "/grafana", TE + "/opamp"],
-  "compose.observability.yaml adds the backends and patches the collector to export to them.")
-G("domain/shop-agentic", "domain", "Stack: agentic adds", [AI + "/agent", AI + "/mcp", AI + "/chatbot"],
-  "compose.agent.yaml adds the assistant and tells the load generator to use it.")
+          "evidence": [C("compose.full.yaml", "# Patch checkout to add Kafka dependency in full mode")]}], order=1)
+G("stack/shop-observability", "stack", "Observability adds", [TE + "/jaeger", TE + "/prometheus", TE + "/opensearch", TE + "/grafana", TE + "/opamp"],
+  "compose.observability.yaml adds the backends and patches the collector to export to them.", order=2)
+G("stack/shop-agentic", "stack", "Agentic adds", [AI + "/agent", AI + "/mcp", AI + "/chatbot"],
+  "compose.agent.yaml adds the assistant and tells the load generator to use it.", order=3)
 G("domain/shop-ordering", "domain", "Ordering", [SV + "/checkout", SV + "/payment", SV + "/shipping", SV + "/quote", SV + "/email", SV + "/cart",
   "shop/data/kafka", SV + "/accounting", SV + "/fraud-detection", "shop/data/postgres/order", "shop/data/postgres/orderitem", "shop/data/postgres/shipping"],
   "Everything an order touches from the cart to the ledger.")
@@ -409,20 +409,9 @@ svc = {
     "shop/data/kafka": "kafka", TE + "/docs": "telemetry-docs", AI + "/agent": "agent", AI + "/mcp": "mcp", AI + "/chatbot": "chatbot",
 }
 rt = {k: {"service": v} for k, v in svc.items()}
-# gRPC span names are <proto package>.<Service>/<Method>: pb/demo.proto declares package oteldemo and these services.
-for ent, service in {SV + "/cart/service": "CartService", SV + "/checkout/main": "CheckoutService", SV + "/product-catalog/main": "ProductCatalogService",
-                     SV + "/payment/charge": "PaymentService", SV + "/currency": "CurrencyService", SV + "/ad": "AdService",
-                     SV + "/recommendation": "RecommendationService"}.items():
-    C("pb/demo.proto", "service " + service + " {")
-    rt.setdefault(ent, {})["spans"] = ["oteldemo." + service + "/*"]
-rt[SV + "/currency"]["spans"].append("Currency/*")  # src/currency/src/server.cpp names its spans by hand
+# Routes and gRPC span globs come from `codeatlas live hints` (fragment 90). Two names it cannot read:
+rt[SV + "/currency"]["spans"] = ["Currency/*"]  # src/currency/src/server.cpp builds its span names by hand
 C("src/currency/src/server.cpp", 'std::string span_name = "Currency/GetSupportedCurrencies";')
-# HTTP routes read in the code (see the links and flows that cite them)
-rt[FE + "/api"] = {"routes": ["GET /api/cart", "POST /api/cart", "DELETE /api/cart", "POST /api/checkout", "GET /api/currency", "GET /api/data",
-                               "GET /api/products", "GET /api/products/{productId}", "GET /api/recommendations", "GET /api/shipping"]}
-rt[SV + "/shipping"]["routes"] = ["POST /get-quote", "POST /ship-order"]
-rt[SV + "/quote"]["routes"] = ["POST /getquote"]
-rt[SV + "/email"]["routes"] = ["POST /send_order_confirmation"]
-rt[AI + "/agent"]["routes"] = ["POST /prompt"]
+rt[AI + "/agent"]["routes"] = ["POST /prompt"]  # FastAPI route added through a variable
 write("91-shop.runtime-services.json", entities=[{"id": k, "runtime": v} for k, v in rt.items()])
 done()

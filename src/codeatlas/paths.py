@@ -5,11 +5,22 @@ from __future__ import annotations
 import re
 from functools import lru_cache
 
-_GLOB_CHARS = set("*?[")
+#: A folder or file named in brackets, as file-based routers do: ``[id]``, ``[...slug]``,
+#: ``[[...slug]]``, ``[id].tsx``. It is a name, not a character class.
+_BRACKET_NAME = re.compile(r"\[\[?(?:\.\.\.)?[\w-]+\]\]?(?:\.[\w.]+)?")
+
+
+def bracket_name(segment: str) -> bool:
+    """True if a path segment is a bracketed name (``[productId]``), not a glob class."""
+    return bool(_BRACKET_NAME.fullmatch(segment))
 
 
 def is_glob(path: str) -> bool:
-    return any(c in _GLOB_CHARS for c in path)
+    if "*" in path or "?" in path:
+        return True
+    if "[" not in path:
+        return False
+    return any("[" in part and not bracket_name(part) for part in path.split("/"))
 
 
 def normalise(path: str) -> str:
@@ -23,6 +34,13 @@ def glob_to_regex(pattern: str) -> re.Pattern[str]:
     i = 0
     while i < len(pattern):
         c = pattern[i]
+        if c == "[" and (i == 0 or pattern[i - 1] == "/"):
+            end = pattern.find("/", i)
+            segment = pattern[i:] if end == -1 else pattern[i:end]
+            if bracket_name(segment):
+                out.append(re.escape(segment))
+                i += len(segment)
+                continue
         if pattern.startswith("**/", i):
             out.append("(?:.*/)?")
             i += 3

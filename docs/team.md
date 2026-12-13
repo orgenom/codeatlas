@@ -14,6 +14,7 @@ An atlas says what the code is and how it runs. A team also needs to know **who 
 | Owners of files | `.github/CODEOWNERS`, `CODEOWNERS` or `docs/CODEOWNERS`, first found, as GitHub reads it. | Decides every file it has a matching line for, even a line with no owners (nobody). |
 | Owners of the rest | `[[owner]]` in `.codeatlas/team.toml` in the source's root. | Fills files no CODEOWNERS line matches, and entities with no files (an external service, a client). |
 | Team names and contacts | `[[team]]` in the team file. A CODEOWNERS handle no team claims becomes a team named after the handle. | |
+| Reviewers per component | `.github/component_owners.yml` (the component-owners action). `codeatlas team scan` prints it as a proposal: one `[[team]]` per component with the listed people as `handles`, and an `[[owner]]` row for its path. | Nothing until a person copies it into the team file. The map shows a team per part, never one owner per person. |
 | Links | `[[link]]` in the team file, and links the skill read in the repository. | |
 | Run commands | `commands` the skill writes from the survey, then `[[command]]` in the team file, which replaces the skill's command for the same verb. | The team file wins. |
 | Homes (where things go) | `[[home]]` in the team file. Health is measured from the files on every run. | Agreed homes beat proposed ones with the same id. |

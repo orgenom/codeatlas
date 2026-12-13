@@ -20,6 +20,7 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
+from .paths import is_glob
 from .viewer import ViewOptions, serve
 
 SHOWCASE_ATLAS = "codeatlas.atlas.json"
@@ -79,7 +80,7 @@ def _cited_paths(atlas: dict[str, Any], source: str) -> list[str]:
     found: list[str] = []
     for ref in refs:
         path = str(ref.get("path", ""))
-        if ref.get("source") != source or path in ("", ".") or any(c in path for c in "*?["):
+        if ref.get("source") != source or path in ("", ".") or is_glob(path):
             continue
         if "." in path.rsplit("/", 1)[-1] and path not in found:
             found.append(path)

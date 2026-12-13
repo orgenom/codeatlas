@@ -52,6 +52,18 @@ Write `20-<source>.links.json`:
 ] }
 ```
 
+## Check against the repository's own map
+
+Many systems keep their own picture of who talks to whom, written by people who know: a test that lists the expected service edges, an architecture diagram in the docs (Mermaid, PlantUML, a table), `depends_on` in a compose file, a service mesh or network policy. Search for one with {{tools.search}} (`edges`, `depends_on`, `graph TD`, `-->`, `architecture`) before you call the links done.
+
+If there is one, write its pairs to `<work>/tmp/<source>/edges.txt`, one `from -> to` per line with the names the map uses, and a `#` comment saying which file they came from. Then run:
+
+```
+{{cli}} edges <work> --expect <work>/tmp/<source>/edges.txt
+```
+
+It matches each name to an entity (by runtime service name, the last part of the id, or the name) and prints three lists. **In the map, not in the atlas**: find the call and add the link, or note why the map is wrong. **In the atlas, not in the map**: open the evidence again; if it holds, the map is out of date, which is worth a `risk` note on the map's file. **No entity answers to**: a thing the map names that you did not make. Start-up order (`depends_on` in compose) is weaker than a call: a missing pair there needs a link only if the code really talks to the other side.
+
 ## Done when
 
-Every package has at least one link, every datastore and external service is reached by one, and each has evidence.
+Every package has at least one link, every datastore and external service is reached by one, each has evidence, and if the repository keeps a map of its own, `{{cli}} edges` reports no pair missing that you have not explained.

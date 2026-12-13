@@ -1,0 +1,16 @@
+# The demo's own service map: test/telemetry/services.py, SERVICE_EDGES and AGENTIC_EDGES.
+# Check with: codeatlas edges <work or atlas> --expect examples/otel-demo/build/edges.txt
+frontend -> ad
+frontend -> recommendation
+frontend -> product-catalog
+frontend -> cart
+frontend -> checkout
+checkout -> cart
+checkout -> payment
+checkout -> shipping
+checkout -> email
+checkout -> product-catalog
+checkout -> currency
+recommendation -> product-catalog
+shipping -> quote
+chatbot -> agent

@@ -3,10 +3,7 @@
   {
    "id": "shop/services/ad",
    "runtime": {
-    "service": "ad",
-    "spans": [
-     "oteldemo.AdService/*"
-    ]
+    "service": "ad"
    }
   },
   {
@@ -26,7 +23,6 @@
    "runtime": {
     "service": "currency",
     "spans": [
-     "oteldemo.CurrencyService/*",
      "Currency/*"
     ]
    }
@@ -34,10 +30,7 @@
   {
    "id": "shop/services/email",
    "runtime": {
-    "service": "email",
-    "routes": [
-     "POST /send_order_confirmation"
-    ]
+    "service": "email"
    }
   },
   {
@@ -55,29 +48,19 @@
   {
    "id": "shop/services/quote",
    "runtime": {
-    "service": "quote",
-    "routes": [
-     "POST /getquote"
-    ]
+    "service": "quote"
    }
   },
   {
    "id": "shop/services/recommendation",
    "runtime": {
-    "service": "recommendation",
-    "spans": [
-     "oteldemo.RecommendationService/*"
-    ]
+    "service": "recommendation"
    }
   },
   {
    "id": "shop/services/shipping",
    "runtime": {
-    "service": "shipping",
-    "routes": [
-     "POST /get-quote",
-     "POST /ship-order"
-    ]
+    "service": "shipping"
    }
   },
   {
@@ -165,55 +148,6 @@
    "id": "shop/ai/chatbot",
    "runtime": {
     "service": "chatbot"
-   }
-  },
-  {
-   "id": "shop/services/cart/service",
-   "runtime": {
-    "spans": [
-     "oteldemo.CartService/*"
-    ]
-   }
-  },
-  {
-   "id": "shop/services/checkout/main",
-   "runtime": {
-    "spans": [
-     "oteldemo.CheckoutService/*"
-    ]
-   }
-  },
-  {
-   "id": "shop/services/product-catalog/main",
-   "runtime": {
-    "spans": [
-     "oteldemo.ProductCatalogService/*"
-    ]
-   }
-  },
-  {
-   "id": "shop/services/payment/charge",
-   "runtime": {
-    "spans": [
-     "oteldemo.PaymentService/*"
-    ]
-   }
-  },
-  {
-   "id": "shop/edge/frontend/api",
-   "runtime": {
-    "routes": [
-     "GET /api/cart",
-     "POST /api/cart",
-     "DELETE /api/cart",
-     "POST /api/checkout",
-     "GET /api/currency",
-     "GET /api/data",
-     "GET /api/products",
-     "GET /api/products/{productId}",
-     "GET /api/recommendations",
-     "GET /api/shipping"
-    ]
    }
   }
  ]

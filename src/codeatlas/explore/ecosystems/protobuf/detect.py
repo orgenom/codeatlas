@@ -220,8 +220,13 @@ def detect(files: SourceFiles) -> Findings:
     found = _protos(files)
     for part in (_buf_modules, _buf_gen, _protoc_lines, _csproj, _checked_in_stubs):
         found.extend(part(files))
-    found.units = _one_per_folder(found.units)
+    found.units = [u for u in _one_per_folder(found.units) if not _is_template(u)]
     return found
+
+
+def _is_template(unit: Unit) -> bool:
+    """A stub folder a script writes to ``src/$1`` or ``${OUT}``: no one folder to name."""
+    return unit.kind == "generated-code" and any(c in unit.path for c in "$%`{")
 
 
 def _one_per_folder(units: list[Unit]) -> list[Unit]:

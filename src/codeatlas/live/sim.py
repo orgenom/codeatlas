@@ -56,6 +56,19 @@ KIND_ERRORS = {"external_service": 0.01, "queue": 0.001, "topic": 0.001}
 DEFAULT_ERRORS = 0.002
 #: Kinds that hold no running code: a flow that starts at one is not runtime traffic.
 NOT_RUNNING = {"document", "contract", "artifact", "schema", "test", "tool", "config"}
+#: Technologies that build, test or ship the system. A flow that starts at one runs when a
+#: person works on the code, whatever its trigger says ("an operator runs make start").
+BUILD_TECH = frozenset({
+    "make", "cmake", "bazel", "gradle", "maven", "msbuild", "npm scripts", "just", "task",
+    "docker compose", "docker", "dockerfile", "helm", "terraform", "ansible", "pulumi",
+    "github actions", "gitlab ci", "jenkins", "circleci", "azure pipelines", "buildkite", "ci",
+})  # fmt: skip
+#: Names of things that make traffic to test a system. Their flow is the load, not a part of it.
+LOAD_MAKER = ("load-gen", "loadgen", "load gen", "locust", "k6", "jmeter", "gatling", "artillery")
+#: Stores that live in memory get a limit to match; anything else a disk's worth.
+MEMORY_STORES = frozenset({"redis", "valkey", "memcached", "keydb", "dragonfly", "hazelcast"})
+#: Kinds of group that say a thing runs inside the system the atlas draws.
+RUNS_HERE = frozenset({"container", "process", "host", "stack"})
 #: Words in a flow's trigger that say a person changes the code, not that the system runs.
 DEV_WORDS = ("developer", "edits", "commit", "build", "deploy", " ci ", "release", "migration")
 
@@ -159,6 +172,44 @@ def _story_flows(beats: list[Any], weight: float, out: dict[str, float]) -> None
         _story_flows(beat.get("beats") or [], weight, out)
 
 
+def _runs_here(entity: dict[str, Any], atlas: dict[str, Any]) -> bool:
+    """True if the atlas says a thing is started with the system: it has a runtime service
+    name, or a container, process or host group holds it."""
+    if (entity.get("runtime") or {}).get("service"):
+        return True
+    return any(
+        group.get("kind") in RUNS_HERE and entity.get("id") in (group.get("members") or [])
+        for group in atlas.get("groups", [])
+    )
+
+
+def _makes_load(entity: dict[str, Any]) -> bool:
+    words = " ".join(
+        [
+            str(entity.get("id", "")),
+            str(entity.get("name", "")),
+            *map(str, entity.get("tech") or []),
+        ]
+    ).lower()
+    return any(w in words for w in LOAD_MAKER)
+
+
+def apply_capacity(profile: SimProfile, capacity: dict[str, Any]) -> bool:
+    """Take store limits from the live file's ``capacity``. Returns whether anything changed."""
+    changed = False
+    for ident, limit in (capacity or {}).items():
+        store = profile.stores.get(ident)
+        try:
+            limit = float(limit)
+        except (TypeError, ValueError):
+            continue
+        if store is not None and str(store.get("why", "")).startswith("a guess") and limit > 0:
+            store["limit"] = limit
+            store["why"] = "the limit in the live file's capacity"
+            changed = True
+    return changed
+
+
 def profile_from_atlas(
     atlas: dict[str, Any], *, load: float = 4.0, seed: int | None = None, hot_spots: bool = True
 ) -> SimProfile:
@@ -185,6 +236,18 @@ def profile_from_atlas(
         if first.get("kind") in NOT_RUNNING or any(w in trigger for w in DEV_WORDS):
             profile.flows[fid] = {"share": 0.0, "why": "set off by a person changing the code"}
             continue
+        if {str(t).lower() for t in first.get("tech") or []} & BUILD_TECH:
+            profile.flows[fid] = {
+                "share": 0.0,
+                "why": "starts at a build or deploy tool: runs when a person works on the system",
+            }
+            continue
+        if _makes_load(first):
+            profile.flows[fid] = {
+                "share": 0.0,
+                "why": "this is the load itself: counting it again would double the traffic",
+            }
+            continue
         share = in_stories.get(fid, 1.0)
         why = "a flow of the atlas"
         if fid in in_stories:
@@ -197,12 +260,21 @@ def profile_from_atlas(
 
     stations = sorted({s["at"] for f in flows for s in f["steps"]})
     for ident in stations:
-        kind = str(entities.get(ident, {}).get("kind", ""))
+        entity = entities.get(ident, {})
+        kind = str(entity.get("kind", ""))
         typical = KIND_MS.get(kind, 1.0 + 20.0 * _stable(ident) ** 2)
-        profile.stations[ident] = {
+        station: dict[str, Any] = {
             "ms": round(typical, 2),
             "error_rate": KIND_ERRORS.get(kind, DEFAULT_ERRORS),
         }
+        if kind == "external_service" and _runs_here(entity, atlas):
+            # Drawn as somebody else's software, but started with the system: a local call.
+            station = {
+                "ms": KIND_MS["interface"],
+                "error_rate": DEFAULT_ERRORS,
+                "why": "runs inside the system, so a local call, not an outside one",
+            }
+        profile.stations[ident] = station
     live_flows = [f for f in flows if profile.flows.get(f["id"], {}).get("share", 1.0) > 0]
     running = sorted(
         {s["at"] for f in live_flows for s in f["steps"]}
@@ -218,10 +290,14 @@ def profile_from_atlas(
 
     for ident, entity in entities.items():
         if entity.get("kind") == "datastore":
+            in_memory = {str(t).lower() for t in entity.get("tech") or []} & MEMORY_STORES
             profile.stores[ident] = {
                 "used": round(0.45 + 0.3 * _stable(ident), 3),
-                "limit": 50e9,
-                "growth": 0.01,
+                "limit": 256e6 if in_memory else 50e9,
+                "growth": 0.0 if in_memory else 0.01,
+                "why": "a guess: an in-memory store"
+                if in_memory
+                else "a guess: set the real limit",
             }
     return profile
 
@@ -235,6 +311,14 @@ def refresh_profile(atlas_path: Path, atlas: dict[str, Any]) -> tuple[str, Path]
     """
     path = sim_path(atlas_path)
     fresh = profile_from_atlas(atlas)
+    live_file = atlas_path.with_name(path.name.removesuffix(".sim.json") + ".live.json")
+    capacity: dict[str, Any] = {}
+    if live_file.is_file():
+        try:
+            capacity = json.loads(live_file.read_text(encoding="utf-8")).get("capacity") or {}
+        except (OSError, ValueError, AttributeError):
+            capacity = {}
+    apply_capacity(fresh, capacity)
     if not path.is_file():
         save_profile(fresh, path)
         return "wrote", path
@@ -253,6 +337,7 @@ def refresh_profile(atlas_path: Path, atlas: dict[str, Any]) -> tuple[str, Path]
             if ident not in table:
                 table[ident] = values
                 changed = True
+    changed = apply_capacity(profile, capacity) or changed
     if changed:
         save_profile(profile, path)
         return "updated", path

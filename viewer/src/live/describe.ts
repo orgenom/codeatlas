@@ -16,6 +16,7 @@ const METHOD: Record<string, string> = {
   code: "the code file or function the data names",
   route: "its HTTP route",
   attribute: "a runtime hint on an attribute",
+  store: "the database or broker the call names",
   logger: "the logger name",
   span: "the span name",
   service: "the service name only",

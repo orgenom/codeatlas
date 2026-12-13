@@ -414,6 +414,23 @@ STATE_HINT = re.compile(
     r"|\b(?:status|state)\s*(?:=|==|:)\s*[\"'][a-z_]{3,}[\"']",
     re.I,
 )
+#: States of the plumbing, not of anything the system is about: a health check's
+#: ``ServingStatus``, a socket's ``ReadyState``, an HTTP ``StatusCode``.
+PLUMBING_STATE = re.compile(
+    r"(?:Serving|Health|Http|Https|Response|Request|Exit|Ready|Connection|Connectivity|Socket"
+    r"|Channel|Rpc|Grpc|Span|Trace|Load|Loading|Fetch|Query|Mutation|Async|Promise|Thread|Task"
+    r"|Process|Lifecycle|Component|App|Ui|View|Form|Redux|Store|Root|Initial|Default)"
+    r"(?:Status|State)\b|StatusCode\b",
+)
+#: Configuration and markup say ``status="WARN"`` about themselves, not about a lifecycle.
+STATE_SKIP_SUFFIXES = frozenset({
+    ".xml", ".yml", ".yaml", ".json", ".toml", ".ini", ".cfg", ".conf", ".properties", ".html",
+    ".htm", ".css", ".scss", ".md", ".txt", ".svg", ".lock", ".csv", ".tf", ".tfvars", ".env",
+})  # fmt: skip
+#: Contracts copied in from elsewhere: the health and reflection protocols, Google's types.
+STATE_SKIP_PATHS = re.compile(
+    r"(?:^|/)(?:grpc/(?:health|reflection|channelz)|google/(?:protobuf|rpc|api))/"
+)
 #: Files larger than this are not scanned for state hints.
 STATE_SCAN_BYTES = 200_000
 #: Entry point trigger kinds where someone or something outside the code acts.
@@ -504,6 +521,8 @@ def _state_hints(ctx: GateContext, most: int = 3) -> list[str]:
         for path in survey.get("files") or {}:
             if place_of(path) != "main":
                 continue
+            if Path(path).suffix.lower() in STATE_SKIP_SUFFIXES or STATE_SKIP_PATHS.search(path):
+                continue
             file = root / path
             try:
                 if file.stat().st_size > STATE_SCAN_BYTES:
@@ -511,7 +530,10 @@ def _state_hints(ctx: GateContext, most: int = 3) -> list[str]:
                 text = file.read_text(encoding="utf-8")
             except (OSError, UnicodeDecodeError):
                 continue
-            match = STATE_HINT.search(text)
+            match = next(
+                (m for m in STATE_HINT.finditer(text) if not PLUMBING_STATE.search(m.group(0))),
+                None,
+            )
             if match:
                 found.append(f"{path}:{text.count(chr(10), 0, match.start()) + 1}")
                 if len(found) >= most:

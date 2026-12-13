@@ -320,9 +320,9 @@
    ]
   },
   {
-   "id": "domain/shop-minimal",
-   "kind": "domain",
-   "name": "Stack: minimal",
+   "id": "stack/shop-minimal",
+   "kind": "stack",
+   "name": "Minimal",
    "members": [
     "shop/edge",
     "shop/services/ad",
@@ -354,12 +354,13 @@
       }
      ]
     }
-   ]
+   ],
+   "order": 0
   },
   {
-   "id": "domain/shop-full",
-   "kind": "domain",
-   "name": "Stack: full adds",
+   "id": "stack/shop-full",
+   "kind": "stack",
+   "name": "Full adds",
    "members": [
     "shop/services/accounting",
     "shop/services/fraud-detection",
@@ -378,12 +379,13 @@
       }
      ]
     }
-   ]
+   ],
+   "order": 1
   },
   {
-   "id": "domain/shop-observability",
-   "kind": "domain",
-   "name": "Stack: observability adds",
+   "id": "stack/shop-observability",
+   "kind": "stack",
+   "name": "Observability adds",
    "members": [
     "shop/telemetry/jaeger",
     "shop/telemetry/prometheus",
@@ -391,18 +393,20 @@
     "shop/telemetry/grafana",
     "shop/telemetry/opamp"
    ],
-   "summary": "compose.observability.yaml adds the backends and patches the collector to export to them."
+   "summary": "compose.observability.yaml adds the backends and patches the collector to export to them.",
+   "order": 2
   },
   {
-   "id": "domain/shop-agentic",
-   "kind": "domain",
-   "name": "Stack: agentic adds",
+   "id": "stack/shop-agentic",
+   "kind": "stack",
+   "name": "Agentic adds",
    "members": [
     "shop/ai/agent",
     "shop/ai/mcp",
     "shop/ai/chatbot"
    ],
-   "summary": "compose.agent.yaml adds the assistant and tells the load generator to use it."
+   "summary": "compose.agent.yaml adds the assistant and tells the load generator to use it.",
+   "order": 3
   },
   {
    "id": "domain/shop-ordering",

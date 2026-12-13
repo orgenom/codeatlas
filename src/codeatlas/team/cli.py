@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -85,12 +86,16 @@ def cmd_team(args: argparse.Namespace) -> int:
     work = None
     if Path(args.file).is_dir():
         # A work folder: the atlas is assembled in memory from its fragments.
-        from ..explore.assemble import assemble
+        from ..explore.assemble import AssembleError, assemble
         from ..explore.workspace import Workspace
 
         work = Workspace.load(args.file)
         args.work = args.work or str(work.path)
-        doc = assemble(work, default_stylesheet=False)
+        try:
+            doc = assemble(work, default_stylesheet=False)
+        except AssembleError as exc:
+            print(f"Could not assemble the fragments in {work.path}:\n{exc}", file=sys.stderr)
+            return 1
     else:
         doc = _load(args.file)
         if args.work:
