@@ -343,7 +343,9 @@ export class App {
       if (parts.length) {
         const lo = [0, 1, 2].map((i) => Math.min(...parts.map((p) => p.center[i]! - p.size[i]! / 2)));
         const hi = [0, 1, 2].map((i) => Math.max(...parts.map((p) => p.center[i]! + p.size[i]! / 2)));
-        scene.frameBox([0, 1, 2].map((i) => (lo[i]! + hi[i]!) / 2) as [number, number, number], [0, 1, 2].map((i) => hi[i]! - lo[i]!) as [number, number, number]);
+        // Something flat (a die on its tray) needs less room around it than a stack of floors.
+        const flat = hi[1]! - lo[1]! < 0.4 * Math.max(hi[0]! - lo[0]!, hi[2]! - lo[2]!);
+        scene.frameBox([0, 1, 2].map((i) => (lo[i]! + hi[i]!) / 2) as [number, number, number], [0, 1, 2].map((i) => hi[i]! - lo[i]!) as [number, number, number], flat ? 1.15 : 1.6);
       }
     }
     if (changed?.has("flow") && state.flow && this.frame) {

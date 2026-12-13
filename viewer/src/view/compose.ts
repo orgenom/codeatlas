@@ -1,6 +1,7 @@
 // From view state to a frame: a plain description of exactly what is on
 // screen, with every position, look and emphasis decided. The scene stage only
 // draws frames, so everything here can be tested without a browser.
+import { xrayStyles } from "../xray/styles";
 import type { World } from "../atlas/world";
 import { routers, type RouteRequest, type RouteScene } from "../layout/routing";
 import { bounds, strategies, type Placement, type Strategy, type Vec3 } from "../layout/types";
@@ -610,6 +611,8 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
   if (state.labels !== "off" || state.info) {
     const wants = (n: FrameNode): number => {
       if (hidden?.(n.id)) return -1;
+      // Pulled apart by a layout's own X-ray, a thing is named on what is drawn: a tag would lie over it.
+      if (n.id === state.xray && xrayStyles.get(state.strategy)) return -1;
       if (n.selected || n.lit) return 3;
       if (focus?.entities.has(n.id)) return 2;
       if (n.look.params.label === "never" && !state.info) return -1;
@@ -759,7 +762,7 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
   // Where the atlas draws its users, they are the one place reading starts: no marker is scattered over the map.
   if (hasPeople(world)) starts.clear();
   // A start is a landmark, so it is always named.
-  if (state.labels !== "off") for (const node of nodes) if (starts.get(node.id)?.primary) node.label = true;
+  if (state.labels !== "off") for (const node of nodes) if (starts.get(node.id)?.primary && node.id !== state.xray) node.label = true;
 
   const marks = composeMarks({
     world,
@@ -779,6 +782,14 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
   const layered = composeLayers({ world, state, visible, placement, bundles, boxes, solid: focus ? solid : null, tokens: world.theme.tokens, lookOf, nameOf: (id) => sceneName(world, id, state), starts: [...starts.values()] });
   // A layer that draws a start itself (the story walker) takes it over, so the scene draws no marker there.
   for (const extra of layered.extras) if (extra.ref.type === "start" && !extra.ref.flow) starts.delete(extra.ref.id);
+  // A name tag would lie over an X-ray's tray: things standing under it go unnamed while it is open.
+  const tray = state.xray ? layered.extras.find((e) => e.kind === "box" && e.key === `xray:${state.xray}:tray`) : undefined;
+  if (tray?.kind === "box") {
+    for (const node of nodes) {
+      if (node.selected || !node.label) continue;
+      if (Math.abs(node.center[0] - tray.center[0]) < tray.size[0] / 2 && Math.abs(node.center[2] - tray.center[2]) < tray.size[2] / 2 && node.center[1] < tray.center[1]) node.label = false;
+    }
+  }
   // A layer that draws the real thing (live calls) asks for the stand-ins to step aside.
   if (layered.mutes.length) {
     const muted = new Set(layered.mutes);

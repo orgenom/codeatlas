@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import "../src/circuit";
 import { CUT, cutBoard, outlineOf, packRects, unpackRects, type Rect } from "../src/circuit/cut";
-import { share } from "../src/circuit/decap";
+import { share, wrap } from "../src/circuit/decap";
 import { FACES } from "../src/circuit/marking";
 import "../src/layout/strategies";
 import type { Vec3 } from "../src/layout/types";
@@ -214,5 +214,54 @@ describe("a chip with its lid off", () => {
     expect(files(board).length).toBeGreaterThan(0);
     const node = at("circuit").nodes.find((n) => n.id === id)!;
     for (const e of board) if (e.kind === "box") expect(e.center[1]).toBeGreaterThan(node.center[1] + node.size[1] / 2);
+  });
+  it("breaks a sentence into lines and cuts what does not fit", () => {
+    expect(wrap("one two three four", 9, 4)).toEqual(["one two", "three", "four"]);
+    const cut = wrap("one two three four five six", 9, 2);
+    expect(cut.length).toBe(2);
+    expect(cut[1]!.endsWith("…")).toBe(true);
+    expect(wrap("anything", 3, 2)).toEqual([]);
+  });
+
+  it("names every link on a pad, what uses the part on the left and what it uses on the right", () => {
+    const world = tinyWorld();
+    const open = openToLevel(world, 9);
+    const base = compose(world, initialState({ open, strategy: "circuit" }), { seed: 7, pinned: new Map() });
+    const id = base.nodes.map((n) => n.id).sort((a, b) => base.bundles.filter((x) => x.a === b || x.b === b).length - base.bundles.filter((x) => x.a === a || x.b === a).length)[0]!;
+    const frame = compose(world, initialState({ open, strategy: "circuit", xray: id }), { seed: 7, pinned: new Map() });
+    const mine = frame.bundles.filter((b) => b.a === id || b.b === id);
+    const pads = frame.extras.filter((e) => e.kind === "box" && e.key.startsWith(`xray:${id}:pad:`));
+    expect(mine.length).toBeGreaterThan(0);
+    expect(pads.length).toBe(mine.length);
+    for (const pad of pads) expect(mine.some((b) => pad.ref.type === "edge" && pad.ref.id === b.key)).toBe(true);
+    const tray = frame.extras.find((e) => e.key === `xray:${id}:tray`)!;
+    const node = frame.nodes.find((n) => n.id === id)!;
+    if (tray.kind !== "box") throw new Error("the tray is a box");
+    for (const pad of pads) {
+      if (pad.kind !== "box") continue;
+      const out = mine.find((b) => pad.ref.type === "edge" && b.key === pad.ref.id)!.rels.some((r) => world.relationships[r]!.from === id);
+      expect(Math.sign(pad.center[0] - node.center[0])).toBe(out ? 1 : -1);
+      expect(Math.abs(pad.center[0] - tray.center[0])).toBeLessThan(tray.size[0] / 2);
+    }
+    // Its own name is on the strip, so it gets no tag.
+    expect(node.label).toBe(false);
+  });
+
+  it("opens a thing with nothing inside too, and stands clear of taller neighbours", () => {
+    const world = tinyWorld();
+    const open = openToLevel(world, 9);
+    const base = compose(world, initialState({ open, strategy: "circuit" }), { seed: 7, pinned: new Map() });
+    const empty = base.nodes.find((n) => !(world.files.get(n.id)?.length) && !world.entities.get(n.id)!.children.length && !(world.entities.get(n.id)!.raw.source ?? []).length);
+    for (const node of empty ? [empty, base.nodes[0]!] : [base.nodes[0]!]) {
+      const frame = compose(world, initialState({ open, strategy: "circuit", xray: node.id }), { seed: 7, pinned: new Map() });
+      const tray = frame.extras.find((e) => e.key === `xray:${node.id}:tray`);
+      expect(tray?.kind).toBe("box");
+      if (tray?.kind !== "box") continue;
+      for (const other of frame.nodes) {
+        const under = Math.abs(other.center[0] - tray.center[0]) < tray.size[0] / 2 && Math.abs(other.center[2] - tray.center[2]) < tray.size[2] / 2;
+        if (under) expect(other.center[1] + other.size[1] / 2).toBeLessThan(tray.center[1]);
+        if (under && !other.selected) expect(other.label).toBe(false);
+      }
+    }
   });
 });

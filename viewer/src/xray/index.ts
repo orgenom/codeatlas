@@ -46,9 +46,10 @@ function compose(ctx: LayerContext): { extras: FrameExtra[] } {
   const entity = id ? world.entities.get(id) : undefined;
   if (!id || !box || !entity) return { extras: [] };
   const floors = floorsOf(world, id).slice(0, MAX_FLOORS);
-  if (!floors.length) return { extras: [] };
+  // A layout's own style also draws a thing with nothing inside: it may still have something to say about it.
   const style = xrayStyles.get(state.strategy);
   if (style) return { extras: style(ctx, id, floors) };
+  if (!floors.length) return { extras: [] };
   const token = (name: string) => tokens[name] ?? "#888888";
   const calm = mixHex(token("muted"), token("surface"), 0.35);
 
