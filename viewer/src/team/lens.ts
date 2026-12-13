@@ -13,6 +13,7 @@ import type { World } from "../atlas/world";
 import type { Api } from "../ui/api";
 import { bar, barTrays } from "../ui/answers";
 import { add, clear, h } from "../ui/dom";
+import { isEmbedded } from "../ui/embed";
 import { panelFirst } from "../ui/panel";
 import { sceneNames } from "../view/compose";
 import { facet } from "../view/facets";
@@ -192,6 +193,7 @@ export function knowLenses(api: Pick<Api, "vocab" | "world">): void {
 export function mountRoles(api: Api, fromLink: boolean): void {
   knowLenses(api);
   if (fromLink) return; // A shared link says exactly what to show.
+  if (isEmbedded(location.href)) return; // A map embedded in another page shows the map alone.
   let remembered: string | null = null;
   let asked = false;
   try {
