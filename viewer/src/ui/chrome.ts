@@ -16,6 +16,7 @@ import { levels, openLevel } from "../view/visible";
 import { storyDock } from "../story/dock";
 import { fillShow, hiddenCount } from "./show";
 import type { DataRef } from "../scene/dataref";
+import { readCovers } from "./covers";
 
 export interface Chrome {
   root: HTMLElement;
@@ -677,9 +678,22 @@ export function createChrome(host: HTMLElement): Chrome {
         content.rows?.length ? h("dl", {}, content.rows.map((row) => [h("dt", {}, row.label), h("dd", {}, row.value)])) : null,
       );
       // The card comes after the click, so its "Click to …" hint has already happened.
-      const bounds = host.getBoundingClientRect();
-      card.style.left = `${Math.min(x - bounds.left + 16, bounds.width - 300)}px`;
-      card.style.top = `${Math.min(y - bounds.top + 18, bounds.height - card.offsetHeight - 8)}px`;
+      // Placed once the click's own changes are drawn (a panel may have opened), clear of every bar and panel.
+      const place = () => {
+        const bounds = host.getBoundingClientRect();
+        const cover = readCovers(host);
+        const [w, hgt] = [card.offsetWidth, card.offsetHeight];
+        const px = x - bounds.left;
+        const py = y - bounds.top;
+        const right = bounds.width - cover.right - 8;
+        const bottom = bounds.height - cover.bottom - 8;
+        const left = px + 16 + w <= right ? px + 16 : px - 16 - w;
+        const top = py + 18 + hgt <= bottom ? py + 18 : py - 18 - hgt;
+        card.style.left = `${Math.max(cover.left + 8, Math.min(left, right - w))}px`;
+        card.style.top = `${Math.max(cover.top + 8, Math.min(top, bottom - hgt))}px`;
+      };
+      place();
+      requestAnimationFrame(() => requestAnimationFrame(place));
     },
     menu(actions, x, y) {
       menu.hidden = !actions.length;
