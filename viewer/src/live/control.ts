@@ -28,7 +28,7 @@ export function waitingFor(status: string, mode: string | undefined, sources: re
 }
 
 export function mountControl(root: HTMLElement, api: Api): () => void {
-  const bar = h("div", { class: "live-bar surface", role: "toolbar", "aria-label": "Live data" });
+  const bar = h("div", { class: "live-bar surface", role: "toolbar", "aria-label": "Live data", "data-cover": "top" });
   const tray = h("div", { class: "live-tray surface" });
   tray.hidden = true;
   root.append(bar, tray);

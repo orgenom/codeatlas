@@ -50,13 +50,13 @@ export function createChrome(host: HTMLElement): Chrome {
   // Everything you can do lives in one bar along the bottom. Bigger choices open a
   // tray upward from their button, one tray at a time. What is in force (a filter,
   // a trace, a playing flow) shows just above the bar, each with a way out.
-  const crumb = h("nav", { class: "crumb", "aria-label": "Where you are" });
-  const bar = h("div", { class: "bar surface", role: "toolbar", "aria-label": "Viewer" });
+  const crumb = h("nav", { class: "crumb", "aria-label": "Where you are", "data-cover": "top" });
+  const bar = h("div", { class: "bar surface", role: "toolbar", "aria-label": "Viewer", "data-cover": "bottom" });
   const tray = h("div", { class: "tray surface" });
   const chips = h("div", { class: "in-force" });
   const strip = h("div", { class: "strip surface" });
-  const panel = h("aside", { class: "panel surface", "aria-label": "Details" });
-  const outline = h("nav", { class: "outline surface", "aria-label": "Outline" });
+  const panel = h("aside", { class: "panel surface", "aria-label": "Details", "data-cover": "right" });
+  const outline = h("nav", { class: "outline surface", "aria-label": "Outline", "data-cover": "left" });
   const card = h("div", { class: "card surface" });
   const toast = h("div", { class: "toast surface", role: "status" });
   const welcome = h("div", { class: "welcome" });

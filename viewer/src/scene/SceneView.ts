@@ -32,6 +32,7 @@ import { PinLayer, type Pin } from "./pins";
 import { seat } from "./pinSlots";
 import { crossings } from "./crossings";
 import { IdPicker } from "./picker";
+import { DEFAULT_FIT, NO_COVERS, fitDirection, frameBox, type Covers, type FitStyle } from "./framing";
 
 /**
  * Something drawn over the frame that changes between frames, such as live
@@ -428,6 +429,10 @@ export class SceneView {
   private establishing = false;
   /** Pixels at the bottom of the view that a panel covers. Framing keeps its subject clear of them. */
   private insetBottom = 0;
+  /** How Fit frames the scene (scene/framing.ts). */
+  fitStyle: FitStyle = { ...DEFAULT_FIT };
+  /** What bars and panels cover at the screen's edges, in pixels. The app reads them from the page. */
+  covers: () => Covers = () => NO_COVERS;
   private cameraMove: { from: THREE.Vector3; to: THREE.Vector3; targetFrom: THREE.Vector3; targetTo: THREE.Vector3; started: number } | null = null;
   private pointer = { x: 0, y: 0, moved: false, down: false, downX: 0, downY: 0 };
   private drag: { id: string; plane: THREE.Plane; offset: THREE.Vector3; start: THREE.Vector3 } | null = null;
@@ -1559,22 +1564,50 @@ export class SceneView {
     };
   }
 
-  /** Frame the whole scene. */
-  fit(animate = true): void {
+  /**
+   * Frame the whole scene: as large as fits in the part of the screen no bar
+   * or panel covers, centred there, seen from the direction the fit style
+   * asks for (scene/framing.ts).
+   */
+  fit(animate = true, onlyIfSpills = false): void {
     const box = new THREE.Box3();
     const grow = (target: THREE.Vector3, size: Vec3) =>
       box.expandByPoint(target.clone().sub(v3(size).multiplyScalar(0.5))).expandByPoint(target.clone().add(v3(size).multiplyScalar(0.5)));
     for (const record of this.nodes.values()) grow(record.target, record.size);
     for (const record of this.enclosures.values()) grow(record.target, record.size);
     if (box.isEmpty()) return;
-    const sphere = box.getBoundingSphere(new THREE.Sphere());
-    const from = v3(this.viewFrom);
-    const aspect = Math.min(1, this.camera.aspect);
-    // A grounded scene is flat, so the sphere around it overstates what has to fit.
-    const snug = this.mode === "ground" ? 0.82 : 1.05;
-    const distance = (sphere.radius / Math.sin((this.camera.fov * Math.PI) / 360)) * (snug / aspect);
-    const view = this.aim(sphere.center, from.normalize(), distance);
-    this.moveCamera(view.position, view.target, animate);
+    if (onlyIfSpills && !this.cameraMove && this.boxOnScreen(box)) return;
+    const lo = box.min.toArray() as Vec3;
+    const hi = box.max.toArray() as Vec3;
+    // A floating scene has no floor to square up to: it keeps the layout's own direction.
+    const style: FitStyle = this.mode === "ground" ? this.fitStyle : { ...this.fitStyle, turn: "layout", tilt: null };
+    const covers = style.avoidCovers ? { ...this.covers() } : { ...NO_COVERS };
+    covers.bottom = Math.max(covers.bottom, this.insetBottom);
+    const view = frameBox({
+      lo,
+      hi,
+      direction: fitDirection(style, this.viewFrom, lo, hi),
+      fov: this.camera.fov,
+      width: this.host.clientWidth,
+      height: this.host.clientHeight,
+      covers,
+      margin: style.margin,
+    });
+    this.moveCamera(v3(view.position), v3(view.target), animate);
+  }
+
+  /** Whether every corner of a box is on screen, clear of bars and panels. */
+  private boxOnScreen(box: THREE.Box3): boolean {
+    const c = this.covers();
+    const [W, H] = [this.host.clientWidth, this.host.clientHeight];
+    const bottom = Math.max(c.bottom, this.insetBottom);
+    for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) {
+      const p = new THREE.Vector3(x, y, z).project(this.camera);
+      if (p.z > 1) return false;
+      const [sx, sy] = [((p.x + 1) / 2) * W, ((1 - p.y) / 2) * H];
+      if (sx < c.left || sx > W - c.right || sy < c.top || sy > H - bottom) return false;
+    }
+    return true;
   }
 
   /** Bring one thing to the middle of the view, keeping the viewing direction. */

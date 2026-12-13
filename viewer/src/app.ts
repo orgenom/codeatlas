@@ -37,6 +37,7 @@ import { eyeOf } from "./scene/eye";
 import { zoomOpen } from "./view/zoomOpen";
 import { planOf } from "./circuit/floorplan";
 import { treeOf } from "./view/layoutInput";
+import { readCovers } from "./ui/covers";
 
 /** Seconds each step stays up during autoplay. Slow on purpose: the point is to follow along. */
 /** View state keys that are saved with the sidecar because they are preferences, not a place. */
@@ -225,6 +226,8 @@ export class App {
     }, { camera: state.camera, quality: state.quality });
     this.scene.setMotion(state.motion);
     this.scene.setInsets(this.insetBottom);
+    const sceneHost = this.sceneHost;
+    this.scene.covers = () => readCovers(sceneHost);
     this.onChange(null);
     // The first click reads the dependency health. On a huge atlas that takes seconds, so it is paid here, named, not as a freeze later.
     if (world.relationships.length >= HEALTH_AHEAD_FROM) {
@@ -531,7 +534,8 @@ export class App {
         const closed = selection?.type === "entity" ? world.ancestors(selection.id).reverse().find((a) => !open.has(a)) : undefined;
         store.set({ open, tierCap: null, ...(closed ? { selection: { type: "entity", id: closed } } : {}) });
         store.flush();
-        this.scene?.fit();
+        // Keep the reader's view while the opened map still fits; pull back only when it spills off screen.
+        this.scene?.fit(true, true);
       },
       reveal: (id) => {
         const entity = world.entities.get(id);

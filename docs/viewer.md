@@ -64,7 +64,7 @@ Everything you can do is in one bar along the bottom of the screen, left to righ
 | `/` | Puts you in the Find box in the bar. Words list matching names: Enter or a click flies there. `kind:module`, `risks>0` and the like keep the matches solid and turn the rest to glass. |
 | `Esc` | Clear the selection, then close the flow, then clear the trace, then the filter. |
 | `?` | A sheet of everything the mouse and keys do. |
-| `f` | Frame the whole scene. |
+| `f` | Frame the whole map: as large as fits where no bar or panel covers it, centred there, facing its long side. |
 | `x` | X-ray the selected station: pull it apart into its files and symbols. Again, or Esc, to put it back. |
 | `,` `.` | Step the timeline back and forward while it is open. |
 | Explode | − and + in the bar, or `[` and `]`. Opens the system one level per step, from the closed system to every part. Links stay attached and are routed again at each level. It is the one depth control. |
