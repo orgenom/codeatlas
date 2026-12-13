@@ -287,6 +287,11 @@ const DETAIL_STEP = 0.04;
 /** How solid a link nobody cited a source for is drawn: a ghost of its own shape. */
 const INFERRED_OPACITY = 0.4;
 const v3 = (v: Vec3) => new THREE.Vector3(v[0], v[1], v[2]);
+/** How long a double-click fly-in keeps following the shape of what opened. */
+const DIVE_FOLLOW_SECONDS = 3;
+/** Where a drawn thing will stand and how big it will be, to notice when that changes. */
+const shapeKey = (record: { target: THREE.Vector3; size: ArrayLike<number> }) =>
+  [record.target.x, record.target.y, record.target.z, record.size[0], record.size[1], record.size[2]].map((v) => (v ?? 0).toFixed(2)).join(",");
 /** A frame costing more than this is not cheap: looping animations then run at a reduced rate. */
 const CHEAP_FRAME_MS = 4;
 const UNIT_BOX = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1));
@@ -446,6 +451,8 @@ export class SceneView {
   private cameraMove: { flight: Flight; started: number } | null = null;
   /** The board top's height, or null until worked out again for a new frame (see floorHeight). */
   private floorAt: number | null = null;
+  /** A double-click fly-in, followed for a moment in case what opened changes shape (see update). */
+  private diving: { id: string; until: number; shape: string } | null = null;
   private pointer = { x: 0, y: 0, moved: false, down: false, downX: 0, downY: 0 };
   private drag: { id: string; plane: THREE.Plane; offset: THREE.Vector3; start: THREE.Vector3 } | null = null;
   private hovered: string | null = null;
@@ -892,6 +899,13 @@ export class SceneView {
     this.store.prune();
     this.floorStore.prune();
     if (first) this.fit(false);
+    // An opened container can take its shape a moment after the double-click (routes come back,
+    // a big board is planned again): the camera follows the shape it ends up with.
+    if (this.diving) {
+      const record = this.enclosures.get(`entity:${this.diving.id}`) ?? this.nodes.get(this.diving.id);
+      if (!record || this.clock.getElapsedTime() > this.diving.until) this.diving = null;
+      else if (shapeKey(record) !== this.diving.shape) this.diveTo(this.diving.id, this.diving.until);
+    }
   }
 
   private originFor(id: string, frame: Frame): THREE.Vector3 | null {
@@ -1657,10 +1671,11 @@ export class SceneView {
    * around it. The camera keeps looking from the side it was on, but never
    * flatter than 25 degrees, so the inside of an opened container is seen.
    */
-  diveTo(id: string): void {
+  diveTo(id: string, until = this.clock.getElapsedTime() + DIVE_FOLLOW_SECONDS): void {
     // An opened container is drawn as its enclosure; the closed box may still be fading out.
     const record = this.enclosures.get(`entity:${id}`) ?? this.nodes.get(id);
     if (!record) return;
+    this.diving = { id, until, shape: shapeKey(record) };
     const half = v3(record.size).multiplyScalar(0.5);
     const lo = record.target.clone().sub(half).toArray() as Vec3;
     const hi = record.target.clone().add(half).toArray() as Vec3;
