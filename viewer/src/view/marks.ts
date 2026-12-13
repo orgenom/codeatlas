@@ -110,10 +110,17 @@ export interface MarkInput {
 
 /** The flows that use each drawn belt, with the first step of each that does. */
 export function flowsOnBelts(world: World, bundles: Bundle[], visible: Visible): Map<string, { flow: string; step: number; reversed: boolean; condition: boolean }[]> {
-  const byRel = new Map<number, string>();
-  for (const bundle of bundles) for (const rel of bundle.rels) byRel.set(rel, bundle.key);
-  const bundleOf = new Map(bundles.map((b) => [b.key, b]));
   const out = new Map<string, { flow: string; step: number; reversed: boolean; condition: boolean }[]>();
+  // Only the links a flow runs along are looked up. A map with no flows, or a huge one with a few, skips the rest.
+  const used = world.keep("flow-links", () => {
+    const via = new Set<number>();
+    for (const flow of world.flows) for (const step of flow.steps) if (step.via != null) via.add(step.via);
+    return via;
+  });
+  if (!used.size) return out;
+  const byRel = new Map<number, string>();
+  for (const bundle of bundles) for (const rel of bundle.rels) if (used.has(rel)) byRel.set(rel, bundle.key);
+  const bundleOf = new Map(bundles.map((b) => [b.key, b]));
   for (const flow of world.flows) {
     flow.steps.forEach((step, i) => {
       const key = step.via != null ? byRel.get(step.via) : undefined;

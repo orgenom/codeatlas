@@ -100,8 +100,10 @@ export function peopleOf(world: World): Map<string, Person> {
 
 /** True when the atlas draws its users, so they are the one place a reader starts from. */
 export function hasPeople(world: World): boolean {
-  for (const entity of world.entities.values()) if (isActor(entity)) return true;
-  return false;
+  return world.keep("people", () => {
+    for (const entity of world.entities.values()) if (isActor(entity)) return true;
+    return false;
+  });
 }
 
 /** The stories no person on the map was matched to, so nothing is lost from the People group. */

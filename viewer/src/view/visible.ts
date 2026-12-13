@@ -73,11 +73,13 @@ export function reveal(world: World, open: ReadonlySet<string>, id: string): Set
 
 /** How many levels of containers the atlas has. 0 means nothing can be opened. */
 export function levels(world: World): number {
-  let deepest = 0;
-  for (const node of world.entities.values()) {
-    if (node.children.length) deepest = Math.max(deepest, world.ancestors(node.id).length + 1);
-  }
-  return deepest;
+  return world.keep("levels", () => {
+    let deepest = 0;
+    for (const node of world.entities.values()) {
+      if (node.children.length) deepest = Math.max(deepest, world.depth(node.id) + 1);
+    }
+    return deepest;
+  });
 }
 
 const named = new WeakMap<World, { label: string; count: number }[]>();
@@ -91,7 +93,7 @@ export function levelNames(world: World): { label: string; count: number }[] {
   if (known) return known;
   const total = levels(world);
   const depth = new Map<string, number>();
-  for (const node of world.entities.values()) depth.set(node.id, world.ancestors(node.id).length);
+  for (const node of world.entities.values()) depth.set(node.id, world.depth(node.id));
   const out: { label: string; count: number }[] = [];
   for (let level = 0; level <= total; level++) {
     const kinds = new Map<string, number>();
@@ -125,18 +127,17 @@ function plural(kind: string): string {
 export function openToLevel(world: World, level: number): Set<string> {
   const open = new Set<string>();
   for (const node of world.entities.values()) {
-    if (node.children.length && world.ancestors(node.id).length < level) open.add(node.id);
+    if (node.children.length && world.depth(node.id) < level) open.add(node.id);
   }
   return open;
 }
 
 /** The level the scene is exploded to: the deepest level at which every container above it is open. */
 export function openLevel(world: World, open: ReadonlySet<string>): number {
-  const total = levels(world);
-  for (let level = 1; level <= total; level++) {
-    for (const node of world.entities.values()) {
-      if (node.children.length && world.ancestors(node.id).length === level - 1 && !open.has(node.id)) return level - 1;
-    }
+  // The shallowest container still shut says it: every level above it is open.
+  let level = levels(world);
+  for (const node of world.entities.values()) {
+    if (node.children.length && !open.has(node.id)) level = Math.min(level, world.depth(node.id));
   }
-  return total;
+  return level;
 }

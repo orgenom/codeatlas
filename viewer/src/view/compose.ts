@@ -187,6 +187,8 @@ export interface ComposeOptions {
     route(routing: string, requests: RouteRequest[], scene: RouteScene): Promise<(Map<string, Vec3[]> & { trunks?: FrameTrunk[] }) | null>;
     done(): void;
   };
+  /** Stop once what `warm` is for has been worked out and kept. Set by `warm` only. */
+  warmOnly?: boolean;
 }
 
 /** Fewer links than this are routed on the page: quick enough, and no belts appearing a moment late. */
@@ -399,6 +401,24 @@ function sceneName(world: World, id: string, state: ViewState): string {
   return world.entities.get(id)!.raw.name;
 }
 
+/** Whether no link in a bundle cites a source. Kept per bundle: a bundle is the same object from press to press. */
+const uncited = new WeakMap<Bundle, boolean>();
+function inferred(world: World, bundle: Bundle): boolean {
+  let known = uncited.get(bundle);
+  if (known === undefined) uncited.set(bundle, (known = bundle.rels.every((i) => !world.relationships[i]!.raw.evidence?.length)));
+  return known;
+}
+
+/**
+ * Work out, and keep in the cache, the first half of composing a state: what is on show, where it
+ * stands and which links are drawn. Composing that state afterwards finds them done. For a change
+ * nobody is waiting on (a zone opened by looking at it, app.ts), so that a huge map's recomposing
+ * is spread over two frames and not held in one. Without a cache it does nothing useful.
+ */
+export function warm(world: World, state: ViewState, options: ComposeOptions): void {
+  compose(world, state, { ...options, warmOnly: true });
+}
+
 export function compose(world: World, state: ViewState, options: ComposeOptions): Frame {
   const strategy = strategies.getOr(state.strategy, "circuit");
   // Which things are rails on a small map is the layout's call, and everything below reads it.
@@ -454,6 +474,7 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
   const linksKey = `${key}|${world.revision}|${world.time}|${world.relationships.length}`;
   // Past the link budget, links are merged upward so their number stays bounded however far the map is opened.
   const base = recall(cache, `bundles|${linksKey}`, () => withinBudget(world, visible, bundleEdges(world, visible)));
+  if (options.warmOnly) return undefined as unknown as Frame;
   // What the reader picked gets its own links back, one by one, on top of the merged ones.
   const picked = state.selection?.type === "entity" && visible.has(state.selection.id) ? state.selection.id : null;
   const bundles =
@@ -597,7 +618,7 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
         look: lookOf(v.id).expanded,
         center: lifted(v.id, placed.center),
         size: placed.size,
-        depth: world.ancestors(v.id).length + 1,
+        depth: world.depth(v.id) + 1,
         glass: focus ? !solid.has(v.id) && !holdsSolid.has(v.id) : false,
         label: false, // Decided below, with a budget.
         selected: selectedId === v.id,
@@ -629,7 +650,7 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
       selected: selectedId === v.id,
       lit: marker?.at === v.id,
       tint: tints.get(v.id) ?? null,
-      inside: world.descendants(v.id).length,
+      inside: world.inside(v.id),
       ...(related.has(v.id) ? { role: related.get(v.id) } : {}),
     });
   }
@@ -690,7 +711,7 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
       glass: Boolean(focus) && !inFocus,
       faint: !focus && bundle.look.shape === "line",
       selected: selectedEdge === bundle.key,
-      inferred: bundle.rels.every((i) => !world.relationships[i]!.raw.evidence?.length),
+      inferred: inferred(world, bundle),
       ...(linkRole.has(bundle.key) ? { role: linkRole.get(bundle.key) } : {}),
       path: null,
       detail: bundle.detail,

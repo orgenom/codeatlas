@@ -162,6 +162,7 @@ export class World {
   private readonly relsByEntity = new Map<string, number[]>();
   private readonly groupsByEntity = new Map<string, string[]>();
   private metricRanges = new Map<string, [number, number]>();
+  private kept = new Map<string, unknown>();
 
   constructor(private ctx: LookContext) {}
 
@@ -257,6 +258,7 @@ export class World {
 
     if (options.under) this.loadedChildren.add(options.under);
     this.metricRanges = new Map();
+    this.kept = new Map();
     return index;
   }
 
@@ -304,6 +306,7 @@ export class World {
     }
     this.overlays.push({ kind: overlay.kind ?? "overlay", generated_at: overlay.generated_at ?? null, entities });
     this.metricRanges = new Map();
+    this.kept = new Map();
     this.revision++;
     return { entities, couplings: this.couplings.length };
   }
@@ -351,6 +354,7 @@ export class World {
     }
     this.time = t;
     this.metricRanges = new Map();
+    this.kept = new Map();
     this.revision++;
     return true;
   }
@@ -401,6 +405,54 @@ export class World {
   entity(id: string | null | undefined): EntityNode | undefined {
     return id == null ? undefined : this.entities.get(id);
   }
+
+  /**
+   * A fact only a merged document or overlay, or a move of the time, can change (how deep a part
+   * sits, how many are inside it, whether any part has states), worked out once and kept until then.
+   * Asking every part again on each press cost tens of milliseconds on a map of 70,000 parts.
+   */
+  keep<T>(name: string, make: () => T): T {
+    if (!this.kept.has(name)) this.kept.set(name, make());
+    return this.kept.get(name) as T;
+  }
+
+  /** How many containers an entity sits inside: 0 for a root. The length of `ancestors`, without the list. */
+  depth(id: string): number {
+    return this.keep("depth", this.depths).get(id) ?? 0;
+  }
+
+  /** How many entities are beneath one, at any depth. The length of `descendants`, without the list. */
+  inside(id: string): number {
+    return this.keep("inside", this.insides).get(id) ?? 0;
+  }
+
+  private readonly depths = (): Map<string, number> => {
+    const out = new Map<string, number>();
+    const of = (at: string): number => {
+      const known = out.get(at);
+      if (known !== undefined) return known;
+      const parent = this.entities.get(at)?.parent;
+      const d = parent ? of(parent) + 1 : 0;
+      out.set(at, d);
+      return d;
+    };
+    for (const at of this.entities.keys()) of(at);
+    return out;
+  };
+
+  private readonly insides = (): Map<string, number> => {
+    const out = new Map<string, number>();
+    const count = (at: string): number => {
+      const known = out.get(at);
+      if (known !== undefined) return known;
+      let n = 0;
+      for (const child of this.entities.get(at)?.children ?? []) n += 1 + count(child);
+      out.set(at, n);
+      return n;
+    };
+    for (const at of this.entities.keys()) count(at);
+    return out;
+  };
 
   /** Ancestors of an entity, nearest first. */
   ancestors(id: string): string[] {

@@ -2298,6 +2298,7 @@ export class SceneView {
     const dom = this.renderer.domElement;
     dom.addEventListener("pointerdown", (event) => {
       this.pointer.down = true;
+      this.pointer.moved = false;
       this.pointer.downX = event.clientX;
       this.pointer.downY = event.clientY;
       if (event.button !== 0 || !event.shiftKey) return;
@@ -2330,6 +2331,7 @@ export class SceneView {
       }
       // While a button is down the camera is being moved, so there is nothing to hover.
       if (!this.pointer.down) this.hoverEvent = event;
+      else if (Math.hypot(event.clientX - this.pointer.downX, event.clientY - this.pointer.downY) > 4) this.pointer.moved = true;
     });
     dom.addEventListener("pointerup", (event) => {
       this.pointer.down = false;
@@ -2342,8 +2344,8 @@ export class SceneView {
         if (delta.length() > 0.01) this.callbacks.onDragEnd(id, [delta.x, delta.y, delta.z]);
         return;
       }
-      // Only a press that stayed put is a click. Anything else moved the camera.
-      if (Math.hypot(event.clientX - this.pointer.downX, event.clientY - this.pointer.downY) > 4) return;
+      // Only a press that stayed put is a click. Anything else moved the camera, also when it was let go where it began.
+      if (this.pointer.moved || Math.hypot(event.clientX - this.pointer.downX, event.clientY - this.pointer.downY) > 4) return;
       if (event.button === 2) this.callbacks.onMenu(this.pick(event), event.clientX, event.clientY);
       if (event.button !== 0) return;
       this.callbacks.onSelect(this.pick(event));

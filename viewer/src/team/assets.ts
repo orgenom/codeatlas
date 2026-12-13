@@ -13,7 +13,7 @@ const unusedOf = (metrics: Record<string, unknown> | null | undefined): number =
 layers.register("+assets", {
   label: "Unused assets",
   meaning: "An amber block on each asset set that holds files nothing names.",
-  available: (world) => [...world.entities.values()].some((e) => e.raw.kind === "asset_set"),
+  available: (world) => world.keep("asset-sets", () => [...world.entities.values()].some((e) => e.raw.kind === "asset_set")),
   compose({ world, visible, boxes, tokens, solid }) {
     const extras: FrameExtra[] = [];
     for (const id of visible.keys()) {

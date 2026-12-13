@@ -421,12 +421,27 @@ export function createChrome(host: HTMLElement): Chrome {
     ["timeline", "Timeline", "Wind the map back through git history or live data (, and . step)"],
   ];
 
+  // The bar is drawn again on every press, and a huge atlas brings tens of thousands of findings:
+  // they are counted once, and again only when the list has grown.
+  let counted: { of: Problem[]; length: number; errors: number; warnings: number } | null = null;
+  function tally(problems: Problem[]): { errors: number; warnings: number } {
+    if (counted?.of !== problems || counted.length !== problems.length) {
+      let errors = 0;
+      let warnings = 0;
+      for (const p of problems) {
+        if (p.severity === "error") errors++;
+        else if (p.severity === "warning") warnings++;
+      }
+      counted = { of: problems, length: problems.length, errors, warnings };
+    }
+    return counted;
+  }
+
   function renderBar(api: Api): void {
     lastApi = api;
     const { state } = api.store;
     const world = api.world;
-    const errors = api.problems.filter((p) => p.severity === "error").length;
-    const warnings = api.problems.filter((p) => p.severity === "warning").length;
+    const { errors, warnings } = tally(api.problems);
     const go = api.canGo();
     const total = levels(world);
     const level = openLevel(world, state.open);

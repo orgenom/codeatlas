@@ -173,7 +173,7 @@ function switches(ctx: LayerContext): FrameMark[] {
 layers.register("+lifecycle", {
   label: "Lifecycles",
   meaning: "A ring of lamps on anything that has states.",
-  available: (world) => [...world.entities.values()].some((e) => lifecycleOf(e)),
+  available: (world) => world.keep("lifecycles", () => [...world.entities.values()].some((e) => lifecycleOf(e))),
   compose: lamps,
 });
 

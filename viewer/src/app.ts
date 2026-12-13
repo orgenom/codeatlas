@@ -33,7 +33,7 @@ import { tabRequest, refreshPanel } from "./ui/panel";
 import "./ui/glance";
 import { counts, facet } from "./view/facets";
 import { History } from "./view/history";
-import { compose, type Frame, type LayoutCache } from "./view/compose";
+import { compose, warm, type ComposeOptions, type Frame, type LayoutCache } from "./view/compose";
 import { RouteService } from "./layout/routeService";
 import { initialState, Store, type Selection, type ViewState } from "./view/state";
 import { decodeView, encodeView } from "./view/url";
@@ -45,6 +45,7 @@ import { zoomOpen } from "./view/zoomOpen";
 import { planOf } from "./circuit/floorplan";
 import { treeOf } from "./view/layoutInput";
 import { readCovers } from "./ui/covers";
+import { later, notLater } from "./ui/later";
 
 /** Seconds each step stays up during autoplay. Slow on purpose: the point is to follow along. */
 /** View state keys that are saved with the sidecar because they are preferences, not a place. */
@@ -303,8 +304,8 @@ export class App {
 
   // -- the loop: state in, frame out ----------------------------------------------------
 
-  private composeFrame(world: World, state: ViewState): Frame {
-    return compose(world, state, {
+  private composeOptions(world: World, state: ViewState): ComposeOptions {
+    return {
       seed: Number(world.root?.atlas.layout?.seed ?? 1),
       pinned: pinsFor(this.sidecar, state.strategy),
       cache: this.cache,
@@ -314,10 +315,32 @@ export class App {
         // Routes came back from the worker: draw the current state again, which now finds them cached.
         done: () => {
           if (!this.world || !this.store || !this.scene || this.world !== world) return;
+          // Nobody is waiting on this press, so composing and redrawing each get a frame of their own.
           this.frame = this.composeFrame(this.world, this.store.state);
-          this.scene.update(this.frame);
+          this.sceneSoon(this.scene);
         },
       },
+    };
+  }
+
+  private composeFrame(world: World, state: ViewState): Frame {
+    return compose(world, state, this.composeOptions(world, state));
+  }
+
+  /** Hand the scene a frame at once: what every press does. */
+  private sceneNow(scene: SceneView, frame: Frame): void {
+    notLater("scene-soon");
+    scene.update(frame);
+  }
+
+  /**
+   * Hand the scene the newest frame after the next one is drawn: for a change nobody pressed for
+   * (`watchZoom`, routes back from the worker), so composing and redrawing do not share one frame. Anything that draws at once
+   * in between (`sceneNow`) makes this unnecessary and drops it.
+   */
+  private sceneSoon(scene: SceneView): void {
+    later("scene-soon", () => {
+      if (this.scene === scene && this.frame) scene.update(this.frame);
     });
   }
 
@@ -348,7 +371,8 @@ export class App {
     const affectsFrame = !changed || [...changed].some((k) => !quiet.has(k));
     if (affectsFrame) {
       this.frame = this.composeFrame(world, state);
-      scene.update(this.frame);
+      if (this.zoom.own && changed?.size === 1 && changed.has("open")) this.sceneSoon(scene);
+      else this.sceneNow(scene, this.frame);
     }
     this.chrome.update(api, changed);
     refreshPanel(this.chrome.panel, api);
@@ -536,14 +560,24 @@ export class App {
       const eye = eyeOf(scene.camera, scene.renderer.domElement.clientHeight);
       const next = zoomOpen(tree, outline, store.state.open, this.zoom.opened, eye);
       if (!next) return;
-      this.zoom.opened = next.zoomed;
-      this.zoom.own = true;
-      try {
-        store.set({ open: next.open });
-        store.flush();
-      } finally {
-        this.zoom.own = false;
-      }
+      // Nobody pressed anything, so the change need not land in one frame. On a huge map recomposing
+      // and redrawing it held one frame for 300 ms. It is done in three steps with a frame drawn between
+      // them: the first half of composing now, the rest after the next frame, the scene after the one
+      // after that (`sceneSoon`).
+      const from = store.state.open;
+      warm(world, { ...store.state, open: next.open }, this.composeOptions(world, store.state));
+      later("zoom-open", () => {
+        // A press or a camera move in between decides again from where things then stand.
+        if (this.world !== world || this.store !== store || store.state.open !== from || JSON.stringify(scene.pose()) !== this.zoom.pose) return;
+        this.zoom.opened = next.zoomed;
+        this.zoom.own = true;
+        try {
+          store.set({ open: next.open });
+          store.flush();
+        } finally {
+          this.zoom.own = false;
+        }
+      });
     }, 200);
   }
 
