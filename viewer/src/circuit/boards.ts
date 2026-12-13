@@ -45,7 +45,7 @@ function lit(color: string, opacity: number, extra: THREE.MeshStandardMaterialPa
 }
 
 function flat(color: string, opacity: number): THREE.Material {
-  return new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, depthWrite: opacity >= 0.6, side: THREE.DoubleSide });
+  return new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, depthWrite: opacity >= 0.6, side: THREE.DoubleSide, forceSinglePass: true });
 }
 
 let pour: THREE.Texture | null = null;
@@ -217,7 +217,7 @@ export const zone: EnclosureShape = {
       map.repeat.set(Math.max(1, Math.round(tw / 1.2)), Math.max(1, Math.round(td / 1.2)));
       map.needsUpdate = true;
     }
-    const pourMaterial = new THREE.MeshBasicMaterial({ color: mixHex(color, "#000000", POUR.shade), transparent: true, opacity: POUR.tint * opacityOf(p), depthWrite: false, side: THREE.DoubleSide, ...(map ? { map } : {}) });
+    const pourMaterial = new THREE.MeshBasicMaterial({ color: mixHex(color, "#000000", POUR.shade), transparent: true, opacity: POUR.tint * opacityOf(p), depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, ...(map ? { map } : {}) });
     return group(
       slab(w, t, d, pourMaterial, -h / 2 + t / 2),
       new THREE.Mesh(boxes(frame(w, d, 0.03, 0.006, y + 0.003)), flat(mixHex(color, "#ffffff", 0.45), POUR.line)),

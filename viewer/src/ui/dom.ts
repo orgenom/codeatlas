@@ -90,3 +90,31 @@ export function pathText(text: string): HTMLElement {
   });
   return out;
 }
+
+/**
+ * How far a box is scrolled, without asking the page. Reading or setting `scrollTop`
+ * makes the browser lay the whole page out there and then; done in the middle of a
+ * redraw, when everything has just been changed, that was the dearest line of the
+ * redraw (measured: 29 of 54 ms when the details panel opened). So the position is
+ * noted as the reader scrolls, and set again only when it has to change.
+ */
+const scrolled = new WeakMap<Element, number>();
+
+/** Where the box was last scrolled to. The first call starts keeping track. */
+export function scrollOf(box: HTMLElement): number {
+  if (!scrolled.has(box)) {
+    scrolled.set(box, 0);
+    box.addEventListener("scroll", () => scrolled.set(box, box.scrollTop), { passive: true });
+  }
+  return scrolled.get(box)!;
+}
+
+/**
+ * Scroll the box to `top` after its contents were replaced. Left alone when it is at the top
+ * and should stay there, which is nearly always.
+ */
+export function scrollBack(box: HTMLElement, top: number): void {
+  if (top === 0 && scrollOf(box) === 0) return;
+  box.scrollTop = top;
+  scrolled.set(box, top);
+}

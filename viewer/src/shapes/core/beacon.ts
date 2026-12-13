@@ -21,7 +21,7 @@ const FLARE = 0.5;
 function glow(geometry: THREE.BufferGeometry, color: string, opacity: number, dark: boolean): THREE.Mesh {
   const m = new THREE.Mesh(
     geometry,
-    new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, blending: dark ? THREE.AdditiveBlending : THREE.NormalBlending }),
+    new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending: dark ? THREE.AdditiveBlending : THREE.NormalBlending }),
   );
   m.userData.decoration = true;
   return m;

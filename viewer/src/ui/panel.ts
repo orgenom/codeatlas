@@ -16,7 +16,7 @@ import type { EntityNode, FlowNode, FlowStep, GroupNode, RelNode, World } from "
 import { Registry } from "../registry";
 import type { Bundle } from "../view/edges";
 import type { Api } from "./api";
-import { h, pathText, safeUrl } from "./dom";
+import { h, pathText, safeUrl, scrollBack, scrollOf } from "./dom";
 import { ordinal, sparkline } from "./spark";
 
 export type PanelTarget =
@@ -710,7 +710,7 @@ export function renderPanel(root: HTMLElement, api: Api): void {
   }
   const key = keyOf(target);
   const same = root.dataset.key === key;
-  const scroll = root.scrollTop;
+  const scroll = scrollOf(root);
   const built = panelOrder(panelSections.entries(), api)
     .map(([name, section]) => ({ name, el: section(target, api) }))
     .filter((s): s is { name: string; el: HTMLElement } => s.el != null);
@@ -764,7 +764,7 @@ export function renderPanel(root: HTMLElement, api: Api): void {
   edgeDrag(root);
   root.replaceChildren(close, ...body);
   if (open.size) for (const d of detailsOf(root)) if (open.has(d.key)) d.el.open = true;
-  root.scrollTop = same ? scroll : 0;
+  scrollBack(root, same ? scroll : 0);
   root.dataset.key = key;
 }
 

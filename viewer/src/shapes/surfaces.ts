@@ -95,6 +95,7 @@ surfaces.register("hologram", (spec) => ({
     blending: spec.theme.dark ? THREE.AdditiveBlending : THREE.NormalBlending,
     depthWrite: false,
     side: THREE.DoubleSide,
+    forceSinglePass: true,
   }),
   edge: edge(mixHex(spec.color, "#ffffff", spec.theme.dark ? 0.35 : 0), 0.9 * spec.opacity),
 }));

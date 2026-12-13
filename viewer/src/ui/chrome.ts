@@ -5,7 +5,7 @@
 import type { Problem } from "../atlas/load";
 import type { ViewState } from "../view/state";
 import type { Api } from "./api";
-import { add, clear, h } from "./dom";
+import { add, clear, h, scrollBack, scrollOf } from "./dom";
 import { describer, type Action } from "./describe";
 import { bar as barHooks, barTrays, claimed, findAnswers } from "./answers";
 import { settings } from "./settings";
@@ -185,10 +185,10 @@ export function createChrome(host: HTMLElement): Chrome {
   /** Fill the tray again in place, keeping it over its button. */
   const refillTray = () => {
     if (!trayKind || !trayFill) return;
-    const scroll = tray.scrollTop;
+    const scroll = scrollOf(tray);
     clear(tray);
     trayFill();
-    tray.scrollTop = scroll;
+    scrollBack(tray, scroll);
     placeTray();
   };
   const placeTray = () => {
@@ -917,10 +917,10 @@ export function createChrome(host: HTMLElement): Chrome {
         open && entity.children.length > 0 && h("ul", {}, entity.children.map(item)),
       );
     };
-    const scroll = outline.scrollTop;
+    const scroll = scrollOf(outline);
     clear(outline);
     add(outline, h("ul", { class: "tree" }, api.world.roots.map(item)));
-    outline.scrollTop = scroll;
+    scrollBack(outline, scroll);
   }
 
   // -- the rest ---------------------------------------------------------------------

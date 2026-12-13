@@ -17,7 +17,7 @@ function fill(p: Params, ctx: EnclosureContext, strength = 1): THREE.Material {
   const key = `${color}|${opacity}`;
   let material = fills.get(key);
   if (!material) {
-    material = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
+    material = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
     material.userData.shared = true;
     fills.set(key, material);
   }
@@ -131,7 +131,8 @@ function ringWall(p: Params, ctx: EnclosureContext): THREE.Object3D {
   const color = str(p, "color", ctx.theme.tokens.surface ?? "#888888");
   const opacity = Math.min(1, num(p, "opacity", 0.35) * 1.6);
   const out = new THREE.Group();
-  const material = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
+  // A plain wall looks the same drawn in one pass. A striped one keeps two, so the far side stays behind the near.
+  const material = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: pattern !== "striped" });
   if (pattern === "striped") {
     const map = stripeTexture();
     if (map) {
@@ -145,7 +146,7 @@ function ringWall(p: Params, ctx: EnclosureContext): THREE.Object3D {
     const share = (Math.PI * 2) / dashes;
     for (let i = 0; i < dashes; i++) out.add(new THREE.Mesh(new THREE.CylinderGeometry(1, 1, tall, 4, 1, true, i * share, share * 0.6), material));
   } else out.add(new THREE.Mesh(new THREE.CylinderGeometry(1, 1, tall, 64, 1, true), material));
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.97, 1.03, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, side: THREE.DoubleSide }));
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.97, 1.03, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, side: THREE.DoubleSide, forceSinglePass: true }));
   out.add(at(ring, 0, tall / 2 + 0.002, 0));
   // An ellipse through the box's corners, so everything inside stays inside.
   out.scale.set(w * 0.72, 1, d * 0.72);

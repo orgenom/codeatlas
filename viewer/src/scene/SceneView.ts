@@ -29,6 +29,7 @@ import { MarksLayer, type MarkAnchors } from "./marksLayer";
 import { InstanceStore, joinParts, partsOf, stillParts, type Parts } from "./instances";
 import { FloorGrid } from "./floorGrid";
 import { readGraphics, type Graphics } from "./graphics";
+import { ProgramKeeper } from "./programs";
 import { PathLine } from "./pathline";
 import { PinLayer, type Pin } from "./pins";
 import { seat } from "./pinSlots";
@@ -287,6 +288,13 @@ const HOLD = 1.25;
 const FULL_LINK_MAX = 150;
 /** Most full link shapes built in one frame. The rest wait a frame, as lines, so a fast zoom never stalls. */
 const BUILDS_PER_FRAME = 250;
+/**
+ * And the most time spent building them in one frame. A count alone let a small map build every
+ * link in the frame after a level opened (20 to 30 ms, three or four frames of a fast screen).
+ */
+const BUILD_MS = 4;
+/** After the scene changes, how long before asking again what is under a pointer that has not moved. */
+const HOVER_SETTLE_MS = 120;
 /** The camera must move this share of its distance to what it looks at before detail is looked at again. */
 const DETAIL_STEP = 0.04;
 
@@ -411,6 +419,8 @@ export class SceneView {
   private readonly marks = new MarksLayer();
   private readonly extras = new ExtrasLayer((ref) => this.callbacks.onSelect(ref));
   private readonly picker = new IdPicker();
+  /** Shader programs are compiled once and kept: see programs.ts. */
+  private readonly programs: ProgramKeeper;
   private readonly overlays: SceneOverlay[] = [];
   private stars: THREE.Points | null = null;
   private info = false;
@@ -442,7 +452,7 @@ export class SceneView {
     settle: number;
   } | null = null;
   /** The route about to be travelled, drawn in during the wide shot that opens a step. */
-  private readonly routeLine = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.95, depthTest: false, side: THREE.DoubleSide }));
+  private readonly routeLine = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.95, depthTest: false, side: THREE.DoubleSide, forceSinglePass: true }));
   private readonly routeHead = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.3, 14), this.routeLine.material);
   private route: { points: THREE.Vector3[]; started: number; until: number } | null = null;
   /** The direction the reader looks from while a story is followed. The wide shot looks from higher; this is what it returns to. */
@@ -469,6 +479,13 @@ export class SceneView {
   private hoverEvent: PointerEvent | null = null;
   /** The last pointer move over the scene, so what is under a still pointer is asked again when the frame changes. */
   private lastHover: PointerEvent | null = null;
+  /** When to ask again what is under a still pointer after the scene changed (0: not owed). */
+  private hoverStaleAt = 0;
+  /** The last answer to "what is under this pixel", good until anything is drawn or changed. */
+  private picked: { x: number; y: number; epoch: number; found: Pick | null } | null = null;
+  private pickEpoch = 0;
+  /** Something that can be pointed at may have changed since the last draw (not just the hover outline). */
+  private pickStale = true;
   private running = true;
   private scheme = "";
   /** Set when something changed that the next frame must draw. */
@@ -489,6 +506,7 @@ export class SceneView {
   ) {
     this.theme = theme;
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
+    this.programs = new ProgramKeeper(this.renderer);
     this.quality = options.quality ?? "auto";
     this.pixelRatio = this.startingRatio();
     this.renderer.setPixelRatio(this.pixelRatio);
@@ -561,6 +579,7 @@ export class SceneView {
 
   invalidate(): void {
     this.dirty = true;
+    this.pickStale = true;
   }
 
   /** Switch what the mouse and keys do, keeping the current view. */
@@ -723,9 +742,12 @@ export class SceneView {
 
   update(frame: Frame): void {
     const first = this.frame === null;
-    // What a click does may have changed (a part opened under a still pointer): ask again on the next draw.
+    // What a click does may have changed (a part opened under a still pointer): ask again, once the
+    // change has been drawn and things stand still. Reading what is under the pointer makes the page
+    // wait for the graphics card to finish everything it was just handed, so asking in the same frame
+    // as the change put that wait into every click (measured: 13 to 40 ms).
     if (this.lastHover && this.hovered !== null) {
-      this.hoverEvent = this.lastHover;
+      this.hoverStaleAt = performance.now() + HOVER_SETTLE_MS;
       this.hovered = "\u0000stale";
     }
     if (frame.mode !== this.mode) {
@@ -734,6 +756,7 @@ export class SceneView {
       for (const record of this.enclosures.values()) record.signature = "";
     }
     this.frame = frame;
+    this.pickEpoch++;
     this.quiet = frame.focus === "flow" || frame.marker != null;
     this.info = frame.info;
     this.marks.update(frame.marks);
@@ -1297,15 +1320,18 @@ export class SceneView {
    * frame. The rest stay as they are and are done on the next frames.
    */
   private syncLinks(): void {
+    if (!this.staleEdges.size && !this.staleTrunks.size) return;
     let builds = 0;
+    const began = performance.now();
+    const spent = (): boolean => builds >= BUILDS_PER_FRAME || (builds > 0 && performance.now() - began > BUILD_MS);
     for (const key of this.staleEdges) {
       const record = this.edges.get(key);
       this.staleEdges.delete(key);
       if (record && this.drawLink(`l:${key}`, key, record, { type: "edge", id: key })) builds++;
-      if (builds >= BUILDS_PER_FRAME) break;
+      if (spent()) break;
     }
     for (const key of this.staleTrunks) {
-      if (builds >= BUILDS_PER_FRAME) break;
+      if (spent()) break;
       const record = this.trunks.get(key);
       this.staleTrunks.delete(key);
       if (record && this.drawLink(`t:${key}`, key, record, { type: "edge", id: key, part: "trunk" })) builds++;
@@ -1433,7 +1459,7 @@ export class SceneView {
       // Each chevron has its own material so they can light up one after another.
       const mesh = new THREE.Mesh(
         CHEVRON,
-        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }),
+        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }),
       );
       mesh.position.x = -0.36 * (2 - i);
       root.add(mesh);
@@ -1991,7 +2017,7 @@ export class SceneView {
     for (const record of this.nodes.values()) box.expandByPoint(record.target);
     const width = box.isEmpty() ? 0.2 : Math.max(0.12, Math.min(0.5, box.getSize(new THREE.Vector3()).length() * 0.0018));
     for (const route of this.storyRouteWish) {
-      const material = new THREE.MeshBasicMaterial({ color: route.color, transparent: true, opacity: route.opacity, depthTest: false, side: THREE.DoubleSide });
+      const material = new THREE.MeshBasicMaterial({ color: route.color, transparent: true, opacity: route.opacity, depthTest: false, side: THREE.DoubleSide, forceSinglePass: true });
       for (const link of route.links) {
         const edge = this.edges.get(link.key);
         if (!edge) continue;
@@ -2131,8 +2157,17 @@ export class SceneView {
   /** What is drawn under the pointer, to the pixel. See picker.ts. */
   private pick(event: PointerEvent | MouseEvent): Pick | null {
     const rect = this.renderer.domElement.getBoundingClientRect();
+    const x = Math.round(event.clientX - rect.left);
+    const y = Math.round(event.clientY - rect.top);
+    // Nothing was drawn or changed since this very spot was last asked about (a hover, then the click
+    // on it; the two halves of a double-click): the answer is the same, and asking costs a draw.
+    const last = this.picked;
+    if (last && last.x === x && last.y === y && last.epoch === this.pickEpoch && !this.staleEdges.size && !this.staleTrunks.size) return last.found;
     this.syncDraws();
-    return this.picker.pick(this.renderer, this.scene, this.camera, event.clientX - rect.left, event.clientY - rect.top, this.backLayer);
+    const found = this.picker.pick(this.renderer, this.scene, this.camera, x, y, this.backLayer);
+    this.programs.keep();
+    this.picked = { x, y, epoch: this.pickEpoch, found };
+    return found;
   }
 
   /** How many drawn things stand for nothing. The rule is that this is zero. */
@@ -2157,6 +2192,7 @@ export class SceneView {
   private hover(): void {
     const event = this.hoverEvent!;
     this.hoverEvent = null;
+    this.hoverStaleAt = 0;
     this.lastHover = event;
     const pick = this.pick(event);
     const key = refKey(pick);
@@ -2166,7 +2202,7 @@ export class SceneView {
     if (key !== this.hovered || pick) this.callbacks.onHover(pick, event.clientX, event.clientY);
     if (key === this.hovered) return;
     this.hovered = key;
-    this.invalidate(); // The box around what is hovered has to be redrawn.
+    this.dirty = true; // The box around what is hovered has to be redrawn. Nothing that can be pointed at changed.
     // A part whose click does nothing new (the opened part's own die) does not pop its name pin over itself.
     const entity = pick?.type === "entity" && this.hoverActs ? pick.id : null;
     if (entity === this.hoverPinned) return;
@@ -2175,7 +2211,7 @@ export class SceneView {
       if (record) this.pins.set(record.pin, record.name, record.label || id === entity, record.glass, record.pin.selected);
     }
     this.hoverPinned = entity;
-    this.invalidate();
+    this.dirty = true;
   }
 
   private bindPointer(): void {
@@ -2302,6 +2338,13 @@ export class SceneView {
     const t = this.clock.getElapsedTime();
     const ease = this.motion ? 1 - Math.exp(-dt * 7) : 1;
     if (this.hoverEvent) this.hover();
+    else if (this.hoverStaleAt && started >= this.hoverStaleAt && !this.unsettled.size && !this.cameraMove && !this.pointer.down) {
+      this.hoverStaleAt = 0;
+      if (this.lastHover) {
+        this.hoverEvent = this.lastHover;
+        this.hover();
+      }
+    }
 
     // Ease things towards where the layout put them.
     let moving = Boolean(this.drag);
@@ -2413,7 +2456,10 @@ export class SceneView {
     this.extras.place(this.camera.position);
     this.syncDraws();
     const drawing = performance.now();
+    if (this.pickStale || moving || cameraMoved || animated) this.pickEpoch++;
+    this.pickStale = false;
     this.renderer.render(this.scene, this.camera);
+    this.programs.keep();
     this.counters.drawMs += performance.now() - drawing;
     // Only the labels layers add are walked for (extras). Name pins place themselves.
     this.labels.render(this.extras.object as unknown as THREE.Scene, this.camera);
