@@ -61,6 +61,13 @@ class Ingestor:
         self.agg = Aggregator()
         self.traces = TraceStore()
         self.span_entity: OrderedDict[str, str | None] = OrderedDict()
+        #: The call that brought each span's trace to where the span ran, so the page can
+        #: start a call when the one before it lands.
+        self.span_call: OrderedDict[str, int | None] = OrderedDict()
+        self.calls = 0
+        #: Spans seen before the span above them. Their call cannot be named until that one's is.
+        self.waiting: set[str] = set()
+        self.held: dict[str, list[tuple[str | None, str, Event, float, bool]]] = {}
         self.pending: dict[str, list[tuple[Event, str, float]]] = {}
         self.revisions: dict[str, dict[str, Any]] = {}
         #: Links between services reported as totals (a service graph), not as single calls.
@@ -164,24 +171,64 @@ class Ingestor:
             parent = event.parent_id
             if not parent:
                 self.agg.entry(entity, event, now)
+                self._call(None, None, entity, event)
             elif parent in self.span_entity:
                 self._arrive(self.span_entity[parent], event, entity, now)
             else:
                 self.pending.setdefault(parent, []).append((event, entity, now))
+                if sid:
+                    self.waiting.add(sid)
         if sid and sid in self.pending:
             for child, child_entity, _ in self.pending.pop(sid):
                 self._arrive(entity, child, child_entity, now)
 
     def _arrive(self, parent: str | None, event: Event, entity: str, now: float) -> None:
-        if parent == entity:
+        above = event.parent_id or ""
+        self.waiting.discard(event.span_id or "")
+        # A call between a part and what holds it stays inside one box on the map.
+        inside = parent == entity or bool(
+            parent
+            and (
+                parent in self.resolver.ancestors(entity)
+                or entity in self.resolver.ancestors(parent)
+            )
+        )
+        if not inside:
+            if parent:
+                self.agg.edge(parent, entity, event, now)
+            self.agg.entry(entity, event, now)
+        if above in self.waiting:
+            # Spans often arrive children first. The sums above do not wait, but which call
+            # this one follows is only known once the span above it has been placed.
+            self.held.setdefault(above, []).append((parent, entity, event, now, inside))
+            if event.span_id:
+                self.waiting.add(event.span_id)
             return
-        if parent and (
-            parent in self.resolver.ancestors(entity) or entity in self.resolver.ancestors(parent)
-        ):
-            return  # a call between a part and what holds it stays inside one box on the map
-        if parent:
-            self.agg.edge(parent, entity, event, now)
-        self.agg.entry(entity, event, now)
+        self._settle(self.span_call.get(above), parent, entity, event, inside)
+
+    def _settle(
+        self, before: int | None, a: str | None, b: str, event: Event, inside: bool
+    ) -> None:
+        if inside:
+            # The span rides on the call that brought the one above it there.
+            self._remember(event.span_id, before)
+        else:
+            self._call(before, a, b, event)
+
+    def _call(self, before: int | None, a: str | None, b: str, event: Event) -> None:
+        self.calls += 1
+        self.agg.call(self.calls, before, a, b, event)
+        self._remember(event.span_id, self.calls)
+
+    def _remember(self, span: str | None, call: int | None) -> None:
+        if not span:
+            return
+        self.span_call[span] = call
+        if len(self.span_call) > SPAN_MEMORY:
+            self.span_call.popitem(last=False)
+        self.waiting.discard(span)
+        for a, b, event, _, inside in self.held.pop(span, []):
+            self._settle(call, a, b, event, inside)
 
     def _stat_edge(self, event: Event, now: float) -> None:
         ends = []
@@ -214,6 +261,10 @@ class Ingestor:
         for parent in [p for p, kids in self.pending.items() if now - kids[0][2] > PARENT_WAIT]:
             for child, entity, _ in self.pending.pop(parent):
                 self._arrive(None, child, entity, now)
+        for above in [p for p, kids in self.held.items() if now - kids[0][3] > PARENT_WAIT]:
+            self.waiting.discard(above)
+            for a, b, event, _, inside in self.held.pop(above):
+                self._settle(None, a, b, event, inside)
 
     # -- out -----------------------------------------------------------------------------
 

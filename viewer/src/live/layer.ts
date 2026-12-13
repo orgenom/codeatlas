@@ -3,7 +3,12 @@
 // and are drawn by the overlay in beads.ts instead.
 //
 //   belt glow  a belt carrying live calls brightens with its traffic, and turns
-//              red when more of its calls fail than the error threshold allows
+//              red when more of its calls fail than the error threshold allows.
+//              On a circuit the copper itself warms: dull where nothing has
+//              passed in the window, brighter and hotter with the call rate
+//   stand-ins  flow trains and the styled pulses on a belt step aside while live
+//              is on, so that everything that moves is a real call. They come
+//              back when a flow is played
 //   meter      a bar on the floor in front of a station: its share of the
 //              busiest station's traffic, green or red by its error share
 //   ring       a red frame around the base of a station whose calls fail
@@ -19,6 +24,7 @@
 import type { World } from "../atlas/world";
 import type { Vec3 } from "../layout/types";
 import { RISE, riseTiming, type RiseStep } from "../structures/rise";
+import { COPPER } from "../circuit/kit";
 import { mixHex } from "../style/themes";
 import { facets } from "../view/facets";
 import { lookFeeds } from "../view/feeds";
@@ -28,6 +34,10 @@ import { band, heatStep, onBelts, realLevels, rolled, stepTimes } from "./model"
 import { live } from "./store";
 
 const ISSUE = 0.15;
+/** Copper carrying the most traffic on the map: lighter and yellower, as if hot. */
+const HOT_COPPER = "#ffb84d";
+/** Marks that stand in for traffic from the atlas alone: a train per recorded flow, pulses at a styled rate. */
+const STAND_INS = ["crate", "load"];
 const MAX_ISSUES = 5;
 
 function compose(ctx: LayerContext): LayerOutput {
@@ -116,12 +126,17 @@ function compose(ctx: LayerContext): LayerOutput {
   const { belts, drift } = onBelts(world, ctx.visible, ctx.bundles, state, w);
   const edges = new Map<string, string>();
   const maxBelt = Math.max(0, ...[...belts.values()].map((b) => b.rate));
+  const circuit = ctx.state.strategy === "circuit";
   const bundleOf = new Map(ctx.bundles.map((b) => [b.key, b]));
   for (const t of belts.values()) {
     const base = String(bundleOf.get(t.key)?.look.params.color ?? tokens.muted ?? "#888888");
     const failing = t.rate > 0 && t.errors / t.rate > threshold;
     const step = heatStep(t.rate, maxBelt);
-    edges.set(t.key, failing ? mixHex(base, bad, 0.85) : mixHex(base, glow, 0.2 + 0.15 * step));
+    if (circuit) {
+      // Copper warms with the calls it carried in the window. A link nothing used keeps its plain copper.
+      if (failing) edges.set(t.key, mixHex(COPPER, bad, 0.8));
+      else if (step > 0) edges.set(t.key, mixHex(COPPER, HOT_COPPER, 0.1 + 0.13 * step));
+    } else edges.set(t.key, failing ? mixHex(base, bad, 0.85) : mixHex(base, glow, 0.2 + 0.15 * step));
   }
 
   // Drift: the code calls across a gap the map does not draw.
@@ -144,7 +159,9 @@ function compose(ctx: LayerContext): LayerOutput {
       dash: true,
     });
   }
-  return { extras, marks, edges };
+  // While single calls are drawn, the stand-ins for traffic step aside. A flow being played keeps its train.
+  const mutes = live.status === "snapshot" || ctx.state.flow || !ctx.state.motion ? [] : STAND_INS;
+  return { extras, marks, edges, mutes };
 }
 
 /**

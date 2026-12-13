@@ -1018,3 +1018,85 @@ def test_aggregator_caps_issues() -> None:
         agg.error(None, Event("error", float(i), f"E{i}", {}, {}), [], 10.0)
     agg.note(UNPLACED)
     assert len(agg.issues) == 2
+
+
+# -- single calls, for the comets --------------------------------------------------------------
+
+
+def test_a_tick_carries_each_call_with_the_call_that_brought_it(atlas: dict[str, Any]) -> None:
+    ing = Ingestor(Resolver(atlas), LiveConfig())
+    now = time.time()
+    api = span(
+        "api",
+        {"code.file.path": "app/api.py", "http.response.body.size": 900},
+        trace_id="t1",
+        span_id="a",
+        time=now,
+        duration_ms=10,
+    )
+    inner = span(
+        "api.inner",
+        {"code.file.path": "app/api.py"},
+        trace_id="t1",
+        span_id="a2",
+        parent_id="a",
+        time=now + 0.001,
+        duration_ms=2,
+    )
+    svc = span(
+        "svc",
+        {
+            "code.file.path": "app/service.py",
+            "http.request.body.size": 100,
+            "http.response_content_length": 4000,
+        },
+        trace_id="t1",
+        span_id="b",
+        parent_id="a2",
+        time=now + 0.002,
+        duration_ms=5,
+        error=True,
+    )
+    # Children first, as exporters usually send them.
+    ing.ingest([svc, inner], now)
+    ing.ingest([api], now)
+    delta = ing.agg.take_delta()
+    calls = sorted(delta["calls"])
+    assert delta["per_dot"] == 1
+    # The request from outside, then the call it set off: its parent is the first call's id,
+    # though the span between them stayed inside one box.
+    assert [c[:4] for c in calls] == [
+        [1, None, None, "todo/server/api"],
+        [2, 1, "todo/server/api", "todo/server/service"],
+    ]
+    assert calls[0][5:] == [10, 0, 900]
+    assert calls[1][5:] == [5, 1, 4100]
+    assert "calls" not in ing.agg.take_delta()
+
+
+def test_a_busy_tick_keeps_whole_requests_and_says_how_many_it_left_out() -> None:
+    from codeatlas.live.aggregate import CALLS_PER_TICK
+
+    agg = Aggregator()
+    for i in range(CALLS_PER_TICK * 5):
+        trace = f"t{i // 2}"  # two calls a request
+        agg.call(i, None if i % 2 == 0 else i - 1, "a", "b", span(trace_id=trace, time=1000.0 + i))
+    delta = agg.take_delta()
+    assert delta["per_dot"] > 1
+    assert 0 < len(delta["calls"]) <= CALLS_PER_TICK
+    kept = {c[0] for c in delta["calls"]}
+    # Never half a request: a call that is kept has its parent kept too.
+    assert all(c[1] is None or c[1] in kept for c in delta["calls"])
+    # Once traffic drops, every request is sent again.
+    for _ in range(8):
+        agg.call(1, None, "a", "b", span(trace_id="quiet"))
+        agg.take_delta()
+    assert agg.per_dot == 1
+
+
+def test_payload_size_is_read_only_where_a_span_states_it() -> None:
+    from codeatlas.live.events import payload_bytes
+
+    assert payload_bytes(span()) is None
+    assert payload_bytes(span(attrs={"messaging.message.body.size": 512})) == 512
+    assert payload_bytes(span(attrs={"http.response.body.size": True})) is None

@@ -70,6 +70,10 @@ describers.register("entity.bead", {
   card: (ref, api) => entityCard(ref, api, "request arriving", [], "A request that came in from outside the map."),
   click: selectEntity,
 });
+describers.register("entity.work", {
+  card: (ref, api) => entityCard(ref, api, "working", [], "One light for each call this is working on right now. They turn yellow past eight."),
+  click: selectEntity,
+});
 describers.register("entity.spark", {
   card(ref, api) {
     const lines = live.logs.filter((l) => l.entity && (l.entity === ref.id || api.world.isAncestor(ref.id, l.entity))).slice(-3).reverse();
@@ -131,7 +135,7 @@ describers.register("edge.bead", {
   card(ref, api) {
     const bundle = api.frame()?.bundles.find((b) => b.key === ref.id);
     if (!bundle) return null;
-    return { title: `${name(api, bundle.a)} → ${name(api, bundle.b)}`, kind: "call in flight", rows: edgeRows(api, ref.id), hint: "Each bead is a call. Red ones failed." };
+    return { title: `${name(api, bundle.a)} → ${name(api, bundle.b)}`, kind: "call in flight", rows: edgeRows(api, ref.id), hint: "Each comet is one call, leaving when it really did. The reply rides back once the call is done, red if it failed. Fatter comets carried more bytes." };
   },
   click: (ref, api) => api.select({ type: "edge", key: ref.id }),
 });

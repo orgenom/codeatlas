@@ -40,8 +40,9 @@ viewer): `codeatlas live demo my.atlas.json --send http://localhost:4318`.
 | On the map | Means | Where it comes from |
 | --- | --- | --- |
 | Meter on a box | requests a second arriving there, and p95 | spans placed on it |
-| Glowing belt | calls along a link drawn by the atlas; brighter is busier | a span and its parent on two boxes |
-| Beads on a belt | single calls, in real time | the same |
+| Glowing belt, warm copper | calls along a link drawn by the atlas; brighter is busier. On a circuit the copper itself warms with the call rate, and a link nothing used stays plain | a span and its parent on two boxes |
+| Comet on a link | one call, leaving at its own moment, in the link's colour. It lands, the callee works, and the reply rides back, red if the call or one below it failed. Fatter for more bytes | the same, one span at a time (see [Calls in flight](#calls-in-flight)) |
+| Lights on a roof | one per call the thing is working on right now, yellow past eight | spans that have landed and not yet replied |
 | Dashed belt | calls the atlas draws **no** link for: drift | as above, `drawn: false` |
 | Red ring | share of failed requests over the threshold | span status, error events |
 | Issue mark | a grouped error, with its count and link | Sentry, error events, tracebacks in logs |
@@ -181,6 +182,39 @@ further back than the page has kept, and how `codeatlas live snapshot --since
 Other stacks plug in through the `codeatlas.live` entry point group; see
 [extending.md](extending.md#live-adapters).
 
+## Calls in flight
+
+With **Live** on, everything that moves on a link is a real call (or a simulated
+one, which goes through the same code). Nothing loops and nothing is evenly
+spaced unless the traffic is.
+
+- **When it leaves.** A request from outside drops onto the thing it entered at,
+  at its own moment within the half second the server sends. Each call below it
+  leaves when the one above it lands, as long after as it really did.
+- **How long it is held.** Calls take milliseconds, so time is stretched for the
+  eye: a 5 ms call is held about a tenth of a second, a 500 ms one about three
+  seconds, and nothing longer than three. A caller's reply waits for the replies
+  of the calls below it, so a slow dependency shows as lights piling up on its
+  roof and on every roof above it.
+- **Failure.** A call goes out like any other. Its reply comes back red when its
+  span failed, and so does every reply above it in that request.
+- **Size.** A comet is fatter when the span says how many bytes the call
+  carried (`http.request.body.size`, `http.response.body.size`, their older
+  `*_content_length` names, `messaging.message.body.size`). Most spans do not
+  say; those are drawn at one size.
+- **Where.** Calls spread over up to three lanes of the link, and take the
+  link's own colour, so calls, reads and writes look different.
+- **Stand-ins step aside.** The grey trains (one per recorded flow) and the
+  pulses a style puts on a pipe are drawn from the atlas alone. While Live is on
+  they are hidden, and come back when a flow is played or Live is switched off.
+- **Too many to draw.** The server sends at most 240 calls each half second and
+  the page draws at most 500 at once. Past that, whole requests are left out
+  evenly, never half of one, and the Live bar says **1 drawn in N requests**.
+  Meters, rings and copper still count every call.
+- **Sums only.** A backend that reports rates instead of spans (a service graph,
+  span metrics) has no single calls to draw. Its links get a few one-way comets
+  each tick and no replies, since nothing says when they returned.
+
 ## Simulated traffic
 
 Before anything is connected, or to see how the map behaves under a load the
@@ -223,7 +257,7 @@ A few things the first guess reads from the atlas rather than assuming:
 | `wave` | `period` seconds and `depth` (0 to 1): load rises and falls, a day squeezed into minutes |
 | `spikes` | `every` seconds (0 for none), `length` seconds, `factor`: a burst at the end of each period. Under a spike, times stretch and a few more calls fail, as a real system queues |
 | `flows` | per flow: `share` (how often it runs, 0 for never) and `error_rate` |
-| `stations` | per thing: `ms` (typical time) and `error_rate` |
+| `stations` | per thing: `ms` (typical time), `error_rate`, and `bytes` (what one call there carries; guessed from the kind of thing when left out) |
 | `stores` | per datastore: `used` (0 to 1), `limit` in bytes, `growth` (share of the limit an hour) |
 | `seed` | the same traffic every run |
 

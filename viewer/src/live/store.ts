@@ -50,6 +50,15 @@ export class LiveStore {
   private readonly listeners = new Set<Listener>();
   private flowTimer = 0;
 
+  /** One request in this many is drawn as comets, when the source had to thin them. */
+  perDot = 1;
+
+  setPerDot(perDot: number): void {
+    if (perDot === this.perDot) return;
+    this.perDot = perDot;
+    this.emit("view");
+  }
+
   subscribe(listener: Listener): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);

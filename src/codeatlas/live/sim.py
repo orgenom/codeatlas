@@ -16,7 +16,8 @@ The profile, field by field (every field is optional)::
     wave      {"period": s, "depth": 0..1}: load rises and falls, like a day squeezed into minutes
     spikes    {"every": s, "length": s, "factor": x}: a burst of load; "every": 0 for none
     flows     {flow id: {"share": weight, "error_rate": 0..1}}: how often each flow runs
-    stations  {entity id: {"ms": typical time, "error_rate": 0..1}}: per thing on the map
+    stations  {entity id: {"ms": typical time, "error_rate": 0..1, "bytes": typical payload}}:
+              per thing on the map
     stores    {entity id: {"used": 0..1, "limit": bytes, "growth": share of limit an hour}}
     seed      a number for the same traffic every run
 
@@ -51,6 +52,19 @@ KIND_MS = {
     "topic": 2.0,
     "actor": 0.5,
 }
+#: Typical bytes one call to a thing of this kind carries, there and back, before jitter.
+KIND_BYTES = {
+    "interface": 24_000.0,
+    "endpoint": 4_000.0,
+    "external_service": 1_500.0,
+    "datastore": 6_000.0,
+    "table": 6_000.0,
+    "collection": 6_000.0,
+    "queue": 800.0,
+    "topic": 800.0,
+    "actor": 400.0,
+}
+DEFAULT_BYTES = 2_000.0
 #: Error rate for one step at a thing of this kind.
 KIND_ERRORS = {"external_service": 0.01, "queue": 0.001, "topic": 0.001}
 DEFAULT_ERRORS = 0.002
@@ -464,6 +478,14 @@ class Simulator:
         typical = float(self._station(ident).get("ms", 5.0)) * self.profile.latency * strain
         return round(max(0.05, typical * self.random.lognormvariate(0, 0.45)), 2)
 
+    def _bytes(self, ident: str) -> int:
+        """How much one call here carries: the station's own figure, else a guess from its kind."""
+        typical = self._station(ident).get("bytes")
+        if typical is None:
+            kind = str(self.entities.get(ident, {}).get("kind", ""))
+            typical = KIND_BYTES.get(kind, DEFAULT_BYTES * (0.4 + 1.2 * _stable(ident + "#bytes")))
+        return max(1, round(float(typical) * self.random.lognormvariate(0, 0.7)))
+
     def _pick_flow(self) -> dict[str, Any] | None:
         weights = []
         ids = []
@@ -555,6 +577,7 @@ class Simulator:
             error = i == fail_at or self.random.random() < rate * self.profile.errors * strain
             service = self._service(ident)
             attrs = self._attrs(ident)
+            attrs["http.response.body.size"] = self._bytes(ident)
             events.append(
                 Event(
                     "span",

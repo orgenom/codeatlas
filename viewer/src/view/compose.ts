@@ -757,6 +757,13 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
   const layered = composeLayers({ world, state, visible, placement, bundles, boxes, solid: focus ? solid : null, tokens: world.theme.tokens, lookOf, starts: [...starts.values()] });
   // A layer that draws a start itself (the story walker) takes it over, so the scene draws no marker there.
   for (const extra of layered.extras) if (extra.ref.type === "start" && !extra.ref.flow) starts.delete(extra.ref.id);
+  // A layer that draws the real thing (live calls) asks for the stand-ins to step aside.
+  if (layered.mutes.length) {
+    const muted = new Set(layered.mutes);
+    let kept = 0;
+    for (const mark of marks) if (!muted.has(mark.kind)) marks[kept++] = mark;
+    marks.length = kept;
+  }
   marks.push(...layered.marks);
   // A layer's belt colour (health) goes on the rails only, where a belt has
   // them, so the belt, its loads and its crates keep the kind's colour and

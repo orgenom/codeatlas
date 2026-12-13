@@ -239,6 +239,7 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | `entity.meter` |  |  |
 | `entity.ring` |  |  |
 | `entity.bead` |  |  |
+| `entity.work` |  |  |
 | `entity.spark` |  |  |
 | `entity.issue` |  | yes |
 | `entity.tank` |  |  |

@@ -11,6 +11,7 @@
 import { loadOverlay } from "../atlas/overlay";
 import { siblingName, type AtlasFile } from "../host";
 import type { SceneOverlay } from "../scene/SceneView";
+import { mixHex } from "../style/themes";
 import type { Api } from "../ui/api";
 import { Beads, type BeadColors } from "./beads";
 import { mountControl } from "./control";
@@ -48,7 +49,14 @@ export async function mountLive(root: HTMLElement, api: Api, stage: Stage, file:
 
   const colors = (): BeadColors => {
     const t = api.world.theme.tokens;
-    return { bead: t["accent-1"] ?? "#6ea8fe", failed: t.bad ?? "#ff5c5c", info: t.muted ?? "#9aa4b2", warn: t.warn ?? "#ffc857", error: t.bad ?? "#ff5c5c" };
+    return {
+      bead: t["accent-1"] ?? "#6ea8fe",
+      failed: t.bad ?? "#ff5c5c",
+      info: t.muted ?? "#9aa4b2",
+      warn: t.warn ?? "#ffc857",
+      error: t.bad ?? "#ff5c5c",
+      work: mixHex(t.warn ?? "#ffc857", "#ffffff", 0.6),
+    };
   };
   const beads = new Beads(colors());
   const removeBeads = stage.addOverlay(beads);
@@ -82,6 +90,7 @@ export async function mountLive(root: HTMLElement, api: Api, stage: Stage, file:
     if (event === "tick" && delta && api.store.state.show.has("live") && api.store.state.motion) {
       beads.setFrame(api.frame());
       beads.add(api.world, delta);
+      live.setPerDot(beads.perDot);
       if (beads.active) stage.invalidate();
     }
   });

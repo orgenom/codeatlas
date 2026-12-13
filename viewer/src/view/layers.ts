@@ -81,6 +81,8 @@ export interface LayerOutput {
   marks?: FrameMark[];
   /** Belt colours to override, by bundle key. */
   edges?: Map<string, string>;
+  /** Kinds of mark to leave out while the layer is on, because it draws the real thing they stand in for. */
+  mutes?: string[];
 }
 
 export interface Layer {
@@ -102,7 +104,7 @@ export interface Layer {
 export const layers = new Registry<Layer>("layer");
 
 export function composeLayers(ctx: LayerContext): Required<LayerOutput> {
-  const out: Required<LayerOutput> = { extras: [], marks: [], edges: new Map() };
+  const out: Required<LayerOutput> = { extras: [], marks: [], edges: new Map(), mutes: [] };
   for (const name of layers.names()) {
     const layer = layers.get(name)!;
     // Always-on layers register with a leading "+", and have no switch.
@@ -114,6 +116,7 @@ export function composeLayers(ctx: LayerContext): Required<LayerOutput> {
     out.extras.push(...(made.extras ?? []));
     out.marks.push(...(made.marks ?? []));
     for (const [key, color] of made.edges ?? []) out.edges.set(key, color);
+    out.mutes.push(...(made.mutes ?? []));
   }
   return out;
 }

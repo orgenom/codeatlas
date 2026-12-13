@@ -123,7 +123,19 @@ export interface Delta {
   edges: [string, string, number, number][];
   entities: Record<string, [number, number]>;
   logs: LogLine[];
+  /** Single calls, when the source sends them (spans do; sums from a backend do not). */
+  calls?: CallRow[];
+  /** One trace in this many is in `calls`: the rest were left out so the tick stays small. */
+  per_dot?: number;
 }
+
+/**
+ * One call: `[id, the id of the call that brought the request to its caller,
+ * from (null for a request from outside the map), to, start in seconds, how
+ * long the callee took in ms, failed (0 or 1), bytes carried]`. The last three
+ * are null where the span does not say.
+ */
+export type CallRow = [number, number | null, string | null, string, number, number | null, number, number | null];
 
 export const WINDOW_LABELS = ["1 min", "5 min", "15 min"];
 

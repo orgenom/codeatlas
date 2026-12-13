@@ -74,6 +74,7 @@ export function mountControl(root: HTMLElement, api: Api): () => void {
           h("button", { class: `ghost small${live.window === w ? " is-on" : ""}`, "aria-pressed": String(live.window === w), title: `Numbers over the last ${label}`, onclick: () => live.setWindow(w) }, label),
         ),
       ),
+      live.perDot > 1 && h("span", { class: "hint", title: "More requests arrive than can be drawn one by one, so whole requests are left out evenly. The numbers still count every one." }, `1 drawn in ${live.perDot} requests`),
       scrubbing &&
         h(
           "button",

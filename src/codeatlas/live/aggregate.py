@@ -10,11 +10,12 @@ within a bucket and never grows.
 from __future__ import annotations
 
 import time
+import zlib
 from collections import deque
 from dataclasses import dataclass, field
 from typing import Any
 
-from .events import Event
+from .events import Event, payload_bytes
 from .resolve import Placement
 
 WINDOWS = (60, 300, 900)
@@ -24,6 +25,8 @@ BOUNDS = (1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 30000, fl
 SPAN_SIZE = 3 + len(BOUNDS)
 #: info, warn, error. Trace and debug count as info, fatal as error.
 LOG_SIZE = 3
+#: Most single calls one tick carries to the page. Past it, whole traces are thinned.
+CALLS_PER_TICK = 240
 LOG_SLOT = {"trace": 0, "debug": 0, "info": 0, "warn": 1, "error": 2, "fatal": 2}
 
 
@@ -174,6 +177,12 @@ class Aggregator:
         #: Since the last tick: what moved, for the beads.
         self.delta_edges: dict[tuple[str, str], list[int]] = {}
         self.delta_entities: dict[str, list[int]] = {}
+        #: Since the last tick: single calls, for the comets. Each is
+        #: ``(trace key, [id, parent id, from, to, start, ms, failed, bytes])``.
+        self.delta_calls: list[tuple[int, list[Any]]] = []
+        #: One trace in this many is sent, so a busy system still fits the tick.
+        self.per_dot = 1
+        self.calls_seen = 0
         self.events = 0
         self.dropped = 0
 
@@ -206,6 +215,34 @@ class Aggregator:
         d = self.delta_edges.setdefault(key, [0, 0])
         d[0] += 1
         d[1] += int(event.error)
+
+    def call(self, cid: int, parent: int | None, a: str | None, b: str, event: Event) -> None:
+        """One call from ``a`` to ``b`` (``a`` is None for a request from outside the map).
+
+        Whole traces are kept or dropped together, so a request that is drawn is drawn
+        from its first hop to its last. When a tick would carry more than
+        ``CALLS_PER_TICK``, one trace in ``per_dot`` is kept and the page says so.
+        """
+        self.calls_seen += 1
+        key = zlib.crc32((event.trace_id or str(cid)).encode())
+        if key % self.per_dot:
+            return
+        self.delta_calls.append((
+            key,
+            [
+                cid,
+                parent,
+                a,
+                b,
+                round(event.time, 4),
+                None if event.duration_ms is None else round(event.duration_ms, 2),
+                int(event.error),
+                payload_bytes(event),
+            ],
+        ))  # fmt: skip
+        while len(self.delta_calls) > CALLS_PER_TICK and self.per_dot < 1 << 20:
+            self.per_dot *= 2
+            self.delta_calls = [c for c in self.delta_calls if c[0] % self.per_dot == 0]
 
     def log(self, entity: str | None, event: Event, placement: Placement, now: float) -> None:
         level = event.level or "info"
@@ -324,6 +361,14 @@ class Aggregator:
             "entities": {k: v for k, v in self.delta_entities.items()},
             "logs": self.new_logs,
         }
+        if self.delta_calls:
+            out["calls"] = [row for _, row in self.delta_calls]
+            out["per_dot"] = self.per_dot
+        # Thin less once the traffic has dropped well under what a tick can carry.
+        if self.per_dot > 1 and self.calls_seen < CALLS_PER_TICK * self.per_dot // 4:
+            self.per_dot //= 2
+        self.delta_calls = []
+        self.calls_seen = 0
         self.delta_edges = {}
         self.delta_entities = {}
         self.new_logs = []
