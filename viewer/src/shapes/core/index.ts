@@ -1,4 +1,4 @@
-// Registers the core pack's seventeen shapes. Adding a shape is one new file
+// Registers the core pack's eighteen shapes. Adding a shape is one new file
 // plus one line here. A plugin does the same through `viewer.shapes.register`.
 import { shapes } from "../types";
 import { beacon } from "./beacon";
@@ -8,6 +8,7 @@ import { drum } from "./drum";
 import { figure } from "./figure";
 import { dome, fence, plate, tint } from "./enclosures";
 import { gate } from "./gate";
+import { hall } from "./hall";
 import { hub } from "./hub";
 import { orb } from "./orb";
 import { pebble } from "./pebble";
@@ -22,6 +23,7 @@ shapes
   .register("gate", gate)
   .register("tablet", tablet)
   .register("hub", hub)
+  .register("hall", hall)
   .register("beacon", beacon)
   .register("figure", figure)
   .register("shelf", shelf)

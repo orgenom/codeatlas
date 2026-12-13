@@ -15,6 +15,8 @@ export interface Pin {
   /** Offset from that point, in scene units. */
   dx: number;
   dy: number;
+  /** Offset in depth. An open container's name sits at its far edge, clear of what stands inside it. */
+  dz: number;
   readonly className: string;
   readonly onClick: () => void;
   readonly onOpen: () => void;
@@ -36,7 +38,7 @@ export class PinLayer {
   constructor(private readonly dom: HTMLElement) {}
 
   make(at: THREE.Vector3, className: string, onClick: () => void, onOpen: () => void, dx = 0, dy = 0): Pin {
-    return { at, dx, dy, className, onClick, onOpen, element: null, shown: false, selected: false, title: "", slot: 0, x: 0, y: 0 };
+    return { at, dx, dy, dz: 0, className, onClick, onOpen, element: null, shown: false, selected: false, title: "", slot: 0, x: 0, y: 0 };
   }
 
   /** Show or hide a pin and set what it says. */
@@ -105,7 +107,7 @@ export class PinLayer {
   render(camera: THREE.Camera, width: number, height: number): void {
     for (const pin of this.shown) {
       const element = pin.element!;
-      point.set(pin.at.x + pin.dx, pin.at.y + pin.dy, pin.at.z).project(camera);
+      point.set(pin.at.x + pin.dx, pin.at.y + pin.dy, pin.at.z + pin.dz).project(camera);
       const visible = point.z >= -1 && point.z <= 1;
       element.style.display = visible ? "" : "none";
       if (!visible) continue;

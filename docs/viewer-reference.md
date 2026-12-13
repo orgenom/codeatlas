@@ -11,7 +11,7 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | Name | Label | Default | Mode | Routing | Skin | What it does |
 |---|---|---|---|---|---|---|
 | `circuit` | Circuit | yes | ground | `trace` | `circuit` | Electronics. Each repository is a circuit board, packages are zones on it, modules are chips, and links are traces. A link that leaves a board becomes a cable. |
-| `factory` | Factory |  | ground | `conveyor` |  | A production line. Work enters on the left and moves right, station to station, on belts. |
+| `factory` | Factory |  | ground | `conveyor` | `factory` | A production line. Work enters on the left and moves right, station to station, on belts. |
 | `constellation` | Constellation |  | space | `direct` |  | A floating 3D space. Each container is a small cloud of the things inside it. |
 | `districts` | Districts |  | ground | `direct` |  | A ground plane, like a city. Containers are plates and code stands on them. |
 
@@ -39,6 +39,7 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 
 | Name | Used by | Restyles |
 |---|---|---|
+| `factory` | `factory` | entities |
 | `circuit` | `circuit` | entities, links, groups |
 
 ## Layers
@@ -62,6 +63,7 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | `homes` | Where things go | off | yes | A lit slot on each place the team keeps one kind of thing. Amber when some files there break its naming or limits. |
 | `decisions` | Decisions | off | yes | A flag over each thing a decision record shaped. Grey when the decision no longer holds. |
 | `+assets` | Unused assets | always | yes | An amber block on each asset set that holds files nothing names. |
+| `+marking` | Names on parts | always | yes | Each part's name printed on the part, and each area's in its corner. |
 
 ## Facets
 
@@ -185,6 +187,7 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | `gate` | node | core | A way in: an API surface, a pipe, a CLI. One arch per lane. |
 | `tablet` | node | core | A written agreement or a produced file: a stack of ruled sheets. |
 | `hub` | node | core | A coordinator that many things route through: a turntable, one rail per connection. |
+| `hall` | node | no, drawn by a skin |  |
 | `beacon` | node | core | An entry point, or a thing that runs on its own schedule: a lighthouse whose beam sweeps once per run. |
 | `figure` | node | core | Someone who uses the system: a cut-out person that faces the camera. Stands where work comes in. |
 | `shelf` | node | core | One table of stored records: a tray ruled into columns. |
@@ -206,6 +209,7 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | `led` | node | no, drawn by a skin |  |
 | `standee` | node | no, drawn by a skin |  |
 | `package` | node | no, drawn by a skin |  |
+| `glasslid` | node | no, drawn by a skin |  |
 | `rail` | node | no, drawn by a skin |  |
 | `cell` | node | no, drawn by a skin |  |
 | `board` | enclosure | no, drawn by a skin |  |

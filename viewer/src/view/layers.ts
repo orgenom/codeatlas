@@ -2,7 +2,7 @@
 // reader. A layer is a registry entry, so a plugin adds one the same way the
 // core does. A layer can contribute to a frame in three ways, all plain data:
 //
-//   extras  free-standing geometry: a rung, a pillar, an arc (see FrameExtra)
+//   extras  free-standing geometry: a rung, a pillar, an arc, a line of print (see FrameExtra)
 //   marks   small boxes that ride on a station or a belt (see view/marks.ts)
 //   edges   a recolour of belts that are drawn anyway
 //
@@ -46,6 +46,25 @@ export type FrameExtra =
       /** A name pin over the box. Clicking it acts like clicking the box. */
       label?: string;
     }
+  /** One line of text marked flat on a surface (scene/prints.ts). It names what `ref` is and takes no clicks itself. */
+  | {
+      kind: "print";
+      key: string;
+      ref: DataRef;
+      /** Where the line starts (or its middle or end, by `align`), at the middle of its height, on the surface. */
+      at: Vec3;
+      text: string;
+      /** Height of the line and the most room it may take, in scene units. A longer text is squeezed, then cut. */
+      height: number;
+      width: number;
+      color: string;
+      opacity: number;
+      align?: "left" | "center" | "right";
+      mono?: boolean;
+      bold?: boolean;
+      /** Read bottom to top (along -z), for a name down the side of something narrow. */
+      turned?: boolean;
+    }
   /** A small person standing on `feet`: someone who uses the system, not code. */
   | {
       kind: "figure";
@@ -74,6 +93,8 @@ export interface LayerContext {
   tokens: Record<string, string>;
   /** Each entity's look as drawn this frame, after skins and look feeds. */
   lookOf?: (id: string) => EntityLook;
+  /** Each entity's name as the scene shows it (a role lens may give plain words). */
+  nameOf?: (id: string) => string;
 }
 
 export interface LayerOutput {

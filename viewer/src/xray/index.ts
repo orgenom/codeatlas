@@ -21,8 +21,7 @@
 //
 // Files and symbols come from `codeatlas metrics` (`<name>.metrics.overlay.json`).
 // The fixed density scale: calm at 0, amber at half of DENSE, red at DENSE.
-import type { FileFacts, World } from "../atlas/world";
-import type { SourceRef } from "../atlas/types";
+import type { FileFacts } from "../atlas/world";
 import type { Vec3 } from "../layout/types";
 import type { DataRef } from "../scene/dataref";
 import { mixHex } from "../style/themes";
@@ -32,83 +31,13 @@ import { h } from "../ui/dom";
 import { panelSections, reference } from "../ui/panel";
 import { layers, type FrameExtra, type LayerContext } from "../view/layers";
 import { ASPECT_TOKENS } from "../view/marks";
+import { DENSE, floorFor, floorsOf, MAX_FLOORS, SYMBOL_TOKENS, xrayStyles, type Floor } from "./styles";
 
-export type Floor =
-  | { kind: "file"; file: FileFacts; index: number; measured: boolean }
-  | { kind: "entity"; id: string }
-  /** One symbol of a one-file station: `index` is the file's, `sub` the symbol's. `nested` inside a class. */
-  | { kind: "symbol"; file: FileFacts; index: number; sub: number; nested: boolean };
-
-/** Most floors in one stack. The rest are counted on the top floor's card. */
-export const MAX_FLOORS = 40;
-
-/** Branches per 100 lines at which a floor is fully warm. Around 25 is dense, branch-heavy code. */
-const DENSE = 25;
+export { DENSE, floorFor, floorsOf, MAX_FLOORS, SYMBOL_TOKENS, xrayStyles, type Floor, type XrayStyle } from "./styles";
 
 const XRAY = { lift: 0.55, gap: 0.16, thin: 0.14, thick: 0.6, edge: 0.07, pip: 0.14, stud: 0.07 };
 
-const SYMBOL_TOKENS: Record<string, string> = {
-  class: "accent-2",
-  type: "accent-4",
-  function: "accent-1",
-  method: "accent-3",
-  signal: "accent-5",
-};
-
 const baseName = (path: string) => path.split("/").pop() ?? path;
-const sameFile = (ref: SourceRef, file: FileFacts) => ref.source === file.source && ref.path.replace(/\\/g, "/").replace(/^\.\//, "") === file.path;
-
-/** What an entity's X-ray stacks: its files, else its children, else the files the atlas cites. */
-export function floorsOf(world: World, id: string): Floor[] {
-  const files = world.files.get(id);
-  // One file: go a level deeper, to its symbols, standing on the file itself.
-  if (files?.length === 1 && (files[0]!.symbols?.length ?? 0) >= 2) {
-    const file = files[0]!;
-    const symbols = file.symbols!;
-    const inside = (j: number) => symbols.some((o, k) => k < j && (o.kind === "class" || o.kind === "type") && o.line < symbols[j]!.line && (o.end ?? o.line) >= (symbols[j]!.end ?? symbols[j]!.line));
-    return [
-      { kind: "file", file, index: 0, measured: true },
-      ...symbols.map((_, sub): Floor => ({ kind: "symbol", file, index: 0, sub, nested: inside(sub) })),
-    ];
-  }
-  if (files?.length) return files.map((file, index) => ({ kind: "file", file, index, measured: true }));
-  const entity = world.entities.get(id);
-  if (!entity) return [];
-  if (entity.children.length) return entity.children.map((child) => ({ kind: "entity", id: child }));
-  const seen = new Set<string>();
-  const cited: Floor[] = [];
-  for (const ref of entity.raw.source ?? []) {
-    if (/[*?]/.test(ref.path) || seen.has(`${ref.source}|${ref.path}`)) continue;
-    seen.add(`${ref.source}|${ref.path}`);
-    const lines = ref.lines ? Number(ref.lines[1]) - Number(ref.lines[0]) + 1 : 0;
-    cited.push({ kind: "file", file: { path: ref.path, source: ref.source, loc: lines }, index: cited.length, measured: false });
-  }
-  return cited;
-}
-
-/**
- * The floor some evidence points at: a symbol whose lines hold the cited
- * lines beats the file it is in. -1 when it cites nothing in the stack.
- */
-export function floorFor(floors: Floor[], refs: readonly SourceRef[]): number {
-  let best = -1;
-  let bestScore = 0;
-  floors.forEach((floor, i) => {
-    if (floor.kind === "entity") return;
-    for (const ref of refs) {
-      if (!sameFile(ref, floor.file)) continue;
-      let score = 1;
-      if (floor.kind === "symbol") {
-        const s = floor.file.symbols![floor.sub]!;
-        const start = ref.lines ? Number(ref.lines[0]) : NaN;
-        if (!(start >= s.line && start <= (s.end ?? s.line))) continue;
-        score = 2 + (floor.nested ? 1 : 0); // the narrowest symbol wins
-      }
-      if (score > bestScore) [best, bestScore] = [i, score];
-    }
-  });
-  return best;
-}
 
 function compose(ctx: LayerContext): { extras: FrameExtra[] } {
   const { world, state, boxes, tokens, bundles } = ctx;
@@ -118,6 +47,8 @@ function compose(ctx: LayerContext): { extras: FrameExtra[] } {
   if (!id || !box || !entity) return { extras: [] };
   const floors = floorsOf(world, id).slice(0, MAX_FLOORS);
   if (!floors.length) return { extras: [] };
+  const style = xrayStyles.get(state.strategy);
+  if (style) return { extras: style(ctx, id, floors) };
   const token = (name: string) => tokens[name] ?? "#888888";
   const calm = mixHex(token("muted"), token("surface"), 0.35);
 

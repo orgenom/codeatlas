@@ -119,14 +119,17 @@ describe("the map while live is on", () => {
     const { openToLevel } = await import("../src/view/visible");
     const world = tinyWorld();
     const open = openToLevel(world, 9);
-    const before = compose(world, initialState({ open }), { seed: 7, pinned: new Map() });
+    // The factory floor has trains of its own to hide. A circuit board has none: only a played flow rides its traces.
+    const strategy = "factory";
+    const before = compose(world, initialState({ open, strategy }), { seed: 7, pinned: new Map() });
     expect(before.marks.some((m) => m.kind === "crate")).toBe(true);
+    expect(compose(world, initialState({ open, strategy: "circuit" }), { seed: 7, pinned: new Map() }).marks.filter((m) => m.kind === "crate" || m.kind === "load")).toEqual([]);
     const shown = { t: 1000, windows: [60, 300, 900], entities: {}, edges: [], issues: [] } as LiveState;
     Object.assign(live, { status: "live", latest: shown, shown, window: 0 });
     try {
-      const on = compose(world, initialState({ open, show: new Set(["live"]) }), { seed: 7, pinned: new Map() });
+      const on = compose(world, initialState({ open, strategy, show: new Set(["live"]) }), { seed: 7, pinned: new Map() });
       expect(on.marks.filter((m) => m.kind === "crate" || m.kind === "load")).toEqual([]);
-      const played = compose(world, initialState({ open, show: new Set(["live"]), flow: { id: world.flows[0]!.id, step: 1 } }), { seed: 7, pinned: new Map() });
+      const played = compose(world, initialState({ open, strategy, show: new Set(["live"]), flow: { id: world.flows[0]!.id, step: 1 } }), { seed: 7, pinned: new Map() });
       expect(played.marks.some((m) => m.kind === "crate")).toBe(true);
     } finally {
       Object.assign(live, { status: "off", latest: null, shown: null });

@@ -29,8 +29,10 @@ import type { Vec3 } from "../layout/types";
 const LIFT = 0.012;
 /** A turn costs this many units of length, so a bus prefers a longer straight run to a staircase. */
 const TURN = 2;
-/** A thing wider than this on either side is an obstacle a bus goes round. Smaller things (chips in rows) are passed under. */
+/** On a big board a thing wider than this on either side is an obstacle a bus goes round. Smaller things (chips in rows) are passed under. */
 const OBSTACLE = 2.6;
+/** A board with fewer parts than this goes round every part: there a link under a chip is seen. Above it only big things are gone round, to keep the search small. */
+const FINE_BELOW = 2000;
 /** A zone with more obstacles than this is crossed with one elbow, not searched. */
 const SEARCH_MAX = 500;
 
@@ -51,6 +53,8 @@ interface Net {
   /** Per crossing: 1 when the stretch to the next crossing along x (east) or z (south) runs through an obstacle. */
   east: Uint8Array;
   south: Uint8Array;
+  /** The obstacles themselves, on a board where every part is one: the step on and off the channels goes round them too. */
+  obstacles: RouteBox[] | null;
   /** Search state, kept between searches and told apart by `stamp`. */
   cost: Float64Array;
   prev: Int32Array;
@@ -59,6 +63,17 @@ interface Net {
 }
 
 type Pt = [x: number, z: number];
+
+/** Whether a straight stretch runs through a box or along its edge. Touching a box at one point (a link leaving its own part) does not count. */
+function crosses(obstacles: RouteBox[], a: Pt, b: Pt): boolean {
+  const [ax, bx, az, bz] = [Math.min(a[0], b[0]), Math.max(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[1], b[1])];
+  for (const o of obstacles) {
+    const lx = Math.min(bx, hi(o, 0)) - Math.max(ax, lo(o, 0));
+    const lz = Math.min(bz, hi(o, 2)) - Math.max(az, lo(o, 2));
+    if (lx >= -1e-6 && lz >= -1e-6 && Math.max(lx, lz) > 0.02) return true;
+  }
+  return false;
+}
 
 function nearest(list: number[], v: number): number {
   let a = 0;
@@ -112,13 +127,14 @@ export const busRouter: Router = (requests, scene) => {
   for (const box of [...scene.floors].sort((a, b) => area(b) - area(a))) settle(box, true);
   for (const box of scene.stations) settle(box, false);
 
+  const fine = scene.stations.length < FINE_BELOW;
   const floorY = (zone: Zone) => lo(zone.box, 1) + (zone.box.plate ?? PLATE) + LIFT;
 
   /** The channels inside a zone, worked out the first time a link crosses it. */
   const netOf = (zone: Zone): Net | null => {
     if (zone.net !== undefined) return zone.net;
     const p = zone.box;
-    const obstacles = zone.kids.map((k) => zones[k]!.box).filter((b) => b.size[0] > OBSTACLE || b.size[2] > OBSTACLE);
+    const obstacles = zone.kids.map((k) => zones[k]!.box).filter((b) => fine || b.size[0] > OBSTACLE || b.size[2] > OBSTACLE);
     if (!obstacles.length || obstacles.length > SEARCH_MAX) return (zone.net = null);
     // Half a channel: how far the obstacles stand from this zone's own edge.
     let margin = Infinity;
@@ -169,7 +185,7 @@ export const busRouter: Router = (requests, scene) => {
       for (let j = j0; j <= j1; j++) for (let i = Math.max(0, i0 - 1); i <= Math.min(nx - 2, i1); i++) east[j * nx + i] = 1;
       for (let i = i0; i <= i1; i++) for (let j = Math.max(0, j0 - 1); j <= Math.min(nz - 2, j1); j++) south[j * nx + i] = 1;
     }
-    return (zone.net = { xs, zs, inside, east, south, cost: new Float64Array(nx * nz * 4), prev: new Int32Array(nx * nz * 4), seen: new Uint32Array(nx * nz * 4), stamp: 0 });
+    return (zone.net = { xs, zs, inside, east, south, obstacles: fine ? obstacles : null, cost: new Float64Array(nx * nz * 4), prev: new Int32Array(nx * nz * 4), seen: new Uint32Array(nx * nz * 4), stamp: 0 });
   };
 
   const memo = new Map<string, Pt[]>();
@@ -183,6 +199,18 @@ export const busRouter: Router = (requests, scene) => {
     if (!net) {
       memo.set(key, elbow);
       return elbow;
+    }
+    // On a board where every part is an obstacle, two points with nothing between them are joined by one elbow:
+    // the channels are for going round things, and a detour onto them and back reads as a knot.
+    if (net.obstacles) {
+      const hits = (a: Pt, b: Pt) => crosses(net.obstacles!, a, b);
+      for (const corner of [[to[0], from[1]], [from[0], to[1]]] as Pt[]) {
+        if (!hits(from, corner) && !hits(corner, to)) {
+          const direct: Pt[] = [from, corner, to];
+          memo.set(key, direct);
+          return direct;
+        }
+      }
     }
     const { xs, zs, inside, east, south, cost, prev, seen } = net;
     const nx = xs.length;
@@ -303,10 +331,17 @@ export const busRouter: Router = (requests, scene) => {
     const nodes: Pt[] = [];
     for (let s = end; s >= 0; s = prev[s]!) nodes.push([xs[(s >> 2) % nx]!, zs[Math.floor((s >> 2) / nx)]!]);
     nodes.reverse();
-    // From the point onto the channels and off again, square.
+    // From the point onto the channels and off again, square. Of the two ways to square a step, the one that does not
+    // run along or through a part is taken: a link leaves the edge it starts on straight out, not along it.
     const first = nodes[0]!;
     const last = nodes[nodes.length - 1]!;
-    const path: Pt[] = [from, [first[0], from[1]], ...nodes, [last[0], to[1]], to];
+    const along = (a: Pt, b: Pt): boolean => net.obstacles != null && crosses(net.obstacles, a, b);
+    const step = (point: Pt, node: Pt): Pt => {
+      const [a, b]: [Pt, Pt] = [[node[0], point[1]], [point[0], node[1]]];
+      const bad = (corner: Pt) => along(point, corner) || along(corner, node);
+      return bad(a) && !bad(b) ? b : a;
+    };
+    const path: Pt[] = [from, step(from, first), ...nodes, step(to, last), to];
     memo.set(key, path);
     return path;
   };

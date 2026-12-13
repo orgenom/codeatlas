@@ -29,6 +29,7 @@ import { railRule } from "../view/rails";
 import { computeVisible } from "../view/visible";
 import { pcb } from "./arrange";
 import { planOf } from "./floorplan";
+import type { MiniItem } from "../shapes/mini";
 import { SMALL } from "./small";
 
 /** The small-map layout: boards and zones by the board arrangement, an order the atlas gave kept as a row. */
@@ -45,7 +46,12 @@ export function layoutSmall(input: LayoutInput): Placement {
 
 export type Footprints = Map<string, readonly [w: number, d: number]>;
 
-const cache = new WeakMap<World, { key: string; value: Footprints | null }>();
+/** What stands inside each container when everything is open, relative to the container's centre: parts, and areas as outlines (h 0). */
+export type Interiors = Map<string, MiniItem[]>;
+/** Most things kept per container. The biggest are kept: the model is to be read at a glance. */
+const INTERIOR_MAX = 90;
+
+const cache = new WeakMap<World, { key: string; value: Footprints | null; inside: Interiors }>();
 const busy = new WeakSet<World>();
 
 /**
@@ -59,6 +65,7 @@ export function footprints(world: World, dress: (look: EntityLook, entity: Entit
   const kept = cache.get(world);
   if (kept && kept.key === key) return kept.value;
   let value: Footprints | null = null;
+  const inside: Interiors = new Map();
   if (!planOf(treeOf(world))) {
     busy.add(world);
     try {
@@ -74,10 +81,26 @@ export function footprints(world: World, dress: (look: EntityLook, entity: Entit
       const placement = layoutSmall(buildLayoutInput(world, visible, { seed: 1, pinned: new Map(), lookOf }));
       value = new Map();
       for (const placed of placement.values()) if (placed.expanded) value.set(placed.id, [Math.round(placed.size[0] * 1000) / 1000, Math.round(placed.size[2] * 1000) / 1000]);
+      for (const placed of placement.values()) {
+        const color = String(lookOf(placed.id).params.color ?? "#888888");
+        for (let at = placed.parent; at; at = placement.get(at)?.parent ?? null) {
+          const holder = placement.get(at);
+          if (!holder) break;
+          const list = inside.get(at) ?? [];
+          list.push({ x: placed.center[0] - holder.center[0], z: placed.center[2] - holder.center[2], w: placed.size[0], d: placed.size[2], h: placed.expanded ? 0 : placed.size[1], color: /^#[0-9a-f]{6}$/i.test(color) ? color : "#888888" });
+          inside.set(at, list);
+        }
+      }
+      for (const [id, list] of inside) if (list.length > INTERIOR_MAX) inside.set(id, list.sort((a, b) => b.w * b.d - a.w * a.d).slice(0, INTERIOR_MAX));
     } finally {
       busy.delete(world);
     }
   }
-  cache.set(world, { key, value });
+  cache.set(world, { key, value, inside });
   return value;
+}
+
+/** What stands inside a container of a small map when everything is open. Empty until `footprints` has run for this world. */
+export function interiorOf(world: World, id: string): MiniItem[] {
+  return cache.get(world)?.inside.get(id) ?? [];
 }

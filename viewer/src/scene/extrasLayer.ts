@@ -12,6 +12,7 @@ import { silhouette } from "../shapes/core/figure";
 import { mixHex } from "../style/themes";
 import { tag, type DataRef } from "./dataref";
 import { InstanceStore, partsOf } from "./instances";
+import { PrintLayer, type Print } from "./prints";
 
 const v3 = (p: Vec3) => new THREE.Vector3(p[0], p[1], p[2]);
 const UNIT = new THREE.BoxGeometry(1, 1, 1);
@@ -176,6 +177,8 @@ export class ExtrasLayer {
   /** What can be drawn as copies is: a layer that adds a thousand bars costs a draw per colour, not per bar. */
   private readonly store = new InstanceStore();
   private stale = false;
+  /** Lines of print are one mesh between them (scene/prints.ts), not an object each. */
+  private readonly prints = new PrintLayer();
 
   /** Turn the cut-out people towards the camera, and hand changed copies to the graphics card. Call before drawing. */
   place(eye: THREE.Vector3): void {
@@ -186,7 +189,10 @@ export class ExtrasLayer {
 
   update(extras: FrameExtra[], _motion: boolean): void {
     const seen = new Set<string>();
+    if (!this.prints.object.parent) this.object.add(this.prints.object);
+    this.prints.update(extras.filter((extra): extra is Print => extra.kind === "print"));
     for (const extra of extras) {
+      if (extra.kind === "print") continue;
       seen.add(extra.key);
       const signature = JSON.stringify(extra);
       const have = this.built.get(extra.key);
@@ -233,6 +239,7 @@ export class ExtrasLayer {
   }
 
   dispose(): void {
+    this.prints.dispose();
     for (const key of [...this.built.keys()]) this.remove(key);
   }
 }

@@ -137,7 +137,21 @@ export interface Strategy {
   smallRails?: number;
   /** Draw a lone root's enclosure too. Without it a single root is left out, as it only frames the scene. */
   frameRoot?: boolean;
+  /**
+   * A last look at the frame once everything is placed and routed, for a layout that draws something to
+   * suit what ended up where (a board cut round what it carries). It may give a thing new params; it
+   * moves nothing. `routed` is false while routes are still being worked out.
+   */
+  fit?(frame: Fitting): void;
   layout(input: LayoutInput): Placement;
+}
+
+/** What `Strategy.fit` sees: each drawn thing's box and look, and each link's route. */
+export interface Fitting {
+  nodes: { id: string; center: Vec3; size: Vec3 }[];
+  enclosures: { id: string; type: string; center: Vec3; size: Vec3; look: { shape: string; requested: string | null; params: Record<string, string | number | boolean> } }[];
+  edges: { path: Vec3[] | null }[];
+  routed: boolean;
 }
 
 export const strategies = new Registry<Strategy>("layout strategy");

@@ -5,6 +5,7 @@ import { pcb } from "../src/circuit/arrange";
 import { traffic } from "../src/circuit/chassis";
 import { flow, PLACERS, SMALL, SMALL_DEFAULT, spread } from "../src/circuit/small";
 import "../src/layout/strategies";
+import { unpackMini } from "../src/shapes/mini";
 import type { ArrangeContext, Item } from "../src/layout/types";
 import { compose } from "../src/view/compose";
 import { railsOf } from "../src/view/rails";
@@ -249,14 +250,26 @@ describe("fixed footprints", () => {
     expect(compared).toBeGreaterThan(8);
   });
 
-  it("draws a closed container as a package, and lets go when asked", () => {
+  it("draws a closed container as a glass lid over what is inside, and lets go when asked", () => {
     const closed = frameAt(1).frame.nodes.filter((n) => frameAt(1).world.entities.get(n.id)!.children.length);
     expect(closed.length).toBeGreaterThan(0);
-    for (const node of closed) expect(node.look.shape).toBe("package");
+    for (const node of closed) expect(node.look.shape).toBe("glasslid");
+    // Under the glass stands everything inside, where it stands when the container is open.
+    const { world: w1, frame: shut } = frameAt(1);
+    const open = frameAt(9).frame;
+    for (const node of shut.nodes.filter((n) => w1.entities.get(n.id)!.children.length)) {
+      const model = unpackMini(String(node.look.params.mini));
+      const inside = open.nodes.filter((n) => w1.isAncestor(node.id, n.id));
+      expect(model.filter((m) => m.h > 0).length, node.id).toBe(inside.length);
+      const holder = open.enclosures.find((e) => e.id === node.id)!;
+      for (const part of inside) {
+        expect(model.some((m) => Math.abs(m.x - (part.center[0] - holder.center[0])) < 0.02 && Math.abs(m.z - (part.center[2] - holder.center[2])) < 0.02), part.id).toBe(true);
+      }
+    }
     SMALL.hold = false;
     try {
       const { world, frame } = frameAt(1);
-      for (const node of frame.nodes.filter((n) => world.entities.get(n.id)!.children.length)) expect(node.look.shape).not.toBe("package");
+      for (const node of frame.nodes.filter((n) => world.entities.get(n.id)!.children.length)) expect(node.look.shape).not.toBe("glasslid");
     } finally {
       SMALL.hold = true;
     }

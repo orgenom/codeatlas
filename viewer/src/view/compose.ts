@@ -750,11 +750,13 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
     flow: state.flow?.id ?? null,
   });
 
+  strategy.fit?.({ nodes, enclosures, edges, routed: !routesPending });
+
   // Layers: the optional things drawn over the map.
   const boxes = new Map<string, { center: Vec3; size: Vec3; glass: boolean; station: boolean }>();
   for (const e of enclosures) if (e.type === "entity") boxes.set(e.id, { center: e.center, size: e.size, glass: e.glass, station: false });
   for (const n of nodes) boxes.set(n.id, { center: n.center, size: n.size, glass: n.glass, station: true });
-  const layered = composeLayers({ world, state, visible, placement, bundles, boxes, solid: focus ? solid : null, tokens: world.theme.tokens, lookOf, starts: [...starts.values()] });
+  const layered = composeLayers({ world, state, visible, placement, bundles, boxes, solid: focus ? solid : null, tokens: world.theme.tokens, lookOf, nameOf: (id) => sceneName(world, id, state), starts: [...starts.values()] });
   // A layer that draws a start itself (the story walker) takes it over, so the scene draws no marker there.
   for (const extra of layered.extras) if (extra.ref.type === "start" && !extra.ref.flow) starts.delete(extra.ref.id);
   // A layer that draws the real thing (live calls) asks for the stand-ins to step aside.

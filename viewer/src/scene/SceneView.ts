@@ -458,6 +458,11 @@ export class SceneView {
     this.labels.domElement.className = "pin-layer";
     host.append(this.labels.domElement);
     this.pins = new PinLayer(this.labels.domElement);
+    // A name lies over the canvas, so the wheel over a name would do nothing: hand it to the camera.
+    this.labels.domElement.addEventListener("wheel", (event) => {
+      event.preventDefault();
+      this.renderer.domElement.dispatchEvent(new WheelEvent("wheel", event));
+    }, { passive: false });
     this.markerPin = this.pins.make(this.marker.position, "pin-marker", () => {}, () => {});
     this.backLayer.add(this.enclosureLayer, this.floorStore.object);
 
@@ -746,6 +751,11 @@ export class SceneView {
         record.glass = enclosure.glass;
       }
       record.pin.dy = enclosure.size[1] / 2;
+      // On a floor an open container is named at its far left corner, where nothing inside it stands.
+      const corner = this.mode === "ground" && enclosure.type === "entity";
+      record.pin.dx = corner ? -enclosure.size[0] / 2 + Math.min(1.2, enclosure.size[0] * 0.25) : 0;
+      record.pin.dz = corner ? -enclosure.size[2] / 2 : 0;
+      if (corner) record.pin.dy = -enclosure.size[1] / 2;
       this.pins.set(record.pin, enclosure.name, enclosure.label, enclosure.glass, enclosure.selected);
     }
     if (this.enclosures.size > seenEnclosures.size) for (const key of [...this.enclosures.keys()]) if (!seenEnclosures.has(key)) this.removeEnclosure(key);

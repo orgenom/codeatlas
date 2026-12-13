@@ -32,8 +32,8 @@ describe("the circuit layout", () => {
   });
 
   it("draws every thing as an electronic part, and leaves the factory untouched", () => {
-    // `package` is a closed container on a small board: it fills the outline it has when open (circuit/footprint.ts).
-    const parts = new Set(["chip", "smd", "memory", "header", "jack", "rom", "module", "crystal", "led", "standee", "package"]);
+    // `glasslid` is a closed container on a small board: it fills the outline it has when open (circuit/footprint.ts).
+    const parts = new Set(["chip", "smd", "memory", "header", "jack", "rom", "module", "crystal", "led", "standee", "glasslid"]);
     for (const level of [1, 2, 9]) {
       const { frame } = frameAt(level);
       for (const node of frame.nodes) expect(parts.has(node.look.shape), `${node.id} is a ${node.look.shape}`).toBe(true);
@@ -208,7 +208,7 @@ describe("the round 6 parts", () => {
     const lights = (endpoints: number) => meshes(node("jack").build({ endpoints }, build)).filter((m) => m.userData.decoration).length;
     expect(lights(5)).toBe(5);
     const pulses = meshes(node("crystal").build({ spokes: 7, speed: 1 }, build)).filter((m) => m.userData.decoration).length;
-    expect(pulses).toBe(7);
+    expect(pulses).toBe(1); // One light on the can, beating at the dispatch rate.
     expect(meshes(node("crystal").build({ spokes: 7, speed: 0 }, build)).filter((m) => m.userData.decoration).length).toBe(0);
   });
 
@@ -223,10 +223,14 @@ describe("the round 6 parts", () => {
     const many = shape.build({ color: "#3ddbc0" }, { ...build, directed: false, bundle: bundleScale(3), routing: "trace" });
     many.setPath!(path);
     const instanced = (o: THREE.Object3D) => o.children.filter((c): c is THREE.InstancedMesh => c instanceof THREE.InstancedMesh);
-    expect(instanced(many.object).length).toBe(5); // strips, wires, the red wire, plugs, pads
+    expect(instanced(many.object).length).toBe(6); // strips, wires, the red wire, plugs, pads, legs
     const one = shape.build({ color: "#3ddbc0" }, { ...build, directed: false, bundle: 1, routing: "trace" });
     one.setPath!(path);
-    expect(instanced(one.object).length).toBe(4);
+    expect(instanced(one.object).length).toBe(5);
+    // Each lane ends on a leg of its own at both ends, exactly where its copper stops.
+    const legs = instanced(many.object).at(-1)!;
+    expect(legs.count).toBe(instanced(many.object).at(-2)!.count);
+    expect(legs.count).toBeGreaterThanOrEqual(2);
   });
 });
 

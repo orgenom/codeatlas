@@ -5,6 +5,7 @@ import { cloud, grid, ring, row, rows, stack } from "./arrangements";
 import { runLayout } from "./engine";
 import { line } from "./line";
 import "./routing";
+import "../style/factorySkin";
 import { strategies } from "./types";
 
 strategies.register("factory", {
@@ -14,6 +15,8 @@ strategies.register("factory", {
   viewFrom: [-0.25, 0.75, 1],
   routing: "conveyor",
   floor: true,
+  // A closed container is a glass hall over a model of what is inside (style/factorySkin.ts).
+  skin: "factory",
   layout: (input) =>
     runLayout(input, {
       mode: "ground",

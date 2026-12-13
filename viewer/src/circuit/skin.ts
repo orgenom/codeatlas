@@ -13,7 +13,8 @@
 //   fence, plate (group) -> shield without
 //
 // An open repository is a board, the open system is the chassis, and any
-// other open container is a zone. A shape this file does not know (one from a
+// other open container is a zone. A closed container on a small board is a
+// glass lid over a model of what is inside. A shape this file does not know (one from a
 // plugin) is left exactly as it is.
 import { ACTOR_KIND, namesActor } from "../story/people";
 import type { EntityNode, World } from "../atlas/world";
@@ -22,7 +23,8 @@ import type { Skin } from "../style/skins";
 import { railsOf } from "../view/rails";
 import { treeOf } from "../view/layoutInput";
 import { arrayCell, lidSize, planOf } from "./floorplan";
-import { footprints } from "./footprint";
+import { footprints, interiorOf } from "./footprint";
+import { packMini } from "../shapes/mini";
 import { SMALL } from "./small";
 import { bundleScale } from "../view/edges";
 import { lanesFor, TRACE } from "./trace";
@@ -40,6 +42,8 @@ const NODE: Record<string, { shape: string; extra?: Record<string, boolean> }> =
   figure: { shape: "standee" },
   shelf: { shape: "memory", extra: { stick: true } },
 };
+/** Parts that carry their own name in print on a small board. */
+const MARKED = new Set(["chip", "crystal", "memory"]);
 /** Narrowest and widest a bus is drawn on a planned board, in board units. The channel it runs in is `PLAN.channel` wide. */
 export const BUS = { min: 0.25, perDoubling: 0.1, max: 1.3 };
 
@@ -136,8 +140,12 @@ export const circuitSkin: Skin = {
     const expanded: Look = system
       ? { shape: "chassis", requested: null, params: { color: world.theme.dark ? "#1a2029" : "#aeb7c6", opacity: 1, label, padding: 1.5, thickness: 0.12 } }
       : board
-        ? { shape: "board", requested: null, params: { color: maskFor(entity, world), opacity: 1, label, padding: SMALL.boardPad, thickness: 0.55 } }
-        : { shape: "zone", requested: null, params: { color: world.theme.tokens.ink ?? "#ffffff", opacity: 1, label, padding: SMALL.zonePad, thickness: 0.02 } };
+        ? // A planned board fills its rectangle (`whole`): it is not cut to fit (circuit/cut.ts).
+          { shape: "board", requested: null, params: { color: maskFor(entity, world), opacity: 1, label, padding: SMALL.boardPad, thickness: 0.55, ...(planOf(treeOf(world)) ? { whole: true } : {}) } }
+        : planOf(treeOf(world))
+          ? { shape: "zone", requested: null, params: { color: world.theme.tokens.ink ?? "#ffffff", opacity: 1, label, padding: SMALL.zonePad, thickness: 0.02 } }
+          : // On a small board a zone is a copper pour in its area's colour, with its name printed in its corner (circuit/marking.ts): no pin.
+            { shape: "zone", requested: null, params: { color: zoneColor(entity, world), opacity: 1, label: "never", padding: SMALL.zonePad, thickness: 0.02, pour: true } };
 
     // On a big board the spine is drawn as a backplane, and a look-alike folder in a row of slots as a card.
     if (!system && !board && entity.children.length) {
@@ -180,10 +188,15 @@ export const circuitSkin: Skin = {
         };
         walk(entity.id, 1);
         const params: Look["params"] = { ...look.params, w: size[0], d: size[1], h: Math.round((0.3 + 0.22 * Math.log10(Math.max(1, parts))) * 100) / 100, levels: Math.min(4, levels), hold: true };
+        // The lid wears the colour its area has when open, so a closed and an open area are the same place. A colour a lens set is kept.
         if (board) params.color = maskFor(entity, world);
+        else if (look.params.color === entity.look.params.color) params.color = zoneColor(entity, world);
         const mount = mountOf(entity) ?? (board ? "board" : null);
         if (mount) params.mount = mount;
-        return { shape: "package", requested: look.requested, params, expanded };
+        // Under the glass: what is inside, where it stands when open. The name is printed on the glass.
+        params.mini = packMini(interiorOf(world, entity.id));
+        params.label = "never";
+        return { shape: "glasslid", requested: look.requested, params, expanded };
       }
     }
     // Something almost everything links to is a rail: a bus bar, with no wires drawn to it (view/rails.ts).
@@ -200,7 +213,9 @@ export const circuitSkin: Skin = {
 
     const part = NODE[look.shape];
     if (!part) return { ...look, expanded };
-    const params = { ...look.params, ...part.extra };
+    const params: Look["params"] = { ...look.params, ...part.extra };
+    // These carry their name in print (circuit/marking.ts), so no pin floats over them.
+    if (MARKED.has(part.shape) && !planOf(treeOf(world))) params.label = "never";
     const mount = mountOf(entity) ?? (board ? "board" : null);
     if (mount) params.mount = mount;
     if (look.shape === "figure" && params.stories == null) params.stories = storiesOf(entity, world);

@@ -61,6 +61,8 @@ export const SMALL = {
   railFrom: 8,
   /** `trace` gives every link a path of its own on the grid. `bus` is the big-map router: links between two zones share one trunk (circuit/bus.ts). */
   router: "bus" as "trace" | "bus",
+  /** Cut a board round what it carries, so its bare corners go (circuit/cut.ts). Off: every board is its whole rectangle. */
+  cut: true,
   /** Router: cost of a turn, of a cell another trace uses, and of leaving by the west or entering by the east. */
   turn: 5,
   shared: 0.25,

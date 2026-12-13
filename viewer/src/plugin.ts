@@ -37,6 +37,7 @@ import { clocks } from "./time/clock";
 import { barTrays, findAnswers } from "./ui/answers";
 import { describer, describers, extendCard } from "./ui/describe";
 import { panelSections } from "./ui/panel";
+import { xrayStyles } from "./xray/styles";
 import { h } from "./ui/dom";
 import { settings } from "./ui/settings";
 import { facet, facets, format } from "./view/facets";
@@ -63,6 +64,8 @@ export const viewer = {
   cameras,
   themes,
   panelSections,
+  /** Other ways to draw a thing pulled apart (X-ray), by layout name. The circuit takes a chip's lid off. */
+  xrayStyles,
   settings,
   /** Version 2. A layout's own way of drawing things: maps each look to one in its idiom. A strategy names one in `skin`. */
   skins,
