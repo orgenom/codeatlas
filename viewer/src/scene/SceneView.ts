@@ -2423,24 +2423,39 @@ export class SceneView {
     if (this.compiling) return true;
     if (!this.looksMayBeNew || !this.compilesAside) return false;
     this.looksMayBeNew = false;
+    // Only what is drawn with a material the renderer has never seen. A material made anew for a look the
+    // card already has a program for is one of these too, so it is prepared here (the program is found in
+    // the cache, cheaply), and the frame is held only if a program is really still compiling.
     const properties = this.renderer.properties;
-    let fresh = false;
+    const fresh: THREE.Object3D[] = [];
     this.scene.traverseVisible((object) => {
-      if (fresh) return;
       const material = (object as THREE.Mesh).material;
       if (!material) return;
-      for (const one of Array.isArray(material) ? material : [material]) if (!properties.has(one)) fresh = true;
+      if ((Array.isArray(material) ? material : [material]).some((one) => !properties.has(one))) fresh.push(object);
     });
-    if (!fresh) return false;
-    let settled = false;
-    const done = () => {
-      if (settled) return;
-      settled = true;
-      this.compiling = null;
-      this.invalidate();
+    if (!fresh.length) return false;
+    // Each call gathers the scene's lights, so a great many fresh objects (a first visit) are done in one go.
+    const prepared = new Set<THREE.Material>();
+    const prepare = (root: THREE.Object3D) => {
+      for (const material of this.renderer.compile(root, this.camera, this.scene)) prepared.add(material);
     };
-    this.compiling = this.renderer.compileAsync(this.scene, this.camera).then(done, done);
-    setTimeout(done, 1000);
+    if (fresh.length > 32) prepare(this.scene);
+    else for (const object of fresh) prepare(object);
+    const waiting = () => [...prepared].some((material) => {
+      const program = (properties.get(material) as { currentProgram?: { isReady(): boolean } }).currentProgram;
+      return program !== undefined && !program.isReady();
+    });
+    if (!waiting()) return false;
+    const began = performance.now();
+    this.compiling = new Promise<void>((resolve) => {
+      const check = () => {
+        if (waiting() && performance.now() - began < 1000) return void setTimeout(check, 8);
+        this.compiling = null;
+        this.invalidate();
+        resolve();
+      };
+      setTimeout(check, 8);
+    });
     return true;
   }
 
