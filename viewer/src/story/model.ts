@@ -224,6 +224,8 @@ export interface Stop {
   step: number;
   /** The loops this stop is inside, outermost first, with which pass it is on. */
   loops: { path: string; label: string; pass: number; of: number }[];
+  /** A later pass of a loop, read as one stop: "again, for the next one". Its beat is the loop. */
+  again?: boolean;
 }
 
 export function passesOf(beat: RepeatBeat, route: Route): number {
@@ -233,8 +235,12 @@ export function branchOf(beat: ChoiceBeat, route: Route): number {
   return Math.max(0, Math.min(beat.branches.length - 1, route.choices.get(beat.path) ?? 0));
 }
 
-/** Every stop of a story in order, for the route the reader has picked. */
-export function sequence(story: Story, route: Route): Stop[] {
+/**
+ * Every stop of a story in order, for the route the reader has picked. With
+ * `fold`, a loop's first pass is walked in full and each later pass is one stop
+ * of its own, so three products looked at are not three full replays.
+ */
+export function sequence(story: Story, route: Route, fold = false): Stop[] {
   const out: Stop[] = [];
   const visit = (beats: Beat[], loops: Stop["loops"]): void => {
     for (const beat of beats) {
@@ -244,7 +250,11 @@ export function sequence(story: Story, route: Route): Stop[] {
         out.push({ beat, step: 0, loops });
       } else if (beat.kind === "repeat") {
         const of = passesOf(beat, route);
-        for (let pass = 1; pass <= of; pass++) visit(beat.beats, [...loops, { path: beat.path, label: beat.label, pass, of }]);
+        for (let pass = 1; pass <= of; pass++) {
+          const inside = [...loops, { path: beat.path, label: beat.label, pass, of }];
+          if (fold && pass > 1) out.push({ beat, step: 0, loops: inside, again: true });
+          else visit(beat.beats, inside);
+        }
       } else if (beat.kind === "choice") {
         out.push({ beat, step: 0, loops }); // the decision is a stop: this is where the reader picks an avenue
         visit(beat.branches[branchOf(beat, route)]?.beats ?? [], loops);
@@ -579,4 +589,157 @@ export function timeline(world: World, story: Story, stops: Stop[]): Timeline {
   });
   if (!lanes.length) actor();
   return { lanes, columns, chapters };
+}
+
+// -- chapters: what Next walks when a story is read by chapter -----------------------------
+
+/**
+ * The part of the code a place belongs to, for telling whether a hop moves on: the
+ * first thing below its repository that is not just a grouping (a cluster), such as
+ * a service, a package or a datastore. A place outside every repository is its own part.
+ */
+export function componentOf(world: World, id: string): string {
+  const chain = [...world.ancestors(id)].reverse().concat(id);
+  const repo = chain.findIndex((a) => world.entities.get(a)?.raw.kind === "repository");
+  for (let i = repo + 1; i < chain.length; i++) {
+    const kind = world.entities.get(chain[i]!)?.raw.kind;
+    if (kind !== "cluster" && kind !== "system") return chain[i]!;
+  }
+  return id;
+}
+
+/** Where a stop happens, if anywhere in the code: the step's place, a moment's place. */
+export function placeOf(stop: Stop): string | null {
+  const { beat } = stop;
+  if (beat.kind === "flow") return beat.flow.steps[Math.max(0, stop.step - 1)]?.at ?? null;
+  if (beat.kind === "moment") return beat.at;
+  if (beat.kind === "repeat") return [...walk(beat.beats)].flatMap((b) => (b.kind === "flow" ? [b.flow.steps[0]?.at ?? null] : b.kind === "moment" ? [b.at] : [])).find(Boolean) ?? null;
+  return null;
+}
+
+/** Every flow step a stop rides through: one for a step, all of a loop's flows for a later pass. */
+export function stepsOf(stop: Stop): { flow: FlowNode; step: number }[] {
+  const { beat } = stop;
+  if (beat.kind === "flow") return stop.step > 0 ? [{ flow: beat.flow, step: stop.step }] : [];
+  if (beat.kind === "repeat") return [...walk(beat.beats)].flatMap((b) => (b.kind === "flow" ? b.flow.steps.map((_, i) => ({ flow: b.flow, step: i + 1 })) : []));
+  return [];
+}
+
+export interface Part {
+  /** First and last stop, inclusive. */
+  from: number;
+  to: number;
+  label: string;
+  kind: "flow" | "moment" | "choice" | "again";
+  /** The innermost loop and which pass this is, when it is inside one. */
+  pass: { label: string; pass: number; of: number } | null;
+  /** The stops Next rides through, in order. Never empty. */
+  keys: number[];
+  /** The lane of each key, in the same order. */
+  lanes: number[];
+}
+export interface Blueprint {
+  lanes: Lane[];
+  parts: Part[];
+  /** For each stop, the part it is in. */
+  partOf: number[];
+  /** For a key stop, how many hops before it, inside the same part of the code, were folded into it. */
+  folded: Map<number, number>;
+}
+/** Lanes past this many are one lane, "Elsewhere". */
+export const MAX_LANES = 7;
+
+/**
+ * A story as chapters, laid out like a service blueprint: one lane for the person,
+ * then one per area the story reaches, in the order it reaches them (the top
+ * groups of one codebase, or each codebase when it passes through several), then
+ * everything outside. A chapter is a flow, a moment, a decision or a later pass of
+ * a loop; Next rides through its key stops, the hops that move to another part of
+ * the code, and the hops between them fold into the next key.
+ */
+export function blueprint(world: World, story: Story, stops: Stop[]): Blueprint {
+  const lanes: Lane[] = [];
+  const laneIndex = new Map<string, number>();
+  const lane = (key: string, label: string, entity: string | null): number => {
+    if (!laneIndex.has(key)) {
+      if (lanes.length >= MAX_LANES && key !== ACTOR_LANE && key !== OUTSIDE_LANE) return lane("elsewhere", "Elsewhere", null);
+      laneIndex.set(key, lanes.push({ key, label, entity }) - 1);
+    }
+    return laneIndex.get(key)!;
+  };
+  const places = stops.map(placeOf).filter((p): p is string => Boolean(p && world.entities.has(p)));
+  const homes = new Set(places.map((p) => homeOf(world, p)).filter(Boolean));
+  const person = () => lane(ACTOR_LANE, story.actor ?? "someone", null);
+  const areaLane = (id: string | null): number => {
+    if (!id || !world.entities.has(id)) return person();
+    const chain = [...world.ancestors(id)].reverse().concat(id);
+    if (chain.some((a) => world.entities.get(a)?.raw.kind === "actor")) return person();
+    const r = chain.findIndex((a) => world.entities.get(a)?.raw.kind === "repository");
+    if (r < 0) return lane(OUTSIDE_LANE, "Outside", null);
+    const area = homes.size > 1 ? chain[r]! : (chain[r + 1] ?? chain[r]!);
+    return lane(area, world.entities.get(area)!.raw.name, area);
+  };
+  // The person comes first whenever anything happens outside the code.
+  if (stops.some((s) => s.beat.kind === "choice" || (s.beat.kind === "moment" && !s.beat.at))) person();
+
+  const parts: Part[] = [];
+  const partOf: number[] = [];
+  const folded = new Map<number, number>();
+  let last = "";
+  stops.forEach((stop, index) => {
+    const { beat } = stop;
+    const pass = stop.loops.length ? stop.loops[stop.loops.length - 1]! : null;
+    const key = `${beat.path}|${stop.loops.map((l) => l.pass).join(".")}|${stop.again ? "again" : ""}`;
+    if (key !== last) {
+      last = key;
+      const kind = stop.again ? "again" : beat.kind === "flow" || beat.kind === "moment" || beat.kind === "choice" ? beat.kind : "moment";
+      const label =
+        beat.kind === "flow" ? beat.flow.raw.name : beat.kind === "moment" ? beat.caption : beat.kind === "choice" ? (beat.caption ?? "Which way?") : beat.kind === "repeat" ? `Again, ${beat.label}` : "";
+      parts.push({ from: index, to: index, label, kind, pass: pass ? { label: pass.label, pass: pass.pass, of: pass.of } : null, keys: [], lanes: [] });
+    }
+    const part = parts[parts.length - 1]!;
+    part.to = index;
+    partOf.push(parts.length - 1);
+  });
+  // Key stops: the hops that move on to another part of the code, and the last one.
+  for (const part of parts) {
+    const first = stops[part.from]!;
+    if (first.beat.kind === "flow") {
+      const steps = first.beat.flow.steps;
+      let held = 0;
+      for (let i = part.from; i <= part.to; i++) {
+        const stop = stops[i]!;
+        if (stop.step === 0) continue; // what sets it off: the ride starts at the first step
+        const here = steps[stop.step - 1]!;
+        const next = steps[stop.step];
+        const isKey = stop.step === 1 || !next || i === part.to || componentOf(world, next.at) !== componentOf(world, here.at);
+        if (!isKey) {
+          held++;
+          continue;
+        }
+        part.keys.push(i);
+        part.lanes.push(areaLane(here.at));
+        if (held) folded.set(i, held);
+        held = 0;
+      }
+      if (!part.keys.length) {
+        part.keys.push(part.from);
+        part.lanes.push(areaLane(steps[0]?.at ?? null));
+      }
+    } else {
+      part.keys.push(part.from);
+      part.lanes.push(first.beat.kind === "choice" ? person() : areaLane(placeOf(first)));
+    }
+  }
+  if (!lanes.length) person();
+  return { lanes, parts, partOf, folded };
+}
+
+/**
+ * Seconds a story takes to play by chapter at speed 1, roughly: each key stop is
+ * a wide shot, the ride and a moment to see it land (about 4.6 s, measured), then
+ * the chapter is read. A chapter of one stop is held like any stop.
+ */
+export function playSeconds(board: Blueprint): number {
+  return board.parts.reduce((sum, part) => sum + (part.keys.length === 1 ? 4.5 : 2.7 + 4.6 * part.keys.length), 0);
 }

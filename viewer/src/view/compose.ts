@@ -30,6 +30,8 @@ export interface FrameNode {
   size: Vec3;
   /** Outside the current focus, so drawn as glass. */
   glass: boolean;
+  /** Glass, but part of what is being read (the rest of an open story): drawn as glass in its own colour. */
+  faint?: boolean;
   label: boolean;
   /** Has something inside that is not shown: closed children or an unloaded child atlas. */
   more: boolean;
@@ -279,9 +281,17 @@ function focusOf(
         focus.edges.add(edge.key);
         focus.entities.add(edge.a).add(edge.b);
       }
+      // The whole flow is the chapter being read: its places and links stay solid, the step itself is lit.
+      for (const other of flow.steps) {
+        const there = nearestVisible(world, visible, other.at);
+        if (there) focus.entities.add(there);
+        const link = other.via != null ? bundles.find((b) => b.rels.includes(other.via!)) : undefined;
+        if (link) focus.edges.add(link.key);
+      }
       return {
         focus,
-        marker: { flow: flow.id, step: Math.min(flow.steps.length, state.flow!.step), edge: edge?.key ?? null, reversed: edge ? edge.a === at : false, at, inside: at !== step.at, label: at !== step.at ? `${Math.min(flow.steps.length, state.flow!.step)} · ${world.entities.get(step.at)?.raw.name ?? step.at}` : String(Math.min(flow.steps.length, state.flow!.step)) },
+        // No number on the marker: the dock says where in the story this is, once. Only a place hidden inside `at` is named.
+        marker: { flow: flow.id, step: Math.min(flow.steps.length, state.flow!.step), edge: edge?.key ?? null, reversed: edge ? edge.a === at : false, at, inside: at !== step.at, label: at !== step.at ? (world.entities.get(step.at)?.raw.name ?? step.at) : undefined },
         why: "flow",
       };
     }
@@ -438,6 +448,15 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
         })
       : base;
   const { focus, marker, why, matched } = focusOf(world, state, visible, bundles);
+  // Reading a flow under a filter (a story lends one): what the filter matches is faint, not glass.
+  // So a story reads in three levels: the step lit, its chapter solid, the rest of the story faint.
+  const faint = new Set<string>();
+  if (why === "flow" && state.filter) {
+    for (const id of matchFilter(world, state.filter) ?? []) {
+      const at = nearestVisible(world, visible, id);
+      if (at) faint.add(at);
+    }
+  }
 
   // A focused container keeps everything inside it solid.
   const solid = new Set(focus?.entities);
@@ -572,6 +591,7 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
       center,
       size,
       glass: isGlass,
+      faint: isGlass && faint.has(v.id),
       label: false,
       more: entity.children.length > 0 || (Boolean(entity.raw.child_atlas) && !world.loadedChildren.has(v.id)),
       selected: selectedId === v.id,

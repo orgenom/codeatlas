@@ -88,6 +88,8 @@ interface Owner {
   parts: Parts;
   ref: DataRef | null;
   glass: boolean;
+  /** Glass that keeps its own colour: part of what is being read, though not in focus. */
+  faint?: boolean;
   /** Where each part is drawn: its batch and its place in it, or null when not drawn. */
   batch: (Batch | null)[];
   slot: Int32Array;
@@ -609,12 +611,16 @@ export class InstanceStore {
     this.rewrite(owner);
   }
 
-  /** Turn an owner to glass or back. Its copies move to the glass draws, so nothing is rebuilt. */
-  glass(key: string, on: boolean): void {
+  /**
+   * Turn an owner to glass or back. Its copies move to the glass draws, so nothing is rebuilt.
+   * Faint glass keeps the owner's own colours, so it reads as part of what is being read.
+   */
+  glass(key: string, on: boolean, faint = false): void {
     const owner = this.owners.get(key);
-    if (!owner || owner.glass === on) return;
+    if (!owner || (owner.glass === on && Boolean(owner.faint) === (on && faint))) return;
     this.detach(owner);
     owner.glass = on;
+    owner.faint = on && faint;
     this.attach(owner);
   }
 
@@ -675,7 +681,7 @@ export class InstanceStore {
       owner.batch[i] = batch;
       owner.slot[i] = slot;
       const tint = batch.mesh.instanceColor!.array as Float32Array;
-      const from = owner.glass ? undefined : parts.color;
+      const from = owner.glass && !owner.faint ? undefined : parts.color;
       tint[slot * 3] = from ? from[i * 3]! : 1;
       tint[slot * 3 + 1] = from ? from[i * 3 + 1]! : 1;
       tint[slot * 3 + 2] = from ? from[i * 3 + 2]! : 1;

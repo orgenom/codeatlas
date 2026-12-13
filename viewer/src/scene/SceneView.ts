@@ -131,6 +131,8 @@ interface NodeRecord {
   target: THREE.Vector3;
   size: Vec3;
   glass: boolean;
+  /** Glass in its own colour: the rest of an open story. */
+  faint?: boolean;
   animate: (object: THREE.Object3D, t: number) => void;
   /** False for the `none` animation, so a still scene can stop drawing. */
   animated: boolean;
@@ -718,10 +720,11 @@ export class SceneView {
       if (snap) record.position.copy(record.target);
       this.placeNode(record);
       if (record.position.distanceToSquared(record.target) > 0) this.unsettled.add(record);
-      if (record.glass !== node.glass) {
-        if (record.root) setGlass(record.inner!, node.glass, this.glass);
-        if (!record.root || record.still) this.store.glass(record.key, node.glass);
+      if (record.glass !== node.glass || Boolean(record.faint) !== Boolean(node.faint)) {
+        if (record.root && record.glass !== node.glass) setGlass(record.inner!, node.glass, this.glass);
+        if (!record.root || record.still) this.store.glass(record.key, node.glass, node.faint);
         record.glass = node.glass;
+        record.faint = node.faint;
       }
       record.name = node.name;
       record.label = node.label;
@@ -852,6 +855,9 @@ export class SceneView {
       this.markerState = { ...marker, started: this.clock.getElapsedTime() };
     }
     if (marker) for (const part of [this.marker, this.routeLine, this.routeHead]) tag(part, { type: "step", id: marker.flow, part: "marker", index: marker.step, flow: marker.flow });
+
+    // Links may have been routed again: the story's routes follow them.
+    if (this.storyRouteWish.length) this.buildStoryRoutes();
 
     this.viewFrom = frame.viewFrom;
     this.store.prune();
@@ -1741,6 +1747,91 @@ export class SceneView {
     this.routePoints = even;
   }
   private routePoints: THREE.Vector3[] = [];
+
+  /** A ribbon a little above a route, as triangles, in travel order. */
+  private ribbon(points: THREE.Vector3[], width: number, lift = 0.14): THREE.BufferGeometry {
+    const half = Math.max(0.05, width) / 2;
+    const position = new Float32Array(points.length * 6);
+    const index: number[] = [];
+    const up = new THREE.Vector3(0, 1, 0);
+    const side = new THREE.Vector3(1, 0, 0);
+    const along = new THREE.Vector3();
+    for (let i = 0; i < points.length; i++) {
+      along.subVectors(points[Math.min(points.length - 1, i + 1)]!, points[Math.max(0, i - 1)]!);
+      const flat = new THREE.Vector3().crossVectors(along, up);
+      if (flat.lengthSq() > 1e-8) side.copy(flat.normalize());
+      const p = points[i]!;
+      position.set([p.x - side.x * half, p.y + lift, p.z - side.z * half, p.x + side.x * half, p.y + lift, p.z + side.z * half], i * 6);
+      if (i) index.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2 - 1, i * 2 + 1, i * 2);
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.BufferAttribute(position, 3));
+    geometry.setIndex(index);
+    return geometry;
+  }
+
+  /** What the open story asked to have drawn: each route is a list of links, with a colour and how strong. */
+  private storyRouteWish: { links: { key: string; reversed: boolean }[]; color: string; opacity: number }[] = [];
+  private readonly storyRoutes = new THREE.Group();
+
+  /**
+   * Draw a story's routes on the map and keep them until told otherwise: the
+   * chapter being read, bright, and the one before it, faint. They follow the
+   * links if those are routed again. An empty list takes them away.
+   */
+  setStoryRoutes(routes: { links: { key: string; reversed: boolean }[]; color: string; opacity: number }[]): void {
+    this.storyRouteWish = routes;
+    this.buildStoryRoutes();
+  }
+
+  private buildStoryRoutes(): void {
+    if (!this.storyRoutes.parent) {
+      this.storyRoutes.renderOrder = 7;
+      this.scene.add(this.storyRoutes);
+    }
+    for (const child of [...this.storyRoutes.children]) {
+      const mesh = child as THREE.Mesh;
+      mesh.geometry.dispose();
+      (mesh.material as THREE.Material).dispose();
+      this.storyRoutes.remove(mesh);
+    }
+    // As wide as a link reads from the distance the whole scene is seen at, so it is a line and not a road.
+    const box = new THREE.Box3();
+    for (const record of this.nodes.values()) box.expandByPoint(record.target);
+    const width = box.isEmpty() ? 0.2 : Math.max(0.12, Math.min(0.5, box.getSize(new THREE.Vector3()).length() * 0.0018));
+    for (const route of this.storyRouteWish) {
+      const material = new THREE.MeshBasicMaterial({ color: route.color, transparent: true, opacity: route.opacity, depthTest: false, side: THREE.DoubleSide });
+      for (const link of route.links) {
+        const edge = this.edges.get(link.key);
+        if (!edge) continue;
+        const points: THREE.Vector3[] = [];
+        for (let i = 0; i <= 32; i++) points.push(this.pointOn(edge, link.reversed ? 1 - i / 32 : i / 32, new THREE.Vector3()));
+        const mesh = new THREE.Mesh(this.ribbon(points, width * (route.opacity < 0.5 ? 0.7 : 1), 0.1), material);
+        mesh.renderOrder = 7;
+        mesh.frustumCulled = false;
+        this.storyRoutes.add(mesh);
+      }
+    }
+    this.invalidate();
+  }
+
+  /**
+   * Where a thing is on screen, in page pixels: the middle of its top, and about
+   * how wide it looks. Null when it is not drawn or is behind the camera.
+   */
+  screenOf(id: string): { x: number; y: number; r: number } | null {
+    const box = this.boxOf(id);
+    if (!box) return null;
+    const top = box.position.clone();
+    top.y += box.size[1] / 2;
+    const p = top.clone().project(this.camera);
+    if (p.z > 1) return null;
+    const side = top.clone();
+    side.x += Math.max(box.size[0], box.size[2]) / 2;
+    const q = side.project(this.camera);
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    return { x: rect.left + ((p.x + 1) / 2) * rect.width, y: rect.top + ((1 - p.y) / 2) * rect.height, r: Math.max(6, (Math.abs(q.x - p.x) / 2) * rect.width) };
+  }
 
   private clearRoute(): void {
     if (this.route || this.routeLine.visible) this.invalidate();

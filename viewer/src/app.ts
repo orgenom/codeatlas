@@ -615,6 +615,9 @@ export class App {
       },
       frameBox: (center, size) => this.scene?.frameBox(center, size),
       arrival: () => this.scene?.arrival() ?? 0,
+      frameThings: (ids) => this.scene?.frameThings(ids, 1.15),
+      storyRoutes: (routes) => this.scene?.setStoryRoutes(routes),
+      screenOf: (id) => this.scene?.screenOf(id) ?? null,
       inset: (bottom) => {
         this.insetBottom = bottom;
         this.scene?.setInsets(bottom);

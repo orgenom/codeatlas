@@ -55,4 +55,10 @@ export interface Api {
   inset?(bottom: number): void;
   /** Seconds until the flow marker reaches the step it is travelling to. Zero when it is resting. */
   arrival?(): number;
+  /** Bring these things into view together, with a little room around them. */
+  frameThings?(ids: string[]): void;
+  /** Draw routes made of links on the map until replaced: a story's chapter and the trail behind it. Empty clears them. */
+  storyRoutes?(routes: { links: { key: string; reversed: boolean }[]; color: string; opacity: number }[]): void;
+  /** Where a drawn thing is on screen, in page pixels: the middle of its top and about how wide it looks. */
+  screenOf?(id: string): { x: number; y: number; r: number } | null;
 }
