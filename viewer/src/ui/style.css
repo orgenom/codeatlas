@@ -385,9 +385,12 @@ code {
   gap: 5px;
   flex-wrap: wrap;
 }
+.actions {
+  gap: 4px;
+}
 .actions button {
-  font-size: 12px;
-  padding: 2px 9px;
+  font-size: 11.5px;
+  padding: 2px 7px;
 }
 .eyebrow .chip {
   color: var(--muted);
@@ -1479,5 +1482,5 @@ svg.bowtie {
   max-height: calc(100% - var(--bar-h) - 120px);
 }
 .panel > .panel-pin + header {
-  margin-top: -12px;
+  margin-top: -6px;
 }
