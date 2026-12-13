@@ -2,7 +2,8 @@
 import { describe, expect, it } from "vitest";
 import "../src/circuit";
 import { pcb } from "../src/circuit/arrange";
-import { flow, SMALL, SMALL_DEFAULT, spread } from "../src/circuit/small";
+import { traffic } from "../src/circuit/chassis";
+import { flow, PLACERS, SMALL, SMALL_DEFAULT, spread } from "../src/circuit/small";
 import "../src/layout/strategies";
 import type { ArrangeContext, Item } from "../src/layout/types";
 import { compose } from "../src/view/compose";
@@ -105,6 +106,74 @@ describe("edge parts", () => {
     const items = [item("a"), item("b"), item("bar", "rail")];
     const at = pcb(items, ctx([["a", "b"]]));
     expect(at[2]![2]).toBeLessThan(Math.min(at[0]![2], at[1]![2]));
+  });
+});
+
+describe("boards on the chassis", () => {
+  const board = (id: string, w: number, d: number) => item(id, "board", [w, 0.5, d]);
+  const weighted = (links: [string, string, number][], flows: [string, string, number][] = []): ArrangeContext => ({
+    links: links.map(([a, b, weight]) => ({ a, b, weight })),
+    flows: flows.map(([from, to, weight]) => ({ from, to, weight })),
+    bias: new Map(),
+    random: () => 0.5,
+    gap: 0.75,
+  });
+  const apart = (items: Item[], at: number[][], a: number, b: number) =>
+    Math.max(0, Math.abs(at[a]![0]! - at[b]![0]!) - (items[a]!.size[0] + items[b]!.size[0]) / 2) +
+    Math.max(0, Math.abs(at[a]![2]! - at[b]![2]!) - (items[a]!.size[2] + items[b]!.size[2]) / 2);
+
+  it("stands the two boards that exchange the most side by side", () => {
+    const items = [board("a", 20, 12), board("b", 8, 6), board("c", 18, 12), board("d", 8, 5), board("e", 6, 6)];
+    const links: [string, string, number][] = [["a", "c", 20], ["a", "b", 2], ["b", "d", 2], ["c", "e", 2], ["d", "e", 1]];
+    const at = traffic(items, weighted(links));
+    expect(apart(items, at, 0, 2)).toBeLessThan(1);
+    // And none of the lightly linked pairs is closer than the heavy pair.
+    for (const [a, b] of [[0, 1], [1, 3], [2, 4], [3, 4]]) expect(apart(items, at, 0, 2)).toBeLessThanOrEqual(apart(items, at, a!, b!) + 1e-9);
+  });
+
+  it("puts who starts the work to the left of who is called", () => {
+    const items = [board("api", 14, 10), board("people", 4, 4), board("web", 12, 8), board("services", 2, 8)];
+    const flows: [string, string, number][] = [["people", "web", 4], ["web", "api", 6], ["api", "services", 5]];
+    const at = traffic(items, weighted(flows, flows));
+    expect(at[1]![0]).toBeLessThan(at[2]![0]);
+    expect(at[3]![0]).toBeGreaterThan(at[2]![0]);
+  });
+
+  it("never lets two boards overlap, and packs boards of very different sizes without a bare half", () => {
+    const items = [board("a", 41, 24), board("b", 24, 14), board("c", 38, 26), board("d", 6, 5.5), board("e", 1.3, 10.6), board("f", 20, 8), board("g", 0.3, 0.9)];
+    const names = items.map((i) => i.id);
+    const links: [string, string, number][] = [];
+    names.forEach((a, i) => names.forEach((b, j) => i < j && links.push([a, b, 1 + ((i * 7 + j * 3) % 9)])));
+    const at = traffic(items, weighted(links));
+    let [x0, x1, z0, z1] = [Infinity, -Infinity, Infinity, -Infinity];
+    items.forEach((a, i) => {
+      x0 = Math.min(x0, at[i]![0] - a.size[0] / 2);
+      x1 = Math.max(x1, at[i]![0] + a.size[0] / 2);
+      z0 = Math.min(z0, at[i]![2] - a.size[2] / 2);
+      z1 = Math.max(z1, at[i]![2] + a.size[2] / 2);
+      items.forEach((b, j) => {
+        if (i < j) expect(apart(items, at, i, j)).toBeGreaterThan(0.7);
+      });
+    });
+    const area = items.reduce((sum, i) => sum + i.size[0] * i.size[2], 0);
+    expect(area / ((x1 - x0) * (z1 - z0))).toBeGreaterThan(0.6);
+  });
+
+  it("is the same every time, above and below the number of boards it tries every order for", () => {
+    for (const n of [4, 9]) {
+      const items = Array.from({ length: n }, (_, i) => board(`b${i}`, 6 + ((i * 5) % 9), 4 + ((i * 3) % 7)));
+      const links = chainOf(n).map(([a, b], i) => [a.replace("p", "b"), b.replace("p", "b"), 1 + (i % 3)] as [string, string, number]);
+      expect(traffic(items, weighted(links))).toEqual(traffic(items, weighted(links)));
+    }
+  });
+
+  it("is what the board arrangement uses for boards, and only for boards", () => {
+    expect(Object.keys(PLACERS)).toEqual(expect.arrayContaining(["line", "flow", "traffic"]));
+    const boards = [board("a", 10, 6), board("b", 10, 6), board("c", 4, 6), board("d", 4, 3)];
+    const c = weighted([["a", "d", 9], ["a", "b", 1], ["b", "c", 1]]);
+    expect(pcb(boards, c)).toEqual(traffic(boards, { ...c, gap: SMALL.gap * SMALL.boardGap }));
+    const parts = boards.map((b) => ({ ...b, mount: undefined }));
+    expect(pcb(parts, c)).toEqual(flow(parts, { ...c, gap: SMALL.gap }));
   });
 });
 

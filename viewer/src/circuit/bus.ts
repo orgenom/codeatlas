@@ -137,6 +137,13 @@ export const busRouter: Router = (requests, scene) => {
         add(lo(o, axis) - margin);
         add(hi(o, axis) + margin);
       }
+      // Two obstacles closer than a channel is wide: the lines above fall inside the neighbour, so the
+      // gap would have no channel at all and its links would go round the whole zone. It gets its middle line.
+      const sides = obstacles.flatMap((o) => [{ at: lo(o, axis), far: false }, { at: hi(o, axis), far: true }]).sort((u, v) => u.at - v.at || +u.far - +v.far);
+      for (let k = 1; k < sides.length; k++) {
+        const [u, v] = [sides[k - 1]!, sides[k]!];
+        if (u.far && !v.far && v.at - u.at > 1e-3 && v.at - u.at < margin * 2) add((u.at + v.at) / 2);
+      }
       return [...set].sort((u, v) => u - v);
     };
     const xs = lines(0);

@@ -64,6 +64,19 @@ describe("the bus router", () => {
   });
 });
 
+describe("boards standing close together", () => {
+  it("still have a channel between them, so a link does not go round a whole board", () => {
+    // Two boards 0.8 apart, one above the other and shifted sideways, on a chassis with 1.5 of room
+    // round them: the gap between them is narrower than a channel, and the link has to run along it.
+    const floors = [box("chassis", 5, 0.4, 73, 43.8, 0.1), { ...box("top", 20, -10, 40, 20, 0.2), plate: 0.02 }, { ...box("bottom", -10, 10.8, 40, 20, 0.2), plate: 0.02 }];
+    const stations = [box("a", 30, -10, 1, 1, 0.3), box("b", -20, 10.8, 1, 1, 0.3)];
+    const path = busRouter([{ key: "k", a: "a", b: "b" }], { stations, floors })!.get("k")!;
+    const length = segments(path).reduce((sum, [p, q]) => sum + Math.abs(q[0] - p[0]) + Math.abs(q[2] - p[2]), 0);
+    // Straight there is 50 across and about 21 down. Round the outside of a board would be far more.
+    expect(length).toBeLessThan(71 * 1.5);
+  });
+});
+
 describe("bus width on a planned board", () => {
   it("grows with what the bus carries and stays inside a channel", async () => {
     const { busWidth, BUS } = await import("../src/circuit/skin");

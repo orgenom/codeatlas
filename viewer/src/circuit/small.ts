@@ -15,12 +15,19 @@
 //
 // `SMALL` holds every number. The tuner page (docs) drives the same object.
 import { grid } from "../layout/arrangements";
-import { lineOrder, netEdges } from "../layout/line";
+import { line, lineOrder, netEdges } from "../layout/line";
 import type { ArrangeContext, Item, Vec3 } from "../layout/types";
+
+/** Places the working parts of one container: the same contract as an arrangement. `SMALL.placer` and `SMALL.chassis` name one. */
+export type Placer = (items: Item[], ctx: ArrangeContext) => Vec3[];
+/** By name. Not yet on the plugin API: a module adds one with `PLACERS.name = fn`. */
+export const PLACERS: Record<string, Placer> = {};
 
 export const SMALL = {
   /** `line` is the production line the factory uses. `flow` is the placement described above. */
-  placer: "flow" as "line" | "flow",
+  placer: "flow" as "line" | "flow" | (string & {}),
+  /** How boards are placed on the chassis: `traffic` looks for the shortest cables (circuit/chassis.ts), `flow` treats them like parts. */
+  chassis: "traffic" as "traffic" | "flow" | (string & {}),
   /** Space between neighbours in a column. */
   gap: 0.3,
   /** Width of an empty channel between two columns. */
@@ -38,6 +45,8 @@ export const SMALL = {
   boardGap: 2.5,
   /** Edge connectors stand level with what they serve, not centred in atlas order. */
   alignEdges: true,
+  /** A row of edge parts longer than the board's own parts is folded into up to this many lines. 1: never. */
+  fold: 3,
   /** Datastores and their tables stand along the front edge, the way ground is drawn at the bottom. */
   storesBelow: false,
   /** A part this many others link to becomes a rail with no wires drawn to it. 0: never. */
@@ -241,3 +250,6 @@ export function flow(items: Item[], ctx: ArrangeContext, knobs: Small = SMALL): 
   });
   return out;
 }
+
+PLACERS.line = line;
+PLACERS.flow = (items, ctx) => flow(items, ctx);
