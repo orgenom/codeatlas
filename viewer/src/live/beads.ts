@@ -116,6 +116,17 @@ interface Call {
   lane: number;
 }
 
+/** The step of a story being read: its link, which way along it, and how far it has come (1 once it has landed). */
+export interface StoryStep {
+  edge: string | null;
+  reversed: boolean;
+  at: string;
+  u: number;
+}
+
+/** A story's comet is this many times a live call's, so the one thing moving is easy to follow. */
+const STORY_SIZE = 2.6;
+
 interface Flash {
   call: Call;
   at: number;
@@ -157,6 +168,9 @@ export class Beads implements SceneOverlay {
   private lengths = new Map<string, number>();
   private frame: Frame | null = null;
   private next = -1;
+  private story: (() => StoryStep | null) | null = null;
+  private storyCall: Call | null = null;
+  private storyLanded = -1;
   private colors: BeadColors;
   private readonly tint: Record<"bead" | "failed" | "info" | "warn" | "error" | "work", THREE.Color>;
   private readonly matrix = new THREE.Matrix4();
@@ -183,6 +197,11 @@ export class Beads implements SceneOverlay {
     }
     this.tint = { bead: new THREE.Color(), failed: new THREE.Color(), info: new THREE.Color(), warn: new THREE.Color(), error: new THREE.Color(), work: new THREE.Color() };
     this.setColors(colors);
+  }
+
+  /** Where to ask for the story step being read. It is drawn the way a live call is: a comet out, a flash, a light while it is read. */
+  setStory(story: (() => StoryStep | null) | null): void {
+    this.story = story;
   }
 
   get active(): boolean {
@@ -364,7 +383,7 @@ export class Beads implements SceneOverlay {
     this.sparks = this.sparks.filter((s) => now < s.start + SPARK);
   }
 
-  place(_t: number, anchors: MarkAnchors): void {
+  place(_t: number, anchors: MarkAnchors, camera?: THREE.Vector3): void {
     const now = performance.now() / 1000;
     this.advance(now, (call) => this.legOf(call, anchors));
     const glow = this.glow;
@@ -419,6 +438,8 @@ export class Beads implements SceneOverlay {
       }
     }
 
+    this.placeStory(now, anchors, camera, put);
+
     // A pin lights where a call lands, red when that call failed.
     for (const flash of this.flashes) {
       const k = 1 - (now - flash.at) / FLASH;
@@ -470,6 +491,63 @@ export class Beads implements SceneOverlay {
     solid.userData.refs = sparkRefs;
     solid.instanceMatrix.needsUpdate = true;
     if (solid.instanceColor) solid.instanceColor.needsUpdate = true;
+  }
+
+  /** The story step: a comet along its link while it travels, a flash as it lands, one light on the roof while it is read. */
+  private placeStory(now: number, anchors: MarkAnchors, camera: THREE.Vector3 | undefined, put: (color: THREE.Color, ref: DataRef) => void): void {
+    const step = this.story?.() ?? null;
+    if (!step) {
+      this.storyCall = null;
+      this.storyLanded = -1;
+      return;
+    }
+    const ref: DataRef = { type: "entity", id: step.at, part: "work" };
+    let call = this.storyCall;
+    const path = call?.path;
+    if (!call || call.seat !== step.at || !path || !("edge" in path) || path.edge !== (step.edge ?? "") || path.reversed !== step.reversed) {
+      call = this.storyCall = { seat: step.at, path: { edge: step.edge ?? "", reversed: step.reversed }, lane: 0, color: new THREE.Color(step.edge ? this.colorOf(step.edge) : this.colors.work) } as Call;
+      this.storyLanded = -1;
+    }
+    const node = anchors.node(step.at);
+    // Never thinner than can be followed from where the camera is.
+    const far = camera && node ? camera.distanceTo(node) : 0;
+    const size = Math.max(STORY_SIZE, far * 0.11);
+    const width = 0.075 * size;
+    if (step.edge && step.u < 1) {
+      const length = this.lengthOf(call, anchors);
+      const gapU = -width / Math.max(0.2, length);
+      if (!this.at(call, step.u, anchors, this.head)) return;
+      this.behind.copy(this.head);
+      for (let j = 0; j <= TAIL; j++) {
+        const fade = 1 - j / (TAIL + 1);
+        const back = Math.max(0, step.u + gapU * (j + 1));
+        if (!this.at(call, back, anchors, this.point)) break;
+        this.dir.subVectors(this.behind, this.point);
+        const gap = this.dir.length();
+        if (gap < 1e-5) break;
+        this.turn.setFromUnitVectors(AHEAD, this.dir.divideScalar(gap));
+        this.other.addVectors(this.behind, this.point).multiplyScalar(0.5);
+        this.matrix.compose(this.other, this.turn, this.scale.set(width * (j ? fade : 1.15), j ? 0.02 * size : 0.035 * size, gap * 1.5));
+        put(this.lit(call.color, fade), ref);
+        this.behind.copy(this.point);
+      }
+      return;
+    }
+    if (this.storyLanded < 0) this.storyLanded = now;
+    const box = this.sizes.get(step.at);
+    if (!node || !box) return;
+    const top = node.y + box[1] / 2 + 0.02;
+    const k = 1 - (now - this.storyLanded) / (FLASH * 2);
+    if (k > 0 && step.edge) {
+      // The landing: a wide plate on the roof, closing to nothing.
+      const plate = Math.max(box[0], box[2]) * (1 + 0.5 * k);
+      this.matrix.compose(this.point.set(node.x, top, node.z), this.identity, this.scale.set(plate * k, 0.03, plate * k));
+      put(this.lit(call.color, k), ref);
+    }
+    // Being read: one light along the front of the roof.
+    const bar = Math.max(0.12, box[0] * 0.6);
+    this.matrix.compose(this.point.set(node.x, top, node.z + box[2] / 2 - 0.07), this.identity, this.scale.set(bar, 0.03, Math.min(0.09, box[2] * 0.3)));
+    put(this.tint.work, ref);
   }
 
   /** A piece's colour: nearly white at the head, the call's own colour down the tail, which also narrows. */

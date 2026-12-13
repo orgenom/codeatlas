@@ -110,7 +110,7 @@ describe("a request drawn hop by hop", () => {
 });
 
 describe("the map while live is on", () => {
-  it("hides flow trains and styled pulses, and brings the train back for a flow being played", async () => {
+  it("hides flow trains and styled pulses, also while a flow is being read", async () => {
     await import("../src/layout/strategies");
     const { live } = await import("../src/live/store");
     await import("../src/live/layer");
@@ -130,7 +130,7 @@ describe("the map while live is on", () => {
       const on = compose(world, initialState({ open, strategy, show: new Set(["live"]) }), { seed: 7, pinned: new Map() });
       expect(on.marks.filter((m) => m.kind === "crate" || m.kind === "load")).toEqual([]);
       const played = compose(world, initialState({ open, strategy, show: new Set(["live"]), flow: { id: world.flows[0]!.id, step: 1 } }), { seed: 7, pinned: new Map() });
-      expect(played.marks.some((m) => m.kind === "crate")).toBe(true);
+      expect(played.marks.filter((m) => m.kind === "crate" || m.kind === "load")).toEqual([]);
     } finally {
       Object.assign(live, { status: "off", latest: null, shown: null });
     }
@@ -177,5 +177,33 @@ describe("Live switches itself on", () => {
     expect(DEFAULT_SHOW).toEqual(["live"]);
     showByDefault("live", false);
     expect(DEFAULT_SHOW).toEqual([]);
+  });
+});
+
+describe("a story step drawn as a call", () => {
+  it("is a comet while it travels, then a landing flash and one light where it is read", async () => {
+    const THREE = await import("three");
+    const { Beads } = await import("../src/live/beads");
+    type Anchors = Parameters<InstanceType<typeof Beads>["place"]>[1];
+    type Step = import("../src/live/beads").StoryStep;
+    const anchors = {
+      node: () => new THREE.Vector3(10, 0, 0),
+      along: (_edge: string, t: number, target: InstanceType<typeof THREE.Vector3>) => target.set(10 * t, 0, 0),
+    } as unknown as Anchors;
+    const frame = { nodes: [{ id: "b", size: [1, 1, 1] }], edges: [{ key: "a>b", look: { params: { color: "#3366ff" } } }] } as unknown as Parameters<InstanceType<typeof Beads>["setFrame"]>[0];
+    const beads = new Beads(COLORS);
+    beads.setFrame(frame);
+    let step: Step | null = { edge: "a>b", reversed: false, at: "b", u: 0.5 };
+    beads.setStory(() => step);
+    const drawn = () => (beads.object.children[0] as unknown as { count: number }).count;
+    beads.place(0, anchors);
+    const comet = drawn();
+    expect(comet).toBeGreaterThan(3);
+    step = { ...step, u: 1 };
+    beads.place(0, anchors);
+    expect(drawn()).toBe(2);
+    step = null;
+    beads.place(0, anchors);
+    expect(drawn()).toBe(0);
   });
 });

@@ -159,8 +159,8 @@ function compose(ctx: LayerContext): LayerOutput {
       dash: true,
     });
   }
-  // While single calls are drawn, the stand-ins for traffic step aside. A flow being played keeps its train.
-  const mutes = live.status === "snapshot" || ctx.state.flow || !ctx.state.motion ? [] : STAND_INS;
+  // While single calls are drawn, the stand-ins for traffic step aside. A flow being read is drawn as a call too.
+  const mutes = live.status === "snapshot" || !ctx.state.motion ? [] : STAND_INS;
   return { extras, marks, edges, mutes };
 }
 

@@ -206,7 +206,12 @@ spaced unless the traffic is.
   link's own colour, so calls, reads and writes look different.
 - **Stand-ins step aside.** The grey trains (one per recorded flow) and the
   pulses a style puts on a pipe are drawn from the atlas alone. While Live is on
-  they are hidden, and come back when a flow is played or Live is switched off.
+  they are hidden, and come back when Live is switched off.
+- **A story has the map to itself.** While a flow is being read no live call
+  is drawn, and trains, pulses and the parts' own animations hold still. The
+  step is drawn the way a call is: a comet along its link in the link's colour,
+  a flash where it lands, and one light on the roof while the step is read.
+  Live numbers, rings and warm copper stay. Close the story and calls fly again.
 - **Too many to draw.** The server sends at most 240 calls each half second and
   the page draws at most 500 at once. Past that, whole requests are left out
   evenly, never half of one, and the Live bar says **1 drawn in N requests**.

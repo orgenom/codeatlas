@@ -401,7 +401,9 @@ export class SceneView {
   viewFrom: Vec3 = [0.55, 0.35, 1];
   private motion = true;
   /** `started` may lie a moment ahead, while the camera gets to where the trip begins. `seconds` is how long the trip takes, known once the belt is. */
-  private markerState: { edge: string | null; reversed: boolean; at: string; started: number; seconds?: number } | null = null;
+  private markerState: { edge: string | null; reversed: boolean; at: string; started: number; seconds?: number; u?: number } | null = null;
+  /** A flow is being read: only its own step moves. Trains, pulses and the parts' own animations hold still. */
+  private quiet = false;
   /** The marker's caption: which step, and where it really happens. */
   private markerLabel: string | null = null;
   private markerPin!: Pin;
@@ -678,6 +680,7 @@ export class SceneView {
       for (const record of this.enclosures.values()) record.signature = "";
     }
     this.frame = frame;
+    this.quiet = frame.focus === "flow" || frame.marker != null;
     this.info = frame.info;
     this.marks.update(frame.marks);
     this.extras.update(frame.extras, this.motion);
@@ -1389,7 +1392,7 @@ export class SceneView {
       const y = this.mode === "ground" ? box.position.y - box.size[1] / 2 + 0.04 : box.position.y;
       record.root.position.set(box.position.x - box.size[0] / 2 - 0.3, y, box.position.z);
       record.chevrons.forEach((mesh, i) => {
-        const wave = this.motion ? 0.45 + 0.55 * Math.max(0, Math.sin(t * 3.2 - i * 0.9)) : 0.9;
+        const wave = this.motion && !this.quiet ? 0.45 + 0.55 * Math.max(0, Math.sin(t * 3.2 - i * 0.9)) : 0.9;
         (mesh.material as THREE.MeshBasicMaterial).opacity = record.glass ? 0.12 : record.primary ? wave : 0.4;
       });
     }
@@ -1684,6 +1687,12 @@ export class SceneView {
 
     // Ride, then settle: set up here, played by the render loop.
     this.chase = { distance: (near / sin) * 1.9, direction, blend: null, dest: dest.target.clone(), settle: (near / sin) * 1.5 };
+  }
+
+  /** The flow step being shown: its link, which way along it, and how far the marker has come (1 once it rests). */
+  stepTravel(): { edge: string | null; reversed: boolean; at: string; u: number } | null {
+    const state = this.markerState;
+    return state ? { edge: state.edge, reversed: state.reversed, at: state.at, u: state.u ?? 0 } : null;
   }
 
   /** Seconds until the flow marker reaches the step it is travelling to. Zero when it is resting. */
@@ -2011,7 +2020,8 @@ export class SceneView {
 
     // Ease things towards where the layout put them.
     let moving = Boolean(this.drag);
-    let animated = this.motion && (Boolean(this.markerState) || this.marks.moving || this.overlays.some((o) => o.active) || [...this.starts.values()].some((s) => s.primary && !s.glass));
+    const calm = this.motion && !this.quiet;
+    let animated = this.motion && (Boolean(this.markerState) || this.overlays.some((o) => o.active) || (calm && (this.marks.moving || [...this.starts.values()].some((s) => s.primary && !s.glass))));
     // Only what is still on its way is visited, however much the scene holds.
     if (!this.drag) {
       for (const record of this.unsettled) {
@@ -2025,7 +2035,7 @@ export class SceneView {
         moving = true;
       }
     }
-    if (this.motion && !animated) for (const record of this.lively) if (!record.glass) { animated = true; break; }
+    if (calm && !animated) for (const record of this.lively) if (!record.glass) { animated = true; break; }
 
     let cameraMoved = false;
     if (this.cameraMove) {
@@ -2076,7 +2086,7 @@ export class SceneView {
     this.dirty = false;
     this.lastAnimated = started;
 
-    if (animated) {
+    if (animated && calm) {
       for (const record of this.lively) {
         if (record.glass) continue;
         record.animate(record.inner!, t * record.speed);
@@ -2091,7 +2101,7 @@ export class SceneView {
     // Marks sit on stations and belts, so they are placed again when either moved.
     if (moving || this.anchorsMoved) this.marks.invalidate();
     this.anchorsMoved = false;
-    this.marks.place(t, this.camera.position, this.anchors, { motion: this.motion, all: this.info });
+    this.marks.place(t, this.camera.position, this.anchors, { motion: calm, all: this.info });
     for (const overlay of this.overlays) overlay.place(t, this.anchors, this.camera.position, this.motion);
 
     this.placeHighlight(this.selectionBox, this.selected, 1.12, 0);
@@ -2219,8 +2229,10 @@ export class SceneView {
     const progress = this.motion ? Math.min(1, Math.max(0, (t - state.started) / state.seconds)) : 1;
     if (edge && progress < 1) {
       const eased = progress * progress * (3 - 2 * progress);
+      state.u = eased;
       this.pointOn(edge, state.reversed ? 1 - eased : eased, this.marker.position);
     } else {
+      state.u = 1;
       this.marker.position.copy(rest);
     }
     // Never smaller than a readable dot, however far the camera is.

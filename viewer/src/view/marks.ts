@@ -257,12 +257,13 @@ export function composeMarks(input: MarkInput): FrameMark[] {
     const length = Math.max(0.5, belt.length ?? 3);
     for (const use of perFlow.values()) {
       const lit = input.flow === use.flow;
-      // On a board only the flow being played rides its traces. What moves otherwise is live traffic alone (live/beads.ts).
-      if (belt.shape === "trace" && !lit) continue;
+      // The flow being read has no train: its step travels as a comet (live/beads.ts), the one thing that moves.
+      // On a board the other flows have none either: what moves there is live traffic alone.
+      if (lit || belt.shape === "trace") continue;
       const head = (slot++ + 0.5) / perFlow.size;
       const cars = Math.max(1, Math.min(MOST_CARS, world.flows.find((f) => f.id === use.flow)?.steps.length ?? 1));
-      const body = lit ? mixHex(tokens.warn ?? "#ffc857", belt.color, 0.25) : mixHex(belt.color, ink, 0.45);
-      const lead = lit ? (tokens.warn ?? "#ffc857") : mixHex(belt.color, ink, 0.8);
+      const body = mixHex(belt.color, ink, 0.45);
+      const lead = mixHex(belt.color, ink, 0.8);
       for (let car = 0; car < cars; car++) {
         marks.push({
           ref: { type: "edge", id: belt.key, part: "crate", flow: use.flow, index: use.step },
@@ -272,7 +273,7 @@ export function composeMarks(input: MarkInput): FrameMark[] {
           // Each car trails the one in front by its own length and a small gap, whatever the belt's length.
           on: { edge: belt.key, t: head - (car * (CAR[2] + CAR_GAP)) / length, lift: CAR[1] / 2 + 0.03, travel: { reversed: use.reversed, speed: 1 } },
           reach: REACH.crate,
-          glass: belt.glass && !lit,
+          glass: belt.glass,
         });
       }
     }
