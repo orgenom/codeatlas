@@ -282,6 +282,8 @@ try {
         const ref = scene.pick({ clientX: x, clientY: y });
         if (!ref) continue;
         const kind = `${ref.type}${ref.part ? "." + ref.part : ""}`;
+        // A person's click offers their stories, so stand in for "a station" with something else.
+        if (kind === "entity.body" && window.codeatlas.debug().world.entities.get(ref.id)?.raw.kind === "actor") continue;
         // Keep a place that is not under a panel, so the mouse can reach it.
         if (!out[kind] && document.elementFromPoint(x, y)?.tagName === "CANVAS") out[kind] = { x, y, ref };
       }
@@ -298,11 +300,18 @@ try {
 
   await page.mouse.move(found["entity.body"].x, found["entity.body"].y);
   await settle(300);
-  check("the hover card says what the shape's channels stand for", (await page.locator(".card dl dt").count()) > 0, await page.locator(".card").innerText().catch(() => ""));
-  await page.mouse.move(found["entity.pip"].x, found["entity.pip"].y);
+  check("hovering alone brings up no card", await page.locator(".card").isHidden());
+  await page.mouse.click(found["entity.body"].x, found["entity.body"].y);
+  await settle(300);
+  check("the card after a click says what the shape's channels stand for", (await page.locator(".card dl dt").count()) > 0, await page.locator(".card").innerText().catch(() => ""));
+  await page.keyboard.press("Escape");
+  // Selecting opened the panel, which can move the picture: look again before aiming at a pip.
+  await settle(600);
+  found = { ...found, ...(await sweep()) };
+  await page.mouse.click(found["entity.pip"].x, found["entity.pip"].y);
   await settle(300);
   const pipCard = await page.locator(".card").innerText().catch(() => "");
-  check("hovering a note's pip shows the note", pipCard.length > 20 && /Evidence/.test(pipCard), pipCard.replace(/\n/g, " / ").slice(0, 120));
+  check("clicking a note's pip shows the note", pipCard.length > 20 && /Evidence/.test(pipCard), pipCard.replace(/\n/g, " / ").slice(0, 120));
 
   await page.mouse.click(found["edge.crate"].x, found["edge.crate"].y);
   await settle();

@@ -77,6 +77,8 @@ export class App {
   private history = new History<Place>((a, b) => placeKey(a) === placeKey(b));
   private restoring = false;
   private pointer = { x: 0, y: 0 };
+  /** Where the last press in the scene landed, so a click's card stands beside it. */
+  private pressed = { x: 0, y: 0 };
   /** How much of the scene's bottom a panel covers, kept so a rebuilt scene knows too. */
   private insetBottom = 0;
 
@@ -224,6 +226,9 @@ export class App {
         this.chrome.toast(message);
       },
     }, { camera: state.camera, quality: state.quality });
+    // Any press (chrome.ts) or zoom puts the card away; a click that lands on something brings it back.
+    const canvas = this.scene.renderer.domElement;
+    canvas.addEventListener("wheel", () => this.chrome.describe(null, null, 0, 0), { passive: true });
     this.scene.setMotion(state.motion);
     this.scene.setInsets(this.insetBottom);
     const sceneHost = this.sceneHost;
@@ -379,11 +384,13 @@ export class App {
 
   // -- input from the scene -------------------------------------------------------------
 
-  /** Hovering only moves the hover card. It never re-composes the scene, so it stays cheap. */
+  /**
+   * Hovering only outlines what is under the pointer and shows its name. The card
+   * that describes it waits for a click: a card on every hover got in the way.
+   */
   private onHover(pick: Ref | null, x: number, y: number): void {
     // (0, 0) means the pointer left the scene, often onto a pin: keep the last real place.
     if (pick || x || y) this.pointer = { x, y };
-    this.chrome.hover(this.api, pick, x, y);
   }
 
   /** Record the view the reader is in, so Back can return to it. */
@@ -474,10 +481,16 @@ export class App {
     this.statsTimer = window.setInterval(write, 500);
   }
 
+  /** A click does what the thing does, then describes it where the pointer is. */
   private onPick(pick: Ref | null): void {
     const api = this.api!;
-    if (!pick) api.select(null);
-    else describer(pick)?.click(pick, api);
+    if (!pick) {
+      api.select(null);
+      this.chrome.describe(api, null, 0, 0);
+      return;
+    }
+    describer(pick)?.click(pick, api);
+    this.chrome.describe(api, pick, this.pressed.x, this.pressed.y);
   }
 
   private onDragEnd(id: string, delta: [number, number, number]): void {
@@ -731,6 +744,8 @@ export class App {
   }
 
   private bindInfoKey(): void {
+    // Name pins are page elements over the canvas, so the press is read on the window.
+    window.addEventListener("pointerdown", (event) => (this.pressed = { x: event.clientX, y: event.clientY }), true);
     const off = () => this.store?.state.info && this.store.set({ info: false });
     window.addEventListener("keyup", (event) => event.key === "i" && off());
     window.addEventListener("blur", off);

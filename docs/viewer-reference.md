@@ -222,7 +222,7 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 
 ## Describers
 
-`describers` in `src/ui/describe.ts`. What each kind of drawn part says and does, keyed by the type and part of its `DataRef`. Every part the scene can pick has one, since nothing drawn is inert, and every one gives a hover card and a click.
+`describers` in `src/ui/describe.ts`. What each kind of drawn part says and does, keyed by the type and part of its `DataRef`. Every part the scene can pick has one, since nothing drawn is inert, and every one gives a card and a click.
 
 | Part | Double click | Right-click menu |
 |---|---|---|

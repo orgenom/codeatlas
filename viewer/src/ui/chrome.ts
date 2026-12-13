@@ -1,6 +1,6 @@
 // Everything on screen that is not the 3D scene or the detail panel: the
 // toolbar, the controls, the flow strip, search, the outline, settings, the
-// hover card and the welcome screen. Each function builds or refreshes one
+// click card and the welcome screen. Each function builds or refreshes one
 // piece from the current state.
 import type { Problem } from "../atlas/load";
 import type { ViewState } from "../view/state";
@@ -22,7 +22,8 @@ export interface Chrome {
   panel: HTMLElement;
   /** Refresh every piece that depends on state. */
   update(api: Api, changed: ReadonlySet<keyof ViewState> | null): void;
-  hover(api: Api | null, ref: DataRef | null, x: number, y: number): void;
+  /** The card that says what a clicked thing is, beside the click. A null ref puts it away. */
+  describe(api: Api | null, ref: DataRef | null, x: number, y: number): void;
   /** A list of things to do, at a point on the page. An empty list closes it. */
   menu(actions: Action[], x: number, y: number): void;
   toast(message: string): void;
@@ -63,8 +64,11 @@ export function createChrome(host: HTMLElement): Chrome {
   const menu = h("div", { class: "menu surface", role: "menu" });
   for (const el of [tray, strip, panel, outline, card, toast, welcome, menu]) el.hidden = true;
   const root = h("div", { class: "chrome" }, crumb, chips, strip, panel, outline, tray, bar, card, toast, welcome, menu);
-  window.addEventListener("pointerdown", (event) => !menu.contains(event.target as Node) && (menu.hidden = true), true);
-  window.addEventListener("keydown", (event) => event.key === "Escape" && (menu.hidden = true), true);
+  window.addEventListener("pointerdown", (event) => {
+    if (!menu.contains(event.target as Node)) menu.hidden = true;
+    card.hidden = true;
+  }, true);
+  window.addEventListener("keydown", (event) => event.key === "Escape" && (menu.hidden = card.hidden = true), true);
   host.append(root);
   barHooks.find = (text: string) => {
     if (!lastApi) return;
@@ -528,8 +532,8 @@ export function createChrome(host: HTMLElement): Chrome {
 
   /** Everything the mouse and keys do, in one place. */
   const KEYS: [string, string][] = [
-    ["Hover", "What a thing is and what its colour, height and base stand for"],
-    ["Click", "Select it. It and what it links to stay solid"],
+    ["Hover", "Outline it and show its name"],
+    ["Click", "Select it and show a card: what it is and what its colour, height and base stand for"],
     ["Double-click", "Open or close a container"],
     ["Right-click", "Trace, isolate, centre, copy a link, play a flow"],
     ["Stories", "In the bar: stories and every flow, as a storyboard you can step through"],
@@ -660,8 +664,9 @@ export function createChrome(host: HTMLElement): Chrome {
       root.classList.toggle("has-outline", api.store.state.outline);
       root.classList.toggle("has-panel", !panel.hidden);
     },
-    hover(api, ref, x, y) {
-      const content = api && ref ? (describer(ref)?.card(ref, api) ?? null) : null;
+    describe(api, ref, x, y) {
+      // A click that brought up a choice (a walker with several stories) shows the choice, not the card.
+      const content = api && ref && menu.hidden ? (describer(ref)?.card(ref, api) ?? null) : null;
       card.hidden = !content;
       if (!api || !content) return;
       clear(card);
@@ -670,8 +675,8 @@ export function createChrome(host: HTMLElement): Chrome {
         h("span", { class: "kind" }, content.kind),
         content.text && h("p", {}, content.text),
         content.rows?.length ? h("dl", {}, content.rows.map((row) => [h("dt", {}, row.label), h("dd", {}, row.value)])) : null,
-        content.hint && h("p", { class: "hint" }, content.hint),
       );
+      // The card comes after the click, so its "Click to …" hint has already happened.
       const bounds = host.getBoundingClientRect();
       card.style.left = `${Math.min(x - bounds.left + 16, bounds.width - 300)}px`;
       card.style.top = `${Math.min(y - bounds.top + 18, bounds.height - card.offsetHeight - 8)}px`;

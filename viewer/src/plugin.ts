@@ -75,7 +75,7 @@ export const viewer = {
   facets,
   /** Version 2. Named views in the Show tray: sets of what is hidden and shown, applied in one click. */
   presets,
-  /** Version 2. What each kind of drawn part says on hover and does on click, double click and right click. */
+  /** Version 2. What each kind of drawn part says on click (its card) and does on click, double click and right click. */
   describers,
   /** Version 2. Kinds of time the map can be wound back through on the time strip (history, live). */
   clocks,
