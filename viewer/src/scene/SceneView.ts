@@ -28,6 +28,7 @@ import { ExtrasLayer } from "./extrasLayer";
 import { MarksLayer, type MarkAnchors } from "./marksLayer";
 import { InstanceStore, joinParts, partsOf, stillParts, type Parts } from "./instances";
 import { FloorGrid } from "./floorGrid";
+import { readGraphics, type Graphics } from "./graphics";
 import { PathLine } from "./pathline";
 import { PinLayer, type Pin } from "./pins";
 import { seat } from "./pinSlots";
@@ -616,6 +617,11 @@ export class SceneView {
     if (this.slowFrames < 20) return;
     this.slowFrames = 0;
     this.setPixelRatio(Math.max(0.75, this.pixelRatio * 0.75));
+  }
+
+  /** What is drawing the scene: the graphics card, or the browser's software stand-in. */
+  graphics(): Graphics {
+    return readGraphics(this.renderer.getContext());
   }
 
   stats(): SceneStats {

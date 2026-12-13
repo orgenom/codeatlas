@@ -902,6 +902,63 @@ svg.bowtie {
   max-width: 520px;
   z-index: 5;
 }
+/* The map is drawn without the graphics card: one line at the top, steps only when asked for. */
+.graphics-notice {
+  position: absolute;
+  left: 50%;
+  top: 10px;
+  transform: translateX(-50%);
+  max-width: min(560px, calc(100% - 520px));
+  min-width: 320px;
+  padding: 6px 8px 6px 12px;
+  border-color: color-mix(in srgb, var(--warn) 55%, transparent);
+  z-index: 6;
+  font-size: 12.5px;
+}
+.graphics-notice-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.graphics-notice-line > span:nth-child(2) {
+  flex: 1;
+}
+.graphics-mark {
+  color: var(--warn);
+}
+.graphics-how {
+  white-space: nowrap;
+  color: var(--warn);
+}
+.graphics-notice-body {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--panel-border);
+}
+.graphics-guide ol {
+  margin: 4px 0 6px;
+  padding-left: 20px;
+}
+.graphics-guide li {
+  margin: 3px 0;
+}
+.graphics-notice code {
+  user-select: all;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+.graphics-others {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 4px 0;
+}
+/* The toast shares the top middle: it steps below the notice while both show. */
+.chrome:has(.graphics-notice) .toast {
+  top: 52px;
+}
 .search {
   position: absolute;
   inset: 0;

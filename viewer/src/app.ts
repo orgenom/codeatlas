@@ -23,6 +23,7 @@ import type { LookContext } from "./style/looks";
 import { themes, withOverrides, type Theme } from "./style/themes";
 import type { Api } from "./ui/api";
 import { createChrome, type Chrome } from "./ui/chrome";
+import { mountGraphicsNotice } from "./ui/graphicsNotice";
 import { describer, type Action } from "./ui/describe";
 import { affordance, insideXray, isGround } from "./ui/affordance";
 import { opensTo } from "./xray/styles";
@@ -254,6 +255,8 @@ export class App {
       health(world);
     }
     loading.done();
+    // A browser with its graphics acceleration off paints the map on the processor, many times slower. Say so, with the way to fix it.
+    mountGraphicsNotice(this.chrome.root, this.scene.graphics(), (message) => this.chrome.toast(message));
     // Stories and flows are stepped through in one dock. It drives `state.flow`, so it mounts once the scene is up.
     mountStories(this.chrome.root, this.api);
     mountStructures(this.chrome.root, this.api);
