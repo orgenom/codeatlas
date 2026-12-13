@@ -11,7 +11,7 @@
 import { group } from "../shapes/kit";
 import { num, str, type EnclosureShape } from "../shapes/types";
 import { mixHex } from "../style/themes";
-import { card, seeded } from "./glow";
+import { card, seeded, specks, type Speck } from "./glow";
 
 export const nebula: EnclosureShape = {
   category: "enclosure",
@@ -54,6 +54,7 @@ export const galaxyDisc: EnclosureShape = {
     const gauss = () => (R() + R() + R() - 1.5) / 1.5;
     const out = group();
     const n = Math.min(9000, 1500 + Math.round(rim * rim * 3));
+    const batch: Speck[][] = DUST.flatMap(() => [[], []]);
     for (let k = 0; k < n; k++) {
       let [x, y, z] = [0, 0, 0];
       if (arms && k % 5 !== 0) {
@@ -75,10 +76,11 @@ export const galaxyDisc: EnclosureShape = {
         y = gauss() * (warpAt ? (k % 2 ? rr * 0.75 + 0.4 : 0.3 + rr * 0.05) : 0.25 + rr * 0.03);
       }
       y += warp(x, z);
-      const c = card("halo", DUST[k % DUST.length]!, 0.12 + R() * 0.3, 0, k % 3 ? 0.35 : 0.6);
-      c.position.set(x + cx, y + cy, z + cz);
-      out.add(c);
+      const size = 0.12 + R() * 0.3;
+      batch[(k % DUST.length) * 2 + (k % 3 ? 0 : 1)]!.push({ x: x + cx, y: y + cy, z: z + cz, size });
     }
+    // One batch per colour and brightness: eight objects for the whole disc, not thousands.
+    batch.forEach((list, i) => list.length && out.add(specks("halo", DUST[i >> 1]!, i & 1 ? 0.6 : 0.35, list)));
     // The core: a warm glow, taller where the bulge stands.
     const glow = mixHex(tint, "#ffd9a0", 0.7);
     for (const [size, opacity] of [[core * 2.6, 0.22], [core * 1.3, 0.3]] as const) {

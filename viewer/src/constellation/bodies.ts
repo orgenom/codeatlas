@@ -19,7 +19,7 @@ import * as THREE from "three";
 import { group } from "../shapes/kit";
 import { num, str, type NodeShape, type Params } from "../shapes/types";
 import { mixHex } from "../style/themes";
-import { canvasTexture, card, seeded, skyTime } from "./glow";
+import { canvasTexture, card, glowMaterial, seeded, specks, type Speck } from "./glow";
 import { SKY } from "./knobs";
 
 /** Side of the box a body of this brightness fits in. */
@@ -178,30 +178,8 @@ const discTexture = () =>
       g.stroke();
     }
   });
-const discs = new Map<string, THREE.ShaderMaterial>();
 /** The accretion disc turns: its texture is turned in the shader by the sky's clock, so it stays a copy. */
-function discMaterial(color: string): THREE.ShaderMaterial {
-  let m = discs.get(color);
-  if (!m) {
-    m = new THREE.ShaderMaterial({
-      uniforms: { uMap: { value: discTexture() }, uColor: { value: new THREE.Color(mixHex(color, "#ffd9a8", 0.6)) }, uTime: skyTime },
-      vertexShader: `varying vec2 vUv; void main() { vUv = uv; vec4 p = vec4(position, 1.0);
-        #ifdef USE_INSTANCING
-          p = instanceMatrix * p;
-        #endif
-        gl_Position = projectionMatrix * viewMatrix * modelMatrix * p; }`,
-      fragmentShader: `uniform sampler2D uMap; uniform vec3 uColor; uniform float uTime; varying vec2 vUv;
-        void main() { vec2 c = vUv - 0.5; float a = uTime * 0.8; c = mat2(cos(a), -sin(a), sin(a), cos(a)) * c; vec4 t = texture2D(uMap, c + 0.5); gl_FragColor = vec4(uColor * t.rgb * t.a, 1.0); }`,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      side: THREE.DoubleSide,
-    });
-    m.userData.shared = true;
-    discs.set(color, m);
-  }
-  return m;
-}
+const discMaterial = (color: string) => glowMaterial("disc", mixHex(color, "#ffd9a8", 0.6), 1, discTexture());
 
 export const blackHole = bodyShape((p, s, color) => {
   const r = s * 0.2;
@@ -230,12 +208,14 @@ export const cluster: NodeShape = {
     const out = group(core(color, Math.min(0.25, s * 0.08)), card("halo", color, s * 1.6, 0, 0.3 * dim(p)));
     const g = () => (R() + R() + R() - 1.5) / 1.5;
     const tints = [color, mixHex(color, "#ffffff", 0.2), mixHex(color, "#ffffff", 0.4)];
+    // Three tints, not a random one each: a card's colour is its material, and each material is a draw.
+    const batch: Speck[][] = tints.map(() => []);
     for (let k = 0; k < count; k++) {
-      // Three tints, not a random one each: a card's colour is its material, and each material is a draw.
-      const c = card("halo", tints[Math.floor(R() * 3)]!, 0.16 + R() * 0.22, 0, 0.9 * dim(p));
-      c.position.set((g() * s) / 2, (g() * s * 0.6) / 2, (g() * s) / 2);
-      out.add(c);
+      const tint = Math.floor(R() * 3);
+      const size = 0.16 + R() * 0.22;
+      batch[tint]!.push({ x: (g() * s) / 2, y: (g() * s * 0.6) / 2, z: (g() * s) / 2, size });
     }
+    batch.forEach((list, i) => list.length && out.add(specks("halo", tints[i]!, 0.9 * dim(p), list)));
     return out;
   },
 };

@@ -73,7 +73,7 @@
     /** Milliseconds since anything last went wrong, and whether the viewer still has work queued. */
     busy() {
       const d = window.codeatlas?.debug();
-      return { calm: performance.now() - s.bad, pending: Boolean(d?.frame()?.routesPending) || Boolean(d?.scene.cameraMove) };
+      return { calm: performance.now() - s.bad, pending: Boolean(d?.frame()?.routesPending) || Boolean(d?.scene.cameraMove) || Boolean(d?.scene.compilingLooks) };
     },
     stop() {
       s.on = false;

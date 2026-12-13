@@ -506,6 +506,17 @@ export class SceneView {
   private scheme = "";
   /** Set when something changed that the next frame must draw. */
   private dirty = true;
+  /**
+   * A new kind of material (a layout's first visit, say) needs a program the
+   * card compiles the first time it is drawn, and that draw waits for it: on
+   * a first switch to the constellation, nine programs were most of a 448 ms
+   * stand-still. Where the browser can compile in the background
+   * (KHR_parallel_shader_compile), new programs are compiled that way while
+   * the last frame stays on screen, and the frame is drawn when they are ready.
+   */
+  private looksMayBeNew = false;
+  private compiling: Promise<void> | null = null;
+  private readonly compilesAside: boolean;
   private routesStale = true;
   private lastAnimated = 0;
   private quality: Quality = "auto";
@@ -523,6 +534,9 @@ export class SceneView {
     this.theme = theme;
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
     this.programs = new ProgramKeeper(this.renderer);
+    this.compilesAside = Boolean(this.renderer.getContext().getExtension("KHR_parallel_shader_compile"));
+    // Reading each program's log on first use is synchronous time on the main thread; only a developer reads it.
+    this.renderer.debug.checkShaderErrors = import.meta.env.DEV;
     this.quality = options.quality ?? "auto";
     this.pixelRatio = this.startingRatio();
     this.renderer.setPixelRatio(this.pixelRatio);
@@ -757,6 +771,7 @@ export class SceneView {
   // -- frames -----------------------------------------------------------------------
 
   update(frame: Frame): void {
+    this.looksMayBeNew = true;
     const first = this.frame === null;
     // What a click does may have changed (a part opened under a still pointer): ask again, once the
     // change has been drawn and things stand still. Reading what is under the pointer makes the page
@@ -2396,13 +2411,47 @@ export class SceneView {
    * animation. A still scene costs nothing, and a scene whose only motion is a
    * looping animation is drawn at half rate.
    */
+  /** New programs are compiling in the background and the canvas still shows the last frame. */
+  get compilingLooks(): boolean {
+    return this.compiling !== null;
+  }
+
+  /** True while new programs are being compiled in the background (see `looksMayBeNew`). Never longer than a second. */
+  private compileAside(): boolean {
+    if (this.compiling) return true;
+    if (!this.looksMayBeNew || !this.compilesAside) return false;
+    this.looksMayBeNew = false;
+    const properties = this.renderer.properties;
+    let fresh = false;
+    this.scene.traverseVisible((object) => {
+      if (fresh) return;
+      const material = (object as THREE.Mesh).material;
+      if (!material) return;
+      for (const one of Array.isArray(material) ? material : [material]) if (!properties.has(one)) fresh = true;
+    });
+    if (!fresh) return false;
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      this.compiling = null;
+      this.invalidate();
+    };
+    this.compiling = this.renderer.compileAsync(this.scene, this.camera).then(done, done);
+    setTimeout(done, 1000);
+    return true;
+  }
+
   private render(): void {
     if (!this.running) return;
     const started = performance.now();
     const dt = Math.min(0.1, this.clock.getDelta());
     const t = this.clock.getElapsedTime();
     const ease = this.motion ? 1 - Math.exp(-dt * 7) : 1;
-    if (this.hoverEvent) this.hover();
+    // While new programs compile aside, a hover would draw the scene for the picker and compile there and then.
+    if (this.compiling) {
+      /* The queued hover runs on the frame after. */
+    } else if (this.hoverEvent) this.hover();
     else if (this.hoverStaleAt && started >= this.hoverStaleAt && !this.unsettled.size && !this.cameraMove && !this.pointer.down) {
       this.hoverStaleAt = 0;
       if (this.lastHover) {
@@ -2523,6 +2572,12 @@ export class SceneView {
     const drawing = performance.now();
     if (this.pickStale || moving || cameraMoved || animated) this.pickEpoch++;
     this.pickStale = false;
+    if (this.compileAside()) {
+      // Still compiling: the canvas keeps the last frame, and this one is drawn once the programs are ready.
+      this.dirty = true;
+      this.lastFrameAt = 0;
+      return;
+    }
     this.renderer.render(this.scene, this.camera);
     this.programs.keep();
     this.counters.drawMs += performance.now() - drawing;

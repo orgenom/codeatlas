@@ -109,7 +109,7 @@ export function mountSky(stage: SkyStage, showing: () => boolean): () => void {
         layer?.classList.toggle("areas-first", on);
       }
       if (!on) return;
-      // Built the first time it is needed, so other layouts never pay for it.
+      // Usually made already, while the page was idle.
       if (!band) object.add((band = milkyWay()));
       skyTime.value = t;
       object.position.copy(camera);
@@ -122,5 +122,8 @@ export function mountSky(stage: SkyStage, showing: () => boolean): () => void {
       });
     },
   };
+  // Made while the page is idle, so the first switch to the sky does not wait for it.
+  const idle = (globalThis as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+  if (idle) idle(() => band ?? object.add((band = milkyWay())), { timeout: 5000 });
   return stage.addOverlay(overlay);
 }
