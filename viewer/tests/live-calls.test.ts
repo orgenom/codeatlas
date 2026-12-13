@@ -157,3 +157,22 @@ describe("the map while live is on", () => {
     }
   });
 });
+
+describe("Live switches itself on", () => {
+  it("adds the layer once a stream is open, and leaves everything else alone", async () => {
+    const { withLive } = await import("../src/live/index");
+    expect([...withLive(new Set(["health"]), "live")!].sort()).toEqual(["health", "live"]);
+    expect(withLive(new Set(["live"]), "live")).toBeNull();
+    expect(withLive(new Set(), "snapshot")).toBeNull();
+    expect(withLive(new Set(), "connecting")).toBeNull();
+  });
+
+  it("joins what a fresh view shows, so a role pick or a reset keeps it", async () => {
+    const { DEFAULT_SHOW, showByDefault } = await import("../src/view/state");
+    showByDefault("live", true);
+    showByDefault("live", true);
+    expect(DEFAULT_SHOW).toEqual(["live"]);
+    showByDefault("live", false);
+    expect(DEFAULT_SHOW).toEqual([]);
+  });
+});

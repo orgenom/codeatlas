@@ -5,6 +5,13 @@ import type { Trace } from "./filter";
 
 /** Layers that are on until the reader says otherwise: none, so the map opens plain and the reader turns on what they want (Chris, 2026-12-12). */
 export const DEFAULT_SHOW: string[] = [];
+
+/** Put a layer in, or take it out of, what a fresh view shows: a role pick, a reset and a shared link all start from this. */
+export function showByDefault(name: string, on: boolean): void {
+  const at = DEFAULT_SHOW.indexOf(name);
+  if (on && at < 0) DEFAULT_SHOW.push(name);
+  if (!on && at >= 0) DEFAULT_SHOW.splice(at, 1);
+}
 /** A `show` entry that draws every history arc, not only those of what is in focus. */
 export const HISTORY_ALL = "history:all";
 

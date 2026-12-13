@@ -109,7 +109,7 @@ The address bar always holds the current view (what is open and so how far it is
 
 ## Structures from other diagrams
 
-The map opens with no layers on; turn on what you want in the Show tray. What you hide there (`hide`, `iso`) is in the address and kept in the atlas's sidecar.
+The map opens with no layers on; turn on what you want in the Show tray. The one exception is **Live**: when a live source or the simulator is connected it switches itself on and counts as part of the starting set, so picking a role or resetting the view keeps it. Switch it off in the Show tray and it stays off, and a link that names its layers opens exactly as shared. What you hide there (`hide`, `iso`) is in the address and kept in the atlas's sidecar.
 
 Each of these is a layer in one registry (`src/view/layers.ts`), added by a file in `src/structures/`. The **Show** switches in the controls turn the optional ones on and off, the address bar remembers them, and a switch only appears when the atlas has something for it.
 

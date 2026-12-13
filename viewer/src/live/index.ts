@@ -8,6 +8,7 @@
 //
 // The core knows one thing about it: app.ts calls `mountLive` once the scene
 // is up. Everything else goes through the registries.
+import { showByDefault } from "../view/state";
 import { loadOverlay } from "../atlas/overlay";
 import { siblingName, type AtlasFile } from "../host";
 import type { SceneOverlay } from "../scene/SceneView";
@@ -62,7 +63,19 @@ export async function mountLive(root: HTMLElement, api: Api, stage: Stage, file:
   const removeBeads = stage.addOverlay(beads);
   installRealtime(() => api.store.state.show);
 
-  // Live data waits for the reader to switch it on (Show tray or the Live bar): the map opens with no layers.
+  // A connected source, or the simulator, switches Live on by itself: it joins what a fresh view shows, so a
+  // role pick or a reset keeps it, and it is switched on once when the stream opens. After that it is the
+  // reader's switch: off in the Show tray stays off, and a link that names its layers is left as it is.
+  // A snapshot file stays off until asked for.
+  let opened = false;
+  const open = () => {
+    if (opened) return;
+    opened = true;
+    showByDefault("live", true);
+    if (new URLSearchParams(location.hash.replace(/^#/, "")).has("show")) return;
+    const show = withLive(api.store.state.show, live.status);
+    if (show) api.store.set({ show });
+  };
 
   let last = 0;
   let pending = 0;
@@ -86,7 +99,10 @@ export async function mountLive(root: HTMLElement, api: Api, stage: Stage, file:
 
   const stopLive = live.subscribe((event, delta) => {
     if (event === "state" || event === "flow") schedule();
-    if (event === "status" && live.status === "live") schedule();
+    if (event === "status" && live.status === "live") {
+      open();
+      schedule();
+    }
     if (event === "tick" && delta && api.store.state.show.has("live") && api.store.state.motion) {
       beads.setFrame(api.frame());
       beads.add(api.world, delta);
@@ -94,6 +110,7 @@ export async function mountLive(root: HTMLElement, api: Api, stage: Stage, file:
       if (beads.active) stage.invalidate();
     }
   });
+  if (live.status === "live") open();
   const stopStore = api.store.subscribe((_, changed) => {
     if (changed.has("flow")) followFlow();
     if (changed.has("theme")) beads.setColors(colors());
@@ -106,6 +123,7 @@ export async function mountLive(root: HTMLElement, api: Api, stage: Stage, file:
 
   unmount = () => {
     stopLive();
+    showByDefault("live", false);
     stopStore();
     stopControl();
     removeBeads();
@@ -113,6 +131,11 @@ export async function mountLive(root: HTMLElement, api: Api, stage: Stage, file:
     window.clearTimeout(pending);
     live.close();
   };
+}
+
+/** The layers with Live added, when a stream is open and it is not on yet; null when there is nothing to change. */
+export function withLive(show: ReadonlySet<string>, status: string): Set<string> | null {
+  return status === "live" && !show.has("live") ? new Set([...show, "live"]) : null;
 }
 
 /**
