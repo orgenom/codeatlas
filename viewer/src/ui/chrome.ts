@@ -41,6 +41,11 @@ export interface WelcomeOptions {
   onExample?: () => void;
 }
 
+/** The trace chip's words: "down" follows links to what the part feeds, "up" to what feeds it. */
+export function traceLabel(dir: "up" | "down", name: string): string {
+  return dir === "down" ? `What ${name} feeds` : `What feeds ${name}`;
+}
+
 const set = <T>(s: ReadonlySet<T>, value: T, on: boolean): Set<T> => {
   const next = new Set(s);
   if (on) next.add(value);
@@ -70,6 +75,16 @@ export function createChrome(host: HTMLElement): Chrome {
     card.hidden = true;
   }, true);
   window.addEventListener("keydown", (event) => event.key === "Escape" && (menu.hidden = card.hidden = true), true);
+  // Up and Down step through the menu and wrap; Home and End jump. The keys stop here, so the camera stays put.
+  menu.addEventListener("keydown", (event) => {
+    const items = [...menu.querySelectorAll<HTMLElement>(".menu-item")];
+    const at = items.indexOf(document.activeElement as HTMLElement);
+    const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: items.length - 1 }[event.key];
+    if (to === undefined || !items.length) return;
+    event.preventDefault();
+    event.stopPropagation();
+    items[(to + items.length) % items.length]!.focus();
+  });
   host.append(root);
   barHooks.find = (text: string) => {
     if (!lastApi) return;
@@ -372,9 +387,14 @@ export function createChrome(host: HTMLElement): Chrome {
     const selection = api.store.state.selection;
     const id = selection?.type === "entity" ? selection.id : null;
     const path = id ? [...api.world.ancestors(id).reverse(), id] : [];
+    const title = meta?.title ?? "Atlas";
+    // A root part named like the atlas itself is the title: say it once, and the title goes there.
+    const top = path[0] !== undefined && api.world.entities.get(path[0])?.raw.name === title ? path.shift() : undefined;
     clear(crumb);
     add(crumb,
-      h("strong", { title: meta?.description ?? undefined }, meta?.title ?? "Atlas"),
+      top !== undefined
+        ? h("button", { class: "ghost crumb-title", title: meta?.description ?? undefined, onclick: () => api.reveal(top) }, h("strong", {}, title))
+        : h("strong", { title: meta?.description ?? undefined }, title),
       path.map((at) => [h("span", { class: "crumb-sep", "aria-hidden": "true" }, "›"), h("button", { class: "ghost", onclick: () => api.reveal(at) }, api.world.entities.get(at)?.raw.name ?? at)]),
     );
   }
@@ -398,7 +418,7 @@ export function createChrome(host: HTMLElement): Chrome {
         h(
           "span",
           { class: "chip surface in-force-chip" },
-          `${state.trace.dir === "down" ? "What feeds" : "What is fed by"} ${api.world.entities.get(state.trace.id)?.raw.name ?? state.trace.id}`,
+          traceLabel(state.trace.dir, api.world.entities.get(state.trace.id)?.raw.name ?? state.trace.id),
           h("button", { class: "ghost small", title: "Follow fewer links", onclick: () => api.store.set({ trace: { ...state.trace!, hops: state.trace!.hops === 0 ? 3 : Math.max(1, state.trace!.hops - 1) } }) }, "−"),
           h("span", { title: "How many links are followed" }, state.trace.hops === 0 ? "all" : String(state.trace.hops)),
           h("button", { class: "ghost small", title: "Follow more links", onclick: () => api.store.set({ trace: { ...state.trace!, hops: state.trace!.hops === 0 ? 0 : state.trace!.hops + 1 } }) }, "+"),
@@ -703,6 +723,8 @@ export function createChrome(host: HTMLElement): Chrome {
       const bounds = host.getBoundingClientRect();
       menu.style.left = `${Math.max(8, Math.min(x - bounds.left, bounds.width - menu.offsetWidth - 8))}px`;
       menu.style.top = `${Math.max(8, Math.min(y - bounds.top, bounds.height - menu.offsetHeight - 8))}px`;
+      // Focus goes in, so the arrow keys walk the items and Enter runs one.
+      menu.querySelector<HTMLElement>(".menu-item")?.focus({ preventScroll: true });
     },
     toast(message) {
       toast.textContent = message;

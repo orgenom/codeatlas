@@ -124,7 +124,8 @@ interface ServerConfig {
   token: string;
   roots: string[];
   plugins: string[];
-  diagnostics?: { diagnostics?: { severity: string; code: string; pointer: string; message: string }[] };
+  /** The validator's report: its findings carry `path`; the "check still running" stand-in carries `pointer`. */
+  diagnostics?: { diagnostics?: { severity: string; code: string; path?: string; pointer?: string; message: string }[] };
   /** Present when the server runs with `--live`. */
   live?: Omit<LiveEndpoints, "token">;
   /** Overlay files found beside the atlas, as kinds (`overlay`, `metrics.overlay`). Absent on an older server. */
@@ -169,7 +170,7 @@ function serverHost(config: ServerConfig, vocab: VocabBundle): Host {
     diagnostics: (config.diagnostics?.diagnostics ?? []).map((d) => ({
       severity: d.severity === "error" ? "error" : d.severity === "warning" ? "warning" : "info",
       code: d.code,
-      pointer: d.pointer,
+      pointer: d.path ?? d.pointer ?? "/",
       message: d.message,
     })),
     initialAtlas: async () => ({

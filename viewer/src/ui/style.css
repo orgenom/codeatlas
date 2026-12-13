@@ -1463,6 +1463,10 @@ svg.bowtie {
 .crumb button:last-child {
   color: var(--ink);
 }
+.crumb .crumb-title {
+  color: var(--ink);
+  padding-left: 0;
+}
 .crumb-sep {
   color: var(--muted);
 }

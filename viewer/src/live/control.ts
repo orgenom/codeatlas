@@ -43,6 +43,8 @@ export function mountControl(root: HTMLElement, api: Api): () => void {
     const oldest = kept[0]?.t ?? now;
     const scrubbing = live.status !== "snapshot";
     const waiting = waitingFor(live.status, live.latest?.mode, live.sources);
+    // With the Real | Simulated switch on show, the switch names the source, so the dot does not say it again.
+    const switching = (live.latest?.modes?.length ?? 0) > 1;
     const parts: (Node | false | null | undefined | 0)[] = [
       h(
         "button",
@@ -58,10 +60,10 @@ export function mountControl(root: HTMLElement, api: Api): () => void {
           },
         },
         h("i"),
-        live.simulated && live.status === "live" ? "Simulated" : (STATUS[live.status] ?? live.status),
+        live.simulated && live.status === "live" && !switching ? "Simulated" : (STATUS[live.status] ?? live.status),
       ),
       // Real and simulated data: one feeds the map at a time, and the reader picks.
-      (live.latest?.modes?.length ?? 0) > 1 &&
+      switching &&
         h(
           "div",
           { class: "segmented live-mode", role: "group", "aria-label": "Data" },

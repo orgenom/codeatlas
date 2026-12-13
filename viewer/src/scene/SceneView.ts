@@ -463,6 +463,9 @@ export class SceneView {
     this.quality = options.quality ?? "auto";
     this.pixelRatio = this.startingRatio();
     this.renderer.setPixelRatio(this.pixelRatio);
+    // A screen reader hears what the canvas is and where the keyboard way through it lives.
+    this.renderer.domElement.setAttribute("role", "img");
+    this.renderer.domElement.setAttribute("aria-label", "3D map of the codebase. Press / to find a part by name, or open Outline in the bar for the same map as a tree.");
     host.append(this.renderer.domElement);
     this.labels.domElement.className = "pin-layer";
     host.append(this.labels.domElement);

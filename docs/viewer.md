@@ -57,7 +57,7 @@ Everything you can do is in one bar along the bottom of the screen, left to righ
 | Drag | Slide the view. What was under the pointer stays under it. |
 | Scroll | Zoom towards the pointer. |
 | `W` `A` `S` `D`, `Q` `E` | Fly forward, left, back, right, down, up. Hold Shift to go faster. |
-| Right-click | A short menu for the thing under the pointer: centre, trace what it feeds, trace what feeds it, isolate, copy a link, play a flow that passes through. On empty space: frame the scene, copy a link. |
+| Right-click | A short menu for the thing under the pointer: centre, trace what it feeds, trace what feeds it, isolate, copy a link, play a flow that passes through. On empty space: frame the scene, copy a link. Up and Down walk the items, Enter runs one, Esc closes it. |
 | Hold `i` | Info mode. Every station is named, with the value its height stands for, and every mark is shown whatever the distance. |
 | `Alt` + `←` / `→` | Back and forward through the views you have been in. The same as the two arrows in the toolbar. |
 | Double-click | Open or close a container. A small ring on top of a shape means there is more inside. If the entity links a child atlas, it is fetched and merged in. |
