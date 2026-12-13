@@ -309,6 +309,8 @@ The scene is drawn only when something changes. A still scene costs nothing, and
 - **Frame rate** in Settings shows frames a second, script time per frame, draw calls, triangles and the resolution scale in the corner. Zero frames a second while nothing moves is correct.
 - **Motion: Reduced** stops the looping animations, so nothing is drawn at all between your own actions.
 - `node scripts/perf.mjs <atlas.json>` prints the same numbers from a headless browser, to compare one build with another.
+- `node scripts/lag.mjs <atlas.json>` uses the map the way a person does (a real pointer and keys on every bar, tray, panel and menu, and on the map itself) and says where it stood still: each action is rated by its longest wait and its share of late frames. `--only <text>` runs some surfaces, `--profile` names the functions that filled each wait (use a build made with `npx vite build --minify false --outDir <dir>` and `--viewer-dir <dir>`), `--url` attaches to a viewer that is already running, and anything after `--` goes to `codeatlas view` (`-- --sim`, `-- --otlp-port 4318`). `LAG_GPU=1` runs it in the installed Chrome in a window, on the real graphics card.
+- A warning at the top says so when the browser draws without the graphics card (acceleration switched off, or a blocked driver), with the steps to turn it on for the browser in use. `?graphics-notice=off` hides it.
 
 ## The sidecar
 
@@ -332,6 +334,7 @@ npm run gen:check      # fails if generated files are stale
 npm run docs           # rewrites docs/viewer-reference.md from the registries (docs:check fails if stale)
 node scripts/smoke.mjs # end-to-end checks in a real browser (needs Playwright)
 node scripts/perf.mjs ../examples/tiny/tiny.atlas.json   # what a frame and each interaction cost
+node scripts/lag.mjs ../examples/otel-demo/otel-demo.atlas.json -- --sim   # where real use stands still, surface by surface
 ```
 
 How it is put together:
