@@ -1,10 +1,15 @@
 // The dependency structure matrix: the same links the belts draw, as a grid.
 // A row depends on a column. Rows follow the floor's reading order, so a tidy
 // system fills one triangle and anything in the other runs against the grain.
+//
+// A big map (FOLDERS_FROM things) gets a grid of folders instead, counted from
+// the written relationships with links to rails left out: `folderMatrix`.
 import type { Api } from "../ui/api";
 import { h } from "../ui/dom";
 import { beltFindings, DEPENDENCY_KINDS } from "../view/health";
 import type { Bundle } from "../view/edges";
+import type { World } from "../atlas/world";
+import { railsOf } from "../view/rails";
 
 export const MATRIX_MAX = 36;
 
@@ -53,6 +58,99 @@ export function buildMatrix(api: Pick<Api, "world">, order: string[], bundles: B
   return { ids, cells, dropped: all.length - ids.length };
 }
 
+/** From this many things on, the grid is of folders and not of what stands in view: see `folderMatrix`. */
+export const FOLDERS_FROM = 2000;
+
+export interface FolderMatrix {
+  /** The container whose children are the rows, or null for the top of the map. */
+  scope: string | null;
+  ids: string[];
+  /** counts[row][col]: how many relationships run from inside the row to inside the column. */
+  counts: number[][];
+  /** Children left out because the grid would be too large to read. */
+  dropped: number;
+  /** Relationships between the rows that end on a rail. Counted in the cells only when rails are asked for. */
+  taps: number;
+}
+
+const folderCache = new WeakMap<World, Map<string, FolderMatrix>>();
+
+/** The container a grid of folders starts from when nothing is picked: the first from the top with more than one child. */
+export function topScope(world: World): string | null {
+  let at: string | null = null;
+  let kids = world.roots;
+  while (kids.length === 1 && world.entities.get(kids[0]!)!.children.length) {
+    at = kids[0]!;
+    kids = world.entities.get(at)!.children;
+  }
+  return at;
+}
+
+/**
+ * The grid for a map too big to list part by part: one row per child of
+ * `scope`, each cell counting every dependency from anything inside the row
+ * to anything inside the column. It reads the written relationships and not
+ * the links in view, which are merged to a budget on a big map.
+ *
+ * Links to rails (view/rails.ts) are left out unless `rails` is set: a few
+ * things everything uses fill their column and say nothing about how the
+ * rest hangs together. Rows are the busiest first.
+ */
+export function folderMatrix(world: World, scope: string | null, rails = false): FolderMatrix {
+  let kept = folderCache.get(world);
+  if (!kept) folderCache.set(world, (kept = new Map()));
+  const key = `${scope ?? ""}|${rails}|${world.relationships.length}|${world.entities.size}`;
+  const hit = kept.get(key);
+  if (hit) return hit;
+
+  const children = scope == null ? world.roots : (world.entities.get(scope)?.children ?? []);
+  const rowOf = new Map<string, number>();
+  children.forEach((child, row) => {
+    const stack = [child];
+    while (stack.length) {
+      const id = stack.pop()!;
+      rowOf.set(id, row);
+      for (const c of world.entities.get(id)?.children ?? []) stack.push(c);
+    }
+  });
+  const isRail = railsOf(world);
+  const all = children.map(() => new Map<number, number>());
+  const load = children.map(() => 0);
+  let taps = 0;
+  for (const rel of world.relationships) {
+    if (!DEPENDENCY_KINDS.has(rel.raw.kind)) continue;
+    const row = rowOf.get(rel.from);
+    const col = rowOf.get(rel.to);
+    if (row === undefined || col === undefined || row === col) continue;
+    if (isRail.has(rel.to)) {
+      taps += 1;
+      if (!rails) continue;
+    }
+    all[row]!.set(col, (all[row]!.get(col) ?? 0) + 1);
+    load[row]! += 1;
+    load[col]! += 1;
+  }
+  const linked = children.map((_, i) => i).filter((i) => load[i]! > 0);
+  const order = linked.sort((a, b) => load[b]! - load[a]! || (children[a]! < children[b]! ? -1 : 1)).slice(0, MATRIX_MAX);
+  const matrix: FolderMatrix = {
+    scope,
+    ids: order.map((i) => children[i]!),
+    counts: order.map((row) => order.map((col) => all[row]!.get(col) ?? 0)),
+    dropped: linked.length - order.length,
+    taps,
+  };
+  kept.set(key, matrix);
+  return matrix;
+}
+
+/** A count short enough for a cell 30 pixels wide. */
+export function short(count: number): string {
+  if (count < 1000) return String(count);
+  if (count < 10000) return `${(count / 1000).toFixed(1)}k`;
+  if (count < 1e6) return `${Math.round(count / 1000)}k`;
+  return `${(count / 1e6).toFixed(1)}M`;
+}
+
 export function mountMatrix(root: HTMLElement, api: Api): () => void {
   const grid = h("div", { class: "matrix-grid" });
   const note = h("p", { class: "hint" });
@@ -69,11 +167,62 @@ export function mountMatrix(root: HTMLElement, api: Api): () => void {
   }
 
   let signature = "";
+  let withRails = false;
+  const title = el.querySelector("h3")!;
+
+  /** The grid of folders, for a big map. The picked container's children are the rows; anything else picked shows its folder's. */
+  function renderFolders(): void {
+    const world = api.world;
+    const selection = api.store.state.selection;
+    const picked = selection?.type === "entity" ? world.entities.get(selection.id) : undefined;
+    const top = topScope(world);
+    let scope = picked ? (picked.children.some((c) => world.entities.get(c)!.children.length) ? picked.id : picked.parent) : top;
+    if (scope != null && top != null && scope !== top && !world.isAncestor(top, scope)) scope = top;
+    const next = `folders|${scope}|${withRails}|${picked?.id}|${world.relationships.length}`;
+    if (next === signature) return;
+    signature = next;
+    const matrix = folderMatrix(world, scope, withRails);
+    const name = (id: string) => world.entities.get(id)?.raw.name ?? id;
+    const most = Math.max(1, ...matrix.counts.flat());
+    title.textContent = `Row depends on column · folders of ${scope == null ? "the map" : name(scope)}`;
+    grid.replaceChildren();
+    grid.classList.add("folders");
+    grid.style.gridTemplateColumns = `fit-content(160px) repeat(${matrix.ids.length}, 30px)`;
+    grid.append(h("span", {}));
+    matrix.ids.forEach((id, i) => grid.append(h("button", { class: `matrix-col${id === picked?.id ? " on" : ""}`, title: name(id), onclick: () => api.reveal(id) }, String(i + 1))));
+    matrix.ids.forEach((id, row) => {
+      grid.append(h("button", { class: `matrix-row${id === picked?.id ? " on" : ""}`, title: `${name(id)}: pick it to see the grid of what is inside`, onclick: () => api.reveal(id) }, h("span", { class: "n" }, String(row + 1)), name(id)));
+      matrix.counts[row]!.forEach((count, col) => {
+        if (row === col) return void grid.append(h("span", { class: "matrix-cell self" }));
+        if (!count) return void grid.append(h("span", { class: "matrix-cell" }));
+        // Shade by the order of magnitude: counts on a big map span five of them.
+        const weight = Math.log(count + 1) / Math.log(most + 1);
+        const cell = h(
+          "button",
+          { class: "matrix-cell full wide", title: `${name(id)} depends on ${name(matrix.ids[col]!)}: ${count.toLocaleString("en")} link${count === 1 ? "" : "s"}.`, onclick: () => api.reveal(id) },
+          short(count),
+        );
+        cell.style.setProperty("--weight", weight.toFixed(2));
+        grid.append(cell);
+      });
+    });
+    const up = scope != null && scope !== top ? world.entities.get(scope)!.parent : undefined;
+    note.replaceChildren(
+      h("label", { class: "matrix-rails", title: "Rails are the few things almost everything links to. Counting them fills their column." }, h("input", { type: "checkbox", checked: withRails, onchange: (e: Event) => ((withRails = (e.target as HTMLInputElement).checked), render()) }), ` Count links to rails (${matrix.taps.toLocaleString("en")})`),
+      ...(up !== undefined ? [h("button", { class: "ghost small", onclick: () => (up == null || up === top ? api.store.set({ selection: null }) : api.reveal(up)) }, "Up a level")] : []),
+      ...(matrix.dropped ? [h("span", {}, ` ${matrix.dropped} quieter folders are not listed.`)] : []),
+      ...(matrix.ids.length ? [] : [h("span", {}, " No folder here depends on another.")]),
+    );
+  }
+
   function render(): void {
     const frame = api.frame();
     const on = api.store.state.show.has("matrix") && !!frame;
     el.hidden = !on;
     if (!on || !frame) return;
+    if (api.world.entities.size >= FOLDERS_FROM) return renderFolders();
+    title.textContent = "Row depends on column";
+    grid.classList.remove("folders");
     const selection = api.store.state.selection;
     const next = `${frame.bundles.map((b) => `${b.key}:${b.rels.length}`).join()}|${frame.nodes.map((n) => `${n.id}@${Math.round(n.center[0])},${Math.round(n.center[2])}`).join()}|${JSON.stringify(selection)}`;
     if (next === signature) return;

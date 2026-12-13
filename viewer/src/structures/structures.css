@@ -204,3 +204,27 @@ pre.code .ln {
   color: var(--muted);
   user-select: none;
 }
+
+/* The grid of folders on a big map: wider cells for counts, shaded by how many. */
+.matrix-grid.folders .matrix-cell {
+  width: 30px;
+}
+.matrix-grid.folders button.matrix-row {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.matrix-grid .matrix-cell.wide {
+  color: inherit;
+  font-weight: 500;
+  background: color-mix(in srgb, var(--accent-1) calc(var(--weight, 0.5) * 70%), transparent);
+  font-variant-numeric: tabular-nums;
+  height: 16px;
+  line-height: 16px;
+}
+.matrix-rails {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 10px;
+}
