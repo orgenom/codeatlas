@@ -35,6 +35,7 @@ import { PinLayer, type Pin } from "./pins";
 import { seat } from "./pinSlots";
 import { crossings } from "./crossings";
 import { IdPicker } from "./picker";
+import { rayBox } from "./rayBox";
 import { DEFAULT_FIT, NO_COVERS, arcFlight, fitDirection, frameBox, straightFlight, type Covers, type FitStyle, type Flight } from "./framing";
 
 /**
@@ -480,6 +481,8 @@ export class SceneView {
   private cameraMove: { flight: Flight; started: number } | null = null;
   /** The board top's height, or null until worked out again for a new frame (see floorHeight). */
   private floorAt: number | null = null;
+  /** The box around every part's and zone's resting place. See `straightOn`. */
+  private spanBox: THREE.Box3 | null = null;
   /** A double-click fly-in, followed for a moment in case what opened changes shape (see update). */
   private diving: { id: string; until: number; shape: string } | null = null;
   private pointer = { x: 0, y: 0, moved: false, down: false, downX: 0, downY: 0 };
@@ -952,6 +955,7 @@ export class SceneView {
 
     this.viewFrom = frame.viewFrom;
     this.floorAt = null;
+    this.spanBox = null;
     this.store.prune();
     this.floorStore.prune();
     if (first) this.fit(false);
@@ -1736,11 +1740,15 @@ export class SceneView {
 
   /** The direction Fit and Home look from, for the map as it stands now. */
   private straightOn(): THREE.Vector3 | null {
-    const box = new THREE.Box3();
-    for (const record of this.nodes.values()) box.expandByPoint(record.target);
-    for (const record of this.enclosures.values()) {
-      const half = v3(record.size).multiplyScalar(0.5);
-      box.expandByPoint(record.target.clone().sub(half)).expandByPoint(record.target.clone().add(half));
+    // Asked on every frame the camera moves (the compass), so the map's span is worked out once per frame of data.
+    let box = this.spanBox;
+    if (!box) {
+      box = this.spanBox = new THREE.Box3();
+      for (const record of this.nodes.values()) box.expandByPoint(record.target);
+      for (const record of this.enclosures.values()) {
+        const half = v3(record.size).multiplyScalar(0.5);
+        box.expandByPoint(record.target.clone().sub(half)).expandByPoint(record.target.clone().add(half));
+      }
     }
     if (box.isEmpty()) return null;
     const style: FitStyle = this.mode === "ground" ? this.fitStyle : { ...this.fitStyle, turn: "layout", tilt: null };
@@ -2174,23 +2182,20 @@ export class SceneView {
    * The first shape the ray set by `setRay` hits, with where it hit. Worked
    * out from the shapes' boxes, since most shapes have no objects of their own.
    */
+  /** The nearest part the ray meets, by its box. Asked on every frame of a wheel or key move: see scene/rayBox.ts. */
   private hitNode(): { id: string; point: THREE.Vector3 } | null {
-    const ray = this.raycaster.ray;
-    let best: { id: string; point: THREE.Vector3 } | null = null;
+    const { origin, direction } = this.raycaster.ray;
+    let best: string | null = null;
     let nearest = Infinity;
-    const box = new THREE.Box3();
-    const size = new THREE.Vector3();
-    const point = new THREE.Vector3();
     for (const [id, record] of this.nodes) {
-      box.setFromCenterAndSize(record.position, size.set(record.size[0], record.size[1], record.size[2]));
-      if (!ray.intersectBox(box, point)) continue;
-      const distance = point.distanceToSquared(ray.origin);
-      if (distance < nearest) {
-        nearest = distance;
-        best = { id, point: point.clone() };
-      }
+      const at = record.position;
+      const size = record.size;
+      const t = rayBox(origin.x, origin.y, origin.z, direction.x, direction.y, direction.z, at.x, at.y, at.z, size[0], size[1], size[2]);
+      if (t < 0 || t >= nearest) continue;
+      nearest = t;
+      best = id;
     }
-    return best;
+    return best == null ? null : { id: best, point: origin.clone().addScaledVector(direction, nearest) };
   }
 
   private pickNode(event: PointerEvent | MouseEvent): string | null {

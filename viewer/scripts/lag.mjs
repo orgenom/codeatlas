@@ -125,6 +125,8 @@ if (session) {
  * What filled the longest wait of a measurement, from a CPU profile: the viewer's own functions by
  * the time spent in them and under them, and the browser calls (drawing, uploads, layout) by their own.
  * The profile's clock is not the page's: the measurement began where the recorder's marker ends in it.
+ * A move also gets `across`: the same sums over the whole of it, since frames late all the way through
+ * are not explained by the one longest wait.
  */
 function hot(profile, row) {
   const dt = profile.timeDeltas ?? [];
@@ -137,36 +139,42 @@ function hot(profile, row) {
   });
   const parent = new Map();
   for (const n of profile.nodes) for (const c of n.children ?? []) parent.set(c, n.id);
+  const name = (c) => `${c.functionName || "(anonymous)"}${c.url ? ` ${c.url.split("/").pop().replace(/-[\w-]{8}\.js$/, "")}:${c.lineNumber + 1}` : ""}`;
+  const top = (m, n) => [...m].sort((a, b) => b[1] - a[1]).slice(0, n).filter(([, us]) => us >= 1000).map(([k, us]) => `${Math.round(us / 1000)}ms ${k}`);
+  /** Where the time between two moments of the profile went. */
+  const sum = (from, to) => {
+    const under = new Map();
+    const self = new Map();
+    let busy = 0;
+    let idle = 0;
+    let at = profile.startTime;
+    profile.samples.forEach((id, i) => {
+      at += dt[i] ?? 0;
+      if (at < from || at > to) return;
+      const us = dt[i] ?? 0;
+      const f = byId.get(id).callFrame;
+      if (["(idle)", "(program)", "(root)"].includes(f.functionName)) return void (idle += us);
+      busy += us;
+      self.set(name(f), (self.get(name(f)) ?? 0) + us);
+      const seen = new Set();
+      for (let n = id; n != null; n = parent.get(n)) {
+        const c = byId.get(n).callFrame;
+        if (!c.url || c.functionName === "") continue;
+        const k = name(c);
+        if (seen.has(k)) continue;
+        seen.add(k);
+        under.set(k, (under.get(k) ?? 0) + us);
+      }
+    });
+    return { busyMs: Math.round(busy / 1000), idleMs: Math.round(idle / 1000), under: top(under, 16), self: top(self, 10) };
+  };
   const wait = row.waits?.[0];
   // With no late frame there is nothing to explain: the whole measurement is summed instead.
   const from = wait ? began + wait.after * 1000 : -Infinity;
-  const to = wait ? from + wait.ms * 1000 : Infinity;
-  const under = new Map();
-  const self = new Map();
-  let busy = 0;
-  let idle = 0;
-  let at = profile.startTime;
-  profile.samples.forEach((id, i) => {
-    at += dt[i] ?? 0;
-    if (at < from || at > to) return;
-    const us = dt[i] ?? 0;
-    const f = byId.get(id).callFrame;
-    if (["(idle)", "(program)", "(root)"].includes(f.functionName)) return void (idle += us);
-    busy += us;
-    const name = (c) => `${c.functionName || "(anonymous)"}${c.url ? ` ${c.url.split("/").pop().replace(/-[\w-]{8}\.js$/, "")}:${c.lineNumber + 1}` : ""}`;
-    self.set(name(f), (self.get(name(f)) ?? 0) + us);
-    const seen = new Set();
-    for (let n = id; n != null; n = parent.get(n)) {
-      const c = byId.get(n).callFrame;
-      if (!c.url || c.functionName === "") continue;
-      const k = name(c);
-      if (seen.has(k)) continue;
-      seen.add(k);
-      under.set(k, (under.get(k) ?? 0) + us);
-    }
-  });
-  const top = (m, n) => [...m].sort((a, b) => b[1] - a[1]).slice(0, n).filter(([, us]) => us >= 1000).map(([k, us]) => `${Math.round(us / 1000)}ms ${k}`);
-  return { markMs: Math.round((began - profile.startTime) / 1000), spanMs: Math.round((clock - profile.startTime) / 1000), waitMs: wait?.ms ?? 0, busyMs: Math.round(busy / 1000), idleMs: Math.round(idle / 1000), under: top(under, 16), self: top(self, 10) };
+  const worst = sum(from, wait ? from + wait.ms * 1000 : Infinity);
+  // A move that is late all the way through is not explained by its one longest wait: the whole of it is summed too.
+  const across = wait && row.kind === "move" ? { across: sum(began, Infinity) } : {};
+  return { markMs: Math.round((began - profile.startTime) / 1000), spanMs: Math.round((clock - profile.startTime) / 1000), waitMs: wait?.ms ?? 0, ...worst, ...across };
 }
 
 const ctx = {

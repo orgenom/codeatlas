@@ -2,9 +2,36 @@
 // selected. Click or drag on it to move the camera there.
 import type { Api } from "../ui/api";
 import { h } from "../ui/dom";
+import type { Frame } from "../view/compose";
 
 const SIZE = 168;
 const PAD = 8;
+
+/**
+ * One number for everything the floor layer shows: where each part and zone is, how big, and whether it
+ * is faded, picked or lit. Two frames with the same number draw the same floor. Plain arithmetic, so a
+ * map of tens of thousands of parts is checked in well under a millisecond.
+ */
+export function floorKey(frame: Pick<Frame, "nodes" | "enclosures">): number {
+  let key = frame.nodes.length * 31 + frame.enclosures.length;
+  const mix = (v: number): void => {
+    key = (Math.imul(key, 16777619) ^ Math.round(v * 4)) >>> 0;
+  };
+  for (const n of frame.nodes) {
+    mix(n.center[0]);
+    mix(n.center[2]);
+    mix(n.size[0]);
+    mix(n.size[2]);
+    mix((n.glass ? 1 : 0) + (n.selected ? 2 : 0) + (n.lit ? 4 : 0));
+  }
+  for (const e of frame.enclosures) {
+    mix(e.center[0]);
+    mix(e.center[2]);
+    mix(e.size[0]);
+    mix(e.size[2]);
+  }
+  return key;
+}
 
 export function mountMinimap(root: HTMLElement, api: Api): () => void {
   const canvas = h("canvas", { class: "minimap-canvas" });
@@ -51,56 +78,100 @@ export function mountMinimap(root: HTMLElement, api: Api): () => void {
   window.addEventListener("keydown", (event) => event.key === "Escape" && fold());
   window.addEventListener("pointerdown", (event) => !el.contains(event.target as Node) && fold(), true);
 
-  let signature = "";
+  // Two layers, because they change at different times: the floor (every part, tens of thousands on a
+  // huge map) only when the map itself changes, the camera mark on every frame the camera moves.
+  const floor = document.createElement("canvas");
+  floor.width = canvas.width;
+  floor.height = canvas.height;
+  const floorCtx = floor.getContext("2d");
+  let drawnFrame: Frame | null = null;
+  let drawnKey = NaN;
+  let drawnTheme = "";
+  let drawnCamera: number[] = [];
+  let marker = "#6cf";
   let raf = 0;
+
+  function drawFloor(frame: Frame): void {
+    if (!floorCtx) return;
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (const list of [frame.nodes, frame.enclosures]) {
+      for (const n of list) {
+        minX = Math.min(minX, n.center[0] - n.size[0] / 2);
+        maxX = Math.max(maxX, n.center[0] + n.size[0] / 2);
+        minZ = Math.min(minZ, n.center[2] - n.size[2] / 2);
+        maxZ = Math.max(maxZ, n.center[2] + n.size[2] / 2);
+      }
+    }
+    const k = (SIZE - PAD * 2) / Math.max(maxX - minX, maxZ - minZ, 1);
+    fit = { minX, minZ, k, offX: (SIZE - (maxX - minX) * k) / 2, offZ: (SIZE - (maxZ - minZ) * k) / 2 };
+    const x = (v: number) => (v - minX) * k + fit.offX;
+    const z = (v: number) => (v - minZ) * k + fit.offZ;
+    // The theme's colours are read once a draw, not once a part.
+    const css = getComputedStyle(root);
+    const color = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
+    const ink = color("--ink", "#dde");
+    const warn = color("--warn", "#fb3");
+    marker = color("--accent-1", "#6cf");
+
+    const c = floorCtx;
+    c.setTransform(scale, 0, 0, scale, 0, 0);
+    c.clearRect(0, 0, SIZE, SIZE);
+    c.lineWidth = 1;
+    c.strokeStyle = color("--panel-border", "#567");
+    for (const e of frame.enclosures) c.strokeRect(x(e.center[0] - e.size[0] / 2), z(e.center[2] - e.size[2] / 2), e.size[0] * k, e.size[2] * k);
+    let fill = "";
+    let alpha = -1;
+    for (const n of frame.nodes) {
+      const nextAlpha = n.glass ? 0.25 : 0.9;
+      const nextFill = n.lit ? warn : n.selected ? marker : ink;
+      if (nextAlpha !== alpha) c.globalAlpha = alpha = nextAlpha;
+      if (nextFill !== fill) c.fillStyle = fill = nextFill;
+      c.fillRect(x(n.center[0] - n.size[0] / 2), z(n.center[2] - n.size[2] / 2), Math.max(2, n.size[0] * k), Math.max(2, n.size[2] * k));
+    }
+    c.globalAlpha = 1;
+  }
+
   function draw(): void {
     raf = requestAnimationFrame(draw);
     const frame = api.frame();
     const on = api.store.state.show.has("map") && !!frame && frame.nodes.length > 1 && !!ctx;
     if (el.hidden === on) el.hidden = !on;
     if (!on || !frame || !ctx) return;
+
+    // The floor: looked at only when the app hands over another frame, and redrawn only if what it shows differs.
+    const theme = api.store.state.theme;
+    let redraw = false;
+    if (frame !== drawnFrame || theme !== drawnTheme) {
+      const key = floorKey(frame);
+      if (key !== drawnKey || theme !== drawnTheme) {
+        drawFloor(frame);
+        redraw = true;
+      }
+      drawnFrame = frame;
+      drawnKey = key;
+      drawnTheme = theme;
+    }
     const camera = api.camera();
-    const css = getComputedStyle(root);
-    const next = `${frame.nodes.length}|${frame.nodes.map((n) => `${Math.round(n.center[0] * 4)},${Math.round(n.center[2] * 4)},${n.glass ? 0 : 1}${n.selected ? "s" : ""}${n.lit ? "l" : ""}`).join(";")}|${camera ? camera.position.concat(camera.target).map((v) => v.toFixed(1)).join() : ""}|${css.getPropertyValue("--ink")}`;
-    if (next === signature) return;
-    signature = next;
+    const pose = camera ? [...camera.position, ...camera.target].map((v) => Math.round(v * 10)) : [];
+    if (!redraw && pose.length === drawnCamera.length && pose.every((v, i) => v === drawnCamera[i])) return;
+    drawnCamera = pose;
 
-    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
-    for (const n of [...frame.nodes, ...frame.enclosures]) {
-      minX = Math.min(minX, n.center[0] - n.size[0] / 2);
-      maxX = Math.max(maxX, n.center[0] + n.size[0] / 2);
-      minZ = Math.min(minZ, n.center[2] - n.size[2] / 2);
-      maxZ = Math.max(maxZ, n.center[2] + n.size[2] / 2);
-    }
-    const k = (SIZE - PAD * 2) / Math.max(maxX - minX, maxZ - minZ, 1);
-    fit = { minX, minZ, k, offX: (SIZE - (maxX - minX) * k) / 2, offZ: (SIZE - (maxZ - minZ) * k) / 2 };
-    const x = (v: number) => (v - minX) * k + fit.offX;
-    const z = (v: number) => (v - minZ) * k + fit.offZ;
-    const color = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
-
-    ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    ctx.clearRect(0, 0, SIZE, SIZE);
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = color("--panel-border", "#567");
-    for (const e of frame.enclosures) ctx.strokeRect(x(e.center[0] - e.size[0] / 2), z(e.center[2] - e.size[2] / 2), e.size[0] * k, e.size[2] * k);
-    for (const n of frame.nodes) {
-      ctx.globalAlpha = n.glass ? 0.25 : 0.9;
-      ctx.fillStyle = n.lit ? color("--warn", "#fb3") : n.selected ? color("--accent-1", "#6cf") : color("--ink", "#dde");
-      ctx.fillRect(x(n.center[0] - n.size[0] / 2), z(n.center[2] - n.size[2] / 2), Math.max(2, n.size[0] * k), Math.max(2, n.size[2] * k));
-    }
-    ctx.globalAlpha = 1;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(floor, 0, 0);
     if (camera) {
       // Where the camera looks (ring) and where it stands (line back toward it).
-      const tx = x(camera.target[0]);
-      const tz = z(camera.target[2]);
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      const tx = (camera.target[0] - fit.minX) * fit.k + fit.offX;
+      const tz = (camera.target[2] - fit.minZ) * fit.k + fit.offZ;
       const dx = camera.position[0] - camera.target[0];
       const dz = camera.position[2] - camera.target[2];
       const reach = Math.hypot(dx, dz) || 1;
       const height = Math.hypot(reach, camera.position[1] - camera.target[1]);
-      ctx.strokeStyle = color("--accent-1", "#6cf");
+      ctx.strokeStyle = marker;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.arc(tx, tz, Math.max(4, Math.min(SIZE / 3, height * k * 0.18)), 0, Math.PI * 2);
+      ctx.arc(tx, tz, Math.max(4, Math.min(SIZE / 3, height * fit.k * 0.18)), 0, Math.PI * 2);
       ctx.stroke();
       ctx.beginPath();
       ctx.moveTo(tx, tz);
