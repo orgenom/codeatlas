@@ -23,6 +23,7 @@ import { mixHex, type Theme } from "../style/themes";
 import type { Frame, FrameEdge, FrameEnclosure, FrameNode } from "../view/compose";
 import { cameras, type CameraRig } from "./cameras";
 import { audit, exempt, refKey, tag, type DataRef } from "./dataref";
+import { Outline, RelatedOutlines, RouteLight } from "./highlights";
 import { ExtrasLayer } from "./extrasLayer";
 import { MarksLayer, type MarkAnchors } from "./marksLayer";
 import { InstanceStore, joinParts, partsOf, stillParts, type Parts } from "./instances";
@@ -383,8 +384,15 @@ export class SceneView {
   private readonly startLayer = new THREE.Group();
   private readonly raycaster = new THREE.Raycaster();
   private readonly clock = new THREE.Clock();
-  private readonly selectionBox = exempt(new THREE.LineSegments(UNIT_BOX, new THREE.LineBasicMaterial()), "selection");
-  private readonly hoverBox = exempt(new THREE.LineSegments(UNIT_BOX, new THREE.LineBasicMaterial({ transparent: true, opacity: 0.5 })), "hover");
+  // Outlines a few pixels wide at any distance: the selection's, the hovered part's (with a glow), and
+  // for a hovered link the light along its route and rings on the two parts it joins (UI study, round 13).
+  private readonly selectionBox = new Outline("selection", 3);
+  private readonly hoverBox = new Outline("hover", 2.5, 7);
+  private readonly routeLight = new RouteLight();
+  private readonly routeEnds = [new Outline("hover", 2), new Outline("hover", 2)] as const;
+  private readonly relatedBoxes = new RelatedOutlines();
+  /** With a part selected: its neighbours and how each is linked to it. */
+  private related: { id: string; role: "uses" | "usedBy" }[] = [];
   private readonly litBox = exempt(new THREE.LineSegments(UNIT_BOX, new THREE.LineBasicMaterial({ transparent: true })), "flow-highlight");
   private readonly marker = new THREE.Group();
   private readonly marks = new MarksLayer();
@@ -483,7 +491,7 @@ export class SceneView {
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0x334466, 1.15));
     const sun = new THREE.DirectionalLight(0xffffff, 1.5);
     sun.position.set(6, 12, 8);
-    this.scene.add(sun, this.backLayer, this.edgeLayer, this.store.object, this.nodeLayer, this.startLayer, this.marks.object, this.extras.object, this.selectionBox, this.hoverBox, this.litBox, this.routeLine, this.routeHead, this.marker);
+    this.scene.add(sun, this.backLayer, this.edgeLayer, this.store.object, this.nodeLayer, this.startLayer, this.marks.object, this.extras.object, this.selectionBox, this.hoverBox, this.routeLight, ...this.routeEnds, this.relatedBoxes, this.litBox, this.routeLine, this.routeHead, this.marker);
     this.selectionBox.visible = this.hoverBox.visible = this.litBox.visible = this.marker.visible = this.routeLine.visible = this.routeHead.visible = false;
     this.routeLine.renderOrder = this.routeHead.renderOrder = 8;
     this.routeLine.frustumCulled = false;
@@ -618,8 +626,11 @@ export class SceneView {
     this.glass = buildContext(theme, this.mode).finish("glass", theme.glass, 1);
     this.store.setGlass(this.glass);
     this.floorStore.setGlass(this.glass);
-    (this.selectionBox.material as THREE.LineBasicMaterial).color.set(theme.tokens.ink ?? "#ffffff");
-    (this.hoverBox.material as THREE.LineBasicMaterial).color.set(theme.tokens.ink ?? "#ffffff");
+    const accent = theme.tokens["accent-1"] ?? theme.tokens.ink ?? "#ffffff";
+    this.selectionBox.color = accent;
+    this.hoverBox.color = accent;
+    this.routeLight.color = theme.tokens.ink ?? "#ffffff";
+    for (const end of this.routeEnds) end.color = theme.tokens.ink ?? "#ffffff";
     (this.litBox.material as THREE.LineBasicMaterial).color.set(theme.tokens.warn ?? "#ffc857");
     (this.routeLine.material as THREE.MeshBasicMaterial).color.set(theme.tokens.warn ?? "#ffc857");
     for (const child of this.marker.children) {
@@ -705,9 +716,11 @@ export class SceneView {
     // Nodes.
     const seen = new Set<string>();
     this.selected = null;
+    this.related = [];
     for (const node of frame.nodes) {
       seen.add(node.id);
       if (node.selected) this.selected = node.id;
+      if (node.role) this.related.push({ id: node.id, role: node.role });
       let record = this.nodes.get(node.id);
       const signature =
         record && sameAs(record.seen, node.look, node.more ? node.size[1] : -1, node.tint ? node.tint.strength : -1, node.tint ? node.tint.color : "")
@@ -736,6 +749,7 @@ export class SceneView {
       }
       record.name = node.name;
       record.label = node.label;
+      record.pin.badge = node.more && node.inside ? `▸ ${node.inside}` : "";
       this.pins.set(record.pin, node.name, node.label || node.id === this.hoverPinned, node.glass, node.selected);
     }
     if (this.nodes.size > seen.size) for (const id of [...this.nodes.keys()]) if (!seen.has(id)) this.removeNode(id);
@@ -782,11 +796,11 @@ export class SceneView {
       // "Faint" only shows on a link that is not glass. A glass link keeps what it was built with,
       // so putting a focus on the scene does not rebuild every link in it.
       const faint = edge.glass && record ? record.faint : edge.faint;
-      const flags = (edge.directed ? 1 : 0) | (faint ? 2 : 0) | (edge.selected ? 4 : 0) | (edge.inferred ? 8 : 0);
+      const flags = (edge.directed ? 1 : 0) | (faint ? 2 : 0) | (edge.selected ? 4 : 0) | (edge.inferred ? 8 : 0) | (edge.role === "uses" ? 16 : edge.role === "usedBy" ? 32 : 0);
       const signature =
         record && sameAs(record.seen, edge.look, edge.bundle, flags, frame.routing)
           ? record.signature
-          : `${lookKey(edge.look)}|${edge.bundle}|${edge.directed ? 1 : 0}${faint ? 1 : 0}${edge.selected ? 1 : 0}${edge.inferred ? 1 : 0}|${frame.routing}`;
+          : `${lookKey(edge.look)}|${edge.bundle}|${edge.directed ? 1 : 0}${faint ? 1 : 0}${edge.selected ? 1 : 0}${edge.inferred ? 1 : 0}${edge.role ?? ""}|${frame.routing}`;
       if (!record || record.signature !== signature) {
         const previous = record;
         record = this.buildEdge(faint === edge.faint ? edge : { ...edge, faint }, signature);
@@ -1094,7 +1108,13 @@ export class SceneView {
     const opacity = Number(params.opacity ?? 1) * (ghost ? INFERRED_OPACITY : 1) * (edge.faint ? 0.45 : 1);
     if (opacity !== Number(params.opacity ?? 1)) params = { ...params, opacity: +opacity.toFixed(3) };
     if (selected) params = { ...params, color: this.theme.tokens.ink ?? "#ffffff" };
+    // A selected part's links: what it uses in amber, what uses it in teal.
+    else if (edge.role) params = { ...params, color: this.roleColor(edge.role), ...(params.rail ? { rail: this.roleColor(edge.role) } : {}) };
     return params;
+  }
+
+  private roleColor(role: "uses" | "usedBy"): string {
+    return (role === "uses" ? this.theme.tokens["accent-4"] : this.theme.tokens["accent-3"]) ?? "#ffffff";
   }
 
   private buildConnector(edge: FrameEdge, params: Record<string, string | number | boolean>, context: ConnectorContext): Connector {
@@ -2233,9 +2253,17 @@ export class SceneView {
     this.marks.place(t, this.camera.position, this.anchors, { motion: calm, all: this.info });
     for (const overlay of this.overlays) overlay.place(t, this.anchors, this.camera.position, this.motion);
 
-    this.placeHighlight(this.selectionBox, this.selected, 1.12, 0);
+    this.placeOutline(this.selectionBox, this.selected, 1.12);
     const hovered = this.hoverRef?.type === "entity" || this.hoverRef?.type === "start" ? this.hoverRef.id : null;
-    this.placeHighlight(this.hoverBox, hovered !== this.selected ? hovered : null, 1.06, 0);
+    this.placeOutline(this.hoverBox, hovered !== this.selected ? hovered : null, 1.06);
+    this.placeRouteLight();
+    const accent = this.theme.tokens["accent-1"] ?? "#ffffff";
+    this.relatedBoxes.show(
+      [...(this.pointed.length ? this.pointed : this.related)].flatMap(({ id, role }) => {
+        const box = id === this.selected && !this.pointed.length ? null : this.boxOf(id);
+        return box ? [{ position: box.position, size: box.size, color: role ? this.roleColor(role) : accent }] : [];
+      }),
+    );
     this.placeHighlight(this.litBox, this.frame?.marker?.at ?? null, 1.2, t);
     this.placeMarker(t);
     this.placeRoute(t);
@@ -2321,6 +2349,33 @@ export class SceneView {
       pin.element!.classList.toggle("is-crowded", slot < 0);
       if (slot >= 0) this.pins.seat(pin, slot);
     });
+  }
+
+  /** Parts outlined for a panel beside the map (the matrix): its own colour, or the selection's two. */
+  private pointed: { id: string; role?: "uses" | "usedBy" }[] = [];
+
+  highlight(items: { id: string; role?: "uses" | "usedBy" }[] | null): void {
+    this.pointed = items ?? [];
+    this.invalidate();
+  }
+
+  private placeOutline(box: Outline, id: string | null, grow: number): void {
+    const target = id ? this.boxOf(id) : null;
+    if (target) box.over(target.position, target.size, grow);
+    else box.visible = false;
+  }
+
+  /** The link under the pointer (or the link a hovered port belongs to) lights along its route, and its two ends get rings. */
+  private placeRouteLight(): void {
+    const ref = this.hoverRef;
+    const record = ref?.type === "edge" ? this.edges.get(ref.id) : undefined;
+    if (!record || record.glass) {
+      if (this.routeLight.visible) this.routeLight.hide();
+      for (const end of this.routeEnds) end.visible = false;
+      return;
+    }
+    this.routeLight.along(ref!.id, record.line.points);
+    [record.edge.a, record.edge.b].forEach((id, i) => this.placeOutline(this.routeEnds[i]!, id, 1.1));
   }
 
   private placeHighlight(box: THREE.LineSegments, id: string | null, grow: number, t: number): void {
@@ -2413,6 +2468,7 @@ export class SceneView {
     this.forgetEdgeFinishes();
     for (const template of this.nodeTemplates.values()) disposeShared(template.source);
     this.badge?.dispose();
+    for (const o of [this.selectionBox, this.hoverBox, this.routeLight, ...this.routeEnds, this.relatedBoxes]) o.dispose();
     this.marks.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
