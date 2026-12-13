@@ -21,7 +21,7 @@ import type { EntityLook, Look } from "../style/looks";
 import type { Skin } from "../style/skins";
 import { railsOf } from "../view/rails";
 import { treeOf } from "../view/layoutInput";
-import { lidSize, planOf } from "./floorplan";
+import { arrayCell, lidSize, planOf } from "./floorplan";
 import { SMALL } from "./small";
 import { bundleScale } from "../view/edges";
 import { lanesFor, TRACE } from "./trace";
@@ -53,6 +53,13 @@ export function busWidth(count: number): number {
   const lanes = lanesFor(bundleScale(count));
   const lane = total / (1 + TRACE.pitch * (lanes - 1));
   return +(Math.round(lane / TRACE.lane / 0.5) * 0.5).toFixed(1);
+}
+
+/** Which of the stripes a family's cells carry: the same family the same stripe everywhere. */
+function stripeOf(kin: string): number {
+  let sum = 0;
+  for (let i = 0; i < kin.length; i++) sum = (sum * 31 + kin.charCodeAt(i)) >>> 0;
+  return sum % 3;
 }
 
 const EDGE_WIDTH: Record<string, number> = { line: 0.8, arc: 1, pipe: 1.3 };
@@ -159,6 +166,14 @@ export const circuitSkin: Skin = {
     // Something almost everything links to is a rail: a bus bar, with no wires drawn to it (view/rails.ts).
     const users = railsOf(world).get(entity.id);
     if (users != null && look.shape === "block") return { shape: "rail", requested: look.requested, params: { ...look.params, users, ...(planOf(treeOf(world)) ? {} : { mount: "rail" }) }, expanded };
+
+    // On a planned board a look-alike file stands as a cell of its family's array (circuit/floorplan.ts).
+    if (look.shape === "block" && entity.parent && !entity.children.length) {
+      const plan = planOf(treeOf(world));
+      const kin = plan?.arrays.get(entity.id);
+      const side = kin != null ? arrayCell(plan!, entity.parent) : null;
+      if (side) return { shape: "cell", requested: look.requested, params: { ...look.params, side, stripe: stripeOf(kin!) }, expanded };
+    }
 
     const part = NODE[look.shape];
     if (!part) return { ...look, expanded };

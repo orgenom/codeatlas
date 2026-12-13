@@ -560,6 +560,31 @@ export const lid: NodeShape = {
   },
 };
 
+/**
+ * One cell of an array: a look-alike part standing with its family
+ * (circuit/floorplan.ts `arrays`). Real boards put a run of identical parts
+ * in one package, a resistor network or a memory bank, and a reader takes it
+ * in as one thing. Each cell is still its own part and answers to the pointer;
+ * it is flat, has no legs, and nearly touches its neighbours, so a folder of
+ * two hundred source files reads as one tiled block and not two hundred chips.
+ * A stripe along one edge says which family, so `.c` and `.h` read apart.
+ */
+export const cell: NodeShape = {
+  category: "node",
+  bounds: (p) => [num(p, "side", 1.2), 0.16 + 0.07 * (num(p, "stripe", 0) % 3), num(p, "side", 1.2)],
+  build(p, ctx) {
+    const [w, h, d] = this.bounds(p);
+    const out = group(at(mesh(new THREE.BoxGeometry(w, h, d), colored(p, ctx), true), 0, 0, 0));
+    const mark = Math.min(0.16, w * 0.14);
+    // The family stripe: gold along the near edge, at one of three places across it.
+    const lane = (num(p, "stripe", 0) % 3) - 1;
+    out.add(mesh(boxes([[w * 0.3, 0.012, mark, lane * w * 0.3, h / 2 + 0.006, d / 2 - mark]]), plain(p, ctx, GOLD)));
+    const glow = halo(new THREE.BoxGeometry(w, h, d), p);
+    if (glow) out.add(glow);
+    return out;
+  },
+};
+
 export const rail: NodeShape = {
   category: "node",
   bounds: (p) => {

@@ -80,12 +80,63 @@ export interface Plan {
   spine: string | null;
   /** Top zones that stand beside the product, in a strip at the board's edge. */
   aside: Set<string>;
+  /** Loose parts that stand in an array with their look-alikes, each with its family. */
+  arrays: Map<string, string>;
+  /** The room one loose part has in each container's rows: width and depth. */
+  cells: Map<string, [number, number]>;
   board: Rect;
   /** Chip area over board area, as achieved. */
   share: number;
 }
 
 const plans = new WeakMap<Tree, { stamp: number; plan: Plan | null }>();
+
+/** From this many look-alike loose parts in one container, they stand together as an array. */
+export const ARRAY_FROM = 8;
+
+/** What makes loose parts look-alikes: the ending of the name (`.c`, `.h`), or the whole name when it has none. */
+export function family(name: string): string {
+  const dot = name.lastIndexOf(".");
+  return (dot > 0 ? name.slice(dot + 1) : name).toLowerCase();
+}
+
+/**
+ * A container's loose parts in the order they stand: the odd ones first, by
+ * name, then each family of look-alikes together, the biggest family first.
+ * Members of a family of ARRAY_FROM or more are noted in `arrays`.
+ */
+function inFamilies(files: string[], tree: Tree, arrays: Map<string, string>): string[] {
+  const groups = new Map<string, string[]>();
+  for (const id of files) {
+    const key = family(tree.name(id));
+    const list = groups.get(key);
+    if (list) list.push(id);
+    else groups.set(key, [id]);
+  }
+  const byName = (a: string, b: string) => (tree.name(a) < tree.name(b) ? -1 : tree.name(a) > tree.name(b) ? 1 : a < b ? -1 : 1);
+  const odd: string[] = [];
+  const big: [string, string[]][] = [];
+  for (const [key, list] of groups) {
+    if (list.length >= ARRAY_FROM) big.push([key, list]);
+    else odd.push(...list);
+  }
+  big.sort((a, b) => b[1].length - a[1].length || (a[0] < b[0] ? -1 : 1));
+  for (const [key, list] of big) for (const id of list) arrays.set(id, key);
+  return [...odd.sort(byName), ...big.flatMap(([, list]) => list.sort(byName))];
+}
+
+/**
+ * The footprint of one cell of an array, from the room a part has in its
+ * container's rows: square, nearly filling it so neighbours read as one
+ * component, and in steps so a whole board needs only a few drawn shapes.
+ */
+export function arrayCell(plan: Plan, container: string): number | null {
+  const room = plan.cells.get(container);
+  if (!room) return null;
+  const side = Math.min(room[0], room[1]) * 0.9;
+  const step = Math.round(Math.log(side) / Math.log(1.12));
+  return +Math.pow(1.12, step).toFixed(3);
+}
 
 /** The strip for what stands beside the product takes at most this share of the board; a map that is mostly tools has no strip. */
 export const ASIDE_MOST = 0.3;
@@ -318,6 +369,7 @@ export function planOf(tree: Tree, knobs = PLAN): Plan | null {
   if (kept && kept.stamp === stamp && knobs === PLAN) return kept.plan;
   const parts = new Map<string, number>();
   const loose = new Map<string, string[]>();
+  const arrays = new Map<string, string>();
   const count = (id: string): number => {
     const children = tree.children(id);
     if (!children.length) return 1;
@@ -327,7 +379,7 @@ export function planOf(tree: Tree, knobs = PLAN): Plan | null {
       if (tree.children(child).length) n += count(child);
       else files.push(child);
     }
-    if (files.length) loose.set(id, files);
+    if (files.length) loose.set(id, inFamilies(files, tree, arrays));
     parts.set(id, n + files.length);
     return n + files.length;
   };
@@ -468,7 +520,12 @@ export function planOf(tree: Tree, knobs = PLAN): Plan | null {
   };
   cut(top, board, 0);
   if (!single) loose.set(TOP, looseOf(TOP));
-  const plan: Plan = { rect, rows, parts, loose, board, cut: cuts, spine: spineId, aside, share: (all * knobs.chip) / area };
+  const cells = new Map<string, [number, number]>();
+  for (const [id, block] of rows) {
+    const one = rowCell(block, (loose.get(id) ?? looseOf(id)).length, 0);
+    cells.set(id, [one.w, one.d]);
+  }
+  const plan: Plan = { rect, rows, parts, loose, board, cut: cuts, spine: spineId, aside, arrays, cells, share: (all * knobs.chip) / area };
   if (knobs === PLAN) plans.set(tree, { stamp, plan });
   return plan;
 }

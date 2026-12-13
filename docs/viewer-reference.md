@@ -207,6 +207,7 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | `standee` | node | no, drawn by a skin |  |
 | `package` | node | no, drawn by a skin |  |
 | `rail` | node | no, drawn by a skin |  |
+| `cell` | node | no, drawn by a skin |  |
 | `board` | enclosure | no, drawn by a skin |  |
 | `zone` | enclosure | no, drawn by a skin |  |
 | `backplane` | enclosure | no, drawn by a skin |  |

@@ -18,7 +18,7 @@ import { skins } from "../style/skins";
 import { pcb } from "./arrange";
 import { backplane, board, card, chassis, shield, zone } from "./boards";
 import { floorplan } from "./floorplan";
-import { chip, crystal, header, jack, led, lid, memory, module, rail, rom, smd, standee } from "./parts";
+import { cell, chip, crystal, header, jack, led, lid, memory, module, rail, rom, smd, standee } from "./parts";
 import "./router";
 import { circuitSkin } from "./skin";
 import { SMALL } from "./small";
@@ -37,6 +37,7 @@ shapes
   .register("standee", standee)
   .register("package", lid)
   .register("rail", rail)
+  .register("cell", cell)
   .register("board", board)
   .register("zone", zone)
   .register("backplane", backplane)
