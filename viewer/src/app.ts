@@ -23,7 +23,8 @@ import { themes, withOverrides, type Theme } from "./style/themes";
 import type { Api } from "./ui/api";
 import { createChrome, type Chrome } from "./ui/chrome";
 import { describer, type Action } from "./ui/describe";
-import { renderPanel } from "./ui/panel";
+import { tabRequest, renderPanel } from "./ui/panel";
+import "./ui/glance";
 import { facet } from "./view/facets";
 import { History } from "./view/history";
 import { compose, type Frame, type LayoutCache } from "./view/compose";
@@ -594,8 +595,10 @@ export class App {
       openFile: () => this.pickFile(),
       notify: (message) => this.chrome.toast(message),
       showNote: (id, index) => {
+        tabRequest.ask("overview");
         store.set({ selection: { type: "entity", id }, panel: true });
         store.flush();
+        tabRequest.settle(api);
         const note = this.chrome.panel.querySelector<HTMLElement>(`[data-note="${index}"]`);
         note?.scrollIntoView({ block: "center" });
         note?.classList.add("is-pointed");

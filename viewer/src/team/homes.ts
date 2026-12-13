@@ -10,8 +10,9 @@
 // says what goes there and clicking opens the answer.
 import type { Api } from "../ui/api";
 import { describers } from "../ui/describe";
-import { h } from "../ui/dom";
-import { panelSections } from "../ui/panel";
+import { h, pathText } from "../ui/dom";
+import { glanceFlags } from "../ui/glance";
+import { panelSections, tabRequest } from "../ui/panel";
 import { layers, type FrameExtra } from "../view/layers";
 import { nearestVisible } from "../view/visible";
 import { storyDock } from "../story/dock";
@@ -73,10 +74,13 @@ function find(api: Api, id: string): HomeNode | undefined {
 /** Select the place a home is in and bring its answer into view. */
 export function showHome(api: Api, home: HomeNode): void {
   if (!home.entity || !api.world.entities.has(home.entity)) return;
+  tabRequest.ask("work");
   api.reveal(home.entity);
   api.store.set({ panel: true });
   api.store.flush();
+  tabRequest.settle(api);
   const el = document.querySelector<HTMLElement>(`[data-home="${CSS.escape(home.id)}"]`);
+  if (el instanceof HTMLDetailsElement) el.open = true;
   el?.scrollIntoView({ block: "center" });
   el?.classList.add("is-pointed");
   window.setTimeout(() => el?.classList.remove("is-pointed"), 2400);
@@ -141,19 +145,19 @@ export function homeCard(api: Api, home: HomeNode): HTMLElement {
       "div",
       { class: "command" },
       h("span", { class: "kind" }, "Put it"),
-      h("code", {}, homePattern(home)),
+      pathText(homePattern(home)),
       h("button", { class: "ghost small", title: "Copy", onclick: () => void copy(api, homePattern(home)) }, "copy"),
     ),
     home.limits?.max_kb != null && h("div", { class: "command" }, h("span", { class: "kind" }, "Limit"), h("span", {}, `at most ${home.limits.max_kb} KB`)),
     home.formats?.length ? h("div", { class: "command" }, h("span", { class: "kind" }, "Format"), h("span", {}, home.formats.join(", "))) : null,
-    home.example && h("div", { class: "command" }, h("span", { class: "kind" }, "Like"), h("code", {}, home.example)),
+    home.example && h("div", { class: "command" }, h("span", { class: "kind" }, "Like"), pathText(home.example)),
     owner && h("div", { class: "command" }, h("span", { class: "kind" }, "Ask"), h("span", {}, [owner.name, owner.contact].filter(Boolean).join(", "))),
     home.recipe && h("button", { class: "ghost small", title: "Step through it in the Stories dock", onclick: () => openRecipe(home) }, "▶ Follow the recipe"),
     home.health &&
       h(
         "div",
         { class: `home-health${outliers.length ? " is-broken" : ""}` },
-        h("span", { class: "bar" }, h("i", { style: `width:${home.health.files ? Math.round((home.health.follow / home.health.files) * 100) : 100}%` })),
+        h("span", { class: "meter" }, h("i", { style: `width:${home.health.files ? Math.round((home.health.follow / home.health.files) * 100) : 100}%` })),
         h("span", {}, healthText(home) ?? "No files yet"),
       ),
     outliers.length > 0 &&
@@ -161,8 +165,30 @@ export function homeCard(api: Api, home: HomeNode): HTMLElement {
         "details",
         { class: "home-outliers" },
         h("summary", {}, `${broken(home)} that do not`),
-        h("ul", {}, outliers.slice(0, 12).map((path) => h("li", {}, h("code", {}, path), " ", h("span", { class: "muted" }, whyText(why[path] ?? ""))))),
+        h("ul", {}, outliers.slice(0, 12).map((path) => h("li", {}, pathText(path), " ", h("span", { class: "muted" }, whyText(why[path] ?? ""))))),
       ),
+  );
+}
+
+/**
+ * One home as one line: what it is for, the path pattern and how many files
+ * follow it. Opening the line shows the rest of the card: the summary, limits,
+ * an example, who to ask, the recipe and the files that break it.
+ */
+export function homeLine(api: Api, home: HomeNode): HTMLElement {
+  const off = broken(home);
+  const health = home.health?.files ? `${home.health.follow}/${home.health.files}` : null;
+  return h(
+    "details",
+    { class: `home-line${off ? " is-broken" : ""}`, "data-home": home.id },
+    h(
+      "summary",
+      { title: healthText(home) ?? undefined },
+      h("span", { class: "home-for" }, home.for),
+      health && h("span", { class: "home-count" }, `${health} ${off ? "⚑" : "✓"}`),
+      pathText(homePattern(home)),
+    ),
+    homeCard(api, home),
   );
 }
 
@@ -170,5 +196,12 @@ panelSections.registerAfter("run-it", "homes", (target, api) => {
   if (target.type !== "entity") return null;
   const found = homesIn(api.world, target.entity.id);
   if (!found.length) return null;
-  return h("section", { class: "panel-section team-section" }, h("h3", {}, "Where things go"), found.map((home) => homeCard(api, home)));
+  const section = h("section", { class: "panel-section team-section" }, h("h3", {}, "Where things go"), h("div", { class: "home-lines" }, found.map((home) => homeLine(api, home))));
+  if (found.some((home) => broken(home) > 0)) section.dataset.flag = "homes";
+  return section;
+});
+
+glanceFlags.register("homes", (entity, api) => {
+  const off = homesIn(api.world, entity.id).reduce((n, home) => n + broken(home), 0);
+  return off ? { text: `${off} ${off === 1 ? "file breaks" : "files break"} a rule`, section: "homes" } : null;
 });

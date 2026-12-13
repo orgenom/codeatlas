@@ -308,6 +308,11 @@ export class World {
     return { entities, couplings: this.couplings.length };
   }
 
+  /** Each metric's values along the timeline for one entity, or undefined without a series. */
+  seriesOf(id: string): Readonly<Record<string, (number | null)[]>> | undefined {
+    return this.series.get(id);
+  }
+
   /** The step of the timeline a date falls in: the last date at or before it. -1 before the first. */
   timeIndex(t: number | null = this.time): number {
     const dates = this.timeline?.dates;

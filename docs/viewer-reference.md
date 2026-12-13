@@ -120,11 +120,12 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | 13 | `where` |
 | 14 | `relationships` |
 | 15 | `membership` |
-| 16 | `lifecycle` |
-| 17 | `health` |
-| 18 | `ways-on` |
-| 19 | `code` |
-| 20 | `files` |
+| 16 | `glance` |
+| 17 | `lifecycle` |
+| 18 | `health` |
+| 19 | `ways-on` |
+| 20 | `code` |
+| 21 | `files` |
 
 ## Settings
 

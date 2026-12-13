@@ -28,7 +28,7 @@ import { mixHex } from "../style/themes";
 import type { Api } from "../ui/api";
 import { describers, type Action } from "../ui/describe";
 import { h } from "../ui/dom";
-import { panelSections, reference } from "../ui/panel";
+import { panelActions, panelSections, reference } from "../ui/panel";
 import { layers, type FrameExtra, type LayerContext } from "../view/layers";
 import { ASPECT_TOKENS } from "../view/marks";
 import { DENSE, floorFor, floorsOf, MAX_FLOORS, SYMBOL_TOKENS, xrayStyles, type Floor } from "./styles";
@@ -288,22 +288,29 @@ if (entityDescriber) {
   });
 }
 
+// -- the panel: an X-ray button in the header, and the files ------------------------------
+
+panelActions.register("xray", (target, api) => {
+  if (target.type !== "entity") return null;
+  const id = target.entity.id;
+  const on = api.store.state.xray === id;
+  if (!on && !floorsOf(api.world, id).length) return null;
+  return h("button", { title: on ? "Put it back together (Esc)" : "Pull it apart into its files and symbols (X)", onclick: () => api.xray(on ? null : id) }, on ? "Put back together" : "X-ray");
+});
+
 // -- the panel: the files, for whatever is selected ---------------------------------------
 
 panelSections.register("files", (target, api) => {
   if (target.type !== "entity") return null;
   const id = target.entity.id;
   const floors = floorsOf(api.world, id).filter((f): f is Extract<Floor, { kind: "file" }> => f.kind === "file" && f.measured);
-  const on = api.store.state.xray === id;
-  const canXray = on || floorsOf(api.world, id).length > 0;
-  if (!floors.length && !canXray) return null;
+  // X-ray itself is a button in the header; this section is for the files.
+  if (!floors.length) return null;
   const doc = target.entity.doc;
   return h(
     "section",
     { class: "panel-section xray-files" },
-    h("h3", {}, floors.length ? `Files (${floors.length})` : "Inside"),
-    canXray &&
-      h("button", { class: "ghost small", title: on ? "Put it back together (Esc)" : "Pull it apart into its files and symbols (X)", onclick: () => api.xray(on ? null : id) }, on ? "Put back together" : "X-ray"),
+    h("h3", {}, `Files (${floors.length})`),
     floors.length > 0 &&
       h(
         "div",

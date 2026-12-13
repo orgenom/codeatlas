@@ -85,7 +85,7 @@ try {
     return { glass: f.nodes.filter((n) => n.glass).length, solid: f.nodes.filter((n) => !n.glass).length };
   });
   check("selecting turns everything unrelated to glass", glass.glass > 0 && glass.solid > 1, JSON.stringify(glass));
-  check("the detail panel shows notes", (await page.locator(".panel .notes").count()) > 0);
+  check("the detail panel shows notes", (await page.locator(".panel .notes, .panel .lead-why").count()) > 0);
   const inferred = await page.evaluate(() => {
     const d = window.codeatlas.debug();
     const entity = [...d.world.entities.values()].find((e) => (e.raw.notes ?? []).some((n) => !(n.evidence ?? []).length));
@@ -93,12 +93,17 @@ try {
     return entity?.id ?? null;
   });
   await settle();
-  check("a note without evidence is marked inferred", inferred !== null && (await page.locator(".panel .note.inferred .mark").count()) > 0, String(inferred));
+  check("a note without evidence is marked inferred", inferred !== null && (await page.locator(".panel .note.inferred .mark, .panel .lead-why.inferred").count()) > 0, String(inferred));
   await page.evaluate(() => window.codeatlas.debug().api.select({ type: "entity", id: "todo/server/service" }));
   await settle();
 
   // Evidence opens in the editor through the server, which refuses unknown editors cleanly.
-  const open = page.locator(".panel .ref button").first();
+  // Sources sit folded under each note; open the first that has a file.
+  await page.evaluate(() => {
+    const d = [...document.querySelectorAll(".panel details.sources")].find((x) => x.querySelector(".ref button"));
+    if (d) d.open = true;
+  });
+  const open = page.locator(".panel details.sources[open] .ref button").first();
   if (await open.count()) {
     await open.click();
     await settle(600);
@@ -410,9 +415,9 @@ try {
   await settle(500);
   const card = await page.evaluate(() => {
     const sections = [...document.querySelectorAll(".panel .panel-section h3, .panel section h3")].map((x) => x.textContent);
-    return { sections, owner: document.querySelector(".team-section .owner-name")?.textContent, contact: document.querySelector(".team-section .contact button")?.textContent, links: document.querySelectorAll(".team-links a").length };
+    return { sections, owner: document.querySelector(".team-section .owner-name")?.textContent, contact: document.querySelector(".team-section .owner-from")?.textContent, links: document.querySelectorAll(".team-links a").length };
   });
-  check("the panel names the owning team and how to reach it", card.owner === "Notifications" && card.contact === "#todo-notify", JSON.stringify(card));
+  check("the panel names the owning team and how to reach it", card.owner === "Notifications" && /ask #todo-notify/.test(card.contact ?? ""), JSON.stringify(card));
   check("the team comes first, right after the header", card.sections[0] === "Who looks after it", JSON.stringify(card.sections));
   check("links open from the panel", card.links >= 1);
   await page.screenshot({ path: resolve(repo, "viewer/shots/team-card.png") }).catch(() => {});
@@ -422,7 +427,10 @@ try {
   await page.evaluate(() => window.codeatlas.debug().store.set({ filter: "" }));
   await page.evaluate(() => window.codeatlas.debug().api.select({ type: "entity", id: "todo/server" }));
   await settle(500);
-  check("a repository shows its run-it card", (await page.locator(".run-it .command code").count()) === 3);
+  // Run it sits under the Work on it tab: the most-wanted command large, the rest folded under it.
+  await page.locator(".panel-tabs button", { hasText: "Work on it" }).click();
+  await settle(200);
+  check("a repository shows its run-it card", (await page.locator(".run-it .command.big code").count()) === 1 && (await page.locator(".run-it .command code").count()) === 3);
 
   // -- team knowledge: questions, homes, decisions, roles, guides ----------------------
   await page.keyboard.press("Escape");

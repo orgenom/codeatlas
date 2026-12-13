@@ -8,7 +8,7 @@
 import type { Api } from "../ui/api";
 import { describers } from "../ui/describe";
 import { h } from "../ui/dom";
-import { panelSections, reference } from "../ui/panel";
+import { panelSections, tabRequest, reference } from "../ui/panel";
 import { layers, type FrameExtra } from "../view/layers";
 import { nearestVisible } from "../view/visible";
 import { decisionsFor, knowledge, stillHolds, type DecisionNode } from "./knowledge";
@@ -55,9 +55,11 @@ const find = (api: Api, id: string) => knowledge(api.world).decisions.find((d) =
 export function showDecision(api: Api, decision: DecisionNode): void {
   const target = decision.affects.find((id) => api.world.entities.has(id));
   if (!target) return;
+  tabRequest.ask("overview");
   api.reveal(target);
   api.store.set({ panel: true });
   api.store.flush();
+  tabRequest.settle(api);
   const el = document.querySelector<HTMLElement>(`[data-decision="${CSS.escape(decision.id)}"]`);
   el?.scrollIntoView({ block: "center" });
   el?.classList.add("is-pointed");

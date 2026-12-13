@@ -78,3 +78,14 @@ export function safeUrl(url: string | null | undefined): string | null {
 export function add(parent: Element, ...children: Child[]): void {
   append(parent, children);
 }
+
+/** A file path that may break only after a slash, never inside a name. */
+export function pathText(text: string): HTMLElement {
+  const parts = text.split("/");
+  const out = h("code", { class: "path" });
+  parts.forEach((part, i) => {
+    out.append(part + (i < parts.length - 1 ? "/" : ""));
+    if (i < parts.length - 1) out.append(document.createElement("wbr"));
+  });
+  return out;
+}

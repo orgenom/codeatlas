@@ -36,7 +36,8 @@ import { themes } from "./style/themes";
 import { clocks } from "./time/clock";
 import { barTrays, findAnswers } from "./ui/answers";
 import { describer, describers, extendCard } from "./ui/describe";
-import { panelSections } from "./ui/panel";
+import { glanceFlags, glanceTiles } from "./ui/glance";
+import { panelActions, panelPlaces, panelSections } from "./ui/panel";
 import { xrayStyles } from "./xray/styles";
 import { h } from "./ui/dom";
 import { settings } from "./ui/settings";
@@ -64,6 +65,17 @@ export const viewer = {
   cameras,
   themes,
   panelSections,
+  /**
+   * Version 2. Which tab of the details panel a section sits under, by section id: "top" (above
+   * the tabs), "overview", "connections", "work" or "numbers". A section not listed goes on Overview.
+   */
+  panelPlaces,
+  /** Version 2. Buttons in the panel's header (Open inside, Centre, Trace, Copy link, X-ray). */
+  panelActions,
+  /** Version 2. The four tiles under the panel's name: each source offers one tile; the lowest orders win. */
+  glanceTiles,
+  /** Version 2. One-line warnings under the tiles (hotspot, no owner, broken rule); each can jump to its section. */
+  glanceFlags,
   /** Other ways to draw a thing pulled apart (X-ray), by layout name. The circuit takes a chip's lid off. */
   xrayStyles,
   settings,

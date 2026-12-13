@@ -8,12 +8,12 @@
   gap: 6px;
   padding: 4px 8px;
   font-size: 12.5px;
-  max-width: calc(100vw - 420px);
+  max-width: calc(100vw - var(--panel-w, 360px) - 60px);
   flex-wrap: wrap;
 }
 .chrome:has(> .panel:not([hidden])) > .live-bar,
 .chrome:has(> .panel:not([hidden])) > .live-tray {
-  right: 344px;
+  right: calc(var(--panel-w, 360px) + 24px);
 }
 .live-dot {
   display: inline-flex;
