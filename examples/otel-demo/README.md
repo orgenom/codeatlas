@@ -62,10 +62,14 @@ the store they name (`db.system.name`, `messaging.destination.name`).
 `codeatlas live unplaced examples/otel-demo/otel-demo.atlas.json --listen 60`
 prints whatever could not be placed, as rules to fill in.
 
-**Not yet checked against a real run.** The placement was tested with
-`build/send_like_demo.py`, which posts spans with the demo's service names and
-span name shapes: all were placed. The demo's images could not be pulled where
-this atlas was made.
+The collector's own logs land on `otel-collector` (its image's default
+`service.name` is `otelcol-contrib`), the Valkey file log on Valkey, and the
+Postgres receiver's query samples on Postgres through a rule in the live file.
+
+**Checked against a real run** of `make start` (images 3.2.0, Docker Desktop on
+Windows): over a minute, about 12,000 spans and logs arrived and none was left
+unplaced. 29 parts light up. The AI parts stay dark because the agent runs only
+with `make start-agentic`, so the load generator's calls to it fail.
 
 ## The simulated traffic
 

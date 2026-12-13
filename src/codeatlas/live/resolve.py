@@ -104,6 +104,12 @@ NOT_RUNNING = frozenset(
 )
 _PARAM = re.compile(r"\{[^}]*\}|<[^>]*>|:[A-Za-z_][\w]*|\[[^\]]*\]")
 _SLUG = re.compile(r"[^a-z0-9]+")
+#: Folders that hold other people's packages. A path through one is not the project's code,
+#: however its tail reads: `.../site-packages/requests/internal/x.py` is not `internal/`.
+VENDORED = frozenset({"site-packages", "dist-packages", "node_modules", ".cargo"})
+#: A Go module at a version (`exporterhelper@v0.166.0`), as the module cache and -trimpath
+#: builds both write it. The main module never carries a version in its paths.
+_GO_MODULE_AT = re.compile(r"@v\d")
 
 
 @dataclass(frozen=True)
@@ -164,6 +170,11 @@ def path_parts(path: str) -> list[str]:
     if "://" in path:
         path = path.split("://", 1)[1].split("/", 1)[-1]
     return [p for p in path.split("/") if p and p != "."]
+
+
+def vendored(parts: list[str]) -> bool:
+    """Whether a runtime path runs through someone else's package."""
+    return any(p in VENDORED or _GO_MODULE_AT.search(p) for p in parts)
 
 
 def module_of(path: str) -> str | None:
@@ -404,7 +415,7 @@ class Resolver:
     ) -> str | None:
         """The entity whose source covers a runtime file path most specifically."""
         parts = path_parts(path)
-        if not parts:
+        if not parts or vendored(parts):
             return None
         best: list[_PathEntry] = []
         best_len = 0

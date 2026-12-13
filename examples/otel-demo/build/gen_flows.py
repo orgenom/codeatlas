@@ -413,5 +413,11 @@ rt = {k: {"service": v} for k, v in svc.items()}
 rt[SV + "/currency"]["spans"] = ["Currency/*"]  # src/currency/src/server.cpp builds its span names by hand
 C("src/currency/src/server.cpp", 'std::string span_name = "Currency/GetSupportedCurrencies";')
 rt[AI + "/agent"]["routes"] = ["POST /prompt"]  # FastAPI route added through a variable
+# The collector's own logs and the logs it reads for others. otelcol-contrib is the contrib image's
+# default service.name (the image is set in .env); valkey-cart is set on the file log receiver.
+rt[TE + "/collector"] = {"service": "otelcol-contrib"}
+C(".env", "COLLECTOR_CONTRIB_IMAGE=ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-contrib:")
+rt["shop/data/valkey"] = {"service": "valkey-cart"}
+C("src/otel-collector/otelcol-config.yml", "service.name: valkey-cart")
 write("91-shop.runtime-services.json", entities=[{"id": k, "runtime": v} for k, v in rt.items()])
 done()

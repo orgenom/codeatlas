@@ -17,8 +17,10 @@ its parent before it is counted as arriving from outside.
 from __future__ import annotations
 
 import queue
+import sys
 import threading
 import time
+import traceback
 from collections import OrderedDict, deque
 from dataclasses import asdict
 from pathlib import Path
@@ -258,12 +260,14 @@ class Ingestor:
 
     def flush(self, now: float) -> None:
         """Children whose parents never came arrived from outside."""
+        # Settling one span settles the spans held below it, so a key listed here may be gone
+        # by the time the loop reaches it.
         for parent in [p for p, kids in self.pending.items() if now - kids[0][2] > PARENT_WAIT]:
-            for child, entity, _ in self.pending.pop(parent):
+            for child, entity, _ in self.pending.pop(parent, []):
                 self._arrive(None, child, entity, now)
         for above in [p for p, kids in self.held.items() if now - kids[0][3] > PARENT_WAIT]:
             self.waiting.discard(above)
-            for a, b, event, _, inside in self.held.pop(above):
+            for a, b, event, _, inside in self.held.pop(above, []):
                 self._settle(None, a, b, event, inside)
 
     # -- out -----------------------------------------------------------------------------
@@ -495,14 +499,24 @@ class Hub:
     def _ticker(self) -> None:
         n = 0
         last_history = 0.0
+        seen: set[str] = set()
         while not self.stop_event.wait(self.tick):
             n += 1
             now = time.time()
-            with self.lock:
-                self.ingestor.flush(now)
-                delta = self.ingestor.agg.take_delta()
-                full = n % self.state_every == 0 or now - last_history >= self.history_every
-                snap = self._state(now) if full else None
+            try:
+                with self.lock:
+                    self.ingestor.flush(now)
+                    delta = self.ingestor.agg.take_delta()
+                    full = n % self.state_every == 0 or now - last_history >= self.history_every
+                    snap = self._state(now) if full else None
+            except Exception:  # noqa: BLE001 - one bad tick must not leave the page waiting forever
+                report = traceback.format_exc()
+                if report not in seen:
+                    seen.add(report)
+                    print(
+                        f"codeatlas live: a tick failed and was skipped\n{report}", file=sys.stderr
+                    )
+                continue
             message: dict[str, Any] = {
                 "type": "tick",
                 "t": round(now, 3),

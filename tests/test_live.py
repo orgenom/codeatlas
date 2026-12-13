@@ -279,6 +279,57 @@ def test_spans_become_links_and_arrivals(atlas: dict[str, Any]) -> None:
     assert ing.snapshot(now)["entities"]["todo/server/mailer"]["w"][0][0] == 1
 
 
+def test_paths_through_other_peoples_packages_are_not_the_projects(atlas: dict[str, Any]) -> None:
+    r = Resolver(atlas)
+    assert r.by_path("/srv/app/api.py") == "todo/server/api"
+    # The same tail inside a dependency is not this project's file, nor its folder.
+    assert r.by_path("/usr/lib/python3/site-packages/app/api.py") is None
+    assert r.by_path("/web/node_modules/app/api.py") is None
+    assert r.by_path("go.example.io/lib/helper@v0.166.0/app/api.py") is None
+    assert r.by_path("/go/pkg/mod/go.example.io/x@v1.2.0/app/other.py") is None
+
+
+def test_flush_survives_a_held_chain_that_settles_itself(atlas: dict[str, Any]) -> None:
+    # Children first, then their parent late, then its parent never: what a real collector
+    # sends when services batch on their own clocks. Settling the first held span settles the
+    # ones below it too, so the flush must not look them up again.
+    ing = Ingestor(Resolver(atlas), LiveConfig())
+    t0 = time.time()
+    where = {"code.file.path": "app/api.py"}
+    a = span("a", where, trace_id="t", span_id="A", parent_id="H", time=t0)
+    b = span("b", where, trace_id="t", span_id="B", parent_id="A", time=t0)
+    c = span("c", where, trace_id="t", span_id="C", parent_id="B", time=t0)
+    ing.ingest([a, b, c], t0)
+    h = span("h", where, trace_id="t", span_id="H", parent_id="G", time=t0 + 1.5)
+    ing.ingest([h], t0 + 1.5)
+    ing.flush(t0 + 2.5)  # A and B have waited long enough, H has not
+    ing.flush(t0 + 10)
+    assert not ing.held and not ing.pending and not ing.waiting
+
+
+def test_a_failing_tick_does_not_stop_the_ticks(atlas: dict[str, Any], tmp_path: Path) -> None:
+    path = tmp_path / "tiny.atlas.json"
+    path.write_text(json.dumps(atlas), encoding="utf-8")
+    hub = make_hub(path, live=True, use_profile=False, otlp_port=0)
+    hub.tick = 0.01
+    broken = {"n": 0}
+
+    def flush(_now: float) -> None:
+        broken["n"] += 1
+        if broken["n"] == 1:
+            raise KeyError("boom")
+
+    hub.ingestor.flush = flush  # type: ignore[method-assign]
+    sub = hub.subscribe()
+    hub.start()
+    try:
+        message = sub.get(timeout=2)
+    finally:
+        hub.stop()
+    assert message and message["type"] == "tick"
+    assert broken["n"] >= 2
+
+
 def test_errors_group_into_issues_and_logs_are_kept(atlas: dict[str, Any]) -> None:
     ing = Ingestor(Resolver(atlas), parse({"redact": ["secret-\\w+"]}))
     now = time.time()

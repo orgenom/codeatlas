@@ -65,7 +65,7 @@ def lim(kind, s, where):
 
 def write(name, **sections):
     out = WORK / "fragments" / name
-    out.write_text(json.dumps({k: v for k, v in sections.items() if v}, indent=1) + "\n")
+    out.write_text(json.dumps({k: v for k, v in sections.items() if v}, indent=1) + "\n", newline="\n")
     print(f"{name}: " + ", ".join(f"{len(v)} {k}" for k, v in sections.items() if v))
 
 def done():
