@@ -240,8 +240,10 @@ try {
   check("the orbit camera swings around what it points at", differs(was.q, now.q) && differs(was.p, now.p));
   await page.evaluate(() => window.codeatlas.debug().store.set({ camera: "free" }));
 
-  // A still scene is not redrawn. Motion is switched off so no looping animation asks for frames.
-  await page.evaluate(() => window.codeatlas.debug().store.set({ motion: false }));
+  // A still scene is not redrawn. Motion is switched off so no looping animation asks for frames, and
+  // Live is hidden: with the simulator connected it is on by itself, and each tick is new data to draw.
+  const showBefore = await page.evaluate(() => [...window.codeatlas.debug().store.state.show]);
+  await page.evaluate(() => window.codeatlas.debug().store.set({ motion: false, show: new Set() }));
   await page.mouse.move(5, 5);
   await settle(800);
   const drawn = await page.evaluate(async () => {
@@ -251,7 +253,7 @@ try {
     return scene.stats().renders - before;
   });
   check("nothing is drawn while nothing changes", drawn === 0, `${drawn} frames in a second`);
-  await page.evaluate(() => window.codeatlas.debug().store.set({ motion: true }));
+  await page.evaluate((show) => window.codeatlas.debug().store.set({ motion: true, show: new Set(show) }), showBefore);
 
   // Switching layout keeps everything on screen.
   for (const [strategy, mode] of [["districts", "ground"], ["constellation", "space"], ["circuit", "ground"], ["factory", "ground"]]) {
@@ -331,9 +333,7 @@ try {
   await page.mouse.click(found["entity.body"].x, found["entity.body"].y, { button: "right" });
   await settle(300);
   const items = await page.locator(".menu .menu-item").allInnerTexts();
-  check("a right click offers what can be done with the thing", items.some((i) => i.startsWith("Trace")), items.join(" | "));
-  // The two traces fold under one Trace row, which opens them in place.
-  await page.locator(".menu .menu-item", { hasText: "Trace" }).first().click();
+  check("a right click offers what can be done with the thing", items.includes("Trace what this feeds"), items.join(" | "));
   await page.locator(".menu .menu-item", { hasText: "Trace what this feeds" }).click();
   await settle();
   const traced = await page.evaluate(() => ({ focus: window.codeatlas.debug().frame().focus, trace: window.codeatlas.debug().store.state.trace }));

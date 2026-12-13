@@ -344,12 +344,19 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     renderFoot();
   }
 
+  /**
+   * Next and Back go one stop at a time in an open chapter, and always in a lone
+   * flow: a flow by itself is one chapter, so there each step is its own stop.
+   */
+  const stepping = (): boolean => opened || Boolean(story?.lone);
+  const stepStops = (): number[] => (story?.lone ? stops.map((_, i) => i).filter((i) => i > 0) : (board?.parts.flatMap((p) => p.keys) ?? []));
+
   /** Next: the next chapter, ridden. In an open chapter, the next key stop. */
   function next(): void {
     if (!board) return;
     halt();
-    if (opened && cursor >= 0) {
-      const key = board.parts.flatMap((p) => p.keys).find((k) => k > cursor);
+    if (stepping() && cursor >= 0) {
+      const key = stepStops().find((k) => k > cursor);
       if (key != null) go(key);
       return;
     }
@@ -360,8 +367,8 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     if (!board || !story) return;
     halt();
     if (overview()) return;
-    if (opened) {
-      const key = board.parts.flatMap((p) => p.keys).filter((k) => k < cursor).pop();
+    if (stepping()) {
+      const key = stepStops().filter((k) => k < cursor).pop();
       return go(key ?? (story.lone ? 0 : -1));
     }
     const p = partIndex();
@@ -633,7 +640,7 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     const homes = story ? new Set(flows.flatMap((f) => f.steps.map((s) => homeOf(world, s.at))).filter(Boolean)) : new Set();
     const parts = board?.parts.length ?? 0;
     const p = partIndex();
-    const atEnd = !board || (!overview() && p >= parts - 1 && (!opened || cursor >= (board.parts[p]?.keys.at(-1) ?? 0)));
+    const atEnd = !board || (!overview() && p >= parts - 1 && (!stepping() || cursor >= (board.parts[p]?.keys.at(-1) ?? 0)));
     add(
       head,
       h("button", { class: "ghost", title: "All stories and flows", "aria-label": "All stories and flows", onclick: () => closeStory() }, "☰"),
@@ -666,6 +673,7 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
           "Detail",
         ),
       story &&
+        !story.lone &&
         h(
           "button",
           {
@@ -678,7 +686,7 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
           opened ? "Stops" : "Chapters",
         ),
       story && h("button", { class: "ghost", title: "Back to the whole route", "aria-label": "Back to the whole route", disabled: overview(), onclick: () => go(story!.lone ? 0 : -1) }, "⏮"),
-      story && h("button", { class: "ghost step", title: opened ? "One stop back (Left arrow)" : "The chapter before (Left arrow)", "aria-label": "Previous", disabled: overview(), onclick: prev }, "‹"),
+      story && h("button", { class: "ghost step", title: stepping() ? "One stop back (Left arrow)" : "The chapter before (Left arrow)", "aria-label": "Previous", disabled: overview(), onclick: prev }, "‹"),
       story &&
         !overview() &&
         h(
@@ -686,7 +694,7 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
           { class: "play", title: part()?.kind === "choice" ? "Play on down the avenue picked (Space)" : "Play chapter after chapter (Space)", "aria-pressed": String(playing), disabled: !playing && atEnd, onclick: togglePlay },
           playing ? "⏸ Pause" : overview() ? "▶ Start" : "▶ Play",
         ),
-      story && h("button", { class: "ghost step", title: opened ? "One stop on (Right arrow)" : "The next chapter (Right arrow)", "aria-label": "Next", disabled: atEnd, onclick: next }, "›"),
+      story && h("button", { class: "ghost step", title: stepping() ? "One stop on (Right arrow)" : "The next chapter (Right arrow)", "aria-label": "Next", disabled: atEnd, onclick: next }, "›"),
       story &&
         h(
           "button",
@@ -999,7 +1007,11 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
       add(foot, bar);
     }
     const k = now.keys.indexOf(cursor);
-    const where = [`Chapter ${p + 1} of ${board.parts.length}`, now.keys.length > 1 ? (k >= 0 ? `stop ${k + 1} of ${now.keys.length}` : "between stops") : null].filter(Boolean).join(" · ");
+    // A lone flow is one chapter: there every step is a stop, counted as the flow counts them.
+    const where =
+      story.lone && beat.kind === "flow"
+        ? `Step ${at.step} of ${beat.flow.steps.length}`
+        : [`Chapter ${p + 1} of ${board.parts.length}`, now.keys.length > 1 ? (k >= 0 ? `stop ${k + 1} of ${now.keys.length}` : "between stops") : null].filter(Boolean).join(" · ");
     const loops = at.loops.map((l) => {
       const repeat = [...walk(story!.beats)].find((b) => b.path === l.path);
       return h(
@@ -1011,7 +1023,7 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
       );
     });
     const step = beat.kind === "flow" && at.step ? beat.flow.steps[at.step - 1] : undefined;
-    const hidden = board.folded.get(cursor) ?? 0;
+    const hidden = story.lone ? 0 : (board.folded.get(cursor) ?? 0);
     const inside = hidden && step ? world.entities.get(componentOf(world, step.at))?.raw.name : null;
     add(
       foot,

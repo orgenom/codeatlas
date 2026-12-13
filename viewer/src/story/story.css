@@ -572,7 +572,7 @@ button.story-at:hover {
 .story-overlay {
   position: fixed;
   inset: 0;
-  pointer-events: none;
+  pointer-events: none !important;
   z-index: 1;
   --x: 50%;
   --y: 50%;
@@ -584,6 +584,8 @@ button.story-at:hover {
 .story-spot,
 .story-ring,
 .story-spot-name {
+  /* The chrome hands pointer events back to its children: these must never take a click from the map. */
+  pointer-events: none !important;
   opacity: 0;
   transition: opacity 0.35s ease;
 }
