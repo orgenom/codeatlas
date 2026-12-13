@@ -2,79 +2,99 @@
 //
 // The stock X-ray (xray/index.ts) stacks a thing's files as floors above it,
 // which on a board reads as a tower standing on a chip. A chip is opened the
-// other way: the lid comes off and the die is there to read. So above the
-// part floats a tray with its die on it:
+// other way: above the part floats a small breakout board, the part's insides
+// laid out on it the way the map lays out parts (x-ray card study, round 15:
+// 1B 2C 3B 4B 5B 6B 7C 8B 9B 10B 11B 12B):
 //
-//   the strip    behind the die, the lid slid back: the part's name, its
-//                kind, technology and size
-//   the die      one region per file, its area the file's lines of code and
-//                its colour as in the stock X-ray (tests in the "how" colour,
-//                the rest calm to warm by branch density), named in print
-//   cells        one per symbol inside its file's region, its area the
-//                symbol's lines. A public symbol stands high and bright, a
-//                private one low and dim, each in the colour of its kind
-//   studs        TODO and FIXME markers along a region's near edge
-//   pips         notes whose evidence cites the file, on the region's corner
-//   pads         one gold pad per link on the die's edge, named beside it:
+//   the board    in the part's own colour, darkened, with plated edges and a
+//                mounting hole in each corner; its name printed in the back
+//                corner and its kind, technology and size under it (3B)
+//   chips        one per file, its area the file's lines of code, a black
+//                package with its name on top (4B). An empty file is an
+//                unfitted footprint. A long thin chip has its name along it
+//   pins         one leg per symbol down the file's sides in line order (5B):
+//                public ones long and gold, private ones short and tin, each
+//                with a dot in its kind's colour and its name beside it (6B:
+//                the metals carry the look, colour is kept for kinds)
+//   parts        a container shows each child as the part it is on the map,
+//                named, with its size and what is inside it (11B)
+//   LEDs         one lit per note on the file its evidence cites (12B)
+//   legs         one gull-wing leg per link out of the board's sides (7C):
 //                what uses the part on the left, what it uses on the right,
-//                the busiest first. A link whose evidence cites a measured
-//                file is bonded to that file's region
+//                the busiest first, each named past its leg's tip on a dark
+//                backing. A copper trace with 45° bends runs from the leg to
+//                the file the link's evidence cites (8B)
+//   flex         an amber flex cable from the part's back edge up to the
+//                board, as a lifted board stays connected (9B)
 //
-// Most atlases have no measured files, only the paths they cite, and a die of
-// one blank region says nothing. Such a part gets a smaller die in its own
-// colour with what the atlas does know written on it: what the part is for,
-// then each note on a line of its own behind its pip. A thing with nothing
-// inside at all (a person, an outside service) opens the same way.
+// Most atlases have no measured files, only the paths they cite. Such a part
+// shows itself, drawn as on the map, with what the atlas does know printed
+// under it: the paths it cites, what the part is for, then each note behind
+// its LED (10B). A thing with nothing inside at all opens the same way.
 //
-// The tray stands clear of anything taller under it, and things under it go
-// unnamed while it is open (view/compose.ts), so nothing pokes through or
-// lies over it. A container with no files of its own shows its children as
-// the cells, and each can be opened in turn. Every piece answers to the
-// pointer exactly as in the stock X-ray: the same refs, so the same cards.
+// The board is bigger than the part (2C), so names fit, and its sides are only
+// as wide as the legs need. It stands clear of anything taller under it, and
+// things under it go unnamed while it is open (view/compose.ts). Every piece
+// answers to the pointer as in the stock X-ray: the same refs, so the same cards.
 //
 // What a click does is shown before the click (opening-up study, round 14,
-// pick 2B): every spot that acts has a fine light rim, a pad's whole row (pad
-// and name) answers for its link, and the tray's front edge prints the key,
-// "gold pads: links · squares: notes · plates: files". A tab at the end of the
-// lid strip puts the part back together (pick 9B).
+// pick 2B): every spot that acts has a fine light rim, a link's whole row (leg
+// and name) answers for it, and the board's front edge prints the key. A tab
+// at the back right corner puts the part back together (pick 9B).
 import type { Vec3 } from "../layout/types";
 import type { DataRef } from "../scene/dataref";
 import { mixHex } from "../style/themes";
 import type { FrameExtra, LayerContext } from "../view/layers";
 import { ASPECT_TOKENS } from "../view/marks";
-import { DENSE, floorFor, SYMBOL_TOKENS, xrayStyles, type Floor } from "../xray/styles";
-import { GOLD, PACKAGE } from "./kit";
+import { floorFor, SYMBOL_TOKENS, xrayStyles, type Floor } from "../xray/styles";
+import { COPPER, GOLD, PACKAGE, TIN } from "./kit";
 
 export const DECAP = {
-  /** How far above the part the die floats, and how much bigger than the part it is drawn (never smaller than `least`). */
+  /** How far above the part the board floats. */
   lift: 0.7,
+  /** The die: the part's size times `grow`, at least `least`, at most `most` (or the part's longer side), never more oblong than `oblong` to one. */
   grow: 1.7,
   least: 2.6,
-  /** The die is never longer than this, however big the part, and never more oblong than `oblong` to one. */
   most: 7,
   oblong: 1.5,
-  /** However long the part (the kernel's include/ is 146 long and 8 deep), its tray is never longer than this: it is read, not laid over the board. */
-  biggest: 28,
-  /** A part the atlas has no measured files for gets a die this size: there is less to lay out on it. */
+  /** Then drawn `bigger` again, so file and symbol names fit (round 15, 2C): never under `smallest` nor over `largest`. */
+  bigger: 1.5,
+  smallest: 3.6,
+  largest: 9,
+  /** A part the atlas has no measured files for gets a die this wide (before `bigger`): there is less to lay out on it. */
   plain: 3.2,
-  /** The strip behind the die that carries the name, and the frame either side that carries the connections. */
-  title: 0.66,
-  frame: 2.2,
-  /** Room one connection takes along the frame, at most and at least. Past the least, the rest are counted. */
+  /** The board's thickness, and its margins: behind the die for the name, in front for the key, beside it for the legs. */
+  board: 0.08,
+  back: 0.78,
+  front: 0.2,
+  key: 0.26,
+  legs: 0.42,
+  bare: 0.3,
+  /** Room one link takes down a side, at most and at least. Past the least, the rest are counted. */
   pitch: 0.34,
   tight: 0.2,
-  tray: 0.05,
-  gap: 0.04,
-  /** The key printed along the tray's front edge, and the tab at the end of the lid strip that puts the part back. */
-  key: 0.26,
+  /** Between chips, so their legs fit. */
+  gap: 0.16,
+  /** A chip's height, and the most legs one chip carries (the biggest symbols are kept). */
+  chip: 0.09,
+  pins: 40,
+  /** The tab at the back right corner that puts the part back. */
   tab: 0.95,
   /** How far a rim stands out round what it marks. */
   rim: 0.035,
-  /** Most cells drawn in one file's region. The biggest are kept. */
-  cells: 36,
   /** The smallest share of the die a file gets, so a tiny file can still be pointed at. */
   floor: 0.03,
 };
+
+/** The colours of a breakout board: the silkscreen, its fainter second line, the flex cable, the backing behind leg names. */
+const SILK = "#eef2f8";
+const FLEX = "#c8882a";
+const FLEX_LINE = "#e0a54a";
+const BACKING = "#0a0c10";
+const HOLE = "#050608";
+const CHIP_BODY = "#15171c";
+const CHIP_NAME = "#c9ced8";
+const CHIP_FACTS = "#8d94a1";
 
 interface Rect {
   x: number;
@@ -119,6 +139,9 @@ export function wrap(text: string, chars: number, lines: number): string[] {
   return out;
 }
 
+/** Rough width of a line of print, in scene units: the viewer's condensed sans and its mono run near half their height a letter. */
+const printWidth = (text: string, height: number) => text.length * height * 0.5;
+
 xrayStyles.register("circuit", (ctx: LayerContext, id: string, floors: Floor[]): FrameExtra[] => {
   const { world, boxes, tokens, bundles, lookOf, nameOf } = ctx;
   const box = boxes.get(id)!;
@@ -131,9 +154,11 @@ xrayStyles.register("circuit", (ctx: LayerContext, id: string, floors: Floor[]):
   const extras: FrameExtra[] = [];
 
   const [cx, , cz] = box.center;
-  const top = box.center[1] + box.size[1] / 2;
-  const partColor = String(lookOf?.(id).params.color ?? calm);
+  const partTop = box.center[1] + box.size[1] / 2;
+  const look = lookOf?.(id);
+  const partColor = String(look?.params.color ?? calm);
   const measured = floors.some((f) => f.kind !== "file" || f.measured);
+  const faint = mixHex(SILK, partColor, 0.45);
 
   // Who it talks to: one line per link drawn to or from it, those that leave it on the right.
   const within = (other: string) => {
@@ -149,124 +174,240 @@ xrayStyles.register("circuit", (ctx: LayerContext, id: string, floors: Floor[]):
     })
     .sort((p, q) => q.bundle.rels.length - p.bundle.rels.length || p.name.localeCompare(q.name));
   const sides = [links.filter((l) => !l.out), links.filter((l) => l.out)] as const;
+  const linkName = (l: (typeof links)[number]) => (l.bundle.rels.length > 1 ? `${l.name} ×${l.bundle.rels.length}` : l.name);
 
-  // The die: as oblong as the part up to a point, big enough to read, and small when there is little to lay out.
+  // The die: as oblong as the part up to a point, then bigger so names fit, and smaller when there is little to lay out.
   const longer = Math.max(box.size[0], box.size[2]);
-  const base = measured ? Math.min(Math.max(DECAP.least, longer * DECAP.grow), Math.max(DECAP.most, longer), DECAP.biggest) : DECAP.plain;
+  const grown = Math.min(DECAP.largest, Math.min(Math.max(DECAP.least, longer * DECAP.grow), Math.max(DECAP.most, longer)) * DECAP.bigger);
+  const base = Math.max(DECAP.smallest, Math.min(grown, Math.max(DECAP.most, longer)));
   const aspect = Math.min(DECAP.oblong, Math.max(1 / DECAP.oblong, box.size[0] / Math.max(0.01, box.size[2])));
-  // What there is to say about a part nobody measured: what it is for, then its notes, a line each.
+  // What there is to say about a part nobody measured: the paths it cites, what it is for, then its notes, a line each.
   const notes = (entity.raw.notes ?? []).slice(0, 24);
   const LINE = 0.29;
-  const chars = Math.floor((DECAP.plain - 0.3) / (0.19 * 0.5));
+  const plainW = DECAP.plain * DECAP.bigger;
+  const chars = Math.floor((plainW - 0.3) / (0.19 * 0.5));
   const about = measured ? [] : wrap(String(entity.raw.summary ?? ""), chars, 4);
   const said = measured ? [] : notes.slice(0, 6).map((note) => wrap(note.text, chars - 2, 2));
-  const need = 0.75 + (about.length + said.reduce((a, lines) => a + lines.length, 0)) * LINE + (said.length ? 0.2 : 0);
+  const citedShown = measured ? [] : floors.slice(0, 6);
+  const own3d = Math.min(1.3, 1.5);
+  const need = 0.75 + own3d + citedShown.length * 0.24 + (citedShown.length ? 0.25 : 0) + (about.length + said.reduce((a, lines) => a + lines.length, 0)) * LINE + (said.length ? 0.2 : 0);
   const busiest = Math.max(sides[0].length, sides[1].length);
   const [W, D] = measured
     ? aspect >= 1 ? [base, base / aspect] : [base * aspect, base]
-    : [DECAP.plain, Math.min(DECAP.most, Math.max(1.3, need, 0.6 + Math.min(busiest, 8) * DECAP.pitch))];
-  const frames = [sides[0].length ? DECAP.frame : 0, sides[1].length ? DECAP.frame : 0] as const;
-  const trayW = W + 0.16 + frames[0] + frames[1];
-  const trayX = cx + (frames[1] - frames[0]) / 2;
-  const trayD = D + 0.16 + DECAP.title + DECAP.key;
-  const trayZ = cz - DECAP.title / 2 + DECAP.key / 2;
-  // Above the part, and clear of anything taller that stands under the tray.
-  let y0 = top + DECAP.lift;
+    : [plainW, Math.min(DECAP.most + 1.5, Math.max(1.3, need, 0.6 + Math.min(busiest, 8) * DECAP.pitch))];
+
+  // The board: the die, room behind it for the name and in front for the key, and each side as wide as its legs need.
+  const margin = (s: 0 | 1) => (sides[s].length ? DECAP.legs : DECAP.bare);
+  const x0 = cx - W / 2 - margin(0);
+  const x1 = cx + W / 2 + margin(1);
+  const z0 = cz - D / 2 - DECAP.back;
+  const z1 = cz + D / 2 + DECAP.front + DECAP.key;
+  const CW = x1 - x0;
+  const CD = z1 - z0;
+  const CX = (x0 + x1) / 2;
+  const CZ = (z0 + z1) / 2;
+  // Each side's names stand past the legs, off the board, as wide as the longest.
+  const nameRoom = sides.map((side) =>
+    side.length ? Math.min(3, Math.max(printWidth(`USED BY ${side.length}`, 0.11), ...side.map((l) => printWidth(linkName(l), 0.17)))) + 0.3 : 0,
+  );
+  const reach = [x0 - (nameRoom[0] ? nameRoom[0] + 0.34 : 0), x1 + (nameRoom[1] ? nameRoom[1] + 0.34 : 0)];
+  // Above the part, and clear of anything taller that stands under the board or its names.
+  let y0 = partTop + DECAP.lift;
+  const midX = (reach[0]! + reach[1]!) / 2;
+  const halfX = (reach[1]! - reach[0]!) / 2;
   for (const [other, b] of boxes) {
-    if (other === id || !b.station || Math.abs(b.center[0] - trayX) > trayW / 2 + b.size[0] / 2 || Math.abs(b.center[2] - trayZ) > trayD / 2 + b.size[2] / 2) continue;
+    if (other === id || !b.station || Math.abs(b.center[0] - midX) > halfX + b.size[0] / 2 || Math.abs(b.center[2] - CZ) > CD / 2 + b.size[2] / 2) continue;
     y0 = Math.max(y0, b.center[1] + b.size[1] / 2 + 0.25);
   }
-  // The tray the die lies in, and four posts down to the part it came out of.
-  extras.push({ kind: "box", key: key("tray"), ref: own, center: [trayX, y0 + DECAP.tray / 2, trayZ], size: [trayW, DECAP.tray, trayD], color: mixHex(PACKAGE, token("surface"), 0.25), opacity: 1 });
-  for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
-    extras.push({ kind: "tube", key: key(`post:${sx}:${sz}`), ref: own, points: [[cx + (sx * box.size[0]) / 2, top, cz + (sz * box.size[2]) / 2], [cx + (sx * W) / 2, y0, cz + (sz * D) / 2]], radius: 0.012, color: token("muted"), opacity: 0.55 });
-  }
-  // The lid, slid back: a strip behind the die with the part's name, and what kind of thing it is.
-  const lid: Vec3 = [trayX, y0 + DECAP.tray + 0.03, cz - D / 2 - 0.08 - DECAP.title / 2 + 0.04];
-  extras.push({ kind: "box", key: key("lid"), ref: own, center: lid, size: [trayW - 0.08, 0.06, DECAP.title - 0.08], color: mixHex(partColor, PACKAGE, 0.62), opacity: 1 });
+  const top = y0 + DECAP.board;
+  const surface = top;
+  extras.push({ kind: "box", key: key("tray"), ref: own, center: [CX, y0 + DECAP.board / 2, CZ], size: [CW, DECAP.board, CD], color: mixHex(partColor, "#05070a", 0.72), opacity: 1 });
+  // Plated edges and a mounting hole in each corner.
+  const plated: [number, number, number, number][] = [[CW, 0.05, CX, z0 + 0.025], [CW, 0.05, CX, z1 - 0.025], [0.05, CD, x0 + 0.025, CZ], [0.05, CD, x1 - 0.025, CZ]];
+  plated.forEach(([w, d, x, z], n) => extras.push({ kind: "box", key: key(`edge:${n}`), ref: own, center: [x, top + 0.003, z], size: [w, 0.006, d], color: GOLD, opacity: 1 }));
+  [[x0 + 0.22, z0 + 0.22], [x1 - 0.22, z0 + 0.22], [x0 + 0.22, z1 - 0.22], [x1 - 0.22, z1 - 0.22]].forEach(([x, z], n) => {
+    extras.push({ kind: "disc", key: key(`hole:${n}`), ref: own, center: [x!, top + 0.006, z!], radius: 0.11, height: 0.012, color: GOLD, opacity: 1 });
+    extras.push({ kind: "disc", key: key(`hole:${n}:in`), ref: own, center: [x!, top + 0.008, z!], radius: 0.065, height: 0.016, color: HOLE, opacity: 1 });
+  });
+  // The flex cable: from the part's back edge, back and up, into the board's underside behind the die.
+  const flexW = Math.min(box.size[0] * 0.7, 1.1);
+  const partBack = cz - box.size[2] / 2;
+  extras.push({
+    kind: "ribbon",
+    key: key("tie"),
+    ref: own,
+    points: [[cx, partTop + 0.012, partBack + 0.06], [cx, partTop + 0.1, partBack - 0.9], [cx, y0 - 0.25, z0 - 0.7], [cx, y0 - 0.006, z0 + 0.6]],
+    width: flexW,
+    color: FLEX,
+    stripes: { count: 5, color: FLEX_LINE },
+    opacity: 0.95,
+  });
+  extras.push({ kind: "box", key: key("tie:part"), ref: own, center: [cx, partTop + 0.025, partBack + 0.08], size: [flexW + 0.1, 0.05, 0.16], color: "#22252b", opacity: 1 });
+  extras.push({ kind: "box", key: key("tie:board"), ref: own, center: [cx, y0 - 0.025, z0 + 0.62], size: [flexW + 0.1, 0.05, 0.16], color: "#22252b", opacity: 1 });
+
+  // The name, printed in the back corner, its facts under it; the tab that puts it back in the other corner.
   const loc = Number((entity.raw.metrics as Record<string, number> | undefined)?.loc ?? 0);
   const facts = [entity.raw.kind.replace(/_/g, " "), ...(entity.raw.tech ?? []).slice(0, 2), loc ? `${loc.toLocaleString("en")} lines` : ""].filter(Boolean).join(" · ");
-  const factsWidth = Math.min(trayW * 0.4, facts.length * 0.09);
-  extras.push({ kind: "print", key: key("lid:name"), ref: own, at: [lid[0] - trayW / 2 + 0.14, lid[1] + 0.036, lid[2]], text: nameOf?.(id) ?? entity.raw.name, height: 0.3, width: trayW - 0.5 - factsWidth - DECAP.tab, color: ink, opacity: 0.97, bold: true });
-  extras.push({ kind: "print", key: key("lid:facts"), ref: own, at: [lid[0] + trayW / 2 - 0.2 - DECAP.tab, lid[1] + 0.036, lid[2]], text: facts, height: 0.15, width: factsWidth, color: mixHex(ink, partColor, 0.35), opacity: 0.9, align: "right", mono: true });
-  // The tab that puts it back: the way out, where the lid is.
+  const nameWidth = CW - 0.9 - DECAP.tab - 0.3;
+  extras.push({ kind: "print", key: key("lid"), ref: own, at: [x0 + 0.45, top + 0.006, z0 + 0.3], text: nameOf?.(id) ?? entity.raw.name, height: 0.28, width: nameWidth, color: SILK, opacity: 0.97, bold: true });
+  extras.push({ kind: "print", key: key("lid:facts"), ref: own, at: [x0 + 0.45, top + 0.006, z0 + 0.6], text: facts, height: 0.13, width: nameWidth, color: faint, opacity: 0.92, mono: true });
   const close: DataRef = { type: "entity", id, part: "close" };
-  const tabAt: Vec3 = [lid[0] + trayW / 2 - 0.08 - DECAP.tab / 2, lid[1] + 0.05, lid[2]];
-  extras.push({ kind: "box", key: key("close"), ref: close, center: tabAt, size: [DECAP.tab, 0.05, DECAP.title - 0.2], color: mixHex(ink, PACKAGE, 0.72), opacity: 1 });
+  const tabAt: Vec3 = [x1 - 0.42 - DECAP.tab / 2, top + 0.025, z0 + 0.38];
+  extras.push({ kind: "box", key: key("close"), ref: close, center: tabAt, size: [DECAP.tab, 0.05, 0.42], color: mixHex(ink, PACKAGE, 0.72), opacity: 1 });
   extras.push({ kind: "print", key: key("close:name"), ref: close, at: [tabAt[0], tabAt[1] + 0.03, tabAt[2]], text: "× PUT BACK", height: 0.15, width: DECAP.tab - 0.1, color: ink, opacity: 0.95, align: "center", mono: true, bold: true });
+
   /** A fine light rim round a spot that acts: it says "this can be clicked" before the pointer gets there. */
   const rimColor = mixHex(ink, PACKAGE, 0.35);
   const rim = (k: string, ref: DataRef, center: Vec3, size: Vec3) =>
     extras.push({ kind: "box", key: key(`rim:${k}`), ref, center: [center[0], center[1] - size[1] / 2 - 0.004, center[2]], size: [size[0] + DECAP.rim * 2, 0.008, size[2] + DECAP.rim * 2], color: rimColor, opacity: 0.55 });
-  /** A plate's rim: four fine bars round its edge, so the plate between them stays its own colour. */
-  const frame = (k: string, ref: DataRef, r: Rect, y: number) => {
+  /** A rectangle's rim: four fine bars round its edge, so what lies between them keeps its own colour. */
+  const frame = (k: string, ref: DataRef, r: Rect, y: number, color = rimColor, opacity = 0.5) => {
     const t = 0.018;
     const bars: [number, number, number, number][] = [[r.x + r.w / 2, r.z + t / 2, r.w, t], [r.x + r.w / 2, r.z + r.d - t / 2, r.w, t], [r.x + t / 2, r.z + r.d / 2, t, r.d], [r.x + r.w - t / 2, r.z + r.d / 2, t, r.d]];
-    bars.forEach(([x, z, w, d], n) => extras.push({ kind: "box", key: key(`rim:${k}:${n}`), ref, center: [x, y, z], size: [w, 0.006, d], color: rimColor, opacity: 0.5 }));
+    bars.forEach(([x, z, w, d], n) => extras.push({ kind: "box", key: key(`rim:${k}:${n}`), ref, center: [x, y, z], size: [w, 0.006, d], color, opacity }));
   };
-  /** Which kinds of spot this tray has, for the key along its front edge. */
+  /** A hit row: a faint flat strip that answers for something drawn small (a leg and its name), so it can be pointed at. */
+  const row = (k: string, ref: DataRef, xa: number, xb: number, z: number, d: number, y: number, opacity = 0.16) =>
+    extras.push({ kind: "box", key: key(k), ref, center: [(xa + xb) / 2, y, z], size: [Math.abs(xb - xa), 0.004, d], color: rimColor, opacity });
+  /** A lit LED for a note: a pale body, the light in the note's colour, and its glow on the board. */
+  const led = (n: number, x: number, y: number, z: number) => {
+    const ref: DataRef = { type: "entity", id, part: "pip", index: n };
+    const color = token(ASPECT_TOKENS[notes[n]!.aspect] ?? "ink");
+    extras.push({ kind: "box", key: key(`note:${n}:base`), ref, center: [x, y + 0.015, z], size: [0.12, 0.03, 0.08], color: "#e9e4d8", opacity: 1 });
+    extras.push({ kind: "box", key: key(`note:${n}`), ref, center: [x, y + 0.0375, z], size: [0.07, 0.035, 0.06], color: mixHex(color, "#ffffff", 0.2), opacity: 1 });
+    extras.push({ kind: "disc", key: key(`note:${n}:glow`), ref, center: [x, y + 0.058, z], radius: 0.13, height: 0.002, color, opacity: 0.28 });
+    rim(`note:${n}`, ref, [x, y + 0.03, z], [0.12, 0.06, 0.08]);
+    spots.add("notes");
+  };
+  /** Which kinds of spot this board has, for the key along its front edge. */
   const spots = new Set<string>();
 
-  const surface = y0 + DECAP.tray;
   const symbolMode = floors.some((f) => f.kind === "symbol");
   const span = (file: Extract<Floor, { kind: "file" }>["file"], sub: number) => Math.max(1, (file.symbols![sub]!.end ?? file.symbols![sub]!.line) - file.symbols![sub]!.line + 1);
   const whole: Rect = { x: cx - W / 2, z: cz - D / 2, w: W, d: D };
-  const inset = (r: Rect, by = DECAP.gap): Rect => ({ x: r.x + by / 2, z: r.z + by / 2, w: Math.max(0.02, r.w - by), d: Math.max(0.02, r.d - by) });
-  const centre = (r: Rect, height: number, base = surface): Vec3 => [r.x + r.w / 2, base + height / 2, r.z + r.d / 2];
-  /** Notes written out on the die, so they get no pip in the corner as well. */
+  const inset = (r: Rect, by: number): Rect => ({ x: r.x + by / 2, z: r.z + by / 2, w: Math.max(0.02, r.w - by), d: Math.max(0.02, r.d - by) });
+  const centre = (r: Rect, height: number, at = surface): Vec3 => [r.x + r.w / 2, at + height / 2, r.z + r.d / 2];
+  /** Notes written out on the board, so they get no LED of their own elsewhere. */
   const written = new Set<number>();
-  /** What the part is for and its notes, as lines down a region from `z`. A note starts with its pip, in its aspect's colour. */
-  const write = (r: Rect, z: number) => {
-    let at = z;
+  /** Where each floor's region is and how high what stands on it is, so notes and traces can find it. */
+  const regions = new Map<number, { r: Rect; h: number }>();
+
+  /** A part drawn as the map draws it, fitted into a rectangle on the board. */
+  const drawPart = (k: string, ref: DataRef, of: string, r: Rect, tall: number) => {
+    const shape = lookOf?.(of);
+    if (!shape) return;
+    extras.push({ kind: "part", key: key(k), ref, shape: shape.shape, params: shape.params, center: [r.x + r.w / 2, surface + tall / 2, r.z + r.d / 2], size: [r.w, tall, r.d] });
+  };
+
+  /** A file's chip: a black package, its name on top, and its symbols as legs down its sides. */
+  const chip = (floor: Extract<Floor, { kind: "file" }>, i: number, r: Rect) => {
+    const f = floor.file;
+    const ref: DataRef = { type: "file", id, index: floor.measured ? floor.index : -1 - floor.index };
+    spots.add("files");
+    // An empty file: a footprint with nothing fitted, as on a board where a part is left off.
+    if (floor.measured && !f.loc) {
+      regions.set(i, { r, h: 0.004 });
+      frame(`file:${i}`, ref, r, surface + 0.004, SILK, 0.45);
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([a, b], n) =>
+        extras.push({ kind: "box", key: key(`file:${i}:pad:${n}`), ref, center: [r.x + r.w / 2 + a! * (r.w / 2 - 0.06), surface + 0.002, r.z + r.d / 2 + b! * (r.d / 2 - 0.06)], size: [0.06, 0.004, 0.06], color: TIN, opacity: 1 }),
+      );
+      extras.push({ kind: "box", key: key(`file:${i}`), ref, center: centre(r, 0.002), size: [r.w, 0.002, r.d], color: mixHex(partColor, "#05070a", 0.78), opacity: 1 });
+      if (r.w > 0.35 && r.d > 0.18) extras.push({ kind: "print", key: key(`file:${i}:name`), ref, at: [r.x + 0.08, surface + 0.006, r.z + r.d / 2], text: baseName(f.path), height: Math.min(0.12, r.d * 0.3), width: r.w - 0.16, color: faint, opacity: 0.8, mono: true });
+      return;
+    }
+    const h = DECAP.chip;
+    const chipTop = surface + h;
+    regions.set(i, { r, h });
+    const fill = f.test ? mixHex(mixHex(token(ASPECT_TOKENS.how ?? "accent-3"), "#1b1e24", 0.7), "#0b0d12", 0.35) : CHIP_BODY;
+    extras.push({ kind: "box", key: key(`file:${i}`), ref, center: centre(r, h), size: [r.w, h, r.d], color: fill, opacity: 1 });
+    frame(`file:${i}`, ref, r, chipTop + 0.003);
+    extras.push({ kind: "disc", key: key(`file:${i}:pin1`), ref, center: [r.x + r.w - 0.07, chipTop + 0.003, r.z + r.d - 0.07], radius: 0.03, height: 0.004, color: "#0a0b0d", opacity: 1 });
+    const symbols = f.symbols ?? [];
+    // A long thin chip has its name printed along its length, as real chips do.
+    const along = r.w < 0.9 && r.d > r.w * 1.8 && r.w > 0.16;
+    const named = along || (r.w > 0.35 && r.d > 0.18);
+    const title = Math.min(0.14, r.d * 0.3);
+    if (along) extras.push({ kind: "print", key: key(`file:${i}:name`), ref, at: [r.x + r.w / 2, chipTop + 0.006, r.z + r.d - 0.1], text: baseName(f.path), height: Math.min(0.14, r.w * 0.45), width: r.d - 0.2, color: CHIP_NAME, opacity: 0.95, mono: true, turned: true });
+    else if (named) extras.push({ kind: "print", key: key(`file:${i}:name`), ref, at: [r.x + 0.05, chipTop + 0.006, r.z + title * 0.75], text: baseName(f.path), height: title, width: r.w - 0.1, color: CHIP_NAME, opacity: 0.95, mono: true });
+    // A file the atlas only cites: say so, and how much of it.
+    if (!floor.measured && named && !along && r.d > title * 3) {
+      const cited = f.loc > 1 ? `cited · ${f.loc.toLocaleString("en")} lines` : "cited · not measured";
+      extras.push({ kind: "print", key: key(`file:${i}:said`), ref, at: [r.x + 0.05, chipTop + 0.006, r.z + title * 2.1], text: cited, height: title * 0.8, width: r.w - 0.1, color: CHIP_FACTS, opacity: 0.85, mono: true });
+    }
+    if (!symbols.length) {
+      // Plain legs along its sides, so it reads as a chip.
+      const n = Math.max(2, Math.min(10, Math.floor(r.d / 0.14)));
+      for (let k = 0; k < n; k++) {
+        const z = r.z + ((k + 0.5) * r.d) / n;
+        for (const [s, x] of [[0, r.x - 0.04], [1, r.x + r.w + 0.04]] as const) extras.push({ kind: "box", key: key(`file:${i}:leg:${k}:${s}`), ref, center: [x, surface + 0.0125, z], size: [0.08, 0.025, 0.04], color: TIN, opacity: 1 });
+      }
+    } else {
+      // Its symbols: a leg each down its sides in line order, left side first. The biggest are kept.
+      let subs = symbols.map((_, sub) => sub);
+      if (subs.length > DECAP.pins) subs = subs.sort((a, b) => span(f, b) - span(f, a)).slice(0, DECAP.pins).sort((a, b) => a - b);
+      const half = Math.ceil(subs.length / 2);
+      const pitch = Math.min(0.22, (r.d - 0.12) / Math.max(1, half));
+      subs.forEach((sub, j) => {
+        const s = symbols[sub]!;
+        const left = j < half;
+        const n = left ? j : j - half;
+        const z = r.z + 0.06 + (n + 0.5) * pitch + (r.d - 0.12 - half * pitch) / 2;
+        const len = s.public ? 0.16 : 0.08;
+        const sref: DataRef = { type: "symbol", id, index: floor.index, sub };
+        const legX = left ? r.x - len / 2 : r.x + r.w + len / 2;
+        extras.push({ kind: "box", key: key(`sym:${floor.index}:${sub}`), ref: sref, center: [legX, surface + 0.0125, z], size: [len, 0.025, Math.min(0.06, pitch * 0.5)], color: s.public ? GOLD : TIN, opacity: 1 });
+        extras.push({ kind: "box", key: key(`sym:${floor.index}:${sub}:dot`), ref: sref, center: [left ? r.x - len + 0.02 : r.x + r.w + len - 0.02, surface + 0.04, z], size: [0.035, 0.03, 0.035], color: token(SYMBOL_TOKENS[s.kind] ?? "accent-1"), opacity: 1 });
+        const th = Math.min(0.11, pitch * 0.62);
+        const printed = th >= 0.05 && r.w > 0.5 && !along;
+        if (printed) extras.push({ kind: "print", key: key(`sym:${floor.index}:${sub}:name`), ref: sref, at: [left ? r.x + 0.09 : r.x + r.w - 0.09, chipTop + 0.006, z], text: s.name, height: th, width: r.w / 2 - 0.12, color: s.public ? "#e6e9ef" : CHIP_FACTS, opacity: 0.95, align: left ? "left" : "right", mono: true });
+        // The leg and its name answer together.
+        row(`sym:${floor.index}:${sub}:row`, sref, left ? r.x - len : r.x + r.w + len, left ? r.x + (printed ? r.w / 2 : 0.05) : r.x + r.w - (printed ? r.w / 2 : 0.05), z, pitch * 0.8, chipTop + 0.004, 0.035);
+      });
+    }
+    for (let k = 0; k < Math.min(8, f.todos ?? 0); k++) {
+      extras.push({ kind: "box", key: key(`todo:${i}:${k}`), ref, center: [r.x + 0.07 + k * 0.1, chipTop + 0.02, r.z + r.d - 0.05], size: [0.06, 0.04, 0.06], color: token("warn"), opacity: 1 });
+    }
+  };
+
+  if (!measured) {
+    // Nothing measured, or nothing inside: the part itself, as on the map, and what the atlas says of it under it.
+    const r = inset(whole, 0.16);
+    const tall = Math.min(1.3, r.d * 0.45);
+    drawPart("self", own, id, { x: r.x + 0.15, z: r.z + 0.1, w: r.w - 0.3, d: tall - 0.1 }, Math.min(0.6, tall));
+    let at = r.z + tall + 0.25;
+    citedShown.forEach((floor, i) => {
+      if (floor.kind !== "file") return;
+      const ref: DataRef = { type: "file", id, index: -1 - floor.index };
+      const lines = floor.file.loc > 1 ? ` · ${floor.file.loc.toLocaleString("en")} lines` : "";
+      extras.push({ kind: "print", key: key(`file:${i}:name`), ref, at: [r.x + 0.06, surface + 0.006, at], text: `${floor.file.path}${lines}`, height: 0.15, width: r.w - 0.12, color: SILK, opacity: 0.9, mono: true });
+      row(`file:${i}`, ref, r.x, r.x + r.w, at, 0.22, surface + 0.003, 0.1);
+      spots.add("files");
+      at += 0.24;
+    });
+    if (floors.length > citedShown.length) {
+      extras.push({ kind: "print", key: key("file:more"), ref: own, at: [r.x + 0.06, surface + 0.006, at], text: `and ${floors.length - citedShown.length} more cited`, height: 0.12, width: r.w - 0.12, color: faint, opacity: 0.85, mono: true });
+      at += 0.24;
+    }
+    if (citedShown.length) extras.push({ kind: "print", key: key("file:said"), ref: own, at: [r.x + 0.06, surface + 0.006, at - 0.06], text: "cited · not measured", height: 0.11, width: r.w - 0.12, color: faint, opacity: 0.85, mono: true });
+    at += citedShown.length ? 0.25 : 0;
+    // What it is for, then its notes, each behind its LED.
     const line = (k: string, text: string, indent: number, ref: DataRef, opacity: number) => {
-      extras.push({ kind: "print", key: key(k), ref, at: [r.x + 0.08 + indent, surface + 0.026, at], text, height: 0.19, width: r.w - 0.16 - indent, color: ink, opacity });
+      extras.push({ kind: "print", key: key(k), ref, at: [r.x + 0.08 + indent, surface + 0.006, at], text, height: 0.19, width: r.w - 0.16 - indent, color: SILK, opacity });
       at += LINE;
     };
     about.forEach((text, n) => line(`about:${n}`, text, 0, own, 0.92));
     if (said.length) at += 0.2;
     said.forEach((lines, n) => {
-      if (at + lines.length * LINE > r.z + r.d + 0.05) return;
-      const ref: DataRef = { type: "entity", id, part: "pip", index: n };
+      if (at + lines.length * LINE > r.z + r.d + 0.1) return;
       written.add(n);
-      spots.add("notes");
-      extras.push({ kind: "box", key: key(`note:${n}`), ref, center: [r.x + 0.14, surface + 0.06, at], size: [0.1, 0.08, 0.1], color: token(ASPECT_TOKENS[notes[n]!.aspect] ?? "ink"), opacity: 1 });
-      rim(`note:${n}`, ref, [r.x + 0.14, surface + 0.06, at], [0.1, 0.08, 0.1]);
-      lines.forEach((text, k) => line(`note:${n}:${k}`, text, 0.2, ref, 0.85));
+      led(n, r.x + 0.14, surface, at);
+      lines.forEach((text, k) => line(`note:${n}:${k}`, text, 0.22, { type: "entity", id, part: "pip", index: n }, 0.85));
     });
-  };
-  /** Where each floor's region is, so notes and wires can find it. */
-  const regions = new Map<number, Rect>();
-
-  /** The cells of one file: its symbols by line order, the biggest kept. */
-  const cells = (file: Extract<Floor, { kind: "file" }>["file"], index: number, region: Rect, base: number) => {
-    const symbols = file.symbols ?? [];
-    let subs = symbols.map((_, sub) => sub);
-    if (subs.length > DECAP.cells) subs = subs.sort((a, b) => span(file, b) - span(file, a)).slice(0, DECAP.cells).sort((a, b) => a - b);
-    const rects = share(inset(region, DECAP.gap * 2), subs.map((sub) => span(file, sub)));
-    subs.forEach((sub, k) => {
-      const s = symbols[sub]!;
-      const r = inset(rects[k]!, DECAP.gap * 0.6);
-      const height = s.public ? 0.1 : 0.035;
-      const color = token(SYMBOL_TOKENS[s.kind] ?? "accent-1");
-      const ref: DataRef = { type: "symbol", id, index, sub };
-      extras.push({ kind: "box", key: key(`sym:${index}:${sub}`), ref, center: centre(r, height, base), size: [r.w, height, r.d], color: s.public ? color : mixHex(color, PACKAGE, 0.55), opacity: s.public ? 1 : 0.9 });
-      const text = Math.min(0.13, r.d * 0.5);
-      if (text >= 0.06 && r.w > 0.3) extras.push({ kind: "print", key: key(`sym:${index}:${sub}:name`), ref, at: [r.x + 0.03, base + height + 0.006, r.z + r.d / 2], text: s.name, height: text, width: r.w - 0.06, color: s.public ? "#0b0f16" : ink, opacity: s.public ? 0.9 : 0.75, mono: true });
-    });
-  };
-
-  if (!floors.length) {
-    // Nothing inside that the atlas knows of: a blank die in the part's colour, and what it is for.
-    extras.push({ kind: "box", key: key("blank"), ref: own, center: centre(inset(whole), 0.02), size: [W - DECAP.gap, 0.02, D - DECAP.gap], color: mixHex(partColor, PACKAGE, 0.55), opacity: 1 });
-    write(whole, whole.z + 0.3);
   } else if (symbolMode) {
-    // One file: the die is that file, and its symbols are the cells.
-    const file = (floors[0] as Extract<Floor, { kind: "file" }>).file;
-    regions.set(0, whole);
-    extras.push({ kind: "box", key: key("file:0"), ref: { type: "file", id, index: 0 }, center: centre(whole, 0.02), size: [whole.w, 0.02, whole.d], color: calm, opacity: 0.9 });
-    frame("file:0", { type: "file", id, index: 0 }, whole, surface + 0.023);
-    spots.add("files");
-    cells(file, 0, whole, surface + 0.02);
+    // One file: the die is that file's chip, and its symbols are the legs.
+    const r = inset(whole, DECAP.gap * 2);
+    chip(floors[0] as Extract<Floor, { kind: "file" }>, 0, r);
+    for (let i = 1; i < floors.length; i++) regions.set(i, regions.get(0)!);
   } else {
     const weight = (f: Floor) => (f.kind === "file" ? f.file.loc : f.kind === "entity" ? ((world.entities.get(f.id)?.raw.metrics as Record<string, number> | undefined)?.loc ?? 0) : 0);
     const raw = floors.map(weight);
@@ -275,64 +416,46 @@ xrayStyles.register("circuit", (ctx: LayerContext, id: string, floors: Floor[]):
     const weights = total > 0 ? raw.map((v) => Math.max(v, total * DECAP.floor)) : raw.map(() => 1);
     const rects = share(whole, weights);
     floors.forEach((floor, i) => {
-      const r = inset(rects[i]!);
-      regions.set(i, r);
-      if (floor.kind === "entity") {
-        const child = world.entities.get(floor.id);
-        const color = String(lookOf?.(floor.id).params.color ?? child?.look.params.color ?? calm);
-        const ref: DataRef = { type: "entity", id: floor.id, part: "floor" };
-        extras.push({ kind: "box", key: key(`floor:${floor.id}`), ref, center: centre(r, 0.09), size: [r.w, 0.09, r.d], color, opacity: 0.95 });
-        frame(`floor:${floor.id}`, ref, r, surface + 0.093);
-        spots.add("parts");
-        // Names grow with their tiles on a big tray, so they read at the distance the tray is framed from.
-        const text = Math.min(r.d * 0.45, Math.max(0.16, Math.min(r.w, r.d) * 0.1));
-        if (text >= 0.06) extras.push({ kind: "print", key: key(`floor:${floor.id}:name`), ref, at: [r.x + 0.04, surface + 0.096, r.z + r.d / 2], text: nameOf?.(floor.id) ?? child?.raw.name ?? floor.id, height: text, width: r.w - 0.08, color: "#0b0f16", opacity: 0.9 });
-        return;
-      }
-      if (floor.kind !== "file") return;
-      const f = floor.file;
-      const t = Math.min(1, (f.loc ? (100 * (f.complexity ?? 0)) / f.loc : 0) / DENSE);
-      const color = f.test ? token(ASPECT_TOKENS.how ?? "accent-3") : !floor.measured ? calm : t < 0.5 ? mixHex(calm, token("warn"), t * 2) : mixHex(token("warn"), token("bad"), t * 2 - 1);
-      const ref: DataRef = { type: "file", id, index: floor.measured ? floor.index : -1 - floor.index };
-      extras.push({ kind: "box", key: key(`file:${i}`), ref, center: centre(r, 0.02), size: [r.w, 0.02, r.d], color: floor.measured ? mixHex(color, PACKAGE, 0.45) : mixHex(partColor, PACKAGE, 0.55), opacity: 1 });
-      frame(`file:${i}`, ref, r, surface + 0.023);
-      spots.add("files");
-      // The file's name along the top of its region, and its cells below.
-      const title = Math.min(floor.measured ? 0.14 : 0.19, r.d * 0.3);
-      const named = title >= 0.06 && r.w > 0.35;
-      if (named) extras.push({ kind: "print", key: key(`file:${i}:name`), ref, at: [r.x + 0.04, surface + 0.026, r.z + title * 0.7], text: baseName(f.path), height: title, width: r.w - 0.08, color: mixHex(color, "#ffffff", 0.6), opacity: 0.95, mono: true });
-      const below: Rect = named ? { x: r.x, z: r.z + title * 1.3, w: r.w, d: Math.max(0.02, r.d - title * 1.3) } : r;
-      if (f.symbols?.length) cells(f, floor.index, below, surface + 0.02);
-      // A file the atlas only cites: say so, and how much of it, in place of cells nobody measured.
-      if (!floor.measured && named && below.d > 0.2) {
-        const cited = f.loc > 1 ? `cited · ${f.loc.toLocaleString("en")} lines` : "cited · not measured";
-        extras.push({ kind: "print", key: key(`file:${i}:said`), ref, at: [r.x + 0.04, surface + 0.026, below.z + 0.12], text: cited, height: 0.12, width: r.w - 0.08, color: mixHex(ink, partColor, 0.5), opacity: 0.8, mono: true });
-        if (floors.length === 1) write(r, below.z + 0.42);
-      }
-      for (let k = 0; k < Math.min(8, f.todos ?? 0); k++) {
-        extras.push({ kind: "box", key: key(`todo:${i}:${k}`), ref, center: [r.x + 0.07 + k * 0.1, surface + 0.05, r.z + r.d - 0.04], size: [0.06, 0.06, 0.06], color: token("warn"), opacity: 1 });
-      }
+      const r = inset(rects[i]!, DECAP.gap);
+      if (floor.kind === "file") return chip(floor, i, r);
+      if (floor.kind !== "entity") return;
+      // A child: the part it is on the map, named, with its size and what it holds.
+      const child = world.entities.get(floor.id);
+      const ref: DataRef = { type: "entity", id: floor.id, part: "floor" };
+      spots.add("parts");
+      frame(`floor:${floor.id}`, ref, r, surface + 0.003);
+      const title = Math.min(0.3, Math.max(0.1, Math.min(r.d * 0.22, r.w * 0.09)));
+      const childLoc = Number((child?.raw.metrics as Record<string, number> | undefined)?.loc ?? 0);
+      const inside = (child?.children.length ?? 0) + (world.files.get(floor.id)?.length ?? 0);
+      const about = [child?.raw.kind.replace(/_/g, " ") ?? "part", childLoc ? `${childLoc.toLocaleString("en")} lines` : "", inside ? `▸ ${inside} inside` : ""].filter(Boolean).join(" · ");
+      const named = r.w > 0.35 && r.d > title * 2;
+      if (named) extras.push({ kind: "print", key: key(`floor:${floor.id}:name`), ref, at: [r.x + 0.06, surface + 0.006, r.z + title * 0.8], text: nameOf?.(floor.id) ?? child?.raw.name ?? floor.id, height: title, width: r.w - 0.12, color: SILK, opacity: 0.95, bold: true });
+      const factsToo = named && r.d > title * 4;
+      if (factsToo) extras.push({ kind: "print", key: key(`floor:${floor.id}:facts`), ref, at: [r.x + 0.06, surface + 0.006, r.z + title * 1.9], text: about, height: title * 0.55, width: r.w - 0.12, color: faint, opacity: 0.9, mono: true });
+      const used = !named ? 0.05 : factsToo ? title * 2.5 : title * 1.5;
+      const room: Rect = { x: r.x + 0.08, z: r.z + used, w: Math.max(0.05, r.w - 0.16), d: Math.max(0.05, r.d - used - 0.08) };
+      // The flat plate under it answers for the child too, so a click between its legs still lands on it.
+      extras.push({ kind: "box", key: key(`floor:${floor.id}`), ref, center: centre(r, 0.002), size: [r.w, 0.002, r.d], color: mixHex(partColor, "#05070a", 0.8), opacity: 1 });
+      const tall = Math.min(0.5, Math.max(0.15, Math.min(room.w, room.d) * 0.35));
+      drawPart(`floor:${floor.id}:part`, ref, floor.id, room, tall);
+      regions.set(i, { r, h: 0.002 });
     });
   }
 
-  // Notes: pips on the far corner of the region their evidence cites, or of the die when it cites none.
-  const pips = new Map<number, number>();
+  // Notes the board did not write out: an LED on the file their evidence cites, or on the die's corner.
+  const lights = new Map<number, number>();
   notes.forEach((note, n) => {
     if (written.has(n)) return;
     const at = floorFor(floors, note.evidence ?? []);
-    const r = regions.get(at < 0 ? -1 : at) ?? whole;
-    const k = pips.get(at) ?? 0;
-    pips.set(at, k + 1);
-    const ref: DataRef = { type: "entity", id, part: "pip", index: n };
-    const center: Vec3 = [r.x + r.w - 0.08 - k * 0.14, surface + 0.16, r.z + 0.08];
-    extras.push({ kind: "box", key: key(`note:${n}`), ref, center, size: [0.1, 0.1, 0.1], color: token(ASPECT_TOKENS[note.aspect] ?? "ink"), opacity: 1 });
-    rim(`note:${n}`, ref, center, [0.1, 0.1, 0.1]);
-    spots.add("notes");
+    const place = regions.get(at) ?? { r: whole, h: 0 };
+    const k = lights.get(at) ?? 0;
+    lights.set(at, k + 1);
+    led(n, place.r.x + place.r.w - 0.1 - k * 0.16, surface + place.h, place.r.z + 0.1);
   });
 
-  // Connections: a gold pad on the die's edge per link, named on the frame beside it. What uses the
-  // part is on the left, what it uses on the right, the busiest first. A link whose evidence cites a
-  // file is bonded to that file's region; the others end in a stub.
+  // Links: a gull-wing leg each out of the board's sides, named past its tip on a dark backing. What
+  // uses the part is on the left, what it uses on the right, the busiest first. A copper trace runs
+  // in from the leg to the file the link's evidence cites; one that cites none stops at the die's edge.
   sides.forEach((side, s) => {
     if (!side.length) return;
     const sign = s === 0 ? -1 : 1;
@@ -342,36 +465,70 @@ xrayStyles.register("circuit", (ctx: LayerContext, id: string, floors: Floor[]):
     const shown = rows < side.length ? rows - 1 : rows;
     const pitch = Math.min(DECAP.pitch, room / rows);
     const edge = cx + (sign * W) / 2;
+    const outer = s === 0 ? x0 : x1;
+    const inner = cx + sign * (W / 2 + 0.26);
+    const zAt = (n: number) => head + 0.22 + (n + 0.5) * pitch;
+    const nameX = outer + sign * 0.44;
+    const room2 = nameRoom[s]!;
+    const zTop = head - 0.15;
+    const zBot = zAt(Math.min(side.length, shown + 1) - 1) + pitch / 2 + 0.05;
+    extras.push({ kind: "box", key: key(`side:${s}:back`), ref: own, center: [outer + sign * (0.34 + room2 / 2), top - 0.13, (zTop + zBot) / 2], size: [room2, 0.004, zBot - zTop], color: BACKING, opacity: 0.78 });
     const text = (n: number, value: string, color: string, opacity: number, ref: DataRef, part: string) =>
-      extras.push({ kind: "print", key: key(`${part}:${s}:${n}`), ref, at: [edge + sign * 0.3, y0 + DECAP.tray + 0.006, n < 0 ? head : head + 0.22 + (n + 0.5) * pitch], text: value, height: n < 0 ? 0.11 : Math.min(0.17, pitch * 0.66), width: DECAP.frame - 0.42, color, opacity, align: s === 0 ? "right" : "left", mono: n < 0 });
-    text(-1, s === 0 ? `USED BY ${side.length}` : `USES ${side.length}`, token("muted"), 0.9, own, "side");
+      extras.push({ kind: "print", key: key(`${part}:${s}:${n}`), ref, at: [nameX, top - 0.124, n < 0 ? head : zAt(n)], text: value, height: n < 0 ? 0.11 : Math.min(0.17, pitch * 0.66), width: room2 - 0.2, color, opacity, align: s === 0 ? "right" : "left", mono: n < 0 });
+    text(-1, s === 0 ? `USED BY ${side.length}` : `USES ${side.length}`, faint, 0.9, own, "side");
     side.slice(0, shown).forEach((link, n) => {
-      const z = head + 0.22 + (n + 0.5) * pitch;
+      const z = zAt(n);
       const ref: DataRef = { type: "edge", id: link.bundle.key };
-      const color = String(link.bundle.look.params.color ?? token("accent-1"));
-      extras.push({ kind: "box", key: key(`pad:${link.bundle.key}`), ref, center: [edge + sign * 0.15, y0 + DECAP.tray + 0.02, z], size: [0.14, 0.04, Math.min(0.14, pitch * 0.7)], color: GOLD, opacity: 1 });
-      // The whole row answers for the link, pad and name, so it can be pointed at; its rim says so.
-      const row = DECAP.frame - 0.12;
-      extras.push({ kind: "box", key: key(`row:${link.bundle.key}`), ref, center: [edge + sign * (0.06 + row / 2), y0 + DECAP.tray + 0.002, z], size: [row, 0.004, pitch * 0.86], color: rimColor, opacity: 0.16 });
+      const b = link.bundle.key;
+      // The leg: out of the board's edge, down, and out again.
+      extras.push({ kind: "box", key: key(`leg:${b}:0`), ref, center: [outer + sign * 0.09, top - 0.045, z], size: [0.18, 0.03, 0.07], color: TIN, opacity: 1 });
+      extras.push({ kind: "box", key: key(`leg:${b}:1`), ref, center: [outer + sign * 0.18, top - 0.11, z], size: [0.03, 0.1, 0.07], color: TIN, opacity: 1 });
+      extras.push({ kind: "box", key: key(`leg:${b}:2`), ref, center: [outer + sign * 0.25, top - 0.175, z], size: [0.14, 0.03, 0.07], color: TIN, opacity: 1 });
+      // Its lead on the board, from the edge in towards the die: the pad that answers for the link.
+      extras.push({ kind: "box", key: key(`pad:${b}`), ref, center: [(outer + inner) / 2, top + 0.0025, z], size: [Math.abs(outer - inner), 0.005, 0.05], color: GOLD, opacity: 1 });
+      // The whole row answers for the link, lead, leg and name, so it can be pointed at; its rim says so.
+      row(`row:${b}`, ref, inner, outer, z, pitch * 0.86, top + 0.001);
+      row(`row:${b}:name`, ref, outer, outer + sign * (0.34 + room2), z, pitch * 0.86, top - 0.127);
       spots.add("links");
-      text(n, link.bundle.rels.length > 1 ? `${link.name} ×${link.bundle.rels.length}` : link.name, ink, 0.92, ref, "link");
-      const from: Vec3 = [edge + sign * 0.15, y0 + DECAP.tray + 0.04, z];
-      const reached = new Set(link.bundle.rels.map((r) => floorFor(floors, world.relationships[r]!.raw.evidence ?? [])).filter((i) => i >= 0));
-      if (!reached.size || !measured) extras.push({ kind: "tube", key: key(`riser:${link.bundle.key}`), ref, points: [from, [edge - sign * 0.12, surface + 0.03, z]], radius: 0.012, color, opacity: 0.9 });
-      for (const i of measured ? reached : []) {
-        const r = regions.get(symbolMode ? 0 : i);
-        if (!r) continue;
-        const to: Vec3 = [r.x + r.w / 2, surface + 0.04, r.z + r.d / 2];
-        extras.push({ kind: "tube", key: key(`riser:${link.bundle.key}:${i}`), ref, points: [from, [(from[0] + to[0]) / 2, surface + 0.4, (from[2] + to[2]) / 2], to], radius: 0.012, color, opacity: 0.9 });
+      text(n, linkName(link), ink, 0.95, ref, "link");
+      // The copper trace: in to a lane beside the die, along it with 45° bends, and in to the file.
+      const y = top + 0.004;
+      const flat = (k: string, a: [number, number], c: [number, number]) => {
+        const dx = c[0] - a[0];
+        const dz = c[1] - a[1];
+        const len = Math.hypot(dx, dz);
+        if (len < 1e-3) return;
+        extras.push({ kind: "box", key: key(`trace:${b}:${k}`), ref, center: [(a[0] + c[0]) / 2, y, (a[1] + c[1]) / 2], size: [len + 0.035, 0.006, 0.035], color: COPPER, opacity: 1, yaw: -Math.atan2(dz, dx) });
+      };
+      const via = (k: string, x: number, zz: number) => extras.push({ kind: "disc", key: key(`via:${b}:${k}`), ref, center: [x, y + 0.004, zz], radius: 0.035, height: 0.01, color: GOLD, opacity: 1 });
+      const reached = measured ? [...new Set(link.bundle.rels.map((r) => floorFor(floors, world.relationships[r]!.raw.evidence ?? [])).filter((i) => i >= 0 && regions.has(i)))] : [];
+      const lane = edge + sign * (0.08 + (n % 4) * 0.05);
+      if (!reached.length) {
+        flat("stub", [inner, z], [edge, z]);
+        via("stub", edge - sign * 0.04, z);
+      }
+      for (const i of symbolMode ? [...new Set(reached.map(() => 0))] : reached) {
+        const r = regions.get(i)!.r;
+        const tz = Math.min(r.z + r.d - 0.08, Math.max(r.z + 0.08, z));
+        const tx = s === 0 ? r.x + 0.06 : r.x + r.w - 0.06;
+        const dz = tz - z;
+        const c = Math.min(Math.abs(dz) / 2, 0.12) * Math.sign(dz);
+        const ac = Math.abs(c);
+        const path: [number, number][] =
+          Math.abs(dz) < 0.02
+            ? [[inner, z], [tx, z]]
+            : [[inner, z], [lane + sign * ac, z], [lane, z + c], [lane, tz - c], [lane - sign * ac, tz], [tx, tz]];
+        for (let k = 0; k < path.length - 1; k++) flat(`${i}:${k}`, path[k]!, path[k + 1]!);
+        via(`${i}`, tx, tz);
       }
     });
-    if (shown < side.length) text(shown, `and ${side.length - shown} more`, token("muted"), 0.9, own, "more");
+    if (shown < side.length) text(shown, `and ${side.length - shown} more`, faint, 0.9, own, "more");
   });
-  // The key: what each kind of spot on this tray does when clicked.
-  const KEY: [string, string][] = [["links", "gold pads: links"], ["notes", "squares: notes"], ["files", "plates: files"], ["parts", "tiles: parts inside"]];
+  // The key: what each kind of spot on this board does when clicked.
+  const KEY: [string, string][] = [["links", "legs: links"], ["notes", "lights: notes"], ["files", "chips: files"], ["parts", "parts: what is inside"]];
   const said2 = KEY.filter(([k]) => spots.has(k)).map(([, text]) => text);
   if (said2.length) {
-    extras.push({ kind: "print", key: key("key"), ref: own, at: [trayX - trayW / 2 + 0.14, y0 + DECAP.tray + 0.006, trayZ + trayD / 2 - DECAP.key / 2 - 0.02], text: `CLICK  ${said2.join(" · ")}`, height: 0.12, width: trayW - 0.28, color: token("muted"), opacity: 0.95, mono: true });
+    extras.push({ kind: "print", key: key("key"), ref: own, at: [x0 + 0.45, top + 0.006, z1 - DECAP.key / 2 - 0.06], text: `CLICK  ${said2.join(" · ")}`, height: 0.12, width: CW - 0.9, color: faint, opacity: 0.95, mono: true });
   }
   return extras;
 });

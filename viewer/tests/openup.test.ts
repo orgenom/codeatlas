@@ -84,7 +84,7 @@ describe("an opened part", () => {
     const { frame } = setup({ xray: PART, selection: { type: "entity", id: PART } });
     const extras = boxesOf(frame, PART);
     const key = extras.find((e) => e.key === `xray:${PART}:key`);
-    expect(key?.kind === "print" && key.text).toMatch(/^CLICK .*gold pads: links/);
+    expect(key?.kind === "print" && key.text).toMatch(/^CLICK .*legs: links/);
     expect(extras.find((e) => e.key === `xray:${PART}:close`)?.ref).toEqual({ type: "entity", id: PART, part: "close" });
     // Every note square and every pad has a rim or a row with the same ref.
     for (const spot of extras.filter((e) => /:(note|pad):/.test(e.key) && !/:(rim|row):/.test(e.key) && e.kind === "box")) {

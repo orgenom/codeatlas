@@ -737,10 +737,10 @@ export class SceneView {
     this.quiet = frame.focus === "flow" || frame.marker != null;
     this.info = frame.info;
     this.marks.update(frame.marks);
-    this.extras.update(frame.extras, this.motion);
+    const ctx = buildContext(this.theme, this.mode);
+    this.extras.update(frame.extras, this.motion, ctx);
     this.invalidate();
     this.routesStale = true;
-    const ctx = buildContext(this.theme, this.mode);
     const snap = first || !this.motion;
     this.lodLinks = frame.edges.length > LOD_LINKS;
     this.lodNodes = frame.nodes.length > LOD_NODES;

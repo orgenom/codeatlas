@@ -80,7 +80,7 @@ describe("lifecycles and decisions", () => {
 
   /** The keeper's lamps, whether it is closed (marks on its roof) or open (a row on its floor). */
   const lampsOf = (frame: ReturnType<typeof frameOf>) =>
-    [...frame.marks, ...frame.extras].filter((x) => x.ref.part === "lamp" && x.ref.id === keeper).map((x) => ({ index: x.ref.index!, color: x.color }));
+    [...frame.marks, ...frame.extras].filter((x) => x.ref.part === "lamp" && x.ref.id === keeper).map((x) => ({ index: x.ref.index!, color: "color" in x ? x.color : "" }));
 
   it("puts one lamp on the keeper for each state, and lights the state the flow has reached", () => {
     const states = lifecycleOf(world.entities.get(keeper))!.states;

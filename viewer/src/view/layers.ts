@@ -9,6 +9,7 @@
 // Every extra and every mark carries a DataRef, so the rule that nothing drawn
 // is inert holds for layers too. A layer drawn beside the scene (the matrix,
 // the mini-map) has a `mount` instead.
+import type { Scalar } from "../atlas/types";
 import type { World } from "../atlas/world";
 import type { Placement, Vec3 } from "../layout/types";
 import { Registry } from "../registry";
@@ -45,6 +46,41 @@ export type FrameExtra =
       opacity: number;
       /** A name pin over the box. Clicking it acts like clicking the box. */
       label?: string;
+      /** Turned about the upright axis by this many radians: a trace's 45° run. */
+      yaw?: number;
+    }
+  /** A flat round disc lying on a surface: a plated hole, a via, the glow round a lit LED. */
+  | {
+      kind: "disc";
+      key: string;
+      ref: DataRef;
+      /** The middle of the disc, at the middle of its thickness. */
+      center: Vec3;
+      radius: number;
+      height: number;
+      color: string;
+      opacity: number;
+    }
+  /** A flat band through four points (a cubic curve), `width` across, with `stripes` lighter lines along it: a flex cable. */
+  | {
+      kind: "ribbon";
+      key: string;
+      ref: DataRef;
+      points: [Vec3, Vec3, Vec3, Vec3];
+      width: number;
+      color: string;
+      stripes?: { count: number; color: string };
+      opacity: number;
+    }
+  /** A part drawn as the map draws it (a node shape with its params), fitted into `size` with its foot on `center` less half the height. */
+  | {
+      kind: "part";
+      key: string;
+      ref: DataRef;
+      shape: string;
+      params: Record<string, Scalar>;
+      center: Vec3;
+      size: Vec3;
     }
   /** One line of text marked flat on a surface (scene/prints.ts). It names what `ref` is and takes no clicks itself. */
   | {
