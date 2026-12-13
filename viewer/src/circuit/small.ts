@@ -51,6 +51,8 @@ export const SMALL = {
   pack: false,
   /** How much a crossing per link counts against a placement when placements are compared. */
   tangle: 0.5,
+  /** Every container keeps the outline it has when everything is open, so opening one moves nothing (circuit/footprint.ts). */
+  hold: true,
   /** Draw a link that runs right to left in tinned copper, so loops and answers stand out from the flow. */
   feedback: true,
   /** Datastores and their tables stand along the front edge, the way ground is drawn at the bottom. */

@@ -22,6 +22,7 @@ import type { Skin } from "../style/skins";
 import { railsOf } from "../view/rails";
 import { treeOf } from "../view/layoutInput";
 import { arrayCell, lidSize, planOf } from "./floorplan";
+import { footprints } from "./footprint";
 import { SMALL } from "./small";
 import { bundleScale } from "../view/edges";
 import { lanesFor, TRACE } from "./trace";
@@ -161,6 +162,28 @@ export const circuitSkin: Skin = {
         const own = look.params.color === entity.look.params.color;
         const color = own ? zoneColor(entity, world) : (look.params.color ?? "#888888");
         return { shape: "package", requested: look.requested, params: { ...look.params, color, w: size[0], d: size[1], h: Math.round((0.3 + 0.22 * Math.log10(parts)) * 100) / 100, levels }, expanded };
+      }
+    }
+    // On a small board a closed container is a package too, as big as it is when everything is open, and an open
+    // one never shrinks below that: opening reveals and moves nothing (circuit/footprint.ts).
+    if (entity.children.length) {
+      const size = footprints(world, circuitSkin.entity!)?.get(entity.id);
+      if (size) {
+        let [parts, levels] = [0, 0];
+        const walk = (id: string, depth: number) => {
+          const inside = world.entities.get(id)!.children;
+          if (inside.length) levels = Math.max(levels, depth);
+          for (const child of inside) {
+            parts++;
+            walk(child, depth + 1);
+          }
+        };
+        walk(entity.id, 1);
+        const params: Look["params"] = { ...look.params, w: size[0], d: size[1], h: Math.round((0.3 + 0.22 * Math.log10(Math.max(1, parts))) * 100) / 100, levels: Math.min(4, levels), hold: true };
+        if (board) params.color = maskFor(entity, world);
+        const mount = mountOf(entity) ?? (board ? "board" : null);
+        if (mount) params.mount = mount;
+        return { shape: "package", requested: look.requested, params, expanded };
       }
     }
     // Something almost everything links to is a rail: a bus bar, with no wires drawn to it (view/rails.ts).

@@ -29,6 +29,7 @@ import { InstanceStore, joinParts, partsOf, stillParts, type Parts } from "./ins
 import { FloorGrid } from "./floorGrid";
 import { PathLine } from "./pathline";
 import { PinLayer, type Pin } from "./pins";
+import { seat } from "./pinSlots";
 import { crossings } from "./crossings";
 import { IdPicker } from "./picker";
 
@@ -2152,25 +2153,25 @@ export class SceneView {
   };
 
   /**
-   * Hide the less important of any two pins that overlap. Selected pins win,
-   * then shape names, then enclosure names. Runs a few times a second.
+   * Give every name a place of its own (see pinSlots): one that overlaps a
+   * more important name moves aside, and is hidden only when it has nowhere
+   * to go. Selected pins win, then shape names, then enclosure names. Runs a
+   * few times a second.
    */
   private declutterPins(): void {
     const rank = (el: HTMLElement) =>
       el.classList.contains("is-selected") || el.classList.contains("pin-start") ? 0 : el.classList.contains("pin-enclosure") ? 2 : 1;
-    const pins = this.pins
-      .visible()
-      .filter((pin) => pin.element?.isConnected && pin.element.style.display !== "none")
-      .map((pin) => ({ el: pin.element!, rect: pin.element!.getBoundingClientRect() }))
-      .sort((a, b) => rank(a.el) - rank(b.el));
-    const kept: DOMRect[] = [];
-    for (const { el, rect } of pins) {
-      const clash = kept.some(
-        (k) => rect.left < k.right + 4 && rect.right > k.left - 4 && rect.top < k.bottom + 2 && rect.bottom > k.top - 2,
-      );
-      el.classList.toggle("is-crowded", clash);
-      if (!clash) kept.push(rect);
-    }
+    const pins = this.pins.visible().filter((pin) => pin.element?.isConnected && pin.element.style.display !== "none");
+    const names = pins.map((pin) => {
+      const el = pin.element!;
+      const rect = el.getBoundingClientRect();
+      return { x: pin.x, y: pin.y, width: rect.width, height: rect.height, rank: rank(el), was: el.classList.contains("is-crowded") ? -1 : pin.slot };
+    });
+    seat(names).forEach((slot, i) => {
+      const pin = pins[i]!;
+      pin.element!.classList.toggle("is-crowded", slot < 0);
+      if (slot >= 0) this.pins.seat(pin, slot);
+    });
   }
 
   private placeHighlight(box: THREE.LineSegments, id: string | null, grow: number, t: number): void {

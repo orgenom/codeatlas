@@ -224,6 +224,61 @@ describe("boards on the chassis", () => {
   });
 });
 
+describe("fixed footprints", () => {
+  const frameAt = (level: number) => {
+    const world = tinyWorld();
+    return { world, frame: compose(world, initialState({ open: openToLevel(world, level), strategy: "circuit" }), { seed: 7, pinned: new Map() }) };
+  };
+  const boxes = (frame: ReturnType<typeof frameAt>["frame"]) =>
+    new Map<string, { center: readonly number[]; size: readonly number[] }>([...frame.nodes.map((n) => [n.id, n] as const), ...frame.enclosures.filter((e) => e.type === "entity").map((e) => [e.id, e] as const)]);
+
+  it("stands every thing at every explode level exactly where it stands when everything is open", () => {
+    const open = boxes(frameAt(9).frame);
+    let compared = 0;
+    for (const level of [0, 1, 2, 3]) {
+      for (const [id, box] of boxes(frameAt(level).frame)) {
+        const there = open.get(id)!;
+        expect(there, id).toBeDefined();
+        for (const axis of [0, 2]) {
+          expect(box.center[axis], `${id} at level ${level}`).toBeCloseTo(there.center[axis]!, 2);
+          expect(box.size[axis], `${id} at level ${level}`).toBeCloseTo(there.size[axis]!, 2);
+        }
+        compared++;
+      }
+    }
+    expect(compared).toBeGreaterThan(8);
+  });
+
+  it("draws a closed container as a package, and lets go when asked", () => {
+    const closed = frameAt(1).frame.nodes.filter((n) => frameAt(1).world.entities.get(n.id)!.children.length);
+    expect(closed.length).toBeGreaterThan(0);
+    for (const node of closed) expect(node.look.shape).toBe("package");
+    SMALL.hold = false;
+    try {
+      const { world, frame } = frameAt(1);
+      for (const node of frame.nodes.filter((n) => world.entities.get(n.id)!.children.length)) expect(node.look.shape).not.toBe("package");
+    } finally {
+      SMALL.hold = true;
+    }
+  });
+
+  it("keeps an open container's outline when something inside it is hidden", () => {
+    const world = tinyWorld();
+    const all = compose(world, initialState({ open: openToLevel(world, 9), strategy: "circuit" }), { seed: 7, pinned: new Map() });
+    const tiers = [...world.entities.values()].map((e) => e.tier).filter((tier): tier is number => tier != null);
+    const capped = compose(world, initialState({ open: openToLevel(world, 9), strategy: "circuit", tierCap: Math.min(...tiers) }), { seed: 7, pinned: new Map() });
+    expect(capped.nodes.length).toBeLessThan(all.nodes.length);
+    const [a, b] = [boxes(all), boxes(capped)];
+    let held = 0;
+    for (const e of capped.enclosures.filter((x) => x.type === "entity")) {
+      expect(b.get(e.id)!.size[0]!, e.id).toBeGreaterThanOrEqual(a.get(e.id)!.size[0]! - 0.01);
+      expect(b.get(e.id)!.size[2]!, e.id).toBeGreaterThanOrEqual(a.get(e.id)!.size[2]! - 0.01);
+      held++;
+    }
+    expect(held).toBeGreaterThan(0);
+  });
+});
+
 describe("small maps as a whole", () => {
   it("has rails only in a layout that asks for them", () => {
     const world = tinyWorld();

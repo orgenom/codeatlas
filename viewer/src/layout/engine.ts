@@ -83,13 +83,15 @@ export function runLayout(input: LayoutInput, options: EngineOptions): Placement
     const [min, max] = bounds(children.map((c, i) => ({ center: locals[i]!, size: c.size })));
     const pad = node.padding;
     // A symmetric box around the origin keeps the centre stable when children are pinned.
+    // A container that holds its outline (`hold`) is never smaller across the ground than its closed shape.
     const half = (i: number) => Math.max(Math.abs(min[i]!), Math.abs(max[i]!)) + pad;
+    const across = (i: number) => (node.hold ? Math.max(half(i), node.size[i]! / 2) : half(i));
     if (ground) {
       const plate = node.plate ?? PLATE;
       const height = max[1] + plate;
       const lift = -height / 2 + plate; // Children stand on top of the plate.
       for (let i = 0; i < locals.length; i++) locals[i] = add(locals[i]!, [0, lift, 0]);
-      return { node, size: [half(0) * 2, height, half(2) * 2], children, locals };
+      return { node, size: [across(0) * 2, height, across(2) * 2], children, locals };
     }
     return { node, size: [half(0) * 2, half(1) * 2, half(2) * 2], children, locals };
   };

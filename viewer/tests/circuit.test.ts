@@ -32,7 +32,8 @@ describe("the circuit layout", () => {
   });
 
   it("draws every thing as an electronic part, and leaves the factory untouched", () => {
-    const parts = new Set(["chip", "smd", "memory", "header", "jack", "rom", "module", "crystal", "led", "standee"]);
+    // `package` is a closed container on a small board: it fills the outline it has when open (circuit/footprint.ts).
+    const parts = new Set(["chip", "smd", "memory", "header", "jack", "rom", "module", "crystal", "led", "standee", "package"]);
     for (const level of [1, 2, 9]) {
       const { frame } = frameAt(level);
       for (const node of frame.nodes) expect(parts.has(node.look.shape), `${node.id} is a ${node.look.shape}`).toBe(true);

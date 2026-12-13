@@ -10,14 +10,12 @@
 // registries a plugin uses: a layout strategy, a skin, a router, an
 // arrangement and the shapes. Nothing else in the viewer knows it exists.
 // docs/viewer.md has the full mapping and the reasons for it.
-import { row } from "../layout/arrangements";
-import { runLayout } from "../layout/engine";
 import { strategies } from "../layout/types";
 import { shapes } from "../shapes/types";
 import { skins } from "../style/skins";
-import { pcb } from "./arrange";
 import { backplane, board, card, chassis, shield, zone } from "./boards";
 import { floorplan } from "./floorplan";
+import { layoutSmall } from "./footprint";
 import { cell, chip, crystal, header, jack, led, lid, memory, module, rail, rom, smd, standee } from "./parts";
 import "./router";
 import { circuitSkin } from "./skin";
@@ -59,15 +57,6 @@ strategies.register("circuit", {
   get smallRails() {
     return SMALL.railFrom;
   },
-  // A big map is budgeted from the top down (circuit/floorplan.ts). A small one reads as a line.
-  layout: (input) =>
-    floorplan(input) ??
-    runLayout(input, {
-      mode: "ground",
-      // As in the factory, an order the atlas gave is kept, and everything else is placed by how work passes.
-      arrangements: { grid: pcb, free: pcb, ring: pcb, pcb, row, layers: row },
-      fallback: "pcb",
-      rootArrangement: "pcb",
-      gap: SMALL.gap,
-    }),
+  // A big map is budgeted from the top down (circuit/floorplan.ts). A small one reads as a line (circuit/footprint.ts).
+  layout: (input) => floorplan(input) ?? layoutSmall(input),
 });

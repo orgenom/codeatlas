@@ -18,6 +18,8 @@ export interface LayoutNode {
   padding: number;
   /** Thickness of the plate this entity's children stand on when it is open. Default: the engine's. */
   plate?: number;
+  /** When the entity is open, it is never smaller than `size` across the ground, so a part hidden inside does not shrink it. */
+  hold?: boolean;
   /** Where the entity wants to sit in its container, for arrangements that know the word. See `Item.mount`. */
   mount?: string;
 }

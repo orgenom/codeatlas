@@ -69,6 +69,7 @@ export function buildLayoutInput(
       padding: typeof padding === "number" ? padding : 0.5,
       plate: typeof plate === "number" ? plate : undefined,
       mount: typeof mount === "string" ? mount : undefined,
+      hold: look.params.hold === true ? true : undefined,
     };
   };
   const { affinities, flows } = links(world);
