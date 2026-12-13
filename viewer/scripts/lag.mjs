@@ -4,7 +4,7 @@
 // stood still after a press.
 //
 // Usage: node scripts/lag.mjs <atlas.json> [--budget] [--only text] [--profile] [--out file.json]
-//                             [--viewer-dir dir] [-- codeatlas view options]
+//                             [--viewer-dir dir] [--browser-dir dir] [-- codeatlas view options]
 //        node scripts/lag.mjs --url http://127.0.0.1:PORT/ [...]
 //
 //   --url         use a `codeatlas view` that is already running, with whatever feeds it (a real
@@ -18,6 +18,10 @@
 //                 minified to be readable: `npx vite build --minify false --outDir <dir>`,
 //                 then --viewer-dir <dir>). Profiling itself slows the page a little, so
 //                 read times from a run without it.
+//   --browser-dir dir   keep the browser's own folder there between runs. A browser that is new
+//                 compiles each drawing program the first time something needs it, and the
+//                 page waits; one that has been here before has them on disk. Without this
+//                 every run is a first visit. With it, the second run on is a returning reader.
 //   LAG_GPU=1     the installed Chrome in a window, on this machine's own graphics card and
 //                 at the screen's own refresh rate (needs playwright-core on NODE_PATH).
 //                 Without it: headless with software drawing, where the page's own work reads
@@ -41,7 +45,7 @@ const own = cut < 0 ? argv : argv.slice(0, cut);
 const passOn = cut < 0 ? [] : argv.slice(cut + 1);
 const flag = (name) => own.includes(name);
 const value = (name) => (own.includes(name) ? own[own.indexOf(name) + 1] : null);
-const atlas = own.find((a, i) => !a.startsWith("--") && !["--only", "--out", "--viewer-dir", "--url"].includes(own[i - 1]));
+const atlas = own.find((a, i) => !a.startsWith("--") && !["--only", "--out", "--viewer-dir", "--url", "--browser-dir"].includes(own[i - 1]));
 const attach = value("--url");
 if (!atlas && !attach) throw new Error("usage: node scripts/lag.mjs <atlas.json> [--budget] [--only text] [--profile] [--out file.json]");
 const only = value("--only")?.split(",") ?? null;
@@ -71,17 +75,18 @@ const server = attach ? null : spawn(
 );
 if (server) await new Promise((r) => setTimeout(r, 3000));
 
-const browser = await chromium.launch(
-  real
-    ? {
-        channel: "chrome",
-        headless: false,
-        // A window behind another one is slowed down by the browser, which would read as lag.
-        args: ["--start-maximized", "--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding", "--disable-background-timer-throttling", "--disable-features=CalculateNativeWinOcclusion"],
-      }
-    : { args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] },
-);
-const context = await browser.newContext(real ? { viewport: null } : { viewport: { width: 1600, height: 950 } });
+const launch = real
+  ? {
+      channel: "chrome",
+      headless: false,
+      // A window behind another one is slowed down by the browser, which would read as lag.
+      args: ["--start-maximized", "--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding", "--disable-background-timer-throttling", "--disable-features=CalculateNativeWinOcclusion"],
+    }
+  : { args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] };
+const size = real ? { viewport: null } : { viewport: { width: 1600, height: 950 } };
+const browserDir = value("--browser-dir");
+const browser = browserDir ? null : await chromium.launch(launch);
+const context = browser ? await browser.newContext(size) : await chromium.launchPersistentContext(resolve(browserDir), { ...launch, ...size });
 const page = await context.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e).slice(0, 300)));
@@ -383,6 +388,11 @@ const ctx = {
 let failed = false;
 try {
   await page.goto(attach ?? `http://127.0.0.1:${port}/`);
+  if (browserDir) {
+    // The kept browser is for its drawing caches only: what the page itself remembers starts empty, as on a first visit.
+    await page.evaluate(() => (localStorage.clear(), sessionStorage.clear()));
+    await page.reload();
+  }
   await page.waitForFunction(() => window.codeatlas?.debug().frame() && (document.querySelector("#loading")?.hidden ?? true), null, { timeout: 180000 });
   await page.waitForTimeout(1500);
   ctx.size = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
@@ -427,7 +437,7 @@ try {
   if (out) writeFileSync(out, JSON.stringify({ atlas: name, ...info, window: ctx.size, frameMs: ctx.base, real, tally, results, skipped, errors: [...new Set(errors)] }, null, 1));
   failed = flag("--budget") && tally.bad > 0;
 } finally {
-  await browser.close().catch(() => {});
+  await (browser ?? context).close().catch(() => {});
   if (server) stop(server);
   if (keep) {
     copyFileSync(keep, sidecar);
