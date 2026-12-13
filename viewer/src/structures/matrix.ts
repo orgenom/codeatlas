@@ -245,6 +245,18 @@ export function mountMatrix(root: HTMLElement, api: Api): () => void {
     );
   }
 
+  /** The grid that is built, without what is picked; the row and column heads by part; the cells by link. */
+  let built = "";
+  const heads = new Map<string, HTMLElement[]>();
+  const cells = new Map<string, HTMLElement[]>();
+  let lit: HTMLElement[] = [];
+  /** Mark the picked part's row and column, or the picked link's cells, and nothing else. */
+  function light(chosen: string | null, edge: string | null): void {
+    for (const el of lit) el.classList.remove("on");
+    lit = [...(chosen ? (heads.get(chosen) ?? []) : []), ...(edge ? (cells.get(edge) ?? []) : [])];
+    for (const el of lit) el.classList.add("on");
+  }
+
   function render(): void {
     const frame = api.frame();
     const on = api.store.state.show.has("matrix") && !!frame;
@@ -255,9 +267,16 @@ export function mountMatrix(root: HTMLElement, api: Api): () => void {
     title.textContent = "Row depends on column";
     grid.classList.remove("folders");
     const selection = api.store.state.selection;
-    const next = `${frame.bundles.map((b) => `${b.key}:${b.rels.length}`).join()}|${frame.nodes.map((n) => `${n.id}@${Math.round(n.center[0])},${Math.round(n.center[2])}`).join()}|${JSON.stringify(selection)}`;
+    const chosen = selection?.type === "entity" ? selection.id : null;
+    const edge = selection?.type === "edge" ? selection.key : null;
+    const shape = `${frame.bundles.map((b) => `${b.key}:${b.rels.length}`).join()}|${frame.nodes.map((n) => `${n.id}@${Math.round(n.center[0])},${Math.round(n.center[2])}`).join()}`;
+    const next = `${shape}|${JSON.stringify(selection)}`;
     if (next === signature) return;
     signature = next;
+    // Only what is picked changed: the grid is the same grid, so it is lit again rather than built
+    // again. A grid is its side squared in cells (9,000 for 95 parts), and a pick is the commonest change.
+    if (shape === built) return light(chosen, edge);
+    built = shape;
     // Reading order of the floor: left to right, then front to back.
     // An open container can carry links of its own, so it gets a row too.
     const seats = [...frame.nodes, ...frame.enclosures.filter((e) => e.type === "entity")];
@@ -265,34 +284,39 @@ export function mountMatrix(root: HTMLElement, api: Api): () => void {
     const matrix = buildMatrix(api, order, frame.bundles);
     current = matrix;
     const name = (id: string) => api.world.entities.get(id)?.raw.name ?? id;
-    const chosen = selection?.type === "entity" ? selection.id : null;
-    const edge = selection?.type === "edge" ? selection.key : null;
+    heads.clear();
+    cells.clear();
     grid.replaceChildren();
     grid.style.gridTemplateColumns = `minmax(60px, 140px) repeat(${matrix.ids.length}, 16px)`;
     grid.append(h("span", {}));
-    matrix.ids.forEach((id, i) => grid.append(h("button", { class: `matrix-col${id === chosen ? " on" : ""}`, title: name(id), "data-c": String(i), onclick: () => api.reveal(id) }, String(i + 1))));
+    const head = (id: string, el: HTMLElement): HTMLElement => {
+      heads.set(id, [...(heads.get(id) ?? []), el]);
+      return el;
+    };
+    matrix.ids.forEach((id, i) => grid.append(head(id, h("button", { class: "matrix-col", title: name(id), "data-c": String(i), onclick: () => api.reveal(id) }, String(i + 1)))));
     matrix.ids.forEach((id, row) => {
-      grid.append(h("button", { class: `matrix-row${id === chosen ? " on" : ""}`, title: name(id), "data-r": String(row), onclick: () => api.reveal(id) }, h("span", { class: "n" }, String(row + 1)), name(id)));
+      grid.append(head(id, h("button", { class: "matrix-row", title: name(id), "data-r": String(row), onclick: () => api.reveal(id) }, h("span", { class: "n" }, String(row + 1)), name(id))));
       matrix.cells[row]!.forEach((cell, col) => {
         const at = { "data-r": String(row), "data-c": String(col) };
         if (row === col) return void grid.append(h("span", { class: "matrix-cell self", ...at }));
         if (!cell) return void grid.append(h("span", { class: `matrix-cell${col > row ? " upper" : ""}`, ...at }));
-        const lit = cell.bundles.some((b) => b.key === edge);
         const why = cell.bad === "cycle" ? " Part of a loop." : cell.bad === "against_grain" ? " Runs against the layers." : cell.bad === "broken_constraint" ? " Breaks a rule." : "";
-        grid.append(
-          h(
-            "button",
-            {
-              class: `matrix-cell full${cell.bad ? ` bad-${cell.bad}` : ""}${lit ? " on" : ""}`,
-              ...at,
-              title: `${name(id)} depends on ${name(matrix.ids[col]!)}: ${cell.count} link${cell.count === 1 ? "" : "s"}.${why}`,
-              onclick: () => api.select({ type: "edge", key: cell.bundles[0]!.key }),
-            },
-            cell.count > 9 ? "+" : String(cell.count),
-          ),
+        const el = h(
+          "button",
+          {
+            class: `matrix-cell full${cell.bad ? ` bad-${cell.bad}` : ""}`,
+            ...at,
+            title: `${name(id)} depends on ${name(matrix.ids[col]!)}: ${cell.count} link${cell.count === 1 ? "" : "s"}.${why}`,
+            onclick: () => api.select({ type: "edge", key: cell.bundles[0]!.key }),
+          },
+          cell.count > 9 ? "+" : String(cell.count),
         );
+        for (const b of cell.bundles) cells.set(b.key, [...(cells.get(b.key) ?? []), el]);
+        grid.append(el);
       });
     });
+    lit = [];
+    light(chosen, edge);
     note.textContent = matrix.ids.length
       ? matrix.dropped
         ? `${matrix.dropped} more are linked but not listed. Zoom into a part to see its own grid.`

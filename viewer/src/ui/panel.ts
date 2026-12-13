@@ -17,6 +17,7 @@ import { Registry } from "../registry";
 import type { Bundle } from "../view/edges";
 import type { Api } from "./api";
 import { h, pathText, safeUrl, scrollBack, scrollOf } from "./dom";
+import { later, notLater } from "./later";
 import { ordinal, sparkline } from "./spark";
 
 export type PanelTarget =
@@ -696,7 +697,24 @@ export const tabRequest = {
   },
 };
 
+/**
+ * Bring the panel up to date after a change. Whether it shows is settled now, because the map is
+ * framed around it. Its contents are built once the map has been drawn (see later.ts): building
+ * them was the dearest part of most clicks, and the map is what the click was on.
+ */
+export function refreshPanel(root: HTMLElement, api: Api): void {
+  const target = panelTarget(api);
+  root.hidden = !target || !api.store.state.panel;
+  if (root.hidden || !target) return notLater(PANEL_JOB);
+  // Another thing was picked: what the panel says is about the old one, so it is emptied for the frame in between.
+  if (root.dataset.key !== keyOf(target) && root.childElementCount) root.replaceChildren();
+  later(PANEL_JOB, () => renderPanel(root, api));
+}
+const PANEL_JOB = "details panel";
+
+/** Build the panel's contents now. Used for a change made inside the panel itself. */
 export function renderPanel(root: HTMLElement, api: Api): void {
+  notLater(PANEL_JOB);
   const target = panelTarget(api);
   root.hidden = !target || !api.store.state.panel;
   if (root.hidden || !target) return;

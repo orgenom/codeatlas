@@ -82,7 +82,17 @@ interface Batch {
   dirty: boolean;
   /** True when a copy's colour changed since the colours were last handed to the graphics card. */
   tinted?: boolean;
+  /** When the last copy left, while it is empty. An empty draw is kept a while: see `prune`. */
+  emptySince?: number;
 }
+
+/**
+ * How long a draw with no copies is kept before it is freed. Picking a part sends every other
+ * part's copies to the glass draws and back, so the same draws empty and fill with each click.
+ * Freeing them at once meant building them again (and growing them from 16 copies, doubling)
+ * on the next one.
+ */
+const KEEP_EMPTY_MS = 20_000;
 
 interface Owner {
   parts: Parts;
@@ -796,9 +806,14 @@ export class InstanceStore {
   }
 
   /** Forget draws nothing uses any more, so the geometry and materials they point at can be freed. */
-  prune(): void {
+  prune(now = performance.now(), keep = KEEP_EMPTY_MS): void {
     for (const [key, batch] of this.batches) {
-      if (batch.count) continue;
+      if (batch.count) {
+        batch.emptySince = undefined;
+        continue;
+      }
+      batch.emptySince ??= now;
+      if (now - batch.emptySince < keep) continue;
       this.object.remove(batch.mesh);
       batch.mesh.dispose();
       this.batches.delete(key);

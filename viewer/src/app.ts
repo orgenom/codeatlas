@@ -28,7 +28,7 @@ import { describer, type Action } from "./ui/describe";
 import { affordance, insideXray, isGround } from "./ui/affordance";
 import { opensTo } from "./xray/styles";
 import { refKey } from "./scene/dataref";
-import { tabRequest, renderPanel } from "./ui/panel";
+import { tabRequest, refreshPanel } from "./ui/panel";
 import "./ui/glance";
 import { facet } from "./view/facets";
 import { History } from "./view/history";
@@ -346,7 +346,7 @@ export class App {
       scene.update(this.frame);
     }
     this.chrome.update(api, changed);
-    renderPanel(this.chrome.panel, api);
+    refreshPanel(this.chrome.panel, api);
 
     if (!changed) this.remember();
     if (changed?.has("strategy")) scene.fit();
