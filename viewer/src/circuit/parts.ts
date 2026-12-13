@@ -20,9 +20,10 @@
 //            what is inside, each part where it stands when the area is open.
 //   header   a way in: a shrouded socket with a short ribbon, one wire per lane,
 //            glowing in time with incoming calls (`rate`) when monitored.
-//   jack     an outside service: ganged network ports, one per endpoint you
-//            call. A plug sits in one port per caller group, and each port's
-//            activity light blinks at the call rate (`rate`).
+//   jack     an outside service: ganged network ports facing up, one per
+//            endpoint you call. A plug sits in one port per caller group, its
+//            cable bending back off the rear, and each port's activity light
+//            blinks at the call rate (`rate`).
 //   standee  someone who uses it: the factory's standee on a gold pad, with
 //            one ring per story they start.
 //   rom      an artifact: a package with a window, one lit line per file.
@@ -343,45 +344,52 @@ export const header: NodeShape = {
 };
 
 const MAX_PORTS = 8;
+/** The jack's proportions, in units of a radius-0.7 jack: body height, front-to-back depth, plug and boot heights. */
+export const JACK = { body: 0.3, depth: 0.6, plug: 0.22, boot: 0.2 };
 
 export const jack: NodeShape = {
   category: "node",
+  // The ports face up, as on a board-mounted jack block seen from above: every
+  // mouth, light and plug reads from the camera, which looks down on the board.
   bounds(p) {
     const s = num(p, "radius", 0.7) / 0.7;
     const ports = clampInt(num(p, "endpoints", 1) || 1, 1, MAX_PORTS);
     const plugs = Math.min(ports, clampInt(num(p, "callers", 0), 0, MAX_PORTS));
-    return [ports * 0.42 * s, 0.42 * s, (0.6 + (plugs ? 0.62 : 0)) * s];
+    return [ports * 0.42 * s, (JACK.body + (plugs ? JACK.plug + JACK.boot : 0)) * s, JACK.depth * s];
   },
   build(p, ctx) {
-    const [w, h, d] = this.bounds(p);
+    const [w, total, d] = this.bounds(p);
     const s = num(p, "radius", 0.7) / 0.7;
     const ports = clampInt(num(p, "endpoints", 1) || 1, 1, MAX_PORTS);
     const plugs = Math.min(ports, clampInt(num(p, "callers", 0), 0, MAX_PORTS));
     const rate = Math.max(0, num(p, "rate", 0));
     const opacity = num(p, "opacity", 1);
     const pw = 0.42 * s;
-    const depth = 0.6 * s;
-    const z0 = -d / 2 + depth / 2;
-    const face = z0 + depth / 2;
+    const h = JACK.body * s;
+    const floor = -total / 2;
+    const top = floor + h;
     const shield = mixHex(str(p, "color", "#888888"), TIN, 0.5);
-    const shell = new THREE.BoxGeometry(w, h, depth);
-    const out = group(at(mesh(shell, colored(p, ctx, shield), true), 0, 0, z0), at(halo(shell, p) ?? new THREE.Group(), 0, 0, z0));
+    const shell = new THREE.BoxGeometry(w, h, d);
+    const out = group(at(mesh(shell, colored(p, ctx, shield), true), 0, floor + h / 2, 0), at(halo(shell, p) ?? new THREE.Group(), 0, floor + h / 2, 0));
+    // Each mouth sits towards the back of the top, its two lights along the front edge.
+    const mouthZ = -d * 0.08;
+    const lightZ = d / 2 - d * 0.12;
     const mouths: Box[] = [];
     const links: Box[] = [];
+    const xOf = (i: number) => -w / 2 + pw * (i + 0.5);
     for (let i = 0; i < ports; i++) {
-      const x = -w / 2 + pw * (i + 0.5);
-      mouths.push([pw * 0.62, h * 0.52, 0.012, x, -h * 0.07, face + 0.006]);
-      links.push([pw * 0.17, pw * 0.1, 0.02, x - pw * 0.3, h * 0.36, face + 0.01]);
+      mouths.push([pw * 0.62, 0.012, d * 0.6, xOf(i), top + 0.006, mouthZ]);
+      links.push([pw * 0.17, 0.02, pw * 0.1, xOf(i) - pw * 0.3, top + 0.01, lightZ]);
     }
     out.add(mesh(boxes(mouths), plain(p, ctx, "#07090c")));
     // The link light: steady, the port is there.
     out.add(mesh(boxes(links), ctx.finish("solid", ctx.theme.tokens.good ?? "#4fd18b", opacity, 0.9)));
     // The activity lights: each blinks at the call rate, ports out of step with each other.
     const activity: THREE.Mesh[] = [];
-    const lamp = new THREE.BoxGeometry(pw * 0.17, pw * 0.1, 0.02);
+    const lamp = new THREE.BoxGeometry(pw * 0.17, 0.02, pw * 0.1);
     for (let i = 0; i < ports; i++) {
       const m = blinker(lamp, ctx.theme.tokens.warn ?? "#ffc857", opacity, ctx.theme.dark);
-      activity.push(at(m, -w / 2 + pw * (i + 0.5) + pw * 0.3, h * 0.36, face + 0.012));
+      activity.push(at(m, xOf(i) + pw * 0.3, top + 0.012, lightZ));
       out.add(m);
     }
     if (rate > 0) {
@@ -389,13 +397,21 @@ export const jack: NodeShape = {
         activity.forEach((m, i) => setOpacity(m, ((t * rate + i * 0.37) % 1 < 0.35 ? 1 : 0.12) * opacity));
       };
     }
-    // One plug per caller group, with its cable leaving forward.
+    // One plug per caller group, pushed in from above. Its cable rises out of the boot and
+    // bends back, running off the rear of the jack.
     if (plugs) {
+      const plugH = JACK.plug * s;
       const bodies: Box[] = [];
-      for (let i = 0; i < plugs; i++) bodies.push([pw * 0.55, h * 0.43, 0.3 * s, -w / 2 + pw * (i + 0.5), -h * 0.07, face + 0.15 * s]);
+      for (let i = 0; i < plugs; i++) bodies.push([pw * 0.55, plugH, d * 0.5, xOf(i), top + plugH / 2, mouthZ]);
       out.add(mesh(boxes(bodies), ctx.finish("solid", mixHex(str(p, "color", "#888888"), "#ffffff", 0.6), opacity * 0.6), true));
+      const r = 0.04 * s;
+      const rise = JACK.boot * s - r;
+      const back = mouthZ + d / 2;
       for (let i = 0; i < plugs; i++) {
-        out.add(at(mesh(new THREE.CylinderGeometry(0.04 * s, 0.04 * s, 0.32 * s, 10).rotateX(Math.PI / 2), colored(p, ctx)), -w / 2 + pw * (i + 0.5), -h * 0.07, face + 0.46 * s));
+        const x = xOf(i);
+        out.add(at(mesh(new THREE.CylinderGeometry(r, r, rise, 10), colored(p, ctx)), x, top + plugH + rise / 2, mouthZ));
+        out.add(at(mesh(new THREE.SphereGeometry(r, 10, 6), colored(p, ctx)), x, top + plugH + rise, mouthZ));
+        out.add(at(mesh(new THREE.CylinderGeometry(r, r, back, 10).rotateX(Math.PI / 2), colored(p, ctx)), x, top + plugH + rise, mouthZ - back / 2));
       }
     }
     return out;

@@ -207,6 +207,16 @@ describe("the round 6 parts", () => {
     expect(rings(3)).toBe(3);
     const lights = (endpoints: number) => meshes(node("jack").build({ endpoints }, build)).filter((m) => m.userData.decoration).length;
     expect(lights(5)).toBe(5);
+    // A jack's ports face up: plugs go in from above, so they add height and never depth.
+    const jackShape = node("jack");
+    const [, bare, bareD] = jackShape.bounds({ endpoints: 3 });
+    const [, plugged, pluggedD] = jackShape.bounds({ endpoints: 3, callers: 2 });
+    expect(plugged).toBeGreaterThan(bare);
+    expect(pluggedD).toBe(bareD);
+    const mouths = meshes(jackShape.build({ endpoints: 3 }, build)).find((m) => (m.material as THREE.MeshBasicMaterial).color?.getHexString() === "07090c")!;
+    mouths.geometry.computeBoundingBox();
+    const box = mouths.geometry.boundingBox!;
+    expect(box.max.y - box.min.y).toBeLessThan(box.max.z - box.min.z); // Flat on the top, not standing on the front.
     const pulses = meshes(node("crystal").build({ spokes: 7, speed: 1 }, build)).filter((m) => m.userData.decoration).length;
     expect(pulses).toBe(1); // One light on the can, beating at the dispatch rate.
     expect(meshes(node("crystal").build({ spokes: 7, speed: 0 }, build)).filter((m) => m.userData.decoration).length).toBe(0);
