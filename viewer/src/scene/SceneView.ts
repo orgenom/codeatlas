@@ -2518,11 +2518,13 @@ export class SceneView {
    * Give every name a place of its own (see pinSlots): one that overlaps a
    * more important name moves aside, and is hidden only when it has nowhere
    * to go. Selected pins win, then shape names, then enclosure names. Runs a
-   * few times a second.
+   * few times a second. A layout that names its areas before its parts (the
+   * constellation's star chart) puts `areas-first` on the pin layer.
    */
   private declutterPins(): void {
+    const areas = this.labels.domElement.classList.contains("areas-first");
     const rank = (el: HTMLElement) =>
-      el.classList.contains("is-selected") || el.classList.contains("pin-start") ? 0 : el.classList.contains("pin-enclosure") ? 2 : 1;
+      el.classList.contains("is-selected") || el.classList.contains("pin-start") ? 0 : el.classList.contains("pin-enclosure") === areas ? 1 : 2;
     const pins = this.pins.visible().filter((pin) => pin.element?.isConnected && pin.element.style.display !== "none");
     const names = pins.map((pin) => {
       const el = pin.element!;

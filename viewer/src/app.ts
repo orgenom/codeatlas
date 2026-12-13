@@ -6,6 +6,7 @@ import { health } from "./view/health";
 import { loading, megabytes } from "./ui/loading";
 import { parseAtlas, type Problem } from "./atlas/load";
 import { mountLive } from "./live";
+import { mountSky } from "./constellation/sky";
 import { mountStories } from "./story/dock";
 import { mountStructures } from "./structures";
 import { loadOverlay } from "./atlas/overlay";
@@ -264,6 +265,8 @@ export class App {
     mountTeam(this.chrome.root, this.api, state.role != null);
     // Live data, from `codeatlas view --live` or a snapshot beside the atlas. Its numbers change without the view changing.
     void mountLive(this.chrome.root, this.api, this.scene, file, () => this.onChange(new Set(["live" as keyof ViewState])));
+    // The constellation layout's sky (Milky Way, and the clock its stars pulse by). Shown only while that layout is on.
+    mountSky(this.scene, () => this.store?.state.strategy === "constellation");
   }
 
   /** Drop anything in a shared link that this atlas does not have. */

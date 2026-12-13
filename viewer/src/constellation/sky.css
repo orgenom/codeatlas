@@ -1,0 +1,28 @@
+/* Star chart type for names while the Constellation layout is on (round 16,
+   "names: chart type, more up close"). The sky overlay puts `is-sky` on the
+   pin layer; nothing changes for any other layout. */
+.pin-layer.is-sky .pin-node {
+  background: transparent;
+  border-color: transparent;
+  color: rgba(222, 230, 255, 0.86);
+  font-style: italic;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  padding: 0 3px;
+  margin-top: -6px;
+  text-shadow: 0 0 3px #000, 0 0 6px #000;
+}
+.pin-layer.is-sky .pin-node::after {
+  display: none;
+}
+.pin-layer.is-sky .pin-node.is-selected {
+  border-color: rgba(222, 230, 255, 0.5);
+  background: rgba(10, 14, 23, 0.6);
+  font-style: normal;
+}
+.pin-layer.is-sky .pin-enclosure {
+  color: rgba(190, 205, 255, 0.6);
+  letter-spacing: 0.3em;
+  font-size: 10px;
+  text-shadow: 0 0 4px #000;
+}

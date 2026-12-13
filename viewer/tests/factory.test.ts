@@ -152,9 +152,11 @@ describe("the conveyor router", () => {
     }
   });
 
-  it("draws links direct in a floating layout", () => {
+  it("draws links direct in a layout without a router", () => {
     const world = tinyWorld();
-    const frame = compose(world, initialState({ open: defaultOpen(world), strategy: "constellation" }), { seed: 7, pinned: new Map() });
+    // The constellation has its own router now (star streams, tests/constellation.test.ts); districts has none.
+    const frame = compose(world, initialState({ open: defaultOpen(world), strategy: "districts" }), { seed: 7, pinned: new Map() });
+    expect(frame.routing).toBe("direct");
     expect(frame.edges.every((e) => e.path === null)).toBe(true);
   });
 });

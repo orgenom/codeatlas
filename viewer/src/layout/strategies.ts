@@ -1,7 +1,7 @@
 // The built-in strategies. All use the shared engine and differ only in which
 // arrangement each hint maps to, whether things float or stand, and how links
 // are routed between them.
-import { cloud, grid, ring, row, rows, stack } from "./arrangements";
+import { grid, ring, row, rows } from "./arrangements";
 import { runLayout } from "./engine";
 import { line } from "./line";
 import "./routing";
@@ -30,23 +30,8 @@ strategies.register("factory", {
     }),
 });
 
-strategies.register("constellation", {
-  label: "Constellation",
-  description: "A floating 3D space. Each container is a small cloud of the things inside it.",
-  mode: "space",
-  viewFrom: [0.55, 0.35, 1],
-  layout: (input) =>
-    runLayout(input, {
-      mode: "space",
-      // `grid` and `free` carry no meaning of their own, so the cloud decides.
-      // `layers` runs front to back, one sheet behind the next. Stacking them
-      // vertically would add every height together, and heights carry a metric.
-      arrangements: { grid: cloud, free: cloud, cloud, row, ring, layers: rows, stack },
-      fallback: "cloud",
-      rootArrangement: "cloud",
-      gap: 0.5,
-    }),
-});
+// The Constellation layout registers itself (constellation/index.ts).
+import "../constellation";
 
 strategies.register("districts", {
   label: "Districts",
