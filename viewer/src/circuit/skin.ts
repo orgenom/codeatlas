@@ -178,9 +178,12 @@ export const circuitSkin: Skin = {
     const width = EDGE_WIDTH[look.shape];
     if (width == null) return look;
     // `was` keeps the factory shape, so marks (live traffic pulses) still know a pipe from a line.
-    const params = { ...look.params, width: Number(look.params.width ?? 1) * width, was: look.shape };
+    const params: Look["params"] = { ...look.params, width: Number(look.params.width ?? 1) * width, was: look.shape };
     // On a planned board a trace sized for one chip is a hair: a bus is as wide as what it carries, within its channel.
-    if (bundle && world && planOf(treeOf(world))) params.width = busWidth(bundle.rels.length);
+    const planned = Boolean(bundle && world && planOf(treeOf(world)));
+    if (planned) params.width = busWidth(bundle!.rels.length);
+    // A small board reads left to right, so a link that runs back is drawn as feedback (circuit/trace.ts).
+    else if (SMALL.feedback) params.feedback = true;
     return { shape: "trace", requested: look.requested, params };
   },
 

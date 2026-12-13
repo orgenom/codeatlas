@@ -6,7 +6,7 @@ import { SMALL, SMALL_DEFAULT } from "../src/circuit/small";
 import { pcb } from "../src/circuit/arrange";
 import { chamfer, traceRouter } from "../src/circuit/router";
 import { isBoard } from "../src/circuit/skin";
-import { lanesFor, LANES, offsetPath, rounded } from "../src/circuit/trace";
+import { FEEDBACK, lanesFor, LANES, offsetPath, rounded } from "../src/circuit/trace";
 import "../src/layout/strategies";
 import { strategies, type Item, type Vec3 } from "../src/layout/types";
 import { audit, tag } from "../src/scene/dataref";
@@ -226,6 +226,26 @@ describe("the round 6 parts", () => {
     const one = shape.build({ color: "#3ddbc0" }, { ...build, directed: false, bundle: 1, routing: "trace" });
     one.setPath!(path);
     expect(instanced(one.object).length).toBe(4);
+  });
+});
+
+describe("feedback", () => {
+  it("tins the copper of a link that runs right to left, and only when the board asks for it", () => {
+    const shape = shapes.get("trace") as ConnectorShape;
+    const build = buildContext(ctx.theme, "ground");
+    const material = (params: Record<string, unknown>, from: number, to: number, directed = true) => {
+      const c = shape.build({ color: "#3ddbc0", ...params } as never, { ...build, directed, bundle: 1, routing: "trace" });
+      c.setPath!([new THREE.Vector3(from, 0, 0), new THREE.Vector3((from + to) / 2, 0, 1), new THREE.Vector3(to, 0, 1)]);
+      return ((c.object.children[0] as THREE.InstancedMesh).material as THREE.MeshStandardMaterial).color.getHexString();
+    };
+    const forward = material({ feedback: true }, 0, 4);
+    const back = material({ feedback: true }, 4, 0);
+    expect(back).not.toBe(forward);
+    expect(back).toBe(new THREE.Color(FEEDBACK.color).getHexString());
+    // Not asked for, not directed, or only a hair to the left: plain copper.
+    expect(material({}, 4, 0)).toBe(forward);
+    expect(material({ feedback: true }, 4, 0, false)).toBe(forward);
+    expect(material({ feedback: true }, 0.3, 0)).toBe(forward);
   });
 });
 

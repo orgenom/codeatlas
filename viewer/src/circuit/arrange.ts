@@ -62,8 +62,10 @@ export const pcb: Arrangement = (items, ctx) => {
     if (!list.length) return 0;
     const across = axis === 0 ? 2 : 0;
     const total = list.reduce((sum, x) => sum + x.item.size[axis] + gap, -gap);
-    const room = Math.max(max[axis]! - min[axis]!, total / SMALL.fold);
-    const lines = SMALL.fold > 1 && core.length && list.length >= 4 ? Math.min(SMALL.fold, Math.ceil(total / room - 0.1)) : 1;
+    // With no parts of its own to measure against, a container of edge parts only aims for the board's shape.
+    const deep = Math.max(...list.map((x) => x.item.size[across])) + gap;
+    const room = core.length ? Math.max(max[axis]! - min[axis]!, total / SMALL.fold) : Math.max(total / SMALL.fold, Math.sqrt(total * deep * (axis === 0 ? SMALL.aspect : 1 / SMALL.aspect)) * 1.5);
+    const lines = SMALL.fold > 1 && list.length >= (core.length ? 4 : 6) ? Math.min(SMALL.fold, Math.ceil(total / room - 0.1)) : 1;
     let cursor = mid[axis]! - total / lines / 2;
     const centred = list.map((x, k) => {
       if (k % Math.ceil(list.length / lines) === 0) cursor = mid[axis]! - total / lines / 2;

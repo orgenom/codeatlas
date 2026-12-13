@@ -109,6 +109,53 @@ describe("edge parts", () => {
   });
 });
 
+describe("leftover space", () => {
+  it("breaks rows so that the longest is as short as it can be", () => {
+    // Five stages in a chain, the last one much wider: breaking by running length would leave it alone in a long row.
+    const items = [item("a"), item("b"), item("c"), item("d"), item("e", undefined, [5, 0.4, 1])];
+    const at = flow(items, ctx(chainOf(5).map(([a, b]) => ["abcde"[+a.slice(1)]!, "abcde"[+b.slice(1)]!] as [string, string])), { ...SMALL_DEFAULT, aspect: 0.6 });
+    const rows = [...new Set(at.map((p) => p[2].toFixed(3)))];
+    expect(rows.length).toBeGreaterThan(1);
+    const widths = rows.map((row) => {
+      const members = items.filter((_, i) => at[i]![2].toFixed(3) === row);
+      const xs = members.flatMap((m) => [at[items.indexOf(m)]![0] - m.size[0] / 2, at[items.indexOf(m)]![0] + m.size[0] / 2]);
+      return Math.max(...xs) - Math.min(...xs);
+    });
+    // No row is more than the widest part longer than the shortest.
+    expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(5 + 1e-9);
+  });
+
+  it("folds a row of edge parts that is longer than the board's own parts", () => {
+    const items = [item("a"), item("b"), ...Array.from({ length: 9 }, (_, i) => item(`s${i}`, "out", [0.4, 0.4, 1]))];
+    const at = pcb(items, ctx([["a", "b"]]));
+    const columns = new Set(at.slice(2).map((p) => p[0].toFixed(3)));
+    expect(columns.size).toBe(3);
+    const deep = Math.max(...at.slice(2).map((p) => p[2])) - Math.min(...at.slice(2).map((p) => p[2]));
+    expect(deep).toBeLessThan(9 * 1.3 * 0.5);
+    // Every socket is still to the right of the parts.
+    for (const p of at.slice(2)) expect(p[0]).toBeGreaterThan(Math.max(at[0]![0], at[1]![0]));
+  });
+
+  it("folds a container that holds nothing but edge parts, and leaves a short one in a line", () => {
+    const many = pcb(Array.from({ length: 10 }, (_, i) => item(`s${i}`, "out", [0.4, 0.4, 1.2])), ctx([]));
+    expect(new Set(many.map((p) => p[0].toFixed(3))).size).toBeGreaterThan(1);
+    const few = pcb(Array.from({ length: 4 }, (_, i) => item(`s${i}`, "out", [0.4, 0.4, 1.2])), ctx([]));
+    expect(new Set(few.map((p) => p[0].toFixed(3))).size).toBe(1);
+  });
+
+  it("can try shallower columns for a board in rows, and never overlaps parts doing so", () => {
+    const items = Array.from({ length: 24 }, (_, i) => item(`p${i}`, undefined, [1 + (i % 3), 0.4, 1 + (i % 4)]));
+    const flows = chainOf(24).filter((_, i) => i % 4 !== 3);
+    const at = flow(items, ctx(flows), { ...SMALL_DEFAULT, pack: true });
+    for (let i = 0; i < items.length; i++) {
+      for (let j = i + 1; j < items.length; j++) {
+        const clear = Math.abs(at[i]![0] - at[j]![0]) >= (items[i]!.size[0] + items[j]!.size[0]) / 2 - 1e-6 || Math.abs(at[i]![2] - at[j]![2]) >= (items[i]!.size[2] + items[j]!.size[2]) / 2 - 1e-6;
+        expect(clear).toBe(true);
+      }
+    }
+  });
+});
+
 describe("boards on the chassis", () => {
   const board = (id: string, w: number, d: number) => item(id, "board", [w, 0.5, d]);
   const weighted = (links: [string, string, number][], flows: [string, string, number][] = []): ArrangeContext => ({
