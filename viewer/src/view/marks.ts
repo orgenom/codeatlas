@@ -235,7 +235,8 @@ export function composeMarks(input: MarkInput): FrameMark[] {
     // leaves, a hatch in the station's wall is the door the goods come out of.
     const port = 0.15 * belt.bundle;
     // A trace has no door to come out of: it ends on a leg in its own colour, which the trace draws (circuit/trace.ts).
-    for (const end of BARE_BELTS.has(belt.shape ?? "") ? [] : (["a", "b"] as const)) {
+    // A belt that draws its own ends (`ends: "own"`, the factory's rollers) gets no port or hatch either, but keeps its goods.
+    for (const end of BARE_BELTS.has(belt.shape ?? "") || belt.params?.ends === "own" ? [] : (["a", "b"] as const)) {
       const out = end === "a";
       const color = out ? mixHex(belt.color, ink, 0.55) : mixHex(belt.color, "#000000", 0.35);
       const t = out ? 0 : 1;
@@ -273,9 +274,11 @@ export function composeMarks(input: MarkInput): FrameMark[] {
       const lit = input.flow === use.flow;
       // The flow being read has no train: its step travels as a comet (live/beads.ts), the one thing that moves.
       // On a board the other flows have none either: what moves there is live traffic alone.
-      if (lit || BARE_BELTS.has(belt.shape ?? "")) continue;
+      // A belt may ask for no trains (`goods: "none"`) or one tote per flow (`goods: "tote"`).
+      const goods = belt.params?.goods;
+      if (lit || BARE_BELTS.has(belt.shape ?? "") || goods === "none") continue;
       const head = (slot++ + 0.5) / perFlow.size;
-      const cars = Math.max(1, Math.min(MOST_CARS, world.flows.find((f) => f.id === use.flow)?.steps.length ?? 1));
+      const cars = goods === "tote" ? 1 : Math.max(1, Math.min(MOST_CARS, world.flows.find((f) => f.id === use.flow)?.steps.length ?? 1));
       const body = mixHex(belt.color, ink, 0.45);
       const lead = mixHex(belt.color, ink, 0.8);
       for (let car = 0; car < cars; car++) {

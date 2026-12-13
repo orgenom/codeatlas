@@ -27,7 +27,8 @@ export interface RouteScene {
   stations: RouteBox[];
   /** Open containers: floors that stations stand on. A belt may cross one. */
   floors: RouteBox[];
-  /** True when the scene is pulled apart. Routers may then do something simpler. */
+  /** Numbers that change how a router weighs its choices (`Strategy.routeRules`), over its own. Plain data, so it reaches a worker. */
+  rules?: Record<string, number>;
 }
 
 export interface RouteRequest {
@@ -138,7 +139,7 @@ const conveyor: Router = (requests, scene) => {
   const boxes = new Map<string, RouteBox>();
   for (const box of [...scene.floors, ...scene.stations]) boxes.set(box.id, box);
   if (!boxes.size) return out;
-  const grid = new FloorGrid(scene, RULES);
+  const grid = new FloorGrid(scene, scene.rules ? { ...RULES, ...scene.rules } : RULES);
   const { cell, nx, standing, floorY } = grid;
   const stationIndex = new Set(scene.stations.map((box) => box.id));
 

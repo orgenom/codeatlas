@@ -17,7 +17,9 @@ import {
   stepTimes,
   type FlowTraces,
 } from "../src/live/model";
-import { tinyWorld } from "./helpers";
+import { tinyWorld, factoryAsBefore } from "./helpers";
+
+factoryAsBefore();
 
 // Live data is sums the server keeps; these check what the page makes of them.
 

@@ -229,18 +229,31 @@ Code: `viewer/src/team/` (model, knowledge, facet, panel sections, homes, decisi
 
 Layout is a setting. Every layout is computed from the same data and can be switched live.
 
-- **Factory.** A production line on a floor. Work enters on the left and moves right, station to station.
-  - A relationship passes work from its `from` to its `to`, and a flow passes it from each step to the next, which counts for more. From these every container's children get a stage: as far left as their inputs allow.
-  - Stations doing the same stage share a column. Within a column they are ordered so links run straight.
-  - A loop still gets a first and a last station: the weakest link is the one that runs backwards.
-  - A station with no links inside its container is placed by what it does for the outside: intake at the start of the line, output at the end.
-  - A long line folds into rows that run back and forth, like a line doubling back across a hall.
-  - Links are belts on the floor: straight stretches and square turns, routed around every station in the way, keeping to aisles and to lanes of their own. Each flow that crosses a belt puts one crate on it.
-  - Each connector lies differently on the floor, so kinds never look alike. A `pipe` (calls, reads, writes, notifies) is a dark conveyor between rails in its colour. A `line` (structure) is paint on the floor with no height: solid for depends, dashed for implements and verifies, a double line for extends. An `arc` (publishes, consumes, generates) is a belt that passes through a lit portal, in the boundary's colour, wherever it crosses the wall of an open container or a drawn group.
-  - Where several belts of one look share a stretch, the stretch is drawn once as a wider trunk (width is how many ride it) and they split off where their routes part. Click a trunk for the belts riding it.
-  - A closed container is a glass hall: the things inside at reduced size, each where it stands when the hall opens, under a glass roof (the `factory` skin, `style/factorySkin.ts`; up to `HALL_MAX` things are shown).
-  - Open containers are halls with their own line inside, on a glass slab whose kerb is as high as the hall is deeply nested.
-  - With a lens on, a runtime boundary is a low ring wall (solid for a process, striped for a container, dashed for a network) and a layer stands on a terrace: the first layer in the order stands highest, so layers read as a stepped stack.
+- **Factory.** A plant on a floor. Work arrives at the gatehouses on the left, passes from machine to machine on roller belts and leaves on the trucks on the right. Round 16 (Chris's picks on the factory tuner page) gave it a part for every kind of thing, the way the circuit has one.
+
+  | Plant | Atlas | Why |
+  |---|---|---|
+  | Yard, asphalt with a road round it | the system | What every building stands in. |
+  | Building, cut away | a repository | A concrete slab, back and left walls standing so you see in from the front, a kerb on the open sides, a column grid, the walls banded in the building's own colour, its name painted along the front. |
+  | Painted bay | an open package or cluster | The floor painted a dark shade of the area's colour, a tape line round it, yellow hatched corners, its name stencilled at the front left (the `+factory-signs` layer). |
+  | Sawtooth shed | a closed package or cluster | Solid lower wall, clerestory glass, a sawtooth roof tinted in its colour, the name on the front fascia. Inside, a model of each part where it stands when the shed opens: the plan is held, so opening moves nothing. |
+  | Machine | a module | Work drops into a hopper on its intake side (left, where belts arrive) and leaves down a chute on the far side; a panel in its colour across the front, a stack light lit by its gauge (`fill`), the name painted on a dark top guard. Height is size, kept under 1.5. |
+  | Tank farm | a datastore | A bunded pad with one tank per table, a band in the store's colour at the level a bound gauge reads. A table on its own is one tank. |
+  | Gatehouse | an interface | A booth with a window band in its colour and a yellow and black barrier arm per lane. Down the left edge, where work arrives. |
+  | Truck | an outside service | A box trailer in its colour backed up to its bay, a yellow stripe per group of callers. Down the right edge, where work leaves. |
+  | Filing cabinet | a document or config | One drawer front per page. |
+  | Robot arm | a job (`beacon`) | Swings over, dips and swings back once per run (`pulse_rate`); still when the rate is unknown. |
+  | Parts bin | a symbol (`pebble`) | Open-fronted, in the symbol's colour; public ones have a yellow label. |
+  | Worker | a person (`figure`) | The cut-out every layout shares, in a yellow hard hat on a walkway ring. |
+  | Round sorter | a hub | Trays run round a ring as fast as the hub dispatches (`speed`); a chute per connection. |
+  | Utility main | something 4 or more others use | A pipe on stands with a drop valve per user and no belts to it; picking a user shows its own links again. |
+
+  - Colour is kept for meaning, as on a high-performance control screen (ISA-101): bodies are steel tinted towards their colour; the colour itself is on panels, bay floors, tape and trucks.
+  - Belts (`pipe`, `arc`) are slim roller conveyors: a dark bed between steel rails, wider only where they carry more (a bundle or a shared trunk), the link's colour on a short tag where it leaves and on the arrow where it arrives, chevrons along it the way the work goes. Messages run as a tote lane; a guess is dashed. One tote per flow rides each belt. Belts turn less, gather into trunks and stay out of buildings neither end stands in (`AISLES` in factory/index.ts).
+  - The plan is held, as on a small circuit board: laid out once fully open, each outline kept, docks on the left, trucks on the right, tooling, tests and CI along the front.
+  - Every choice is a knob in `viewer/src/factory/knobs.ts`: `PICKED` is what it draws with, `TODAY` draws the factory as it was before round 16 (glass plates and halls, coloured bars, a production line that folds back and forth, railed conveyors with trains of crates), and each knob's other options are there too (pallet racks, a dock door, a shipping container, a notice board, a time clock, a crate, a tote stack, an overhead track, fenced cells). A plugin reaches them through the `knobs` registry. Everything lives in `viewer/src/factory/` and is added through the registries (strategy, skin, shapes, a layer).
+  - With `plan: "line"` the line arrangement decides: a relationship passes work from its `from` to its `to` and a flow from each step to the next; children get a stage as far left as their inputs allow, stations of one stage share a column ordered so links run straight, a loop's weakest link runs backwards, a station with no links is placed by what it does for the outside, and a long line folds back and forth across the hall.
+  - With a lens on, a runtime boundary is a low ring wall (solid for a process, striped for a container, dashed for a network) and a layer stands on a terrace: the first layer in the order stands highest.
 - **Circuit** (default). Electronics. An atlas can ask for another layout in `layout.strategy`, and the last layout you picked in Settings is remembered per atlas in its sidecar.
 
   | Electronics | Atlas | Why |

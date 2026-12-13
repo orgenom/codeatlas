@@ -155,6 +155,8 @@ export class PrintLayer {
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 3;
     this.mesh.raycast = () => {};
+    // Every line of print names a part (its ref), so the one mesh stands for those parts; the picker leaves it out.
+    this.mesh.userData.refs = fitted.map((f) => f.print.ref);
     this.object.add(this.mesh);
   }
 

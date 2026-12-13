@@ -4,7 +4,9 @@ import { compose } from "../src/view/compose";
 import { initialState, Store } from "../src/view/state";
 import { decodeView, encodeView } from "../src/view/url";
 import { defaultOpen } from "../src/view/visible";
-import { tinyWorld } from "./helpers";
+import { tinyWorld, factoryAsBefore } from "./helpers";
+
+factoryAsBefore();
 
 function frameFor(patch: Parameters<typeof initialState>[0] = {}) {
   const world = tinyWorld();

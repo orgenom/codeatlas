@@ -11,7 +11,9 @@ import { compose } from "../src/view/compose";
 import { railsOf } from "../src/view/rails";
 import { initialState } from "../src/view/state";
 import { openToLevel } from "../src/view/visible";
-import { tinyWorld } from "./helpers";
+import { tinyWorld, factoryAsBefore } from "./helpers";
+
+factoryAsBefore();
 
 const item = (id: string, mount?: string, size: [number, number, number] = [1, 0.4, 1]): Item => ({ id, size, importance: 0.5, mount });
 const ctx = (flows: [string, string][], links: [string, string][] = [], bias: [string, number][] = []): ArrangeContext => ({

@@ -763,7 +763,8 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
   let routesPending = false;
   const routeSet = (list: FrameEdge[], share: boolean): FrameTrunk[] => {
     if (!list.length) return NO_TRUNKS;
-    const routeKey = [key, state.lenses.size, [...terraces.values()].join(","), list.map((e) => e.key).join(",")].join("#");
+    const rules = strategy.routeRules;
+    const routeKey = [key, state.lenses.size, [...terraces.values()].join(","), rules ? JSON.stringify(rules) : "", list.map((e) => e.key).join(",")].join("#");
     const job = (): [RouteRequest[], RouteScene] => {
       const box = (b: { id: string; center: Vec3; size: Vec3 }) => ({ id: b.id, center: b.center, size: b.size });
       return [
@@ -774,6 +775,7 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
           floors: enclosures
             .filter((e) => e.type === "entity")
             .map((e) => ({ ...box(e), plate: typeof e.look.params.thickness === "number" ? e.look.params.thickness : undefined })),
+          ...(rules ? { rules } : {}),
         },
       ];
     };

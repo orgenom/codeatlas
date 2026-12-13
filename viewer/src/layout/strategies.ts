@@ -3,32 +3,11 @@
 // are routed between them.
 import { grid, ring, row, rows } from "./arrangements";
 import { runLayout } from "./engine";
-import { line } from "./line";
 import "./routing";
-import "../style/factorySkin";
 import { strategies } from "./types";
 
-strategies.register("factory", {
-  label: "Factory",
-  description: "A production line. Work enters on the left and moves right, station to station, on belts.",
-  mode: "ground",
-  viewFrom: [-0.25, 0.75, 1],
-  routing: "conveyor",
-  floor: true,
-  // A closed container is a glass hall over a model of what is inside (style/factorySkin.ts).
-  skin: "factory",
-  layout: (input) =>
-    runLayout(input, {
-      mode: "ground",
-      // Everything becomes a line unless the atlas gave an order of its own:
-      // `row` and `layers` are already sequences, so they run down the line
-      // as listed. `ring`, `grid` and `free` say nothing about order.
-      arrangements: { grid: line, free: line, ring: line, line, row, layers: row },
-      fallback: "line",
-      rootArrangement: "line",
-      gap: 0.7,
-    }),
-});
+// The factory layout registers itself (factory/index.ts).
+import "../factory";
 
 // The Constellation layout registers itself (constellation/index.ts).
 import "../constellation";

@@ -1,6 +1,7 @@
 // The app: wires the host, the world, view state, the scene and the UI.
 // Data flows one way. Controls change view state, a change composes a new
 // frame, and the scene and UI draw it.
+import { knobs } from "./knobs";
 import { onSpaceTap } from "./ui/spaceTap";
 import { health } from "./view/health";
 import { loading, megabytes } from "./ui/loading";
@@ -932,7 +933,23 @@ export class App {
 
   /** For tests and screenshots. */
   debug() {
-    return { world: this.world, store: this.store, scene: this.scene, frame: () => this.frame, api: this.api, loading: loading.times };
+    return {
+      world: this.world,
+      store: this.store,
+      scene: this.scene,
+      frame: () => this.frame,
+      api: this.api,
+      loading: loading.times,
+      /** Look choices a layout keeps in one object (knobs.ts), by name: change in place, then `retune()`. */
+      knobs: (name: string) => knobs.get(name),
+      /** After a layout's knobs changed in place (a tuner page): forget every look, layout and route, and draw again. */
+      retune: () => {
+        if (!this.world || !this.store) return;
+        this.world.revision++;
+        this.cache = { version: this.cache.version + 1 };
+        this.onChange(new Set<keyof ViewState>(["open", "strategy"]));
+      },
+    };
   }
 }
 

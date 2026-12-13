@@ -122,6 +122,11 @@ export interface Strategy {
   viewFrom: Vec3;
   /** How links are drawn between things. A name in the router registry. Default `direct`. */
   routing?: string;
+  /**
+   * Numbers the router takes over its own (layout/grid.ts `GridRules`: turn, shared, bundle, foreign...).
+   * Read each time routes are worked out, so a layout can change them.
+   */
+  routeRules?: Record<string, number>;
   /** Draw a floor grid under the scene. Only meaningful in `ground` mode. */
   floor?: boolean;
   /**

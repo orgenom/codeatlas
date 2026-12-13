@@ -15,7 +15,9 @@ import { compose } from "../src/view/compose";
 import "../src/xray";
 import { initialState } from "../src/view/state";
 import { openToLevel } from "../src/view/visible";
-import { tinyWorld } from "./helpers";
+import { tinyWorld, factoryAsBefore } from "./helpers";
+
+factoryAsBefore();
 
 const frameAt = (level: number, strategy = "circuit", extra: Parameters<typeof initialState>[0] = {}) => {
   const world = tinyWorld();
@@ -137,7 +139,8 @@ describe("names marked on the parts", () => {
   });
 
   it("writes only inside the part: every face lies within the shape's bounds", () => {
-    const params = { width: 1.4, height: 1.2, depth: 0.9, size: 1.1, radius: 1, bands: 2, tables: 5, w: 6, h: 0.5, d: 4 };
+    // label "never": the factory paints a name only when names are painted on (factory/signs.ts).
+    const params = { width: 1.4, height: 1.2, depth: 0.9, size: 1.1, radius: 1, bands: 2, tables: 5, w: 6, h: 0.5, d: 4, label: "never" };
     for (const [name, marking] of Object.entries(FACES)) {
       const [w, h, d] = (shapes.get(name) as NodeShape).bounds(params);
       const face = marking.face(params);

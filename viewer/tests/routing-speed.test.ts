@@ -12,7 +12,9 @@ import { compose, type LayoutCache } from "../src/view/compose";
 import { initialState } from "../src/view/state";
 import { findTrunks } from "../src/view/trunks";
 import { levels, openToLevel } from "../src/view/visible";
-import { ctx } from "./helpers";
+import { ctx, factoryAsBefore } from "./helpers";
+
+factoryAsBefore();
 
 const box = (id: string, x: number, z: number, w = 1, d = 1): RouteBox => ({ id, center: [x, 0.5, z], size: [w, 1, d] });
 const RULES: GridRules = {

@@ -12,7 +12,9 @@ import { History } from "../src/view/history";
 import { initialState } from "../src/view/state";
 import { decodeView, encodeView } from "../src/view/url";
 import { defaultOpen } from "../src/view/visible";
-import { ctx, tinyWorld } from "./helpers";
+import { ctx, tinyWorld, factoryAsBefore } from "./helpers";
+
+factoryAsBefore();
 
 function frameFor(patch: Parameters<typeof initialState>[0] = {}) {
   const world = tinyWorld();

@@ -10,9 +10,9 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 
 | Name | Label | Default | Mode | Routing | Skin | What it does |
 |---|---|---|---|---|---|---|
+| `factory` | Factory |  | ground | `conveyor` | `factory` | A production line. Work enters on the left and moves right, station to station, on belts. |
 | `constellation` | Constellation |  | space | `stream` | `sky` | A night sky. The repository is a spiral galaxy, each area a star cluster in its own nebula, each part a star or a body for its kind, and links run as star streams. |
 | `circuit` | Circuit | yes | ground | `trace` | `circuit` | Electronics. Each repository is a circuit board, packages are zones on it, modules are chips, and links are traces. A link that leaves a board becomes a cable. |
-| `factory` | Factory |  | ground | `conveyor` | `factory` | A production line. Work enters on the left and moves right, station to station, on belts. |
 | `districts` | Districts |  | ground | `direct` |  | A ground plane, like a city. Containers are plates and code stands on them. |
 
 ## Camera schemes
@@ -40,7 +40,7 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 
 | Name | Used by | Restyles |
 |---|---|---|
-| `factory` | `factory` | entities |
+| `factory` | `factory` | entities, links |
 | `sky` | `constellation` | entities, links |
 | `circuit` | `circuit` | entities, links, groups |
 
@@ -66,6 +66,7 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | `decisions` | Decisions | off | yes | A flag over each thing a decision record shaped. Grey when the decision no longer holds. |
 | `+assets` | Unused assets | always | yes | An amber block on each asset set that holds files nothing names. |
 | `+marking` | Names on parts | always | yes | Each part's name printed on the part, and each area's in its corner. |
+| `+factory-signs` | Painted names | always | yes | Each bay's and building's name stencilled on its floor. |
 | `+seams` | Seams on parts that open | always | yes | A fine seam and a tab across the top of every part that has something inside. |
 
 ## Facets
@@ -136,7 +137,7 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 
 | Name | Label | View state | Default | Choices |
 |---|---|---|---|---|
-| `layout` | Layout | `strategy` | `circuit` | `constellation`, `circuit`, `factory`, `districts` |
+| `layout` | Layout | `strategy` | `circuit` | `factory`, `constellation`, `circuit`, `districts` |
 | `camera` | Camera | `camera` | `map` | `map`, `free`, `orbit` |
 | `theme` | Theme | `theme` | `dark` | `dark`, `light` |
 | `labels` | Name pins | `labels` | `few` | `off`, `few`, `more` |
@@ -202,6 +203,29 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | `dome` | enclosure | core | A runtime boundary: things inside share a process or a network. On a factory floor it is a low ring wall, so nothing inside is hidden. |
 | `fence` | enclosure | core | A soft boundary: a layer or a domain. |
 | `tint` | enclosure | core | No geometry. Recolours its members. |
+| `machine` | node | no, drawn by a skin |  |
+| `shed` | node | no, drawn by a skin |  |
+| `tanks` | node | no, drawn by a skin |  |
+| `racks` | node | no, drawn by a skin |  |
+| `dock` | node | no, drawn by a skin |  |
+| `truck` | node | no, drawn by a skin |  |
+| `cabinet` | node | no, drawn by a skin |  |
+| `clock` | node | no, drawn by a skin |  |
+| `crate` | node | no, drawn by a skin |  |
+| `main` | node | no, drawn by a skin |  |
+| `gatehouse` | node | no, drawn by a skin |  |
+| `container` | node | no, drawn by a skin |  |
+| `notices` | node | no, drawn by a skin |  |
+| `arm` | node | no, drawn by a skin |  |
+| `bin` | node | no, drawn by a skin |  |
+| `totes` | node | no, drawn by a skin |  |
+| `worker` | node | no, drawn by a skin |  |
+| `sorter` | node | no, drawn by a skin |  |
+| `yard` | enclosure | no, drawn by a skin |  |
+| `building` | enclosure | no, drawn by a skin |  |
+| `bay` | enclosure | no, drawn by a skin |  |
+| `roller` | connector | no, drawn by a skin |  |
+| `overhead` | connector | no, drawn by a skin |  |
 | `star` | node | no, drawn by a skin |  |
 | `planet` | node | no, drawn by a skin |  |
 | `portal` | node | no, drawn by a skin |  |

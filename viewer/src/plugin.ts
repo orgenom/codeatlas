@@ -32,6 +32,7 @@ import { bowed, buildPath, straight } from "./shapes/connectorKit";
 import { flag, num, str } from "./shapes/types";
 import { scales } from "./style/scales";
 import { skins } from "./style/skins";
+import { knobs } from "./knobs";
 import { themes } from "./style/themes";
 import { clocks } from "./time/clock";
 import { barTrays, findAnswers } from "./ui/answers";
@@ -81,6 +82,8 @@ export const viewer = {
   settings,
   /** Version 2. A layout's own way of drawing things: maps each look to one in its idiom. A strategy names one in `skin`. */
   skins,
+  /** Version 2. A layout's tunable looks, by layout name (the factory's are in factory/knobs.ts). Change one, then call the debug `retune()` to redraw. */
+  knobs,
   /** Version 2. Things drawn over the map (or beside it) that the reader switches on in the Show tray (Overlays). */
   layers,
   /** Version 2. Facts about an entity that Colour, Height, Base and the filter can use. */
