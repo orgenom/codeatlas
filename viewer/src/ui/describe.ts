@@ -5,6 +5,7 @@
 //   click    what a click does
 //   open     what a double click does
 //   actions  what the right-click menu offers
+//   verb     what a click will do, said before it (ui/affordance.ts)
 //
 // Entries are a registry, so a plugin that draws a new kind of part describes
 // it the same way the core does.
@@ -15,6 +16,7 @@ import { flowsOnBelts } from "../view/marks";
 import { storyDock } from "../story/dock";
 import { registerFigures } from "../story/figures";
 import { flowsIn, storiesOf } from "../story/model";
+import { opensTo } from "../xray/styles";
 import type { Api } from "./api";
 
 export interface Card {
@@ -26,6 +28,8 @@ export interface Card {
   rows?: { label: string; value: string }[];
   /** What a click will do, when that is not obvious. */
   hint?: string;
+  /** Onward moves, as buttons along the card's foot: "Go to grafana ›". The card goes when one is pressed. */
+  buttons?: { label: string; run(): void; hint?: string }[];
 }
 
 export interface Action {
@@ -45,6 +49,16 @@ export interface Describer {
   click(ref: DataRef, api: Api): void;
   open?(ref: DataRef, api: Api): void;
   actions?(ref: DataRef, api: Api): Action[];
+  /**
+   * The chip at the pointer before a click: "Click · read the note". Null says a click here does
+   * nothing new (the pointer stays an arrow). Undefined, or leaving it out, gives the default (ui/affordance.ts).
+   */
+  verb?(ref: DataRef, api: Api): string | null | undefined;
+  /**
+   * A click on this spot while it is inside the opened (X-rayed) part. The card shows either way and the
+   * part stays selected (pick 4B), so most spots need nothing here. Leave it out to only show the card.
+   */
+  clickInside?(ref: DataRef, api: Api): void;
 }
 
 export const describers = new Registry<Describer>("describer");
@@ -71,6 +85,11 @@ export function extendCard(key: string, more: (ref: DataRef, api: Api, card: Car
 }
 
 const name = (api: Api, id: string) => api.world.entities.get(id)?.raw.name ?? id;
+/** Leave the opened part, then do something: the onward moves on a card inside an X-ray. */
+const leaving = (api: Api, then: () => void) => () => {
+  if (api.store.state.xray) api.xray(null);
+  then();
+};
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en")} ${n === 1 ? one : many}`;
 const CHANNEL: Record<string, string> = { height: "Height", color: "Colour", base: "Base", width: "Width", depth: "Depth" };
 
@@ -131,12 +150,52 @@ function entityActions(ref: DataRef, api: Api): Action[] {
 async function openAndFly(id: string, api: Api): Promise<void> {
   const entity = api.world.entities.get(id);
   if (!entity) return;
+  // Nothing inside: the double-click does not pretend (pick 14C). The card says so instead (app.ts).
+  if (!opensTo(api.world, id)) return;
   if (!entity.children.length && !entity.raw.child_atlas) {
     api.xray(api.store.state.xray === id ? null : id);
     return;
   }
+  // A long thin container (the kernel's include/, 146 by 8) would open into slivers nobody can point at.
+  // Its contents lift into a tray above the board instead, the way a part's lid comes off (pick 13C).
+  if (!api.store.state.open.has(id) && longAndThin(api, id)) {
+    api.xray(id);
+    return;
+  }
   if (!api.store.state.open.has(id)) await api.toggleOpen(id);
   api.diveTo?.(id);
+}
+
+/** How oblong a closed container may be drawn and still open in place. */
+export const OPEN_IN_PLACE = { oblong: 6 };
+
+function longAndThin(api: Api, id: string): boolean {
+  const node = api.frame()?.nodes.find((n) => n.id === id);
+  if (!node) return false;
+  const [w, , d] = node.size;
+  return Math.max(w, d) / Math.max(0.01, Math.min(w, d)) >= OPEN_IN_PLACE.oblong;
+}
+
+/** "Nothing inside: a person", and who it talks to, for a part that has nothing to open (pick 14C). */
+function nothingInside(ref: DataRef, api: Api, card: Card): Card {
+  const entity = api.world.entities.get(ref.id)!;
+  const uses = new Set<string>();
+  const usedBy = new Set<string>();
+  for (const rel of api.world.relationshipsOf(ref.id)) {
+    if (rel.from === ref.id && rel.to !== ref.id) uses.add(name(api, rel.to));
+    if (rel.to === ref.id && rel.from !== ref.id) usedBy.add(name(api, rel.from));
+  }
+  const list = (names: Set<string>) => [...names].slice(0, 4).join(", ") + (names.size > 4 ? ` and ${names.size - 4} more` : "");
+  const kind = entity.raw.kind.replace(/_/g, " ");
+  return {
+    ...card,
+    rows: [
+      { label: "Inside", value: `nothing: ${/^[aeiou]/i.test(kind) ? "an" : "a"} ${kind}` },
+      ...(uses.size ? [{ label: "Uses", value: list(uses) }] : []),
+      ...(usedBy.size ? [{ label: "Used by", value: list(usedBy) }] : []),
+      ...(card.rows ?? []),
+    ],
+  };
 }
 
 describers.register("entity", {
@@ -146,7 +205,8 @@ describers.register("entity", {
     const rows = api.frame()?.encoding.channels(ref.id).map((c) => ({ label: `${CHANNEL[c.channel] ?? c.channel} · ${c.label}`, value: c.value })) ?? [];
     const c = counts(api.world).get(ref.id);
     if (c?.notes) rows.push({ label: "Notes", value: [...c.byAspect].map(([aspect, n]) => `${n} ${aspect}`).join(", ") });
-    return { title: entity.raw.name, kind: entity.raw.kind, text: entity.raw.summary ?? undefined, rows };
+    const card: Card = { title: entity.raw.name, kind: entity.raw.kind, text: entity.raw.summary ?? undefined, rows };
+    return opensTo(api.world, ref.id) ? card : nothingInside(ref, api, card);
   },
   click: (ref, api) => api.select({ type: "entity", id: ref.id }),
   open: (ref, api) => void openAndFly(ref.id, api),
@@ -175,23 +235,35 @@ describers.register("entity.badge", {
   actions: entityActions,
 });
 
+// A note's square: the card is the note, whole, with its sources (pick 6C). The panel is one button away.
 describers.register("entity.pip", {
   card(ref, api) {
     const entity = api.world.entities.get(ref.id);
     const note = entity?.raw.notes?.[ref.index ?? -1];
     if (!entity || !note) return null;
-    const cited = note.evidence?.length ?? 0;
+    const sources = (note.evidence ?? []).map((e) => `${e.path}${e.lines ? `:${e.lines[0]}` : ""}`);
     return {
       title: entity.raw.name,
-      kind: note.aspect,
+      kind: `${note.aspect} note`,
       text: note.text,
-      rows: [{ label: "Evidence", value: cited ? plural(cited, "source pointer") : "inferred" }],
-      hint: "Click to read it with its sources",
+      rows: sources.length
+        ? sources.slice(0, 4).map((source, i) => ({ label: i ? "" : sources.length > 1 ? "Sources" : "Source", value: source })).concat(sources.length > 4 ? [{ label: "", value: `and ${sources.length - 4} more` }] : [])
+        : [{ label: "Sources", value: "none cited: inferred" }],
+      buttons: [{ label: "Open in panel ›", run: () => api.showNote(ref.id, ref.index ?? 0) }],
     };
   },
-  click: (ref, api) => api.showNote(ref.id, ref.index ?? 0),
+  click: (ref, api) => api.select({ type: "entity", id: ref.id }),
   open: (ref, api) => api.showNote(ref.id, ref.index ?? 0),
   actions: entityActions,
+  verb: () => "Click · read the note",
+});
+
+// The tab on an opened part's lid that puts it back together (pick 9B).
+describers.register("entity.close", {
+  card: () => null,
+  click: (_ref, api) => api.xray(null),
+  clickInside: (_ref, api) => api.xray(null),
+  verb: () => "Click · put it back together (Esc)",
 });
 
 /** The flows that use a belt as drawn, by flow id, with the first step of each. */
@@ -217,7 +289,26 @@ function edgeActions(ref: DataRef, api: Api): Action[] {
   ];
 }
 
+/** Inside an opened part a gold pad stands for a link: the far end and the way there (pick 5B). */
+function padFar(ref: DataRef, api: Api): { far: string; out: boolean } | null {
+  const xray = api.store.state.xray;
+  const bundle = xray ? api.frame()?.bundles.find((b) => b.key === ref.id) : undefined;
+  if (!xray || !bundle) return null;
+  const mine = (id: string) => id === xray || api.world.isAncestor(xray, id);
+  if (mine(bundle.a) && !mine(bundle.b)) return { far: bundle.b, out: true };
+  if (mine(bundle.b) && !mine(bundle.a)) return { far: bundle.a, out: false };
+  return null;
+}
+
 describers.register("edge", {
+  verb(ref, api) {
+    const pad = padFar(ref, api);
+    return pad ? `Click · the link ${pad.out ? "to" : "from"} ${name(api, pad.far)}` : undefined;
+  },
+  clickInside(ref, api) {
+    const pad = padFar(ref, api);
+    if (pad) api.highlight([{ id: pad.far, role: pad.out ? "uses" : "usedBy" }]);
+  },
   card(ref, api) {
     const bundle = api.frame()?.bundles.find((b) => b.key === ref.id);
     if (!bundle) return null;
@@ -225,6 +316,7 @@ describers.register("edge", {
     const labels = [...new Set(rels.map((r) => r.raw.label ?? r.raw.summary).filter((t): t is string => Boolean(t)))];
     const flows = beltFlows(api, ref.id);
     const cited = rels.reduce((n, r) => n + (r.raw.evidence?.length ?? 0), 0);
+    const pad = padFar(ref, api);
     return {
       title: `${name(api, bundle.a)} → ${name(api, bundle.b)}`,
       kind: bundle.kind.replace("_", " "),
@@ -234,6 +326,14 @@ describers.register("edge", {
         { label: "Crates · Flows", value: flows.length ? String(flows.length) : "none recorded" },
         { label: cited ? "Evidence" : "See-through · Evidence", value: cited ? plural(cited, "source pointer") : "inferred" },
       ],
+      ...(pad
+        ? {
+            buttons: [
+              { label: `Go to ${name(api, pad.far)} ›`, run: leaving(api, () => api.reveal(pad.far)) },
+              { label: "Show the link ›", run: leaving(api, () => api.select({ type: "edge", key: ref.id })) },
+            ],
+          }
+        : {}),
     };
   },
   click: (ref, api) => api.select({ type: "edge", key: ref.id }),

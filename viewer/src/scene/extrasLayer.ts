@@ -10,7 +10,7 @@ import type { Vec3 } from "../layout/types";
 import type { FrameExtra } from "../view/layers";
 import { silhouette } from "../shapes/core/figure";
 import { mixHex } from "../style/themes";
-import { tag, type DataRef } from "./dataref";
+import { refKey, tag, type DataRef } from "./dataref";
 import { InstanceStore, partsOf } from "./instances";
 import { PrintLayer, type Print } from "./prints";
 
@@ -187,8 +187,32 @@ export class ExtrasLayer {
     this.store.sync();
   }
 
+  /** The boxes each ref is drawn as, joined: what the hover outline goes round when a spot is pointed at. */
+  private readonly spots = new Map<string, THREE.Box3>();
+
+  /** Where a ref's boxes are, as one box: a pad and its row, a note's square and rim, a file's plate. Null when it has none. */
+  boxOf(ref: DataRef): { position: THREE.Vector3; size: [number, number, number] } | null {
+    const box = this.spots.get(refKey(ref)!);
+    if (!box) return null;
+    const size = box.getSize(new THREE.Vector3());
+    return { position: box.getCenter(new THREE.Vector3()), size: [Math.max(size.x, 0.02), Math.max(size.y, 0.02), Math.max(size.z, 0.02)] };
+  }
+
   update(extras: FrameExtra[], _motion: boolean): void {
     const seen = new Set<string>();
+    this.spots.clear();
+    for (const extra of extras) {
+      if (extra.kind !== "box") continue;
+      const key = refKey(extra.ref)!;
+      const half = extra.size.map((v) => v / 2);
+      const box = new THREE.Box3(
+        new THREE.Vector3(extra.center[0] - half[0]!, extra.center[1] - half[1]!, extra.center[2] - half[2]!),
+        new THREE.Vector3(extra.center[0] + half[0]!, extra.center[1] + half[1]!, extra.center[2] + half[2]!),
+      );
+      const have = this.spots.get(key);
+      if (have) have.union(box);
+      else this.spots.set(key, box);
+    }
     if (!this.prints.object.parent) this.object.add(this.prints.object);
     this.prints.update(extras.filter((extra): extra is Print => extra.kind === "print"));
     for (const extra of extras) {

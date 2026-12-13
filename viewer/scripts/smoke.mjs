@@ -343,6 +343,8 @@ try {
   await page.mouse.click(found["entity.body"].x, found["entity.body"].y);
   await settle(300);
   check("the card after a click says what the shape's channels stand for", (await page.locator(".card dl dt").count()) > 0, await page.locator(".card").innerText().catch(() => ""));
+  // Esc steps back one layer at a time (opening-up pick 9B): the card, then the selection.
+  await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   // Selecting opened the panel, which can move the picture: look again before aiming at a pip.
   await settle(600);
@@ -350,7 +352,25 @@ try {
   await page.mouse.click(found["entity.pip"].x, found["entity.pip"].y);
   await settle(300);
   const pipCard = await page.locator(".card").innerText().catch(() => "");
-  check("clicking a note's pip shows the note", pipCard.length > 20 && /Evidence/.test(pipCard), pipCard.replace(/\n/g, " / ").slice(0, 120));
+  check("clicking a note's pip shows the note with its sources", pipCard.length > 20 && /Source/.test(pipCard), pipCard.replace(/\n/g, " / ").slice(0, 120));
+
+  // Opening up a part (round 14): the neighbours go to glass and Esc steps back a layer at a time. (The tiny
+  // atlas asks for the factory layout, whose X-ray has no tray: the circuit's key and tab are unit-tested.)
+  const opened = await page.evaluate((id) => {
+    const d = window.codeatlas.debug();
+    d.api.xray(id);
+    d.store.flush();
+    const f = d.frame();
+    return { focus: f.focus, glass: f.nodes.filter((n) => n.id !== id && !n.glass).length };
+  }, found["entity.pip"].ref.id);
+  check("an opened part leaves its neighbours as glass", opened.focus === "xray" && opened.glass === 0, JSON.stringify(opened));
+  await settle(600);
+  await page.keyboard.press("Escape"); // the note's card
+  const stillOpen = await page.evaluate(() => window.codeatlas.debug().store.state.xray);
+  await page.keyboard.press("Escape"); // the opened part
+  await settle(300);
+  const after = await page.evaluate(() => window.codeatlas.debug().store.state.xray);
+  check("Esc puts away the card first, then the opened part", stillOpen !== null && after === null, JSON.stringify({ stillOpen, after }));
 
   await page.mouse.click(found["edge.crate"].x, found["edge.crate"].y);
   await settle();

@@ -111,12 +111,12 @@ describe("story walkers", () => {
     const root = new THREE.Group().add(layer.object);
     expect(audit(root)).toEqual([]);
     expect(new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3()).y).toBeGreaterThanOrEqual(FIGURE_HEIGHT - 0.01);
-    // Hover says what the start says; a segment says its flow.
+    // Hover says what the start says, body or feet: the walker answers as one thing (opening-up study defect).
     expect(describers.has("start.figure")).toBe(true);
     const api = { world } as never;
     expect(describer(walker.ref)?.card(walker.ref, api)?.title).toBe(describers.get("start")!.card(walker.ref, api)?.title);
     const seg = walker.segments![0]!.ref;
-    expect(describer(seg)?.card(seg, api)?.title).toBe(world.flows.find((f) => f.id === seg.flow)!.raw.name);
+    expect(describer(seg)?.card(seg, api)?.title).toBe(describers.get("start")!.card(walker.ref, api)?.title);
   });
 });
 

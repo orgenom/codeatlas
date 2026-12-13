@@ -24,6 +24,9 @@ import { themes, withOverrides, type Theme } from "./style/themes";
 import type { Api } from "./ui/api";
 import { createChrome, type Chrome } from "./ui/chrome";
 import { describer, type Action } from "./ui/describe";
+import { affordance, insideXray, isGround } from "./ui/affordance";
+import { opensTo } from "./xray/styles";
+import { refKey } from "./scene/dataref";
 import { tabRequest, renderPanel } from "./ui/panel";
 import "./ui/glance";
 import { facet } from "./view/facets";
@@ -220,12 +223,15 @@ export class App {
     this.scene = new SceneView(this.sceneHost, theme, {
       onHover: (pick, x, y) => this.onHover(pick, x, y),
       onSelect: (pick) => this.onPick(pick),
-      onOpen: (pick) => describer(pick)?.open?.(pick, this.api!),
+      onOpen: (pick) => this.onOpen(pick),
+      acts: (pick) => (this.api ? affordance(pick, this.api).acts : true),
       onHeading: (degrees) => this.chrome.heading(degrees),
       onMenu: (pick, x, y) => {
         this.pointer = { x, y };
+        // The same right-click that brought the menu up puts it away (pick 10B).
+        if (this.chrome.before().menu === (refKey(pick) ?? "scene")) return;
         const actions = pick ? (describer(pick)?.actions?.(pick, this.api!) ?? []) : [];
-        this.chrome.menu(actions.length ? actions : this.sceneActions(), x, y);
+        this.chrome.menu(actions.length ? actions : this.sceneActions(), x, y, pick);
       },
       onDragEnd: (id, delta) => this.onDragEnd(id, delta),
       onBuildError: (shape, error) => {
@@ -401,10 +407,47 @@ export class App {
   private onHover(pick: Ref | null, x: number, y: number): void {
     // (0, 0) means the pointer left the scene, often onto a pin: keep the last real place.
     if (pick || x || y) this.pointer = { x, y };
-    this.chrome.tag(this.api && pick ? this.tagFor(pick) : null, x, y);
+    // The chip says what a click will do (pick 1C); a spot where a click does nothing new says nothing.
+    const can = this.api && pick ? affordance(pick, this.api) : null;
+    this.chrome.tag(can?.acts ? (can.verb ?? this.tagFor(pick!)) : null, x, y);
   }
 
   private tagged: { key: string; text: string | null } = { key: "", text: null };
+  /** The last click: what it landed on and when, so a double-click acts on what its first click hit. */
+  private clicks: ({ ref: Ref | null; at: number } | null)[] = [null, null];
+  /** A pad's far end is outlined while its card is up. */
+  private lit = false;
+
+  private unlight(): void {
+    if (!this.lit) return;
+    this.lit = false;
+    this.api?.highlight(null);
+  }
+
+  /**
+   * Double-click. Whatever the first click brought up goes (a study defect). A walker or a mark standing
+   * on a part opens the part (a study defect: on small parts they took the double-click). A part with
+   * nothing inside does not pretend to open: its card says so (pick 14C).
+   */
+  private onOpen(pick: Ref): void {
+    const api = this.api!;
+    this.chrome.describe(null, null, 0, 0);
+    this.chrome.menu([], 0, 0);
+    this.unlight();
+    // A double-click is about what its first click landed on. That click may already have changed what is
+    // under the pointer (a lid's badge opens on a click), and the second would then open a miniature too (pick 11B).
+    const first = this.clicks[0] && performance.now() - this.clicks[0].at < 700 ? this.clicks[0] : null;
+    let target: Ref = first?.ref && refKey(first.ref) !== refKey(pick) && first.ref.type === "entity" && first.ref.part !== "floor" ? first.ref : pick;
+    if (target !== pick && target.type === "entity") api.store.set({ selection: { type: "entity", id: target.id } });
+    if (!(api.store.state.xray && insideXray(target, api))) {
+      if (target.type === "start" || (target.type === "entity" && target.part === "pip")) target = { type: "entity", id: target.id };
+    }
+    if (target.type === "entity" && (target.part ?? "body") === "body" && !opensTo(api.world, target.id)) {
+      this.chrome.describe(api, target, this.pressed.x, this.pressed.y);
+      return;
+    }
+    describer(target)?.open?.(target, api);
+  }
 
   /**
    * The one line a hover gives for a link, a port or a mark: "frontend → checkout · calls".
@@ -475,7 +518,10 @@ export class App {
       const drawn = frame.enclosures.find((e) => e.type === "entity" && plan.rect.has(e.id));
       const at = drawn && plan.rect.get(drawn.id)!;
       const shift = drawn && at ? [drawn.center[0] - (at.x + at.w / 2), drawn.center[2] - (at.z + at.d / 2)] : [0, 0];
+      const xray = store.state.xray;
       const outline = (id: string) => {
+        // A part lifted into its tray stays shut on the board under it (opening-up pick 13C).
+        if (xray && (id === xray || world.isAncestor(xray, id))) return null;
         const r = plan.rect.get(id);
         return r ? { id, center: [r.x + r.w / 2 + shift[0]!, 0, r.z + r.d / 2 + shift[1]!] as [number, number, number], size: [r.w, 0.5, r.d] as [number, number, number] } : null;
       };
@@ -513,10 +559,34 @@ export class App {
   /** A click does what the thing does, then describes it where the pointer is. */
   private onPick(pick: Ref | null): void {
     const api = this.api!;
+    const state = api.store.state;
+    this.clicks = [this.clicks[1] ?? null, { ref: pick, at: performance.now() }];
+    // While a part is open, the ground (an open container's floor) is bare map.
+    if (pick && state.xray && isGround(pick, api)) pick = null;
+    const shown = this.chrome.before();
+    this.unlight();
+    // Hiding takes the same gesture as showing (pick 10B): the spot that brought a card up puts it
+    // away, with any panel the card opened, and a click on bare map only puts things away.
     if (!pick) {
+      if (shown.card || shown.menu || (shown.panelFrom && state.panel)) return this.chrome.closeCardPanel(api);
+      // The bare board does not leave an opened part: Esc or the tab on its lid does (pick 9B).
+      if (state.xray) return;
       api.select(null);
       this.chrome.describe(api, null, 0, 0);
       return;
+    }
+    const key = refKey(pick);
+    if (shown.card === key || (shown.panelFrom === key && state.panel)) return this.chrome.closeCardPanel(api);
+    if (state.xray) {
+      // Inside an opened part every click shows that spot's card and the part stays picked (pick 4B).
+      if (insideXray(pick, api)) {
+        describer(pick)?.clickInside?.(pick, api);
+        this.lit = pick.type === "edge";
+        this.chrome.describe(api, pick, this.pressed.x, this.pressed.y);
+        return;
+      }
+      // A neighbour is glass until the part is put back, then it is picked as usual (pick 8B).
+      api.xray(null);
     }
     // Card first (UI study, round 13): a click on the map selects and brings up the card. The details
     // panel stays as it was: closed stays closed (the card's Details › opens it), open follows the click.
@@ -765,8 +835,14 @@ export class App {
         // X-ray the selected station, or put the X-rayed one back.
         const id = state.xray ?? (state.selection?.type === "entity" ? state.selection.id : null);
         if (id) api.xray(state.xray ? null : id);
+      } else if (event.key === "d" && !event.repeat && state.selection) {
+        // D opens and closes the details of what is picked, the way the tab on the right edge does.
+        store.set({ panel: !state.panel });
       } else if (event.key === "Escape") {
-        if (state.xray) api.xray(null);
+        // One layer per press (pick 9B): the card and menu went first (chrome.ts), then the panel, then the opened part.
+        this.unlight();
+        if (state.panel && state.selection) store.set({ panel: false });
+        else if (state.xray) api.xray(null);
         else if (state.selection) api.select(null);
         else if (state.flow) api.stopFlow();
         else if (state.trace) store.set({ trace: null });

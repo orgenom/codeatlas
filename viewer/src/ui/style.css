@@ -1736,3 +1736,52 @@ kbd.menu-key {
 .panel > .panel-pin + header {
   margin-top: -6px;
 }
+
+/* Opening-up study, round 14. The click card's head carries Details as a real button (Chris: "how am I
+   supposed to know how to open the Detail"); onward moves sit along its foot. */
+.card .card-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0;
+}
+.card .card-head .card-details {
+  pointer-events: auto;
+  margin: 0 0 0 auto;
+  padding: 2px 8px;
+  font-size: 11.5px;
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--accent-1) 55%, transparent);
+  background: color-mix(in srgb, var(--accent-1) 16%, transparent);
+  color: var(--ink);
+  white-space: nowrap;
+  align-self: center;
+  margin-left: 12px;
+}
+.card .card-buttons {
+  pointer-events: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin-top: 7px;
+}
+/* The way into the panel while something is picked: a tab on the right edge, at the panel's edge while it is out. */
+.details-tab {
+  position: absolute;
+  right: 0;
+  top: 42%;
+  z-index: 4;
+  padding: 10px 6px;
+  writing-mode: vertical-rl;
+  border-radius: 8px 0 0 8px;
+  border-right: none;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  color: var(--ink);
+}
+.details-tab:hover {
+  background: color-mix(in srgb, var(--accent-1) 18%, var(--panel));
+}
+.has-panel .details-tab {
+  right: calc(min(var(--panel-w, 360px), 100vw - 24px) + 12px);
+}

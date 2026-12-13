@@ -157,7 +157,7 @@ export interface Frame {
   /** Which facts drive height, base and colour right now, and the legend for them. */
   encoding: Encoding;
   /** Why most of the scene is glass, when it is: a flow, a selection, a trace or a filter. */
-  focus: "flow" | "selection" | "trace" | "filter" | null;
+  focus: "flow" | "selection" | "trace" | "filter" | "xray" | null;
   /** How many entities the filter matched, or null with no filter. */
   matched: number | null;
   /** Info mode: every mark is drawn whatever the distance. */
@@ -313,6 +313,14 @@ function focusOf(
       if (edge) focus.edges.add(edge.key);
     }
     return { focus, marker: null, why: "flow" };
+  }
+
+  // An opened part: its neighbours are glass until it is put back (opening-up pick 8B). Its links stay
+  // solid, so a gold pad's trace can still be followed to the part at the other end.
+  if (state.xray && visible.has(state.xray)) {
+    focus.entities.add(state.xray);
+    for (const bundle of bundles) if (bundle.a === state.xray || bundle.b === state.xray) focus.edges.add(bundle.key);
+    return { focus, marker: null, why: "xray" };
   }
 
   // A trace: everything a thing feeds, or everything that feeds it.

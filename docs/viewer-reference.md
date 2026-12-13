@@ -65,6 +65,7 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | `decisions` | Decisions | off | yes | A flag over each thing a decision record shaped. Grey when the decision no longer holds. |
 | `+assets` | Unused assets | always | yes | An amber block on each asset set that holds files nothing names. |
 | `+marking` | Names on parts | always | yes | Each part's name printed on the part, and each area's in its corner. |
+| `+seams` | Seams on parts that open | always | yes | A fine seam and a tab across the top of every part that has something inside. |
 
 ## Facets
 
@@ -231,6 +232,7 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | `entity` | yes | yes |
 | `entity.badge` | yes | yes |
 | `entity.pip` | yes | yes |
+| `entity.close` |  |  |
 | `edge` |  | yes |
 | `edge.trunk` |  | yes |
 | `edge.load` |  | yes |
@@ -240,7 +242,7 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | `step` |  | yes |
 | `group` |  | yes |
 | `start` |  | yes |
-| `start.figure` | yes | yes |
+| `start.figure` |  | yes |
 | `story` | yes | yes |
 | `entity.meter` |  |  |
 | `entity.ring` |  |  |

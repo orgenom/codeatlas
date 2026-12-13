@@ -31,6 +31,12 @@
 // lies over it. A container with no files of its own shows its children as
 // the cells, and each can be opened in turn. Every piece answers to the
 // pointer exactly as in the stock X-ray: the same refs, so the same cards.
+//
+// What a click does is shown before the click (opening-up study, round 14,
+// pick 2B): every spot that acts has a fine light rim, a pad's whole row (pad
+// and name) answers for its link, and the tray's front edge prints the key,
+// "gold pads: links · squares: notes · plates: files". A tab at the end of the
+// lid strip puts the part back together (pick 9B).
 import type { Vec3 } from "../layout/types";
 import type { DataRef } from "../scene/dataref";
 import { mixHex } from "../style/themes";
@@ -47,6 +53,8 @@ export const DECAP = {
   /** The die is never longer than this, however big the part, and never more oblong than `oblong` to one. */
   most: 7,
   oblong: 1.5,
+  /** However long the part (the kernel's include/ is 146 long and 8 deep), its tray is never longer than this: it is read, not laid over the board. */
+  biggest: 28,
   /** A part the atlas has no measured files for gets a die this size: there is less to lay out on it. */
   plain: 3.2,
   /** The strip behind the die that carries the name, and the frame either side that carries the connections. */
@@ -57,6 +65,11 @@ export const DECAP = {
   tight: 0.2,
   tray: 0.05,
   gap: 0.04,
+  /** The key printed along the tray's front edge, and the tab at the end of the lid strip that puts the part back. */
+  key: 0.26,
+  tab: 0.95,
+  /** How far a rim stands out round what it marks. */
+  rim: 0.035,
   /** Most cells drawn in one file's region. The biggest are kept. */
   cells: 36,
   /** The smallest share of the die a file gets, so a tiny file can still be pointed at. */
@@ -139,7 +152,7 @@ xrayStyles.register("circuit", (ctx: LayerContext, id: string, floors: Floor[]):
 
   // The die: as oblong as the part up to a point, big enough to read, and small when there is little to lay out.
   const longer = Math.max(box.size[0], box.size[2]);
-  const base = measured ? Math.min(Math.max(DECAP.least, longer * DECAP.grow), Math.max(DECAP.most, longer)) : DECAP.plain;
+  const base = measured ? Math.min(Math.max(DECAP.least, longer * DECAP.grow), Math.max(DECAP.most, longer), DECAP.biggest) : DECAP.plain;
   const aspect = Math.min(DECAP.oblong, Math.max(1 / DECAP.oblong, box.size[0] / Math.max(0.01, box.size[2])));
   // What there is to say about a part nobody measured: what it is for, then its notes, a line each.
   const notes = (entity.raw.notes ?? []).slice(0, 24);
@@ -155,8 +168,8 @@ xrayStyles.register("circuit", (ctx: LayerContext, id: string, floors: Floor[]):
   const frames = [sides[0].length ? DECAP.frame : 0, sides[1].length ? DECAP.frame : 0] as const;
   const trayW = W + 0.16 + frames[0] + frames[1];
   const trayX = cx + (frames[1] - frames[0]) / 2;
-  const trayD = D + 0.16 + DECAP.title;
-  const trayZ = cz - DECAP.title / 2;
+  const trayD = D + 0.16 + DECAP.title + DECAP.key;
+  const trayZ = cz - DECAP.title / 2 + DECAP.key / 2;
   // Above the part, and clear of anything taller that stands under the tray.
   let y0 = top + DECAP.lift;
   for (const [other, b] of boxes) {
@@ -173,9 +186,26 @@ xrayStyles.register("circuit", (ctx: LayerContext, id: string, floors: Floor[]):
   extras.push({ kind: "box", key: key("lid"), ref: own, center: lid, size: [trayW - 0.08, 0.06, DECAP.title - 0.08], color: mixHex(partColor, PACKAGE, 0.62), opacity: 1 });
   const loc = Number((entity.raw.metrics as Record<string, number> | undefined)?.loc ?? 0);
   const facts = [entity.raw.kind.replace(/_/g, " "), ...(entity.raw.tech ?? []).slice(0, 2), loc ? `${loc.toLocaleString("en")} lines` : ""].filter(Boolean).join(" · ");
-  const factsWidth = Math.min(trayW * 0.45, facts.length * 0.09);
-  extras.push({ kind: "print", key: key("lid:name"), ref: own, at: [lid[0] - trayW / 2 + 0.14, lid[1] + 0.036, lid[2]], text: nameOf?.(id) ?? entity.raw.name, height: 0.3, width: trayW - 0.4 - factsWidth, color: ink, opacity: 0.97, bold: true });
-  extras.push({ kind: "print", key: key("lid:facts"), ref: own, at: [lid[0] + trayW / 2 - 0.14, lid[1] + 0.036, lid[2]], text: facts, height: 0.15, width: factsWidth, color: mixHex(ink, partColor, 0.35), opacity: 0.9, align: "right", mono: true });
+  const factsWidth = Math.min(trayW * 0.4, facts.length * 0.09);
+  extras.push({ kind: "print", key: key("lid:name"), ref: own, at: [lid[0] - trayW / 2 + 0.14, lid[1] + 0.036, lid[2]], text: nameOf?.(id) ?? entity.raw.name, height: 0.3, width: trayW - 0.5 - factsWidth - DECAP.tab, color: ink, opacity: 0.97, bold: true });
+  extras.push({ kind: "print", key: key("lid:facts"), ref: own, at: [lid[0] + trayW / 2 - 0.2 - DECAP.tab, lid[1] + 0.036, lid[2]], text: facts, height: 0.15, width: factsWidth, color: mixHex(ink, partColor, 0.35), opacity: 0.9, align: "right", mono: true });
+  // The tab that puts it back: the way out, where the lid is.
+  const close: DataRef = { type: "entity", id, part: "close" };
+  const tabAt: Vec3 = [lid[0] + trayW / 2 - 0.08 - DECAP.tab / 2, lid[1] + 0.05, lid[2]];
+  extras.push({ kind: "box", key: key("close"), ref: close, center: tabAt, size: [DECAP.tab, 0.05, DECAP.title - 0.2], color: mixHex(ink, PACKAGE, 0.72), opacity: 1 });
+  extras.push({ kind: "print", key: key("close:name"), ref: close, at: [tabAt[0], tabAt[1] + 0.03, tabAt[2]], text: "× PUT BACK", height: 0.15, width: DECAP.tab - 0.1, color: ink, opacity: 0.95, align: "center", mono: true, bold: true });
+  /** A fine light rim round a spot that acts: it says "this can be clicked" before the pointer gets there. */
+  const rimColor = mixHex(ink, PACKAGE, 0.35);
+  const rim = (k: string, ref: DataRef, center: Vec3, size: Vec3) =>
+    extras.push({ kind: "box", key: key(`rim:${k}`), ref, center: [center[0], center[1] - size[1] / 2 - 0.004, center[2]], size: [size[0] + DECAP.rim * 2, 0.008, size[2] + DECAP.rim * 2], color: rimColor, opacity: 0.55 });
+  /** A plate's rim: four fine bars round its edge, so the plate between them stays its own colour. */
+  const frame = (k: string, ref: DataRef, r: Rect, y: number) => {
+    const t = 0.018;
+    const bars: [number, number, number, number][] = [[r.x + r.w / 2, r.z + t / 2, r.w, t], [r.x + r.w / 2, r.z + r.d - t / 2, r.w, t], [r.x + t / 2, r.z + r.d / 2, t, r.d], [r.x + r.w - t / 2, r.z + r.d / 2, t, r.d]];
+    bars.forEach(([x, z, w, d], n) => extras.push({ kind: "box", key: key(`rim:${k}:${n}`), ref, center: [x, y, z], size: [w, 0.006, d], color: rimColor, opacity: 0.5 }));
+  };
+  /** Which kinds of spot this tray has, for the key along its front edge. */
+  const spots = new Set<string>();
 
   const surface = y0 + DECAP.tray;
   const symbolMode = floors.some((f) => f.kind === "symbol");
@@ -198,7 +228,9 @@ xrayStyles.register("circuit", (ctx: LayerContext, id: string, floors: Floor[]):
       if (at + lines.length * LINE > r.z + r.d + 0.05) return;
       const ref: DataRef = { type: "entity", id, part: "pip", index: n };
       written.add(n);
+      spots.add("notes");
       extras.push({ kind: "box", key: key(`note:${n}`), ref, center: [r.x + 0.14, surface + 0.06, at], size: [0.1, 0.08, 0.1], color: token(ASPECT_TOKENS[notes[n]!.aspect] ?? "ink"), opacity: 1 });
+      rim(`note:${n}`, ref, [r.x + 0.14, surface + 0.06, at], [0.1, 0.08, 0.1]);
       lines.forEach((text, k) => line(`note:${n}:${k}`, text, 0.2, ref, 0.85));
     });
   };
@@ -232,6 +264,8 @@ xrayStyles.register("circuit", (ctx: LayerContext, id: string, floors: Floor[]):
     const file = (floors[0] as Extract<Floor, { kind: "file" }>).file;
     regions.set(0, whole);
     extras.push({ kind: "box", key: key("file:0"), ref: { type: "file", id, index: 0 }, center: centre(whole, 0.02), size: [whole.w, 0.02, whole.d], color: calm, opacity: 0.9 });
+    frame("file:0", { type: "file", id, index: 0 }, whole, surface + 0.023);
+    spots.add("files");
     cells(file, 0, whole, surface + 0.02);
   } else {
     const weight = (f: Floor) => (f.kind === "file" ? f.file.loc : f.kind === "entity" ? ((world.entities.get(f.id)?.raw.metrics as Record<string, number> | undefined)?.loc ?? 0) : 0);
@@ -248,7 +282,10 @@ xrayStyles.register("circuit", (ctx: LayerContext, id: string, floors: Floor[]):
         const color = String(lookOf?.(floor.id).params.color ?? child?.look.params.color ?? calm);
         const ref: DataRef = { type: "entity", id: floor.id, part: "floor" };
         extras.push({ kind: "box", key: key(`floor:${floor.id}`), ref, center: centre(r, 0.09), size: [r.w, 0.09, r.d], color, opacity: 0.95 });
-        const text = Math.min(0.16, r.d * 0.45);
+        frame(`floor:${floor.id}`, ref, r, surface + 0.093);
+        spots.add("parts");
+        // Names grow with their tiles on a big tray, so they read at the distance the tray is framed from.
+        const text = Math.min(r.d * 0.45, Math.max(0.16, Math.min(r.w, r.d) * 0.1));
         if (text >= 0.06) extras.push({ kind: "print", key: key(`floor:${floor.id}:name`), ref, at: [r.x + 0.04, surface + 0.096, r.z + r.d / 2], text: nameOf?.(floor.id) ?? child?.raw.name ?? floor.id, height: text, width: r.w - 0.08, color: "#0b0f16", opacity: 0.9 });
         return;
       }
@@ -258,6 +295,8 @@ xrayStyles.register("circuit", (ctx: LayerContext, id: string, floors: Floor[]):
       const color = f.test ? token(ASPECT_TOKENS.how ?? "accent-3") : !floor.measured ? calm : t < 0.5 ? mixHex(calm, token("warn"), t * 2) : mixHex(token("warn"), token("bad"), t * 2 - 1);
       const ref: DataRef = { type: "file", id, index: floor.measured ? floor.index : -1 - floor.index };
       extras.push({ kind: "box", key: key(`file:${i}`), ref, center: centre(r, 0.02), size: [r.w, 0.02, r.d], color: floor.measured ? mixHex(color, PACKAGE, 0.45) : mixHex(partColor, PACKAGE, 0.55), opacity: 1 });
+      frame(`file:${i}`, ref, r, surface + 0.023);
+      spots.add("files");
       // The file's name along the top of its region, and its cells below.
       const title = Math.min(floor.measured ? 0.14 : 0.19, r.d * 0.3);
       const named = title >= 0.06 && r.w > 0.35;
@@ -284,7 +323,11 @@ xrayStyles.register("circuit", (ctx: LayerContext, id: string, floors: Floor[]):
     const r = regions.get(at < 0 ? -1 : at) ?? whole;
     const k = pips.get(at) ?? 0;
     pips.set(at, k + 1);
-    extras.push({ kind: "box", key: key(`note:${n}`), ref: { type: "entity", id, part: "pip", index: n }, center: [r.x + r.w - 0.08 - k * 0.14, surface + 0.16, r.z + 0.08], size: [0.1, 0.1, 0.1], color: token(ASPECT_TOKENS[note.aspect] ?? "ink"), opacity: 1 });
+    const ref: DataRef = { type: "entity", id, part: "pip", index: n };
+    const center: Vec3 = [r.x + r.w - 0.08 - k * 0.14, surface + 0.16, r.z + 0.08];
+    extras.push({ kind: "box", key: key(`note:${n}`), ref, center, size: [0.1, 0.1, 0.1], color: token(ASPECT_TOKENS[note.aspect] ?? "ink"), opacity: 1 });
+    rim(`note:${n}`, ref, center, [0.1, 0.1, 0.1]);
+    spots.add("notes");
   });
 
   // Connections: a gold pad on the die's edge per link, named on the frame beside it. What uses the
@@ -307,6 +350,10 @@ xrayStyles.register("circuit", (ctx: LayerContext, id: string, floors: Floor[]):
       const ref: DataRef = { type: "edge", id: link.bundle.key };
       const color = String(link.bundle.look.params.color ?? token("accent-1"));
       extras.push({ kind: "box", key: key(`pad:${link.bundle.key}`), ref, center: [edge + sign * 0.15, y0 + DECAP.tray + 0.02, z], size: [0.14, 0.04, Math.min(0.14, pitch * 0.7)], color: GOLD, opacity: 1 });
+      // The whole row answers for the link, pad and name, so it can be pointed at; its rim says so.
+      const row = DECAP.frame - 0.12;
+      extras.push({ kind: "box", key: key(`row:${link.bundle.key}`), ref, center: [edge + sign * (0.06 + row / 2), y0 + DECAP.tray + 0.002, z], size: [row, 0.004, pitch * 0.86], color: rimColor, opacity: 0.16 });
+      spots.add("links");
       text(n, link.bundle.rels.length > 1 ? `${link.name} ×${link.bundle.rels.length}` : link.name, ink, 0.92, ref, "link");
       const from: Vec3 = [edge + sign * 0.15, y0 + DECAP.tray + 0.04, z];
       const reached = new Set(link.bundle.rels.map((r) => floorFor(floors, world.relationships[r]!.raw.evidence ?? [])).filter((i) => i >= 0));
@@ -320,5 +367,11 @@ xrayStyles.register("circuit", (ctx: LayerContext, id: string, floors: Floor[]):
     });
     if (shown < side.length) text(shown, `and ${side.length - shown} more`, token("muted"), 0.9, own, "more");
   });
+  // The key: what each kind of spot on this tray does when clicked.
+  const KEY: [string, string][] = [["links", "gold pads: links"], ["notes", "squares: notes"], ["files", "plates: files"], ["parts", "tiles: parts inside"]];
+  const said2 = KEY.filter(([k]) => spots.has(k)).map(([, text]) => text);
+  if (said2.length) {
+    extras.push({ kind: "print", key: key("key"), ref: own, at: [trayX - trayW / 2 + 0.14, y0 + DECAP.tray + 0.006, trayZ + trayD / 2 - DECAP.key / 2 - 0.02], text: `CLICK  ${said2.join(" · ")}`, height: 0.12, width: trayW - 0.28, color: token("muted"), opacity: 0.95, mono: true });
+  }
   return extras;
 });

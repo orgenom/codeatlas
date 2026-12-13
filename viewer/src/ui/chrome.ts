@@ -15,7 +15,7 @@ import { layers } from "../view/layers";
 import { levelNames, levels, openLevel } from "../view/visible";
 import { storyDock } from "../story/dock";
 import { fillShow, hiddenCount } from "./show";
-import type { DataRef } from "../scene/dataref";
+import { refKey, type DataRef } from "../scene/dataref";
 import { readCovers } from "./covers";
 import { cameras } from "../scene/cameras";
 
@@ -28,8 +28,16 @@ export interface Chrome {
   describe(api: Api | null, ref: DataRef | null, x: number, y: number): void;
   /** One line beside the pointer naming what it is over (a link, a port, a mark). Null puts it away. */
   tag(text: string | null, x: number, y: number): void;
-  /** A list of things to do, at a point on the page. An empty list closes it. */
-  menu(actions: Action[], x: number, y: number): void;
+  /** A list of things to do, at a point on the page. An empty list closes it. `ref` is what it was opened on, if anything. */
+  menu(actions: Action[], x: number, y: number, ref?: DataRef | null): void;
+  /**
+   * What a click brought up that was showing when the last press began, before the press put it away:
+   * the card's and the menu's ref keys, and whether the panel was opened from a card (and for what).
+   * So the same gesture can hide them (opening-up pick 10B).
+   */
+  before(): { card: string | null; menu: string | null; panelFrom: string | null };
+  /** Put the panel away if a card opened it. */
+  closeCardPanel(api: Api): void;
   toast(message: string): void;
   openSearch(api: Api): void;
   /** Show what the mouse and keys do. */
@@ -77,14 +85,27 @@ export function createChrome(host: HTMLElement): Chrome {
   const toast = h("div", { class: "toast surface", role: "status" });
   const welcome = h("div", { class: "welcome" });
   const menu = h("div", { class: "menu surface", role: "menu" });
-  for (const el of [tray, strip, panel, outline, card, toast, welcome, menu]) el.hidden = true;
-  const root = h("div", { class: "chrome" }, crumb, chips, strip, panel, outline, tray, bar, legendDock, card, tagLine, toast, welcome, menu);
+  // The way into the details panel while something is picked and the panel is shut: a tab on the edge it slides out from.
+  const detailsTab = h("button", { class: "details-tab surface", title: "Details (D)" }, "‹ Details");
+  for (const el of [tray, strip, panel, outline, card, toast, welcome, menu, detailsTab]) el.hidden = true;
+  const root = h("div", { class: "chrome" }, crumb, chips, strip, panel, outline, tray, bar, legendDock, detailsTab, card, tagLine, toast, welcome, menu);
+  /** What the card and the menu were brought up for, and what opened the panel from a card. */
+  let cardKey: string | null = null;
+  let menuKey: string | null = null;
+  let panelFrom: string | null = null;
+  let pressed = { card: null as string | null, menu: null as string | null, panelFrom: null as string | null };
   window.addEventListener("pointerdown", (event) => {
+    pressed = { card: card.hidden ? null : cardKey, menu: menu.hidden ? null : menuKey, panelFrom };
     if (!menu.contains(event.target as Node)) menu.hidden = true;
     if (!card.contains(event.target as Node)) card.hidden = true;
     tagLine.hidden = true;
   }, true);
-  window.addEventListener("keydown", (event) => event.key === "Escape" && (menu.hidden = card.hidden = true), true);
+  // Esc steps back one layer (pick 9B): a menu or card first, and nothing else on that press.
+  window.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || (menu.hidden && card.hidden)) return;
+    menu.hidden = card.hidden = true;
+    event.stopImmediatePropagation();
+  }, true);
   /**
    * The menu's rows: a heading where the group changes, the shortcut on the right, and a folded list
    * ("Play a flow ▸ 10") opening in place with a way back. Right and Left open and close it from the keys.
@@ -769,9 +790,10 @@ export function createChrome(host: HTMLElement): Chrome {
 
   /** Everything the mouse and keys do, in one place. */
   const KEYS: [string, string][] = [
-    ["Hover", "Outline it and show its name. Over a link: light its route and say what it is"],
-    ["Click", "Select it and show a card: what it is and what its colour, height and base stand for. Details › opens the panel"],
-    ["Double-click", "Open a closed container and fly in to it; fly to an open one. A station opens into its X-ray"],
+    ["Hover", "Outline what a click would act on and say what the click does. The pointer is a hand only where something new happens"],
+    ["Click", "Select it and show a card: what it is and what its colour, height and base stand for. Click it again to put the card away; a click on bare map only puts things away"],
+    ["d", "Open or close the details of what is selected (or the Details tab on the right edge, or Details on the card)"],
+    ["Double-click", "Open what has a seam: a closed container opens and the camera flies in, a part comes apart with its lid off. A part with nothing inside says so on its card"],
     ["Right-click", "Trace, isolate, centre, copy a link, play a flow"],
     ["o, m, n", "Outline, matrix, overview map: on and off"],
     ["Stories", "In the bar: stories and every flow, as a storyboard you can step through"],
@@ -788,7 +810,7 @@ export function createChrome(host: HTMLElement): Chrome {
     ["x", "X-ray the selected station into its files and symbols"],
     [", and .", "Step the open timeline back and forward"],
     ["Alt ← and →", "Back and forward"],
-    ["Esc", "Clear the selection, then the flow, the trace and the filter"],
+    ["Esc", "Step back one layer: the card or menu, the details panel, an opened part, the selection, then the flow, the trace and the filter"],
   ];
   /** The keys grouped by task (pick 18B/C): what is near the pointer, reading, finding, moving. */
   const KEY_GROUPS: [string, string[]][] = [
@@ -920,21 +942,42 @@ export function createChrome(host: HTMLElement): Chrome {
       root.classList.toggle("has-strip", !strip.hidden);
       root.classList.toggle("has-outline", api.store.state.outline);
       root.classList.toggle("has-panel", !panel.hidden);
+      const { selection, panel: open } = api.store.state;
+      if (!open) panelFrom = null;
+      // It stays at the panel's edge while the panel is out, so the same tab puts it away (pick 10B).
+      detailsTab.hidden = !selection;
+      detailsTab.textContent = open ? "Hide ›" : "‹ Details";
+      detailsTab.title = open ? "Hide the details (D)" : "Details (D)";
+      detailsTab.onclick = () => {
+        api.store.set({ panel: !api.store.state.panel });
+        panelFrom = null;
+      };
     },
     describe(api, ref, x, y) {
       // A click that brought up a choice (a walker with several stories) shows the choice, not the card.
       const content = api && ref && menu.hidden ? (describer(ref)?.card(ref, api) ?? null) : null;
       card.hidden = !content;
       if (!api || !content) return;
+      cardKey = refKey(ref);
+      const key = cardKey;
+      /** A button on the card: it runs, the card goes, and a panel it opened is remembered as the card's. */
+      const press = (run: () => void) => () => {
+        const had = api.store.state.panel;
+        card.hidden = true;
+        run();
+        if (!had && api.store.state.panel) panelFrom = key;
+      };
+      // The panel is not open for what was picked: the card offers it, first, as a real button.
+      const details = api.store.state.selection && !api.store.state.panel
+        ? h("button", { class: "card-details", title: "Details (D)", onclick: press(() => api.store.set({ panel: true })) }, "Details ›")
+        : null;
       clear(card);
       add(card,
-        h("strong", {}, content.title),
-        h("span", { class: "kind" }, content.kind),
+        h("div", { class: "card-head" }, h("strong", {}, content.title), h("span", { class: "kind" }, content.kind), details),
         content.text && h("p", {}, content.text),
         content.rows?.length ? h("dl", {}, content.rows.map((row) => [h("dt", {}, row.label), h("dd", {}, row.value)])) : null,
-        // The panel is not open for what was picked: the card offers it.
-        api.store.state.selection && !api.store.state.panel
-          ? h("button", { class: "ghost small card-details", onclick: () => ((card.hidden = true), api.store.set({ panel: true })) }, "Details ›")
+        content.buttons?.length
+          ? h("div", { class: "card-buttons" }, content.buttons.map((b) => h("button", { class: "ghost small", title: b.hint, onclick: press(b.run) }, b.label)))
           : null,
       );
       // The card comes after the click, so its "Click to …" hint has already happened.
@@ -960,12 +1003,30 @@ export function createChrome(host: HTMLElement): Chrome {
       if (tagLine.hidden) return;
       if (tagLine.textContent !== text) tagLine.textContent = text;
       const bounds = host.getBoundingClientRect();
-      const left = Math.min(x - bounds.left + 14, bounds.width - tagLine.offsetWidth - 8);
-      tagLine.style.left = `${Math.max(8, left)}px`;
-      tagLine.style.top = `${Math.max(8, y - bounds.top + 16)}px`;
+      const left = Math.max(8, Math.min(x - bounds.left + 14, bounds.width - tagLine.offsetWidth - 8));
+      let top = Math.max(8, y - bounds.top + 16);
+      // Never under the card (a study defect): above the pointer instead, or not at all.
+      if (!card.hidden) {
+        const c = { left: card.offsetLeft - 4, top: card.offsetTop - 4, right: card.offsetLeft + card.offsetWidth + 4, bottom: card.offsetTop + card.offsetHeight + 4 };
+        const hits = (t: number) => left < c.right && left + tagLine.offsetWidth > c.left && t < c.bottom && t + tagLine.offsetHeight > c.top;
+        if (hits(top)) top = y - bounds.top - 12 - tagLine.offsetHeight;
+        if (hits(top) || top < 8) {
+          tagLine.hidden = true;
+          return;
+        }
+      }
+      tagLine.style.left = `${left}px`;
+      tagLine.style.top = `${top}px`;
     },
-    menu(actions, x, y) {
+    before: () => pressed,
+    closeCardPanel(api) {
+      if (panelFrom && api.store.state.panel) api.store.set({ panel: false });
+      panelFrom = null;
+    },
+    menu(actions, x, y, ref) {
       menu.hidden = !actions.length;
+      // Undefined: brought up by a click's own choice (a walker's stories), not by a right-click.
+      menuKey = ref === undefined ? null : (refKey(ref) ?? "scene");
       if (!actions.length) return;
       fillMenu(actions, null);
       const bounds = host.getBoundingClientRect();

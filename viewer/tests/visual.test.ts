@@ -209,7 +209,7 @@ describe("a chip with its lid off", () => {
     expect(board.some((e) => e.key === `xray:${id}:lid`)).toBe(true);
     expect(floor.some((e) => e.key === `xray:${id}:tray`)).toBe(false);
     // The same files answer in both.
-    const files = (list: typeof board) => list.filter((e) => e.kind === "box" && e.ref.type === "file").map((e) => e.ref.index).sort();
+    const files = (list: typeof board) => [...new Set(list.filter((e) => e.kind === "box" && e.ref.type === "file").map((e) => e.ref.index))].sort();
     expect(files(board)).toEqual(files(floor));
     expect(files(board).length).toBeGreaterThan(0);
     const node = at("circuit").nodes.find((n) => n.id === id)!;

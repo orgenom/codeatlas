@@ -21,6 +21,7 @@
 //
 // Files and symbols come from `codeatlas metrics` (`<name>.metrics.overlay.json`).
 // The fixed density scale: calm at 0, amber at half of DENSE, red at DENSE.
+import type { SourceRef } from "../atlas/types";
 import type { FileFacts } from "../atlas/world";
 import type { Vec3 } from "../layout/types";
 import type { DataRef } from "../scene/dataref";
@@ -31,7 +32,7 @@ import { h } from "../ui/dom";
 import { panelActions, panelSections, reference } from "../ui/panel";
 import { layers, type FrameExtra, type LayerContext } from "../view/layers";
 import { ASPECT_TOKENS } from "../view/marks";
-import { DENSE, floorFor, floorsOf, MAX_FLOORS, SYMBOL_TOKENS, xrayStyles, type Floor } from "./styles";
+import { DENSE, floorFor, floorsOf, MAX_FLOORS, sameFile, SYMBOL_TOKENS, xrayStyles, type Floor } from "./styles";
 
 export { DENSE, floorFor, floorsOf, MAX_FLOORS, SYMBOL_TOKENS, xrayStyles, type Floor, type XrayStyle } from "./styles";
 
@@ -232,20 +233,52 @@ function xrayActions(ref: DataRef, api: Api, file: FileFacts | null, line = 1): 
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en")} ${n === 1 ? one : many}`;
 
+/** What in the atlas points at a file: the part's notes and its links whose evidence cites it. */
+function citing(api: Api, id: string, file: FileFacts): { notes: string[]; links: string[] } {
+  const cites = (refs: readonly SourceRef[] | null | undefined) => (refs ?? []).some((r) => sameFile(r, file));
+  const notes = (api.world.entities.get(id)?.raw.notes ?? []).filter((n) => cites(n.evidence)).map((n) => n.text);
+  const links = new Set<string>();
+  for (const rel of api.world.relationshipsOf(id)) {
+    if (!cites(rel.raw.evidence)) continue;
+    const other = rel.from === id ? rel.to : rel.from;
+    links.add(api.world.entities.get(other)?.raw.name ?? other);
+  }
+  return { notes, links: [...links] };
+}
+
+const listed = (items: string[], most = 3) => items.slice(0, most).join(", ") + (items.length > most ? ` and ${items.length - most} more` : "");
+
+// The plate under the die: say what is known about the file, and how to learn more when it was never measured (pick 7B).
 describers.register("file", {
   card(ref, api) {
     const file = fileOf(api, ref);
     if (!file) return null;
     const symbols = file.symbols ?? [];
+    const { notes, links } = citing(api, ref.id, file);
+    const measured = (ref.index ?? 0) >= 0;
     const rows = [
-      { label: "Thickness · Lines of code", value: file.loc ? file.loc.toLocaleString("en") : "not measured" },
+      measured
+        ? { label: "Thickness · Lines of code", value: file.loc.toLocaleString("en") }
+        : { label: "Size", value: file.loc ? `${file.loc.toLocaleString("en")} lines cited` : "not measured" },
       ...(file.complexity != null ? [{ label: "Colour · Branches per 100 lines", value: file.loc ? ((100 * file.complexity) / file.loc).toFixed(1) : "0" }] : []),
       ...(symbols.length ? [{ label: "Front edge · Symbols", value: `${symbols.length} (${symbols.filter((s) => s.public).length} public)` }] : []),
       ...(file.todos ? [{ label: "Studs · TODO markers", value: String(file.todos) }] : []),
+      { label: "Notes citing it", value: notes.length ? String(notes.length) : "none" },
+      ...(links.length ? [{ label: "Links citing it", value: listed(links) }] : []),
     ];
-    return { title: baseName(file.path), kind: file.test ? "test file" : "file", text: file.path, rows, hint: "Double-click to open it" };
+    return {
+      title: baseName(file.path),
+      kind: file.test ? "test file" : measured ? "file" : "file the atlas cites",
+      text: measured ? file.path : `${file.path}. Its lines and symbols were not measured: \`codeatlas metrics <atlas> --root ${file.source}=<folder>\` measures them.`,
+      rows,
+      buttons: [{ label: "Open in your editor ›", hint: file.path, run: () => void openAt(api, file, 1) }],
+    };
   },
   click: (ref, api) => api.select({ type: "entity", id: ref.id }),
+  verb(ref, api) {
+    const file = fileOf(api, ref);
+    return file ? `Click · what is known about ${baseName(file.path)}` : null;
+  },
   open(ref, api) {
     const file = fileOf(api, ref);
     if (file) void openAt(api, file, 1);
@@ -264,10 +297,14 @@ describers.register("symbol", {
       kind: `${symbol.public ? "public" : "private"} ${symbol.kind}`,
       text: `${file.path}:${symbol.line}`,
       rows: [{ label: "Width · Lines", value: plural(span, "line") }],
-      hint: "Double-click to open it at this line",
+      buttons: [{ label: "Open in your editor ›", hint: `${file.path}:${symbol.line}`, run: () => void openAt(api, file, symbol.line) }],
     };
   },
   click: (ref, api) => api.select({ type: "entity", id: ref.id }),
+  verb(ref, api) {
+    const symbol = fileOf(api, ref)?.symbols?.[ref.sub ?? -1];
+    return symbol ? `Click · about ${symbol.name}` : null;
+  },
   open(ref, api) {
     const file = fileOf(api, ref);
     const symbol = file?.symbols?.[ref.sub ?? -1];
@@ -282,10 +319,18 @@ describers.register("symbol", {
 // A child stacked as a floor: the entity describer, with X-ray as its double click.
 const entityDescriber = describers.get("entity");
 if (entityDescriber) {
+  // `floor` is also the floor of an open container on the map: only a tile inside an opened part is a floor of the X-ray.
+  const tile = (ref: DataRef, api: Api) => Boolean(api.store.state.xray && api.world.isAncestor(api.store.state.xray, ref.id));
   describers.register("entity.floor", {
     ...entityDescriber,
-    open: (ref, api) => api.xray(ref.id),
-    actions: (ref, api) => [{ label: "X-ray this one", run: () => api.xray(ref.id) }, ...(entityDescriber.actions?.(ref, api) ?? [])],
+    card(ref, api) {
+      const card = entityDescriber.card(ref, api);
+      if (!card || !tile(ref, api)) return card;
+      return { ...card, buttons: [{ label: "Open it ›", hint: "Double-click", run: () => api.xray(ref.id) }, { label: "Pick it on the map ›", run: () => (api.xray(null), api.reveal(ref.id)) }] };
+    },
+    open: (ref, api) => (tile(ref, api) ? api.xray(ref.id) : entityDescriber.open?.(ref, api)),
+    verb: (ref, api) => (tile(ref, api) ? `Click · about ${api.world.entities.get(ref.id)?.raw.name ?? ref.id}` : undefined),
+    actions: (ref, api) => [...(tile(ref, api) ? [{ label: "X-ray this one", run: () => api.xray(ref.id) }] : []), ...(entityDescriber.actions?.(ref, api) ?? [])],
   });
 }
 

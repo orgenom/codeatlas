@@ -58,6 +58,11 @@ export interface SceneCallbacks {
   onMenu(pick: Pick | null, x: number, y: number): void;
   /** Double click: open a container and fly in, or fly to what was double-clicked. */
   onOpen(pick: Pick): void;
+  /**
+   * Whether a click on this does something new. Where it does not, the pointer stays an arrow and nothing
+   * is outlined (opening-up study, round 14). Leave it out and everything drawn acts.
+   */
+  acts?(pick: Pick): boolean;
   /** The camera turned: degrees from straight on (as Fit and Home face), clockwise seen from above. For the compass. */
   onHeading?(degrees: number): void;
   /** A shape was dragged by this much in world space. */
@@ -457,8 +462,12 @@ export class SceneView {
   private drag: { id: string; plane: THREE.Plane; offset: THREE.Vector3; start: THREE.Vector3 } | null = null;
   private hovered: string | null = null;
   private hoverRef: Pick | null = null;
+  /** Whether a click on what is hovered does something new: the hand, the outline and the pin follow it. */
+  private hoverActs = false;
   private hoverPinned: string | null = null;
   private hoverEvent: PointerEvent | null = null;
+  /** The last pointer move over the scene, so what is under a still pointer is asked again when the frame changes. */
+  private lastHover: PointerEvent | null = null;
   private running = true;
   private scheme = "";
   /** Set when something changed that the next frame must draw. */
@@ -708,6 +717,11 @@ export class SceneView {
 
   update(frame: Frame): void {
     const first = this.frame === null;
+    // What a click does may have changed (a part opened under a still pointer): ask again on the next draw.
+    if (this.lastHover && this.hovered !== null) {
+      this.hoverEvent = this.lastHover;
+      this.hovered = "\u0000stale";
+    }
     if (frame.mode !== this.mode) {
       this.mode = frame.mode;
       this.applyTheme();
@@ -2137,15 +2151,18 @@ export class SceneView {
   private hover(): void {
     const event = this.hoverEvent!;
     this.hoverEvent = null;
+    this.lastHover = event;
     const pick = this.pick(event);
     const key = refKey(pick);
     this.hoverRef = pick;
-    this.renderer.domElement.style.cursor = pick ? "pointer" : "";
+    if (key !== this.hovered) this.hoverActs = Boolean(pick) && (this.callbacks.acts?.(pick!) ?? true);
+    this.renderer.domElement.style.cursor = pick && this.hoverActs ? "pointer" : "";
     if (key !== this.hovered || pick) this.callbacks.onHover(pick, event.clientX, event.clientY);
     if (key === this.hovered) return;
     this.hovered = key;
     this.invalidate(); // The box around what is hovered has to be redrawn.
-    const entity = pick?.type === "entity" ? pick.id : null;
+    // A part whose click does nothing new (the opened part's own die) does not pop its name pin over itself.
+    const entity = pick?.type === "entity" && this.hoverActs ? pick.id : null;
     if (entity === this.hoverPinned) return;
     for (const id of [this.hoverPinned, entity]) {
       const record = id ? this.nodes.get(id) : null;
@@ -2211,7 +2228,7 @@ export class SceneView {
     });
     dom.addEventListener("pointercancel", () => (this.pointer.down = false));
     dom.addEventListener("pointerleave", () => {
-      this.hoverEvent = null;
+      this.hoverEvent = this.lastHover = null;
       if (this.hovered === null) return;
       this.hovered = null;
       this.hoverRef = null;
@@ -2365,8 +2382,13 @@ export class SceneView {
     for (const overlay of this.overlays) overlay.place(t, this.anchors, this.camera.position, this.motion);
 
     this.placeOutline(this.selectionBox, this.selected, 1.12);
-    const hovered = this.hoverRef?.type === "entity" || this.hoverRef?.type === "start" ? this.hoverRef.id : null;
-    this.placeOutline(this.hoverBox, hovered !== this.selected ? hovered : null, 1.06);
+    const ref = this.hoverActs ? this.hoverRef : null;
+    const whole = (ref?.type === "entity" && (ref.part ?? "body") === "body") || ref?.type === "start";
+    const hovered = whole ? ref!.id : null;
+    // A spot inside an opened part (a pad, a note, a file plate) is outlined itself, not the part it is in.
+    const spot = ref && !whole ? this.extras.boxOf(ref) : null;
+    if (spot) this.hoverBox.over(spot.position, spot.size, 1.0);
+    else this.placeOutline(this.hoverBox, hovered !== this.selected ? hovered : null, 1.06);
     this.placeRouteLight();
     const accent = this.theme.tokens["accent-1"] ?? "#ffffff";
     this.relatedBoxes.show(

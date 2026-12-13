@@ -30,7 +30,7 @@ export const SYMBOL_TOKENS: Record<string, string> = {
   signal: "accent-5",
 };
 
-const sameFile = (ref: SourceRef, file: FileFacts) => ref.source === file.source && ref.path.replace(/\\/g, "/").replace(/^\.\//, "") === file.path;
+export const sameFile = (ref: SourceRef, file: FileFacts) => ref.source === file.source && ref.path.replace(/\\/g, "/").replace(/^\.\//, "") === file.path;
 
 /** What an entity's X-ray stacks: its files, else its children, else the files the atlas cites. */
 export function floorsOf(world: World, id: string): Floor[] {
@@ -58,6 +58,21 @@ export function floorsOf(world: World, id: string): Floor[] {
     cited.push({ kind: "file", file: { path: ref.path, source: ref.source, loc: lines }, index: cited.length, measured: false });
   }
   return cited;
+}
+
+/** Kinds that stand for people, not code: there is nothing to open in them. */
+const PEOPLE = new Set(["actor", "person", "user"]);
+
+/**
+ * Whether opening a thing shows anything the closed thing does not: parts inside,
+ * files, or notes to read on its die. A person or a part the atlas knows only by
+ * name has nothing inside, and says so on its card instead of opening to a blank
+ * (opening-up study, round 14, pick 14C). Parts that open carry a seam (pick 12C).
+ */
+export function opensTo(world: World, id: string): boolean {
+  const entity = world.entities.get(id);
+  if (!entity || PEOPLE.has(entity.raw.kind)) return false;
+  return entity.children.length > 0 || Boolean(entity.raw.child_atlas) || (entity.raw.notes?.length ?? 0) > 0 || floorsOf(world, id).length > 0;
 }
 
 /**

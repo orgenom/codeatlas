@@ -20,6 +20,7 @@ import { layoutSmall } from "./footprint";
 import { cell, chip, crystal, glasslid, header, jack, led, lid, memory, module, rail, rom, smd, standee } from "./parts";
 import "./decap";
 import "./marking";
+import "./seam";
 import "./router";
 import { circuitSkin } from "./skin";
 import { SMALL } from "./small";
