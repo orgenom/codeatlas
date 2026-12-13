@@ -31,7 +31,7 @@ import { opensTo } from "./xray/styles";
 import { refKey } from "./scene/dataref";
 import { tabRequest, refreshPanel } from "./ui/panel";
 import "./ui/glance";
-import { facet } from "./view/facets";
+import { counts, facet } from "./view/facets";
 import { History } from "./view/history";
 import { compose, type Frame, type LayoutCache } from "./view/compose";
 import { RouteService } from "./layout/routeService";
@@ -254,6 +254,8 @@ export class App {
     if (world.relationships.length >= HEALTH_AHEAD_FROM) {
       await loading.step("Checking dependencies for loops", 0.85, size);
       health(world);
+      // The first hover card counts every part's notes and links: a third of a second on the kernel map, paid here too.
+      counts(world);
     }
     loading.done();
     // A browser with its graphics acceleration off paints the map on the processor, many times slower. Say so, with the way to fix it.

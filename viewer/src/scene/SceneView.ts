@@ -182,6 +182,8 @@ interface EdgeRecord {
   near: boolean;
   /** How close the camera must come for the full shape, in scene units. */
   reach: number;
+  /** How many pieces its full shape came to, once it has been built. */
+  pieces?: number;
   /** The frame's description of it, kept for building the shape later. */
   edge: FrameEdge;
   signature: string;
@@ -207,6 +209,7 @@ interface TrunkRecord {
   line: PathLine;
   near: boolean;
   reach: number;
+  pieces?: number;
   edge: FrameEdge;
   riders: number;
   glass: boolean;
@@ -286,6 +289,16 @@ const NODE_REACH = 220;
 const HOLD = 1.25;
 /** A link longer than this is never built in full on a big map: it stays its line. */
 const FULL_LINK_MAX = 150;
+/**
+ * The most pieces all the links drawn in full may add up to. A link's full shape is many small
+ * pieces along its length, and its reach grows with the links bundled in it, so zoomed in on the
+ * kernel map a few hundred links came to half a million pieces: 11 frames a second on a desktop
+ * card, and every hover walked them all. Past this, the distance within which links are drawn
+ * in full shrinks until they fit, nearest first.
+ */
+const FULL_LINK_PIECES = 60_000;
+/** What a link that has not been built yet is taken to cost, for each unit of its length. */
+const PIECES_PER_UNIT = 8;
 /** Most full link shapes built in one frame. The rest wait a frame, as lines, so a fast zoom never stalls. */
 const BUILDS_PER_FRAME = 250;
 /**
@@ -1304,6 +1317,7 @@ export class SceneView {
     if (built && !("riders" in record)) this.marks.refresh(id);
     const parts = partsOf(connector.object);
     if (parts) {
+      record.pieces = parts.count;
       this.store.put(key, parts, ref, record.glass);
       return built;
     }
@@ -1337,12 +1351,20 @@ export class SceneView {
       if (record && this.drawLink(`t:${key}`, key, record, { type: "edge", id: key, part: "trunk" })) builds++;
     }
     if (this.staleEdges.size || this.staleTrunks.size) this.invalidate();
+    // What was built is now counted, not guessed: look once more at whether the full links still fit.
+    else if (builds && this.lodLinks) this.detailRecount = true;
   }
 
   // -- level of detail --------------------------------------------------------------
 
   private lodLinks = false;
   private lodNodes = false;
+  /** The share of each link's reach in use: under 1 while the full links would not fit `FULL_LINK_PIECES`. */
+  private linkReach = 1;
+  /** Pieces the links in full came to at the last look. */
+  private linkPieces = 0;
+  /** Links were built since the last look, so their cost is now known. */
+  private detailRecount = false;
   private detailStale = true;
   private readonly detailAt = new THREE.Vector3(Infinity, 0, 0);
 
@@ -1356,7 +1378,9 @@ export class SceneView {
     // A small scene is drawn in full wherever the camera is, so only a new frame can change anything.
     if (!this.detailStale && !this.lodLinks && !this.lodNodes) return;
     const step = eye.distanceTo(this.controls.target) * DETAIL_STEP;
-    if (!this.detailStale && eye.distanceToSquared(this.detailAt) < step * step) return;
+    const recount = this.detailRecount;
+    this.detailRecount = false;
+    if (!this.detailStale && !recount && eye.distanceToSquared(this.detailAt) < step * step) return;
     this.detailAt.copy(eye);
     const focus = Boolean(this.frame?.focus);
     const grid = this.detailGrid;
@@ -1365,6 +1389,13 @@ export class SceneView {
       this.detailStale = false;
       grid.clear();
       this.detailNear = [];
+      // A few links can still be too much to draw in full, when each is long: a huge map with most of it shut.
+      if (!this.lodLinks) {
+        let pieces = 0;
+        for (const record of this.edges.values()) pieces += this.piecesOf(record);
+        for (const record of this.trunks.values()) pieces += this.piecesOf(record);
+        this.lodLinks = pieces > FULL_LINK_PIECES;
+      }
       const sorted = this.lodLinks || this.lodNodes;
       const consider = (item: DetailItem, x: number, z: number, reach: number): void => {
         this.detail(item, eye, focus);
@@ -1378,9 +1409,13 @@ export class SceneView {
         if (!record.parts) continue;
         consider({ kind: 2, key: id, node: record, pass: 0 }, record.target.x, record.target.z, Math.max(record.size[0], record.size[1], record.size[2]) * NODE_REACH * HOLD);
       }
+      this.fitLinks(eye, focus);
       return;
     }
     // The camera moved: only what is in full now (it may have to go) and what is near enough that it may have to come.
+    // With room to spare, links are let back in a little further out each time the camera moves
+    // (not on a recount, or a still camera would build and drop the same links for ever).
+    if (!recount && this.linkReach < 1 && this.linkPieces < FULL_LINK_PIECES / 2) this.linkReach = Math.min(1, this.linkReach * 1.25);
     const pass = ++this.detailPass;
     const next: DetailItem[] = [];
     const visit = (item: DetailItem): void => {
@@ -1392,6 +1427,31 @@ export class SceneView {
     for (const item of this.detailNear) visit(item);
     grid.near(eye.x, eye.z, visit);
     this.detailNear = next;
+    this.fitLinks(eye, focus);
+  }
+
+  /** What a link's full shape costs: counted once it has been built, guessed from its length before. */
+  private piecesOf(record: EdgeRecord | TrunkRecord): number {
+    return record.pieces ?? record.line.length * PIECES_PER_UNIT;
+  }
+
+  /** Keep the links drawn in full within `FULL_LINK_PIECES`, by pulling in the distance they are drawn in full at. */
+  private fitLinks(eye: THREE.Vector3, focus: boolean): void {
+    if (!this.lodLinks) return;
+    for (let round = 0; ; round++) {
+      let pieces = 0;
+      for (const item of this.detailNear) if (item.kind !== 2) pieces += this.piecesOf(item.kind === 0 ? item.edge : item.trunk);
+      this.linkPieces = pieces;
+      // A link that is picked or in focus is full whatever it costs, so pulling in further may not help: stop after a few tries.
+      if (pieces <= FULL_LINK_PIECES || round === 8) return;
+      this.linkReach *= 0.75;
+      const still: DetailItem[] = [];
+      for (const item of this.detailNear) {
+        if (item.kind !== 2) this.detail(item, eye, focus);
+        if (this.isNear(item)) still.push(item);
+      }
+      this.detailNear = still;
+    }
   }
 
   private isNear(item: DetailItem): boolean {
@@ -1405,14 +1465,14 @@ export class SceneView {
       // What is selected or in focus is what the reader is looking at: always in full.
       // A link that crosses a huge map would be tens of thousands of pieces in full, so it stays a line whatever it is.
       const short = record.loose || record.line.length <= FULL_LINK_MAX;
-      const near = !this.lodLinks || (short && (record.loose || record.edge.selected || (focus && !record.glass) || record.line.distanceTo(eye) < record.reach * (record.near ? HOLD : 1)));
+      const near = !this.lodLinks || (short && (record.loose || record.edge.selected || (focus && !record.glass) || record.line.distanceTo(eye) < record.reach * this.linkReach * (record.near ? HOLD : 1)));
       if (near === record.near) return;
       record.near = near;
       this.staleEdges.add(item.key);
     } else if (item.kind === 1) {
       const record = item.trunk;
       const short = record.loose || record.line.length <= FULL_LINK_MAX;
-      const near = !this.lodLinks || (short && (record.loose || (focus && !record.glass) || record.line.distanceTo(eye) < record.reach * (record.near ? HOLD : 1)));
+      const near = !this.lodLinks || (short && (record.loose || (focus && !record.glass) || record.line.distanceTo(eye) < record.reach * this.linkReach * (record.near ? HOLD : 1)));
       if (near === record.near) return;
       record.near = near;
       this.staleTrunks.add(item.key);

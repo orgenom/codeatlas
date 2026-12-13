@@ -26,6 +26,8 @@ export class IdPicker {
   private readonly target = new THREE.WebGLRenderTarget(WINDOW, WINDOW, { depthBuffer: true });
   private readonly pixels = new Uint8Array(WINDOW * WINDOW * 4);
   private readonly ids = new Map<string, number>();
+  /** The same answer by the ref object itself, which most asks hit: no key has to be spelled out. */
+  private known = new WeakMap<DataRef, number>();
   private refs: DataRef[] = [];
   private readonly fills = new Map<number, THREE.MeshBasicMaterial>();
   private readonly lines = new Map<number, THREE.LineBasicMaterial>();
@@ -36,6 +38,8 @@ export class IdPicker {
   private epoch = 0;
 
   private idOf(ref: DataRef): number {
+    const seen = this.known.get(ref);
+    if (seen !== undefined) return seen;
     const key = refKey(ref)!;
     let id = this.ids.get(key);
     if (id === undefined) {
@@ -43,6 +47,7 @@ export class IdPicker {
       id = this.refs.length;
       this.ids.set(key, id);
     }
+    this.known.set(ref, id);
     return id;
   }
 
@@ -69,6 +74,7 @@ export class IdPicker {
   /** Forget every id. Call when the scene is rebuilt, so the tables do not grow for ever. */
   reset(): void {
     this.ids.clear();
+    this.known = new WeakMap();
     this.refs = [];
     for (const m of [...this.fills.values(), ...this.lines.values()]) m.dispose();
     this.fills.clear();
@@ -95,23 +101,38 @@ export class IdPicker {
           // between picks and painted again only when the copies changed (`refsVersion`).
           const shown = instanced.instanceColor;
           let picking = object.userData.pickColors as THREE.InstancedBufferAttribute | undefined;
+          let fresh = false;
           if (!picking || picking.count < instanced.instanceMatrix.count) {
             picking = object.userData.pickColors = new THREE.InstancedBufferAttribute(new Float32Array(instanced.instanceMatrix.count * 3), 3);
             object.userData.pickStamp = undefined;
+            fresh = true;
           }
           const version = object.userData.refsVersion as number | undefined;
           const stamp = `${this.epoch}|${version}`;
           if (version === undefined || object.userData.pickStamp !== stamp) {
+            // A draw that says which copies changed (scene/instances.ts) has only those painted again:
+            // one draw can hold hundreds of thousands of copies, and one of them moving is no reason to walk them all.
+            const partial = object.userData.refsPartial === true;
+            const told = object.userData.refsRanges as number[] | null | undefined;
+            const sameIds = typeof object.userData.pickStamp === "string" && (object.userData.pickStamp as string).startsWith(`${this.epoch}|`);
+            const runs = partial && !fresh && sameIds && Array.isArray(told) ? told : [0, instanced.count - 1];
             object.userData.pickStamp = stamp;
             const array = picking.array as Float32Array;
-            for (let i = 0; i < instanced.count; i++) {
-              const ref = marks[i];
-              const id = ref ? this.idOf(ref) : 0;
-              array[i * 3] = ((id >> 16) & 255) / 255;
-              array[i * 3 + 1] = ((id >> 8) & 255) / 255;
-              array[i * 3 + 2] = (id & 255) / 255;
+            for (let r = 0; r < runs.length; r += 2) {
+              const first = runs[r]!;
+              const last = Math.min(runs[r + 1]!, instanced.count - 1);
+              if (last < first) continue;
+              for (let i = first; i <= last; i++) {
+                const ref = marks[i];
+                const id = ref ? this.idOf(ref) : 0;
+                array[i * 3] = ((id >> 16) & 255) / 255;
+                array[i * 3 + 1] = ((id >> 8) & 255) / 255;
+                array[i * 3 + 2] = (id & 255) / 255;
+              }
+              picking.addUpdateRange(first * 3, (last - first + 1) * 3);
             }
             picking.needsUpdate = true;
+            if (partial) object.userData.refsRanges = [];
           }
           const material = mesh.material;
           instanced.instanceColor = picking;

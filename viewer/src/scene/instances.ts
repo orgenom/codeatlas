@@ -80,10 +80,42 @@ interface Batch {
   part: number[];
   refs: (DataRef | null)[];
   dirty: boolean;
+  /**
+   * Which copies changed since they were last handed to the graphics card: first and last place of
+   * each run, in pairs. Only these are sent. Handing over every copy of a draw whenever one of them
+   * moved cost 35 to 95 ms a frame on the kernel map, where one draw holds hundreds of thousands.
+   */
+  ranges: number[];
+  /** Too many separate runs to list, or a new buffer: every copy is sent. */
+  whole: boolean;
   /** True when a copy's colour changed since the colours were last handed to the graphics card. */
   tinted?: boolean;
   /** When the last copy left, while it is empty. An empty draw is kept a while: see `prune`. */
   emptySince?: number;
+}
+
+/** Changed copies this close together are sent as one run. */
+const RUN_GAP = 64;
+/** Past this many separate runs, the whole draw is sent instead. */
+const MAX_RUNS = 24;
+
+/** Note that the copy in this place changed. */
+function touch(batch: Batch, slot: number): void {
+  if (batch.whole) return;
+  const runs = batch.ranges;
+  // Newest run first: copies usually change in a row.
+  for (let i = runs.length - 2; i >= 0; i -= 2) {
+    if (slot < runs[i]! - RUN_GAP || slot > runs[i + 1]! + RUN_GAP) continue;
+    if (slot < runs[i]!) runs[i] = slot;
+    if (slot > runs[i + 1]!) runs[i + 1] = slot;
+    return;
+  }
+  if (runs.length >= MAX_RUNS * 2) {
+    batch.whole = true;
+    runs.length = 0;
+    return;
+  }
+  runs.push(slot, slot);
 }
 
 /**
@@ -646,7 +678,7 @@ export class InstanceStore {
     const key = `${geometry.id}|${material.id}|${lines ? 1 : 0}`;
     let batch = this.batches.get(key);
     if (!batch) {
-      batch = { key, geometry, material, lines, mesh: this.make(geometry, material, lines, 16), capacity: 16, count: 0, owners: [], part: [], refs: [], dirty: true };
+      batch = { key, geometry, material, lines, mesh: this.make(geometry, material, lines, 16), capacity: 16, count: 0, owners: [], part: [], refs: [], dirty: true, ranges: [], whole: true };
       this.batches.set(key, batch);
       this.object.add(batch.mesh);
     }
@@ -660,6 +692,8 @@ export class InstanceStore {
     // Every copy has a colour (white where the look has its own), so looks that differ only in colour share a draw.
     mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 3).fill(1), 3);
     mesh.count = 0;
+    // The picker may repaint only the copies named in `refsRanges` (scene/picker.ts).
+    mesh.userData.refsPartial = true;
     return mesh;
   }
 
@@ -673,6 +707,8 @@ export class InstanceStore {
     this.object.add(mesh);
     batch.mesh = mesh;
     batch.tinted = true;
+    batch.whole = true;
+    batch.ranges.length = 0;
     batch.capacity = capacity;
   }
 
@@ -720,6 +756,7 @@ export class InstanceStore {
         batch.part[slot] = movedPart;
         batch.refs[slot] = batch.refs[last]!;
         moved.slot[movedPart] = slot;
+        touch(batch, slot);
       }
       batch.owners.length = batch.part.length = batch.refs.length = last;
       batch.dirty = true;
@@ -742,6 +779,7 @@ export class InstanceStore {
   /** One copy's matrix: the owner's times the part's. */
   private write(owner: Owner, part: number, batch: Batch, slot: number): void {
     const out = batch.mesh.instanceMatrix.array as Float32Array;
+    touch(batch, slot);
     const local = owner.parts.local;
     const from = part * 16;
     const to = slot * 16;
@@ -797,11 +835,26 @@ export class InstanceStore {
       const mesh = batch.mesh;
       mesh.count = batch.count;
       mesh.visible = batch.count > 0;
+      // Every copy in use, or only the runs that changed. Places past the count are not drawn, so they are never sent.
+      const runs = batch.whole ? [0, batch.count - 1] : batch.ranges;
+      for (let i = 0; i < runs.length; i += 2) {
+        const first = runs[i]!;
+        const count = Math.min(runs[i + 1]!, batch.count - 1) - first + 1;
+        if (count <= 0) continue;
+        mesh.instanceMatrix.addUpdateRange(first * 16, count * 16);
+        if (batch.tinted) mesh.instanceColor!.addUpdateRange(first * 3, count * 3);
+      }
       mesh.instanceMatrix.needsUpdate = true;
       if (batch.tinted) mesh.instanceColor!.needsUpdate = true;
       batch.tinted = false;
       mesh.userData.refs = batch.refs;
       mesh.userData.refsVersion = ((mesh.userData.refsVersion as number | undefined) ?? 0) + 1;
+      // The picker is told which copies changed too, until it has too many to list.
+      const told = mesh.userData.refsRanges as number[] | null | undefined;
+      if (batch.whole || !Array.isArray(told) || told.length + runs.length > MAX_RUNS * 8) mesh.userData.refsRanges = null;
+      else told.push(...runs);
+      batch.whole = false;
+      batch.ranges = [];
     }
   }
 
