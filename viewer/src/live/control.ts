@@ -3,7 +3,7 @@
 // could not be placed, with a rule for each to fill in.
 import type { Api } from "../ui/api";
 import { h } from "../ui/dom";
-import { fmtAgo, fmtRate, linear, logScale, merge, WINDOW_LABELS, type Scale } from "./model";
+import { fmtAgo, fmtRate, linear, logScale, merge, WINDOW_LABELS, type Scale, type SourceStatus } from "./model";
 import { live } from "./store";
 import { openTimeline } from "../time";
 
@@ -14,6 +14,18 @@ const STATUS: Record<string, string> = {
   lost: "Reconnecting…",
   snapshot: "Snapshot",
 };
+
+/**
+ * Real data is switched on and nothing has arrived yet: what the bar says, and what each source is waiting on.
+ * Null once anything has come in, in Simulated, and when there is no stream.
+ */
+export function waitingFor(status: string, mode: string | undefined, sources: readonly SourceStatus[]): { text: string; detail: string } | null {
+  if (status !== "live" || mode === "sim") return null;
+  const real = sources.filter((s) => !s.simulated && s.adapter !== "sim" && s.adapter !== "demo");
+  if (real.some((s) => (s.events ?? 0) > 0)) return null;
+  const detail = real.map((s) => `${s.id}: ${s.message || s.status}`).join("\n");
+  return { text: "Waiting for data: nothing received yet", detail: `${detail || "No real source is set up."}\nNothing is drawn until a source sends something.` };
+}
 
 export function mountControl(root: HTMLElement, api: Api): () => void {
   const bar = h("div", { class: "live-bar surface", role: "toolbar", "aria-label": "Live data" });
@@ -30,6 +42,7 @@ export function mountControl(root: HTMLElement, api: Api): () => void {
     const kept = live.kept;
     const oldest = kept[0]?.t ?? now;
     const scrubbing = live.status !== "snapshot";
+    const waiting = waitingFor(live.status, live.latest?.mode, live.sources);
     const parts: (Node | false | null | undefined | 0)[] = [
       h(
         "button",
@@ -65,6 +78,9 @@ export function mountControl(root: HTMLElement, api: Api): () => void {
             ),
           ),
         ),
+      waiting && h("span", { class: "badge warn live-waiting", title: waiting.detail }, waiting.text),
+      waiting && (live.latest?.modes ?? []).includes("sim") &&
+        h("button", { class: "ghost small", title: "Play the simulated traffic from the sim profile instead. Not connected to anything.", onclick: () => void live.setMode("sim") }, "Show simulated"),
       live.simulated && live.sim &&
         h("button", { class: "ghost small live-traffic", title: "Tune the simulated traffic: load, errors, latency, spikes, flows", onclick: () => openTraffic() }, `Traffic · ${fmtRate(live.sim.now?.load ?? live.sim.load)}${live.sim.now?.spiking ? " ⚡" : ""}`),
       h(

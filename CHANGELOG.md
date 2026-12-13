@@ -36,6 +36,7 @@ Live traffic that reads as real traffic.
 - **The tick carries single calls** (`delta.calls`, `delta.per_dot`): id, the call that brought the request to the caller, both ends, start, duration, failed, bytes. At most 240 a tick; past that whole requests are thinned and the Live bar says so. A page built before this still reads the sums.
 - **Stand-ins step aside**: flow trains and styled pulses are hidden while Live is on and nothing is being played, so only real calls move. A layer asks for this with `mutes` in what it returns.
 - **Copper warms with traffic** on a circuit: a link's copper brightens with its call rate over the window, and a link nothing used keeps plain copper.
+- **An empty Real mode says so.** When real sources are on and nothing has arrived, the Live bar reads "Waiting for data: nothing received yet", names what each source is listening on, and offers **Show simulated**.
 - **A story has the map to itself.** While a flow is being read, live calls, trains, pulses and the parts' own animations hold still. The step travels as a comet along its link, flashes where it lands and leaves a light on the roof while it is read; the played flow's yellow train is gone.
 - **Live switches itself on** when a source or the simulator is connected, and stays on through a role pick or a view reset. Switched off by hand, it stays off.
 - **Simulated calls carry a size**: `stations.<id>.bytes` in `<name>.sim.json`, guessed from the kind of thing when left out.

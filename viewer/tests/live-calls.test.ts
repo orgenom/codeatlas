@@ -207,3 +207,15 @@ describe("a story step drawn as a call", () => {
     expect(drawn()).toBe(0);
   });
 });
+
+describe("real data with nothing arriving", () => {
+  it("says it is waiting and on what, until the first event or a switch to simulated", async () => {
+    const { waitingFor } = await import("../src/live/control");
+    const otlp = { id: "otlp", adapter: "otlp", status: "ok", message: "listening on http://127.0.0.1:4318", events: 0 };
+    const sim = { id: "sim", adapter: "sim", status: "ok", message: "simulated traffic", events: 900, simulated: true };
+    expect(waitingFor("live", "live", [otlp, sim])?.detail).toContain("listening on http://127.0.0.1:4318");
+    expect(waitingFor("live", "sim", [otlp, sim])).toBeNull();
+    expect(waitingFor("live", "live", [{ ...otlp, events: 3 }, sim])).toBeNull();
+    expect(waitingFor("connecting", "live", [otlp])).toBeNull();
+  });
+});

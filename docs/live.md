@@ -278,6 +278,11 @@ and switching starts the map afresh, so made-up and real numbers never mix.
 `--sim` starts on the simulation. The panel's section reads "Live · simulated"
 while it runs.
 
+A map with a live file starts on **Real**. Until a real source sends something
+the map is empty, and the bar says **Waiting for data: nothing received yet**
+(hover it for what each source is listening on) with **Show simulated** beside
+it.
+
 `codeatlas live demo my.atlas.json --send URL` sends the same traffic as real
 OTLP to a collector, to test a pipeline end to end.
 

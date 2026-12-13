@@ -242,3 +242,8 @@
   gap: 8px;
   justify-content: flex-end;
 }
+
+/* Real data is on and nothing has arrived: said in the warning colour so an empty map is not mistaken for a broken one. */
+.live-waiting {
+  color: var(--warn);
+}
