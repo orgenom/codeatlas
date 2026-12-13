@@ -2,6 +2,11 @@
 // sidecar file and open source in an editor. As plain static files it reads an
 // atlas from a dropped file or a `?atlas=` address and keeps the sidecar in the
 // browser. The rest of the app only talks to this interface.
+//
+// A published site normally keeps its site.json beside index.html. `?site=<address>` names
+// another one on the same origin, so one copy of the viewer can open many published atlases
+// (each folder holding only its site.json, atlas and overlays). Addresses in that site.json
+// are read relative to it.
 import { fetchTextWithProgress, loading, megabytes } from "./ui/loading";
 import type { Problem } from "./atlas/load";
 import type { VocabBundle } from "./vocab/vocab";
@@ -213,13 +218,13 @@ function serverHost(config: ServerConfig, vocab: VocabBundle): Host {
 /** Files a person dropped on the page, by name, so child atlases can be found among them. */
 export const dropped = new Map<string, string>();
 
-function staticHost(plugins: string[], site: SiteInfo | null = null, vocab: VocabBundle | null = null): Host {
+function staticHost(plugins: string[], site: SiteInfo | null = null, vocab: VocabBundle | null = null, siteUrl: string = location.href): Host {
   const key = (atlas: AtlasFile) => `codeatlas.layout:${atlas.name}`;
   /** The published layout: everyone starts from the arrangement the team saved, until they move things themselves. */
   const published = async (): Promise<unknown> => {
     if (!site?.layout) return {};
     try {
-      return JSON.parse(await fetchText(new URL(site.layout, location.href).href)) as unknown;
+      return JSON.parse(await fetchText(new URL(site.layout, siteUrl).href)) as unknown;
     } catch {
       return {};
     }
@@ -232,9 +237,10 @@ function staticHost(plugins: string[], site: SiteInfo | null = null, vocab: Voca
     diagnostics: [],
     initialAtlas: async () => {
       // A link may name another atlas; a published site opens its own otherwise.
-      const address = new URLSearchParams(location.search).get("atlas") ?? site?.atlas;
+      const named = new URLSearchParams(location.search).get("atlas");
+      const address = named ?? site?.atlas;
       if (!address) return null;
-      const url = new URL(address, location.href).href;
+      const url = new URL(address, named ? location.href : siteUrl).href;
       return { text: await fetchAtlasText(url), url, name: baseName(address) };
     },
     child: async (parent, href) => {
@@ -302,12 +308,13 @@ export async function detectHost(): Promise<Host> {
   // A site `codeatlas publish` wrote says which atlas to open and carries the vocabulary it was checked with.
   let site: SiteInfo | null = null;
   let vocab: VocabBundle | null = null;
+  const siteUrl = siteAddress(location.href);
   try {
-    const response = await fetch("site.json");
+    const response = await fetch(siteUrl);
     if (response.ok && response.headers.get("Content-Type")?.includes("json")) {
       const read = (await response.json()) as SiteInfo;
       if (typeof read?.atlas === "string") site = read;
-      if (site?.vocab) vocab = JSON.parse(await fetchText(new URL(site.vocab, location.href).href)) as VocabBundle;
+      if (site?.vocab) vocab = JSON.parse(await fetchText(new URL(site.vocab, siteUrl).href)) as VocabBundle;
     }
   } catch {
     // Not a published site.
@@ -323,7 +330,22 @@ export async function detectHost(): Promise<Host> {
   } catch {
     // No plugins.
   }
-  return staticHost(plugins, site, vocab);
+  return staticHost(plugins, site, vocab, siteUrl);
+}
+
+/**
+ * Where this page's site.json is: `?site=` when it names one on this page's origin, otherwise
+ * site.json beside the page. Another origin is ignored, so a link cannot point a shared viewer
+ * at someone else's files.
+ */
+export function siteAddress(page: string): string {
+  const here = new URL(page);
+  const named = here.searchParams.get("site");
+  if (named) {
+    const url = new URL(named, here);
+    if (url.origin === here.origin) return url.href;
+  }
+  return new URL("site.json", here).href;
 }
 
 /** Sources whose code has moved on since the atlas was made, for a "may be out of date" line. */

@@ -283,6 +283,7 @@ export class App {
       if (!flow) delete out.flow;
       else out.flow.step = Math.min(flow.steps.length, out.flow.step);
     }
+    if (out.playing && !out.flow) delete out.playing;
     return out;
   }
 
@@ -801,6 +802,13 @@ export class App {
   }
 
   private bindGlobal(): void {
+    // The app keeps the hash in step with replaceState, which fires no event, so a hashchange is
+    // someone else's: an edited address, or the page around an embedded frame pointing it at a
+    // flow or a part (ui/embed.ts). Go there, starting from no selection and no flow.
+    window.addEventListener("hashchange", () => {
+      if (!this.world || !this.store) return;
+      this.store.set({ selection: null, flow: null, playing: false, ...this.validView(decodeView(location.hash)) });
+    });
     this.root.addEventListener("dragover", (event) => event.preventDefault());
     this.root.addEventListener("drop", (event) => {
       event.preventDefault();
