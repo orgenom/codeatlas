@@ -89,6 +89,7 @@ export function mountMinimap(root: HTMLElement, api: Api): () => void {
   let drawnTheme = "";
   let drawnCamera: number[] = [];
   let marker = "#6cf";
+  let inks: { theme: string; ink: string; warn: string; marker: string; border: string } | null = null;
   let raf = 0;
 
   function drawFloor(frame: Frame): void {
@@ -106,18 +107,22 @@ export function mountMinimap(root: HTMLElement, api: Api): () => void {
     fit = { minX, minZ, k, offX: (SIZE - (maxX - minX) * k) / 2, offZ: (SIZE - (maxZ - minZ) * k) / 2 };
     const x = (v: number) => (v - minX) * k + fit.offX;
     const z = (v: number) => (v - minZ) * k + fit.offZ;
-    // The theme's colours are read once a draw, not once a part.
-    const css = getComputedStyle(root);
-    const color = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
-    const ink = color("--ink", "#dde");
-    const warn = color("--warn", "#fb3");
-    marker = color("--accent-1", "#6cf");
+    // The theme's colours are read once a theme, not once a draw: asking the page for them in the
+    // middle of a change makes it work out every style there and then (38 ms on a press on a huge map).
+    const theme = api.store.state.theme;
+    if (inks?.theme !== theme) {
+      const css = getComputedStyle(root);
+      const color = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
+      inks = { theme, ink: color("--ink", "#dde"), warn: color("--warn", "#fb3"), marker: color("--accent-1", "#6cf"), border: color("--panel-border", "#567") };
+    }
+    const { ink, warn } = inks;
+    marker = inks.marker;
 
     const c = floorCtx;
     c.setTransform(scale, 0, 0, scale, 0, 0);
     c.clearRect(0, 0, SIZE, SIZE);
     c.lineWidth = 1;
-    c.strokeStyle = color("--panel-border", "#567");
+    c.strokeStyle = inks.border;
     for (const e of frame.enclosures) c.strokeRect(x(e.center[0] - e.size[0] / 2), z(e.center[2] - e.size[2] / 2), e.size[0] * k, e.size[2] * k);
     let fill = "";
     let alpha = -1;

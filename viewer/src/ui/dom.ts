@@ -24,6 +24,7 @@ interface Props {
   "aria-pressed"?: string;
   "aria-current"?: string;
   "aria-expanded"?: string;
+  "aria-level"?: string;
   "aria-hidden"?: string;
   "aria-haspopup"?: string;
   autocomplete?: string;

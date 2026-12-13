@@ -215,8 +215,18 @@ export interface LayoutCache {
   seen?: { world: World; open: ReadonlySet<string>; cap: number | null; size: number; revision: number; visible: Visible; signature: string };
 }
 
-/** How many layouts and route sets are kept: enough for every explode level of a deep atlas and back. */
-const KEEP = 48;
+/**
+ * How many of each kind of result (layouts, link bundles, route sets, trunks) are kept: enough for every
+ * explode level of a deep atlas and back, with the zones zooming opened on the way. Counted per kind,
+ * so a run of one kind (a pick's own links on each click) does not push the layouts out.
+ */
+const KEEP = 16;
+
+/**
+ * Most names info mode (hold I) shows at once. Every name is an element the page lays out, and
+ * 13,000 of them held a huge map still for over a second; past a few hundred they hide each other anyway.
+ */
+export const INFO_NAMES = 600;
 
 /** Which links may share a trunk: those that would be drawn alike. */
 const NO_TRUNKS: FrameTrunk[] = [];
@@ -255,7 +265,16 @@ function recall<T extends Placement | Map<string, Vec3[]> | FrameTrunk[] | Bundl
   const value = make();
   if (recent) {
     recent.set(key, value);
-    while (recent.size > KEEP) recent.delete(recent.keys().next().value!);
+    // The oldest of the same kind goes: the part of the key before the first bar names the kind.
+    const kind = key.slice(0, key.indexOf("|") + 1);
+    let same = 0;
+    for (const k of recent.keys()) if (k.startsWith(kind)) same++;
+    for (const k of recent.keys()) {
+      if (same <= KEEP) break;
+      if (!k.startsWith(kind)) continue;
+      recent.delete(k);
+      same--;
+    }
   }
   return value;
 }
@@ -657,8 +676,8 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
 
   // Name pins. The scene shows almost no text until asked, so pins are budgeted
   // and the most important things win.
-  // Info mode names everything at once, for as long as the key is held.
-  const budget = state.info ? Infinity : (options.labelBudget ?? (state.labels === "more" ? 48 : 12));
+  // Info mode names everything at once, for as long as the key is held: up to `INFO_NAMES`, most important first.
+  const budget = state.info ? INFO_NAMES : (options.labelBudget ?? (state.labels === "more" ? 48 : 12));
   const importance = (id: string) => Number(world.entities.get(id)?.raw.layout?.importance ?? 0.5);
   const hidden = hiddenEntities(world, state);
   if (state.labels !== "off" || state.info) {
@@ -684,7 +703,7 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
     const depthOf = (id: string) => visible.get(id)?.depth ?? 0;
     containers
       .sort((a, b) => depthOf(a.id) - depthOf(b.id) || importance(b.id) - importance(a.id))
-      .slice(0, state.info ? Infinity : state.labels === "more" ? 24 : 8)
+      .slice(0, state.info ? INFO_NAMES : state.labels === "more" ? 24 : 8)
       .forEach((e) => (e.label = !e.glass || e.selected));
     for (const e of containers) if (e.selected || e.lit) e.label = true;
   }

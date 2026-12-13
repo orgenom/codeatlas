@@ -9,6 +9,7 @@ import { add, clear, h, scrollBack, scrollOf } from "./dom";
 import { describer, type Action } from "./describe";
 import { bar as barHooks, barTrays, claimed, findAnswers } from "./answers";
 import { settings } from "./settings";
+import { OUTLINE_ROW, outlineRows, outlineWindow, type OutlineRow } from "./outlineRows";
 import { facet, facetNames, format, type Legend } from "../view/facets";
 import { filterSentence, unknownKeys } from "../view/filter";
 import { layers } from "../view/layers";
@@ -908,34 +909,67 @@ export function createChrome(host: HTMLElement): Chrome {
 
   // -- outline ----------------------------------------------------------------------
 
+  // The rows are listed again only when what is open changes. A pick or a scroll only redraws the ones in view.
+  let listed: { world: Api["world"]; open: ReadonlySet<string>; size: number; rows: OutlineRow[] } | null = null;
+  const tree = h("div", { class: "tree", role: "tree" });
+  outline.append(tree);
+  scrollOf(outline);
+  let scrolling = 0;
+  outline.addEventListener(
+    "scroll",
+    () => {
+      // One redraw a frame, however many scroll events the wheel sends.
+      scrolling ||= requestAnimationFrame(() => {
+        scrolling = 0;
+        if (lastApi && !outline.hidden) drawOutline(lastApi);
+      });
+    },
+    { passive: true },
+  );
+
   function renderOutline(api: Api): void {
     const { state } = api.store;
     outline.hidden = !state.outline;
     if (!state.outline) return;
+    if (listed?.world !== api.world || listed.open !== state.open || listed.size !== api.world.entities.size) {
+      listed = { world: api.world, open: state.open, size: api.world.entities.size, rows: outlineRows(api.world, state.open) };
+    }
+    drawOutline(api);
+  }
+
+  function drawOutline(api: Api): void {
+    if (!listed) return;
+    const { state } = api.store;
+    const rows = listed.rows;
     const selected = state.selection?.type === "entity" ? state.selection.id : null;
-    const item = (id: string): HTMLElement => {
+    // The outline is never taller than the window, and the window's height is known without laying the page out.
+    const { first, end } = outlineWindow(rows.length, scrollOf(outline), window.innerHeight);
+    const drawn: HTMLElement[] = [];
+    for (let i = first; i < end; i++) {
+      const { id, depth } = rows[i]!;
       const entity = api.world.entities.get(id)!;
       const open = state.open.has(id);
       const expandable = entity.children.length > 0 || Boolean(entity.raw.child_atlas);
-      return h(
-        "li",
-        {},
+      drawn.push(
         h(
           "div",
-          { class: `outline-row${selected === id ? " is-selected" : ""}` },
+          {
+            class: `outline-row${selected === id ? " is-selected" : ""}`,
+            role: "treeitem",
+            "aria-level": String(depth + 1),
+            "aria-expanded": expandable ? String(open) : undefined,
+            style: `top:${i * OUTLINE_ROW}px;padding-left:${depth * 14}px`,
+          },
           expandable
             ? h("button", { class: "twist", "aria-label": open ? "Close" : "Open", onclick: () => void api.toggleOpen(id) }, open ? "▾" : "▸")
             : h("span", { class: "twist" }),
           h("button", { class: "outline-name", title: entity.raw.summary ?? undefined, onclick: () => api.reveal(id) }, entity.raw.name),
           h("span", { class: "outline-kind" }, entity.raw.kind),
         ),
-        open && entity.children.length > 0 && h("ul", {}, entity.children.map(item)),
       );
-    };
-    const scroll = scrollOf(outline);
-    clear(outline);
-    add(outline, h("ul", { class: "tree" }, api.world.roots.map(item)));
-    scrollBack(outline, scroll);
+    }
+    tree.style.height = `${rows.length * OUTLINE_ROW}px`;
+    tree.replaceChildren(...drawn);
   }
 
   // -- the rest ---------------------------------------------------------------------

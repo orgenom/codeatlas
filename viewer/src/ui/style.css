@@ -779,16 +779,16 @@ svg.bowtie {
   overflow: auto;
   padding: 8px;
 }
-.tree,
-.tree ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.tree ul {
-  padding-left: 14px;
+/* One row per thing, each at its own place: only the rows in view are on the page (ui/outlineRows.ts). */
+.tree {
+  position: relative;
 }
 .outline-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 23px; /* OUTLINE_ROW in ui/outlineRows.ts */
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 2px;
