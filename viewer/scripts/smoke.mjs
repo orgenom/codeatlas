@@ -331,7 +331,9 @@ try {
   await page.mouse.click(found["entity.body"].x, found["entity.body"].y, { button: "right" });
   await settle(300);
   const items = await page.locator(".menu .menu-item").allInnerTexts();
-  check("a right click offers what can be done with the thing", items.includes("Trace what this feeds"), items.join(" | "));
+  check("a right click offers what can be done with the thing", items.some((i) => i.startsWith("Trace")), items.join(" | "));
+  // The two traces fold under one Trace row, which opens them in place.
+  await page.locator(".menu .menu-item", { hasText: "Trace" }).first().click();
   await page.locator(".menu .menu-item", { hasText: "Trace what this feeds" }).click();
   await settle();
   const traced = await page.evaluate(() => ({ focus: window.codeatlas.debug().frame().focus, trace: window.codeatlas.debug().store.state.trace }));

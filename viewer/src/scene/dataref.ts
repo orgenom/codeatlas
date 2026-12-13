@@ -41,7 +41,8 @@ export interface DataRef {
 /** Why something drawn may have no data behind it. This list is the whole exemption. */
 export const EXEMPT = {
   selection: "The box around what is selected.",
-  hover: "The box around what the pointer is over.",
+  hover: "The box around what the pointer is over, or the light along the link it is over.",
+  related: "The boxes around what the selection uses and what uses it.",
   "flow-highlight": "The pulsing box around the current step.",
   backdrop: "Far points that give a floating scene depth.",
 } as const;

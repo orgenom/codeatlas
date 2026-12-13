@@ -47,6 +47,11 @@ export interface Api {
   camera(): { position: [number, number, number]; target: [number, number, number] } | null;
   /** Slide the camera so it looks at a point on the floor, keeping its angle and distance. */
   lookAt(x: number, z: number): void;
+  /**
+   * Outline parts on the map without selecting them, for a panel beside it pointing at what it means
+   * (the matrix's rows). `uses` and `usedBy` take the selection's two colours. Null clears.
+   */
+  highlight(items: { id: string; role?: "uses" | "usedBy" }[] | null): void;
   /** Pull a station apart into its files and symbols, or put it back with null. */
   xray(id: string | null): void;
   /** Frame a box in space: a stack of floors, a part of a layer. */

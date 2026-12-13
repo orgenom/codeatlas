@@ -13,6 +13,31 @@
   cursor: crosshair;
   touch-action: none;
 }
+/* Top right, under the Live pill, about 4% of the screen; a click opens it large (UI study, round 13). */
+.chrome .minimap {
+  left: auto;
+  bottom: auto;
+  right: 12px;
+  top: 58px;
+  z-index: 3;
+  opacity: 0.92;
+}
+.chrome .minimap .minimap-canvas {
+  width: 120px;
+  height: 120px;
+  cursor: zoom-in;
+}
+.chrome .minimap.is-big {
+  opacity: 1;
+}
+.chrome .minimap.is-big .minimap-canvas {
+  width: 340px;
+  height: 340px;
+  cursor: crosshair;
+}
+.chrome:has(> .panel:not([hidden])) .minimap {
+  right: calc(var(--panel-w, 360px) + 24px);
+}
 .stories-open .minimap {
   display: none;
 }
@@ -20,16 +45,18 @@
 /* Dependency matrix. */
 .matrix {
   position: absolute;
-  left: 350px;
-  bottom: 196px;
-  max-width: min(70vw, 760px);
-  max-height: 52vh;
+  left: 12px;
+  top: 52px;
+  /* As tall as the grid, never past the bar. */
+  max-height: calc(100vh - 52px - var(--bar-h, 60px) - 24px);
+  box-sizing: border-box;
+  width: min(46vw, 760px);
   padding: 8px 10px;
   overflow: auto;
   z-index: 3;
 }
 .stories-open .matrix {
-  bottom: calc(46% + 20px);
+  max-height: calc(54vh - 72px);
 }
 .matrix header {
   display: flex;
@@ -227,4 +254,15 @@ pre.code .ln {
   align-items: center;
   gap: 4px;
   margin-right: 10px;
+}
+
+/* The matrix beside the map: the hovered row and column light here as on the map. */
+.matrix-grid .is-cross {
+  background-color: color-mix(in srgb, var(--accent-1) 16%, transparent);
+}
+.matrix-grid .matrix-cell.full.is-cross {
+  outline: 1px solid var(--accent-1);
+}
+.has-outline .matrix {
+  left: 304px;
 }

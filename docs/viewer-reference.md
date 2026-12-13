@@ -58,7 +58,7 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | `health` | Health | off | yes | Colour the links that form a dependency loop, run the wrong way between layers, or break a written rule. |
 | `history` | History | off | yes | Arcs between things that keep changing in the same commits, for what is selected (or for everything, from the Show tray). Dashed means nothing in the code links them; faint dashes are tests, tooling or generated files, which are expected to. |
 | `matrix` | Matrix | off | no, beside it | Every link between the things in view as one grid: a row depends on a column. Marks above the diagonal run against the reading order. |
-| `map` | Mini-map | off | no, beside it | The whole floor from above, with what the camera is looking at. Click it to go there. |
+| `map` | Mini-map | on | no, beside it | The whole floor from above, with what the camera is looking at. Click it to go there. |
 | `+xray` | X-ray | always | yes | One station pulled apart into its files and symbols. |
 | `homes` | Where things go | off | yes | A lit slot on each place the team keeps one kind of thing. Amber when some files there break its naming or limits. |
 | `decisions` | Decisions | off | yes | A flag over each thing a decision record shaped. Grey when the decision no longer holds. |

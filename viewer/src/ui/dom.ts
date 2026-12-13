@@ -25,6 +25,7 @@ interface Props {
   "aria-current"?: string;
   "aria-expanded"?: string;
   "aria-hidden"?: string;
+  "aria-haspopup"?: string;
   autocomplete?: string;
   /** Any data-* attribute, kept as text. */
   [data: `data-${string}`]: string | undefined;

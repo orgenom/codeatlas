@@ -394,6 +394,25 @@ export class App {
   private onHover(pick: Ref | null, x: number, y: number): void {
     // (0, 0) means the pointer left the scene, often onto a pin: keep the last real place.
     if (pick || x || y) this.pointer = { x, y };
+    this.chrome.tag(this.api && pick ? this.tagFor(pick) : null, x, y);
+  }
+
+  private tagged: { key: string; text: string | null } = { key: "", text: null };
+
+  /**
+   * The one line a hover gives for a link, a port or a mark: "frontend → checkout · calls".
+   * A part needs none, its name pin shows. Worked out once per thing, not per mouse move.
+   */
+  private tagFor(pick: Ref): string | null {
+    const key = `${pick.type}|${pick.id}|${pick.part ?? ""}|${pick.index ?? ""}|${pick.end ?? ""}`;
+    if (this.tagged.key === key) return this.tagged.text;
+    let text: string | null = null;
+    if (!(pick.type === "entity" && (pick.part ?? "body") === "body") && pick.type !== "start") {
+      const card = describer(pick)?.card(pick, this.api!);
+      if (card) text = pick.part === "badge" ? `${card.text ?? card.title} · click to open` : card.kind ? `${card.title} · ${card.kind}` : card.title;
+    }
+    this.tagged = { key, text };
+    return text;
   }
 
   /** Record the view the reader is in, so Back can return to it. */
@@ -492,7 +511,13 @@ export class App {
       this.chrome.describe(api, null, 0, 0);
       return;
     }
+    // Card first (UI study, round 13): a click on the map selects and brings up the card. The details
+    // panel stays as it was: closed stays closed (the card's Details › opens it), open follows the click.
+    const before = api.store.state.selection;
+    const showing = !this.chrome.panel.hidden;
     describer(pick)?.click(pick, api);
+    const after = api.store.state;
+    if (!showing && after.panel && after.selection && after.selection !== before) api.store.set({ panel: false });
     this.chrome.describe(api, pick, this.pressed.x, this.pressed.y);
   }
 
@@ -619,6 +644,7 @@ export class App {
       forward: () => this.go(this.history.forward()),
       canGo: () => ({ back: this.history.canBack, forward: this.history.canForward }),
       camera: () => this.scene?.pose() ?? null,
+      highlight: (items) => this.scene?.highlight(items),
       lookAt: (x, z) => {
         const pose = this.scene?.pose();
         if (!pose || !this.scene) return;
@@ -706,6 +732,12 @@ export class App {
     window.addEventListener("click", press, true);
     window.addEventListener("keydown", (event) => {
       const target = event.target as HTMLElement;
+      // Ctrl K (Cmd K) opens the palette from anywhere, the way most tools do.
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k" && this.api) {
+        event.preventDefault();
+        this.chrome.openSearch(this.api);
+        return;
+      }
       if (/^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName) || event.metaKey || event.ctrlKey) return;
       const { api, store } = this;
       if (!api || !store) return;
@@ -734,6 +766,16 @@ export class App {
         api.fit();
       } else if (event.key === "?") {
         this.chrome.openHelp();
+      } else if ((event.key === "o" || event.key === "m" || event.key === "n") && !event.altKey && !event.repeat) {
+        // O the outline, M the matrix, N the overview map: the bar's Read switches, from the keys.
+        if (event.key === "o") store.set({ outline: !state.outline });
+        else {
+          const name = event.key === "m" ? "matrix" : "map";
+          const show = new Set(state.show);
+          if (show.has(name)) show.delete(name);
+          else show.add(name);
+          store.set({ show });
+        }
       } else if (event.key === "[" || event.key === "]") {
         const level = openLevel(api.world, state.open) + (event.key === "]" ? 1 : -1);
         if (level >= 0 && level <= levels(api.world)) api.explodeTo(level);

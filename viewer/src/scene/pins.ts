@@ -24,6 +24,8 @@ export interface Pin {
   shown: boolean;
   selected: boolean;
   title: string;
+  /** A container's "▸ 6": a button after the name that opens it. Empty for none. */
+  badge: string;
   /** Which of SLOTS the pin sits in, and where on the page its anchor last was. */
   slot: number;
   x: number;
@@ -38,7 +40,7 @@ export class PinLayer {
   constructor(private readonly dom: HTMLElement) {}
 
   make(at: THREE.Vector3, className: string, onClick: () => void, onOpen: () => void, dx = 0, dy = 0): Pin {
-    return { at, dx, dy, dz: 0, className, onClick, onOpen, element: null, shown: false, selected: false, title: "", slot: 0, x: 0, y: 0 };
+    return { at, dx, dy, dz: 0, className, onClick, onOpen, element: null, shown: false, selected: false, title: "", badge: "", slot: 0, x: 0, y: 0 };
   }
 
   /** Show or hide a pin and set what it says. */
@@ -73,7 +75,22 @@ export class PinLayer {
       pin.shown = true;
       this.shown.add(pin);
     }
-    if (element.textContent !== name) element.textContent = name; // Text only, never HTML.
+    const says = pin.badge ? `${name}\n${pin.badge}` : name;
+    if (element.dataset.says !== says) {
+      element.dataset.says = says;
+      element.replaceChildren(name); // Text only, never HTML.
+      if (pin.badge) {
+        const more = document.createElement("button");
+        more.className = "pin-more";
+        more.textContent = pin.badge;
+        more.title = "Open it: show what is inside";
+        more.addEventListener("click", (event) => {
+          event.stopPropagation();
+          pin.onOpen();
+        });
+        element.append(more);
+      }
+    }
     if (pin.title && element.title !== pin.title) element.title = pin.title;
     element.classList.toggle("is-glass", glass);
     element.classList.toggle("is-selected", selected);

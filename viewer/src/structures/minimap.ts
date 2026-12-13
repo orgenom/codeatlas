@@ -11,7 +11,7 @@ export function mountMinimap(root: HTMLElement, api: Api): () => void {
   const scale = Math.min(2, window.devicePixelRatio || 1);
   canvas.width = SIZE * scale;
   canvas.height = SIZE * scale;
-  const el = h("div", { class: "minimap surface", title: "The whole floor from above. Click to look there." }, canvas);
+  const el = h("div", { class: "minimap surface", title: "The whole floor from above. Click to open it large."}, canvas);
   el.hidden = true;
   root.append(el);
   const ctx = canvas.getContext("2d");
@@ -24,14 +24,32 @@ export function mountMinimap(root: HTMLElement, api: Api): () => void {
     const px = ((event.clientX - box.left) / box.width) * SIZE;
     const pz = ((event.clientY - box.top) / box.height) * SIZE;
     api.lookAt((px - fit.offX) / fit.k + fit.minX, (pz - fit.offZ) / fit.k + fit.minZ);
+    el.dataset.jumped = "1";
   }
+  // Small, it is an overview: a click opens it large. Large, a click or a drag moves the camera there,
+  // and letting go folds it back (UI study round 13, pick 16B).
   canvas.addEventListener("pointerdown", (event) => {
+    if (!el.classList.contains("is-big")) {
+      el.classList.add("is-big");
+      el.title = "Click or drag to look there";
+      return;
+    }
     canvas.setPointerCapture(event.pointerId);
     goTo(event);
   });
   canvas.addEventListener("pointermove", (event) => {
-    if (event.buttons & 1) goTo(event);
+    if (event.buttons & 1 && el.classList.contains("is-big")) goTo(event);
   });
+  canvas.addEventListener("pointerup", () => {
+    if (el.dataset.jumped) fold();
+  });
+  const fold = () => {
+    el.classList.remove("is-big");
+    el.title = "The whole floor from above. Click to open it large.";
+    delete el.dataset.jumped;
+  };
+  window.addEventListener("keydown", (event) => event.key === "Escape" && fold());
+  window.addEventListener("pointerdown", (event) => !el.contains(event.target as Node) && fold(), true);
 
   let signature = "";
   let raf = 0;

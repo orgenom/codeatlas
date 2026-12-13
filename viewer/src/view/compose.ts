@@ -43,7 +43,12 @@ export interface FrameNode {
   tint: { color: string; strength: number } | null;
   /** How many things are inside, shown or not. The badge on a closed container stands for this. */
   inside: number;
+  /** With a part selected: this part is one it uses, or one that uses it. Drawn as an outline in that colour. */
+  role?: Related;
 }
+
+/** How a part or link stands to the selected part: it is used by the selection, or it uses the selection. */
+export type Related = "uses" | "usedBy";
 
 export interface FrameEnclosure {
   key: string;
@@ -78,6 +83,8 @@ export interface FrameEdge {
   selected: boolean;
   /** No link in the bundle cites a source, so it is drawn dashed. */
   inferred: boolean;
+  /** With a part selected: a link from it (what it uses) or into it (what uses it). Drawn in that colour. */
+  role?: Related;
   /** The route the layout worked out, or null to draw the link straight between its ends. */
   path: Vec3[] | null;
   /** One of the picked thing's own links, drawn on top of merged ones. */
@@ -449,6 +456,22 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
         })
       : base;
   const { focus, marker, why, matched } = focusOf(world, state, visible, bundles);
+  // A selected part's links and neighbours say which way they run: what it uses, and what uses it.
+  const related = new Map<string, Related>();
+  const linkRole = new Map<string, Related>();
+  if (why === "selection" && state.selection?.type === "entity") {
+    const at = state.selection.id;
+    for (const b of bundles) {
+      if (b.a === b.b) continue;
+      if (b.a === at) {
+        linkRole.set(b.key, "uses");
+        if (!related.has(b.b)) related.set(b.b, "uses");
+      } else if (b.b === at) {
+        linkRole.set(b.key, "usedBy");
+        if (!related.has(b.a)) related.set(b.a, "usedBy");
+      }
+    }
+  }
   // Reading a flow under a filter (a story lends one): what the filter matches is faint, not glass.
   // So a story reads in three levels: the step lit, its chapter solid, the rest of the story faint.
   const faint = new Set<string>();
@@ -599,6 +622,7 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
       lit: marker?.at === v.id,
       tint: tints.get(v.id) ?? null,
       inside: world.descendants(v.id).length,
+      ...(related.has(v.id) ? { role: related.get(v.id) } : {}),
     });
   }
 
@@ -659,6 +683,7 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
       faint: !focus && bundle.look.shape === "line",
       selected: selectedEdge === bundle.key,
       inferred: bundle.rels.every((i) => !world.relationships[i]!.raw.evidence?.length),
+      ...(linkRole.has(bundle.key) ? { role: linkRole.get(bundle.key) } : {}),
       path: null,
       detail: bundle.detail,
     });

@@ -64,6 +64,23 @@ body {
   background: var(--muted);
   opacity: 0.7;
 }
+/* A container's count after its name: click it to open (UI study, round 13). */
+.pin-more {
+  margin-left: 6px;
+  padding: 0 5px;
+  border: 0;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--ink);
+  font: inherit;
+  font-size: 10.5px;
+  cursor: pointer;
+}
+.pin-more:hover,
+.pin-more:focus-visible {
+  background: var(--accent-1);
+  color: #0a0e17;
+}
 .pin.is-crowded {
   visibility: hidden;
 }
@@ -850,6 +867,24 @@ svg.bowtie {
   pointer-events: none;
   z-index: 2;
 }
+/* The one line beside the pointer over a link, a port or a mark: a name, not a card. */
+.hover-tag {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  color: var(--ink);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.card .card-details {
+  pointer-events: auto;
+  display: block;
+  margin: 6px 0 0 auto;
+}
 .card .kind {
   color: var(--muted);
   margin-left: 8px;
@@ -1180,6 +1215,33 @@ svg.bowtie {
   text-overflow: ellipsis;
   cursor: pointer;
 }
+.menu-item {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+}
+.menu-item > span:first-child {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.menu-key {
+  color: var(--muted);
+  font-size: 11px;
+}
+kbd.menu-key {
+  font-family: inherit;
+}
+.menu-group {
+  padding: 6px 10px 2px;
+  color: var(--muted);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.menu-back {
+  color: var(--muted);
+}
 .menu-item:hover,
 .menu-item:focus-visible {
   background: color-mix(in srgb, var(--ink) 12%, transparent);
@@ -1271,6 +1333,172 @@ svg.bowtie {
   text-transform: uppercase;
   color: var(--muted);
 }
+/* Lenses: one click colours the map by a question. */
+.lenses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.lens {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--panel-border);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.lens[aria-pressed="true"] {
+  border-color: var(--accent-1);
+  background: color-mix(in srgb, var(--accent-1) 22%, transparent);
+}
+.channels > summary {
+  cursor: pointer;
+  margin: 4px 0 8px;
+}
+/* The legend of the colour in force, docked bottom left while the Look tray is closed. */
+.legend-dock {
+  position: absolute;
+  left: 12px;
+  bottom: calc(var(--bar-h, 56px) + 22px);
+  max-width: 280px;
+  max-height: 40vh;
+  overflow: auto;
+  padding: 6px 8px;
+  border-radius: 8px;
+  pointer-events: auto;
+  z-index: 2;
+}
+.has-outline .legend-dock {
+  left: 304px;
+}
+.legend-dock-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 11px;
+  margin-bottom: 4px;
+}
+/* Show: views as cards, the rest folded one line each. */
+.view-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.view-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 9px;
+  text-align: left;
+  border: 1px solid var(--panel-border);
+  border-radius: 7px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.view-card span {
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+.view-card:hover,
+.view-card:focus-visible {
+  border-color: var(--accent-1);
+}
+.view-saved {
+  margin-bottom: 8px;
+}
+.show-fold {
+  border-top: 1px solid var(--panel-border);
+  padding: 5px 0;
+}
+.show-fold > summary {
+  cursor: pointer;
+}
+.show-fold > .chips {
+  margin-top: 6px;
+}
+.show-fold-name {
+  font-weight: 600;
+}
+/* The find palette: sections, keys on the right, finished filter terms as tokens before the box. */
+.results.palette .palette-section {
+  padding: 6px 8px 2px;
+  color: var(--muted);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: default;
+  background: none;
+}
+.palette-key {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 11px;
+}
+.find-token {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 2px 1px 7px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent-1) 22%, transparent);
+  border: 1px solid var(--accent-1);
+  font-family: var(--mono, monospace);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.settings-group h4 {
+  margin: 10px 0 4px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.key-groups {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+.key-groups h4 {
+  margin: 4px 0;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.bar .bar-group-label {
+  font-size: 9.5px;
+  margin: 0 2px 0 4px;
+}
+/* The depth switch: each level named by what it shows, with how many. */
+.segmented.depth {
+  gap: 0;
+  border: 1px solid var(--panel-border);
+  border-radius: 7px;
+  overflow: hidden;
+}
+.segmented.depth > button {
+  white-space: nowrap;
+  border-radius: 0;
+  padding: 3px 9px;
+}
+.segmented.depth > button + button {
+  border-left: 1px solid var(--panel-border);
+}
+.segmented.depth > button.is-on {
+  background: color-mix(in srgb, var(--accent-1) 25%, transparent);
+}
+.segmented.depth small {
+  margin-left: 4px;
+  color: var(--muted);
+  font-size: 10.5px;
+}
 .bar .find {
   flex: 0 1 280px;
   min-width: 140px;
@@ -1283,6 +1511,11 @@ svg.bowtie {
   background: color-mix(in srgb, var(--bg) 70%, transparent);
   color: var(--ink);
   font: inherit;
+}
+/* A finished token takes room from the field, not from the rest of the bar. */
+.bar .find-token ~ .find {
+  flex-basis: 150px;
+  min-width: 96px;
 }
 .bar .find.is-unknown {
   border-color: var(--warn);
@@ -1460,7 +1693,19 @@ svg.bowtie {
   padding: 1px 5px;
   color: var(--muted);
 }
-.crumb button:last-child {
+.crumb button.is-here {
+  color: var(--ink);
+  font-weight: 600;
+}
+.crumb .crumb-title {
+  color: var(--ink);
+  padding-left: 0;
+}
+.crumb .crumb-hop {
+  padding: 1px 4px;
+  color: var(--muted);
+}
+.crumb .crumb-hop:hover {
   color: var(--ink);
 }
 .crumb .crumb-title {
@@ -1472,19 +1717,6 @@ svg.bowtie {
 }
 
 /* The mini-map and the matrix stand above the bar, clear of the outline and the panel. */
-.chrome .minimap {
-  left: 12px;
-  bottom: calc(var(--bar-h) + 48px);
-}
-.has-outline .minimap {
-  left: 304px;
-}
-.chrome .matrix {
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: calc(var(--bar-h) + 48px);
-  max-height: calc(100% - var(--bar-h) - 120px);
-}
 .panel > .panel-pin + header {
   margin-top: -6px;
 }

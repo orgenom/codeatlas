@@ -12,7 +12,7 @@
 import type { World } from "../atlas/world";
 import type { Api } from "../ui/api";
 import { bar, barTrays } from "../ui/answers";
-import { add, h } from "../ui/dom";
+import { add, clear, h } from "../ui/dom";
 import { panelFirst } from "../ui/panel";
 import { sceneNames } from "../view/compose";
 import { facet } from "../view/facets";
@@ -106,9 +106,38 @@ sceneNames.push((world, id, state) => (state.role && known.get(state.role)?.labe
 
 panelFirst.names = (api) => currentLens(api)?.panels ?? [];
 
+/** The first time the map asks, it asks short: six broad roles (UI study round 13, pick 12C). */
+let firstAsk = false;
+const BROAD: [string, string, string][] = [
+  ["Build it", "Programmer, contributor", "programmer"],
+  ["Lead it", "Architect, lead", "lead"],
+  ["Design it", "UI, art, audio, levels", "designer"],
+  ["Test and run it", "QA, DevOps, SRE, security", "qa"],
+  ["Explain it", "Product, writer, support", "product"],
+  ["New here", "Where to start and who to ask", "newcomer"],
+];
+
+function fillShortAsk(api: Api, tray: HTMLElement, close: () => void): void {
+  const have = lensesOf(api);
+  const broad = BROAD.filter(([, , id]) => have.has(id));
+  add(
+    tray,
+    h("h3", {}, "What brings you here?"),
+    h("p", { class: "hint" }, "Sets the colours, layers and first questions. Change it any time from Role in the bar."),
+    h("div", { class: "role-list role-short" },
+      broad.map(([name, who, id]) => h("button", { class: "role", onclick: () => ((firstAsk = false), applyLens(api, id), close()) }, h("strong", {}, name), h("span", { class: "muted" }, who))),
+    ),
+    h("div", { class: "role-skip" },
+      h("button", { class: "ghost", onclick: () => ((firstAsk = false), clear(tray), fillRoles(api, tray, close)) }, `More roles (${have.size})`),
+      h("button", { class: "primary", onclick: () => ((firstAsk = false), applyLens(api, null), close()) }, "Just show me the map"),
+    ),
+  );
+}
+
 function fillRoles(api: Api, tray: HTMLElement, close: () => void): void {
   const lenses = [...lensesOf(api).values()];
   const now = currentLens(api);
+  if (firstAsk && !now) return fillShortAsk(api, tray, close);
   const questions = (now?.questions ?? []).map((q) => fillQuestion(api.world, q));
   add(
     tray,
@@ -181,6 +210,7 @@ export function mountRoles(api: Api, fromLink: boolean): void {
     } catch {
       // Then it may ask again next time.
     }
+    firstAsk = true;
     window.setTimeout(() => bar.openTray("role"), 600);
   }
 }

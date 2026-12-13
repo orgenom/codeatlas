@@ -25,6 +25,10 @@ the map shows made-up traffic along its flows straight away: the Live bar says
 **Simulated** and is striped, so it is never taken for real data. See
 [Simulated traffic](#simulated-traffic). Nothing is read from your machine.
 
+The Live bar starts as a small pill in the top right: where the data comes
+from, the call rate and a sparkline of the last minute. Click it for the full
+bar (source switch, window, pause, back to now, sources); ▴ folds it again.
+
 To watch a real program that already speaks OpenTelemetry:
 
 ```

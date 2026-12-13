@@ -32,6 +32,12 @@ export interface Action {
   label: string;
   hint?: string;
   run(): void;
+  /** The heading it sits under in a menu. Consecutive actions with one group share one heading. */
+  group?: string;
+  /** Its shortcut, shown on the right: "X", "Double-click". */
+  key?: string;
+  /** A folded list: the menu shows this one row with a count, and opens the list in its place. */
+  sub?: Action[];
 }
 
 export interface Describer {
@@ -82,6 +88,13 @@ function flowActions(api: Api, flows: { id: string; step?: number }[]): Action[]
   });
 }
 
+/** A folded row for many flows: "Play a flow ▸ 10". One flow stays a row of its own. */
+function playRow(flows: Action[], group: string): Action[] {
+  if (flows.length <= 1) return flows.map((f) => ({ ...f, group }));
+  return [{ label: "Play a flow", group, run: () => {}, sub: flows }];
+}
+
+// Grouped, with the traces and the flows folded (UI study round 13, pick 6B): seven short rows, not seventeen.
 function entityActions(ref: DataRef, api: Api): Action[] {
   const entity = api.world.entities.get(ref.id);
   if (!entity) return [];
@@ -89,16 +102,23 @@ function entityActions(ref: DataRef, api: Api): Action[] {
   const canOpen = entity.children.length > 0 || Boolean(entity.raw.child_atlas);
   const flows = api.world.flows.filter((f) => f.steps.some((s) => s.at === ref.id || api.world.isAncestor(ref.id, s.at)));
   return [
-    ...(canOpen ? [{ label: state.open.has(ref.id) ? "Close" : "Open", run: () => void api.toggleOpen(ref.id) }] : []),
+    ...(canOpen ? [{ label: state.open.has(ref.id) ? "Close" : "Open", group: "Look", key: "Double-click", run: () => void api.toggleOpen(ref.id) }] : []),
     state.xray === ref.id
-      ? { label: "Put back together", hint: "Esc or X", run: () => api.xray(null) }
-      : { label: "X-ray", hint: "Pull it apart into its files and symbols (X).", run: () => api.xray(ref.id) },
-    { label: "Centre", run: () => api.reveal(ref.id) },
-    { label: "Trace what this feeds", hint: "Follow links downstream, as far as they go.", run: () => api.store.set({ trace: { id: ref.id, dir: "down", hops: 0 } }) },
-    { label: "Trace what feeds this", hint: "Follow links upstream, as far as they go.", run: () => api.store.set({ trace: { id: ref.id, dir: "up", hops: 0 } }) },
-    { label: "Isolate", hint: "Everything outside it turns to glass.", run: () => api.store.set({ filter: `in:${ref.id}`, selection: null, trace: null }) },
-    { label: "Copy link", hint: "A link to this view with this selected.", run: () => api.copyLink({ type: "entity", id: ref.id }) },
-    ...flowActions(api, flows.map((f) => ({ id: f.id }))),
+      ? { label: "Put back together", group: "Look", key: "X", hint: "Esc or X", run: () => api.xray(null) }
+      : { label: "X-ray", group: "Look", key: "X", hint: "Pull it apart into its files and symbols (X).", run: () => api.xray(ref.id) },
+    { label: "Centre", group: "Look", run: () => api.reveal(ref.id) },
+    {
+      label: "Trace",
+      group: "Narrow",
+      run: () => {},
+      sub: [
+        { label: "Trace what this feeds", hint: "Follow links downstream, as far as they go.", run: () => api.store.set({ trace: { id: ref.id, dir: "down", hops: 0 } }) },
+        { label: "Trace what feeds this", hint: "Follow links upstream, as far as they go.", run: () => api.store.set({ trace: { id: ref.id, dir: "up", hops: 0 } }) },
+      ],
+    },
+    { label: "Isolate", group: "Narrow", hint: "Everything outside it turns to glass.", run: () => api.store.set({ filter: `in:${ref.id}`, selection: null, trace: null }) },
+    ...playRow(flowActions(api, flows.map((f) => ({ id: f.id }))), "Read"),
+    { label: "Copy link", group: "Share", hint: "A link to this view with this selected.", run: () => api.copyLink({ type: "entity", id: ref.id }) },
   ];
 }
 
@@ -177,11 +197,11 @@ function edgeActions(ref: DataRef, api: Api): Action[] {
   const bundle = api.frame()?.bundles.find((b) => b.key === ref.id);
   if (!bundle) return [];
   return [
-    { label: "Show its links", run: () => api.select({ type: "edge", key: ref.id }) },
-    { label: `Go to ${name(api, bundle.a)}`, run: () => api.reveal(bundle.a) },
-    { label: `Go to ${name(api, bundle.b)}`, run: () => api.reveal(bundle.b) },
-    { label: `Trace what ${name(api, bundle.b)} feeds`, run: () => api.store.set({ trace: { id: bundle.b, dir: "down", hops: 0 } }) },
-    ...flowActions(api, beltFlows(api, ref.id)),
+    { label: "Show its links", group: "Look", run: () => api.select({ type: "edge", key: ref.id }) },
+    { label: `Go to ${name(api, bundle.a)}`, group: "Go", run: () => api.reveal(bundle.a) },
+    { label: `Go to ${name(api, bundle.b)}`, group: "Go", run: () => api.reveal(bundle.b) },
+    { label: `Trace what ${name(api, bundle.b)} feeds`, group: "Narrow", run: () => api.store.set({ trace: { id: bundle.b, dir: "down", hops: 0 } }) },
+    ...playRow(flowActions(api, beltFlows(api, ref.id)), "Read"),
   ];
 }
 
