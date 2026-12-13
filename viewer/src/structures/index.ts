@@ -9,6 +9,7 @@
 // `viewer.describers` (plugin.ts).
 import type { Api } from "../ui/api";
 import { layers } from "../view/layers";
+import { showByDefault } from "../view/state";
 import "./rise";
 import "./marksLayers";
 import "./overlays";
@@ -27,6 +28,8 @@ layers.register("matrix", {
   available: (world) => world.relationships.length > 0,
   mount: mountMatrix,
 });
+// The overview map is on unless the reader turns it off (UI study round 13, pick 16B).
+showByDefault("map", true);
 layers.register("map", {
   label: "Mini-map",
   meaning: "The whole floor from above, with what the camera is looking at. Click it to go there.",

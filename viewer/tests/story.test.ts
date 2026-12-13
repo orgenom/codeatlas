@@ -111,12 +111,12 @@ describe("story walkers", () => {
     const root = new THREE.Group().add(layer.object);
     expect(audit(root)).toEqual([]);
     expect(new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3()).y).toBeGreaterThanOrEqual(FIGURE_HEIGHT - 0.01);
-    // Hover says what the start says; a segment says its flow.
+    // Hover says what the start says, body or feet: the walker answers as one thing (opening-up study defect).
     expect(describers.has("start.figure")).toBe(true);
     const api = { world } as never;
     expect(describer(walker.ref)?.card(walker.ref, api)?.title).toBe(describers.get("start")!.card(walker.ref, api)?.title);
     const seg = walker.segments![0]!.ref;
-    expect(describer(seg)?.card(seg, api)?.title).toBe(world.flows.find((f) => f.id === seg.flow)!.raw.name);
+    expect(describer(seg)?.card(seg, api)?.title).toBe(describers.get("start")!.card(walker.ref, api)?.title);
   });
 });
 
@@ -186,5 +186,68 @@ describe("the timeline", () => {
     const at = stops[step.index]!;
     const place = at.beat.kind === "flow" ? at.beat.flow.steps[at.step - 1]!.at : "";
     expect(line.lanes[step.lane]!.entity === null || world.isAncestor(line.lanes[step.lane]!.entity!, place) || line.lanes[step.lane]!.entity === place).toBe(true);
+  });
+});
+
+describe("chapters (round 10)", () => {
+  it("walks a loop's first pass in full and each later pass as one stop", async () => {
+    const { sequence: seq } = await import("../src/story/model");
+    const full = seq(story, emptyRoute());
+    const folded = seq(story, emptyRoute(), true);
+    const again = folded.filter((s) => s.again);
+    expect(again.map((s) => s.loops.at(-1)!.pass)).toEqual([2, 3]);
+    for (const s of again) expect(s.beat.kind).toBe("repeat");
+    expect(folded.length).toBeLessThan(full.length);
+    // Without folding nothing is marked "again".
+    expect(full.some((s) => s.again)).toBe(false);
+  });
+
+  it("finds the part of the code a place belongs to, below its codebase", async () => {
+    const { componentOf } = await import("../src/story/model");
+    const deep = [...world.entities.values()].find((e) => [...world.ancestors(e.id)].length >= 3)!;
+    const component = componentOf(world, deep.id);
+    expect(component === deep.id || world.isAncestor(component, deep.id)).toBe(true);
+    const kind = world.entities.get(component)!.raw.kind;
+    expect(["repository", "system", "cluster"]).not.toContain(kind);
+  });
+
+  it("cuts a story into chapters that cover every stop once, each with key stops to ride", async () => {
+    const { blueprint, playSeconds } = await import("../src/story/model");
+    const stops = sequence(story, emptyRoute(), true);
+    const board = blueprint(world, story, stops);
+    expect(board.partOf.length).toBe(stops.length);
+    expect(board.parts[0]!.from).toBe(0);
+    expect(board.parts.at(-1)!.to).toBe(stops.length - 1);
+    board.parts.forEach((p, i) => {
+      if (i) expect(p.from).toBe(board.parts[i - 1]!.to + 1);
+      expect(p.keys.length).toBeGreaterThan(0);
+      expect(p.keys.length).toBe(p.lanes.length);
+      for (const k of p.keys) expect(k >= p.from && k <= p.to).toBe(true);
+      for (const lane of p.lanes) expect(board.lanes[lane]).toBeDefined();
+    });
+    // The first chapter is a flow named after it; its trigger is not a key, its last step is.
+    const first = board.parts[0]!;
+    expect(first.kind).toBe("flow");
+    expect(first.label).toBe(world.flows.find((f) => f.id === "contract-change")!.raw.name);
+    expect(first.keys).not.toContain(first.from);
+    expect(first.keys.at(-1)).toBe(first.to);
+    // Later passes of the loop are chapters of their own, each one stop.
+    const again = board.parts.filter((p) => p.kind === "again");
+    expect(again.map((p) => p.pass!.pass)).toEqual([2, 3]);
+    for (const p of again) expect(p.keys.length).toBe(1);
+    // A decision is in the person's lane, which comes first.
+    const choice = board.parts.find((p) => p.kind === "choice")!;
+    expect(board.lanes[choice.lanes[0]!]!.key).toBe("actor");
+    expect(board.lanes[0]!.key).toBe("actor");
+    // Hops folded into a key are counted, and every stop that is not a key or a trigger is folded into one.
+    const flowStops = stops.filter((s, i) => s.beat.kind === "flow" && s.step > 0 && !board.parts[board.partOf[i]!]!.keys.includes(i)).length;
+    expect([...board.folded.values()].reduce((a, b) => a + b, 0)).toBe(flowStops);
+    expect(playSeconds(board)).toBeGreaterThan(0);
+  });
+
+  it("keeps the lanes to a handful", async () => {
+    const { blueprint, MAX_LANES } = await import("../src/story/model");
+    const board = blueprint(world, story, sequence(story, emptyRoute(), true));
+    expect(board.lanes.length).toBeLessThanOrEqual(MAX_LANES + 2);
   });
 });

@@ -64,6 +64,23 @@ body {
   background: var(--muted);
   opacity: 0.7;
 }
+/* A container's count after its name: click it to open (UI study, round 13). */
+.pin-more {
+  margin-left: 6px;
+  padding: 0 5px;
+  border: 0;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--ink);
+  font: inherit;
+  font-size: 10.5px;
+  cursor: pointer;
+}
+.pin-more:hover,
+.pin-more:focus-visible {
+  background: var(--accent-1);
+  color: #0a0e17;
+}
 .pin.is-crowded {
   visibility: hidden;
 }
@@ -297,30 +314,82 @@ code {
   display: flex;
 }
 
-/* The detail panel. */
+/* The detail panel. 360 px by default; the left edge drags it wider (--panel-w). */
 .panel {
   position: absolute;
   top: 12px;
   right: 12px;
   bottom: calc(var(--bar-h) + 12px);
-  width: 320px;
+  box-sizing: border-box;
+  width: var(--panel-w, 360px);
+  max-width: calc(100vw - 24px);
   padding: 14px 16px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
+/* The × stays in the corner while the panel scrolls. */
 .panel .close {
-  position: absolute;
-  top: 6px;
-  right: 6px;
+  position: sticky;
+  top: -8px;
+  align-self: flex-end;
+  margin: -8px -10px -38px 0;
+  z-index: 3;
   font-size: 18px;
   line-height: 1;
+  padding: 3px 8px;
+}
+/* The left edge widens the panel (see edgeDrag in panel.ts). */
+.panel.at-edge {
+  cursor: ew-resize;
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--accent-1) 45%, transparent);
 }
 .panel header {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+/* The trail and the name stay at the top while the rest scrolls under them. */
+.panel-pin {
+  position: sticky;
+  top: -14px;
+  z-index: 2;
+  margin: -14px -16px 0;
+  padding: 12px 40px 8px 16px;
+  background: linear-gradient(var(--panel), var(--panel)), var(--bg);
+  box-shadow: 0 8px 8px -8px rgb(0 0 0 / 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.trail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  align-items: baseline;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.trail button {
+  padding: 0;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.trail button:hover {
+  color: var(--ink);
+  background: transparent;
+  text-decoration: underline;
+}
+.name-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  align-items: baseline;
+}
+.name-row .kind {
+  color: var(--muted);
+  font-size: 12px;
 }
 .panel h2 {
   font-size: 18px;
@@ -333,53 +402,202 @@ code {
   gap: 5px;
   flex-wrap: wrap;
 }
+.actions {
+  gap: 4px;
+}
+.actions button {
+  font-size: 11.5px;
+  padding: 2px 7px;
+}
 .eyebrow .chip {
   color: var(--muted);
 }
 .summary {
-  font-size: 14px;
+  font-size: 13.5px;
+}
+.lead-why {
+  border-left: 2px solid var(--accent-1);
+  padding: 1px 0 1px 9px;
+  font-size: 12.5px;
+  color: color-mix(in srgb, var(--ink) 85%, var(--muted));
+}
+.lead-why.inferred {
+  font-style: italic;
+}
+.lead-source {
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 11px;
+  margin-left: 6px;
+  font-style: normal;
 }
 .panel-section,
-.notes,
-.aspect {
+.notes {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 .notes {
-  gap: 12px;
+  gap: 10px;
 }
 .panel h3,
 .panel h4 {
-  font-size: 10.5px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
+  font-size: 12.5px;
+  color: var(--ink);
   font-weight: 600;
 }
-.aspect {
-  border-left: 2px solid var(--accent-1);
-  padding-left: 10px;
+.panel h4 {
+  font-size: 11.5px;
+  color: var(--muted);
 }
-.aspect-rule {
-  border-color: var(--accent-2);
+.panel .flag,
+.glance-flags {
+  color: var(--warn);
 }
-.aspect-risk {
-  border-color: var(--bad);
+
+/* Tabs under the glance. */
+.panel-tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--panel-border);
+  margin: 0 -6px -4px;
 }
-.aspect-when {
-  border-color: var(--warn);
+.panel-tabs button {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  padding: 6px 7px;
+  font-size: 12px;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
 }
-.aspect-how {
-  border-color: var(--accent-3);
+.panel-tabs button:hover:not(:disabled) {
+  background: none;
+  color: var(--ink);
 }
-.aspect-history {
-  border-color: var(--muted);
+.panel-tabs button[aria-selected="true"] {
+  color: var(--ink);
+  border-bottom-color: var(--accent-1);
+  background: none;
 }
+
+/* The glance: up to four tiles with a sparkline each, then one line of flags. */
+.glance {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.glance .tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.glance .tile {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  text-align: left;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 6px 8px 4px;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  font: inherit;
+  color: inherit;
+}
+.glance button.tile:hover {
+  border-color: var(--panel-border);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.glance button.tile[aria-expanded="true"] {
+  border-color: var(--accent-1);
+}
+.tile-label {
+  font-size: 11px;
+  color: var(--muted);
+}
+.tile-value {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.tile-value small {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+  margin-left: 4px;
+}
+svg.spark {
+  display: block;
+  width: 100%;
+  height: 22px;
+}
+.glance-flags {
+  font-size: 12px;
+}
+.panel button.link {
+  padding: 0;
+  color: inherit;
+  text-decoration: underline dotted;
+}
+
+/* Live detail, opened from a live tile: a line per signal. */
+.signal {
+  display: grid;
+  grid-template-columns: 74px 1fr 76px;
+  gap: 8px;
+  align-items: center;
+  font-size: 12px;
+}
+.signal svg.spark {
+  height: 20px;
+}
+.signal-value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Notes: a tag, the sentence, sources on demand. */
 .note {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
+}
+.aspect-tag {
+  align-self: flex-start;
+  font-size: 10.5px;
+  font-weight: 600;
+  border-radius: 4px;
+  padding: 0 5px;
+  color: var(--accent-1);
+  background: color-mix(in srgb, var(--accent-1) 16%, transparent);
+}
+.aspect-tag.aspect-rule {
+  color: var(--accent-2);
+  background: color-mix(in srgb, var(--accent-2) 16%, transparent);
+}
+.aspect-tag.aspect-risk {
+  color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 16%, transparent);
+}
+.aspect-tag.aspect-when {
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 16%, transparent);
+}
+.aspect-tag.aspect-how {
+  color: var(--accent-3);
+  background: color-mix(in srgb, var(--accent-3) 16%, transparent);
+}
+.aspect-tag.aspect-history {
+  color: var(--muted);
+  background: color-mix(in srgb, var(--muted) 16%, transparent);
+}
+.note details.sources > summary {
+  cursor: pointer;
+  font-size: 11px;
+  color: var(--muted);
+  list-style-position: inside;
 }
 /* Marked inference: a note with no evidence looks different from one with it. */
 .note.inferred p,
@@ -405,11 +623,45 @@ code {
   gap: 6px;
   align-items: baseline;
   font: 11px ui-monospace, Consolas, monospace;
-  overflow-wrap: anywhere;
 }
 .ref-source {
   color: var(--muted);
   flex: none;
+}
+/* Paths break after a slash, never inside a name. */
+code.path {
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+/* Measured: four lines, each with its rank. */
+.measures {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.measure {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 8px;
+  font-size: 12px;
+  align-items: start;
+}
+.measure-label {
+  color: var(--muted);
+}
+.measure .rank,
+.measure-note {
+  color: var(--muted);
+  font-size: 11px;
+}
+.measure svg.spark {
+  height: 18px;
+  margin-top: 3px;
+}
+.measure .flag {
+  display: block;
+  font-size: 11.5px;
 }
 .gauges {
   display: flex;
@@ -418,7 +670,7 @@ code {
 }
 .gauge {
   display: grid;
-  grid-template-columns: 96px 1fr auto;
+  grid-template-columns: 110px 1fr auto;
   gap: 8px;
   align-items: center;
   font-size: 12px;
@@ -438,6 +690,60 @@ code {
 .gauge-value {
   font-variant-numeric: tabular-nums;
   color: var(--muted);
+}
+
+/* Connected to: the bow-tie, and the same links as a list. */
+svg.bowtie {
+  display: block;
+  width: 100%;
+}
+.bow-name {
+  fill: var(--ink);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.bow-name:hover,
+.bow-name:focus {
+  fill: var(--accent-1);
+  outline: none;
+  text-decoration: underline;
+}
+.bow-self {
+  fill: color-mix(in srgb, var(--accent-1) 22%, var(--bg));
+  stroke: var(--accent-1);
+}
+.bow-self-name {
+  fill: var(--ink);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+.bow-key {
+  font-size: 11px;
+}
+.bow-key span {
+  margin-right: 8px;
+  white-space: nowrap;
+}
+.bow-key i {
+  display: inline-block;
+  width: 10px;
+  height: 2px;
+  vertical-align: middle;
+  margin-right: 4px;
+}
+.link-list > summary {
+  cursor: pointer;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.link-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 6px;
+}
+.link-group b {
+  color: var(--ink);
 }
 .rows {
   display: flex;
@@ -561,6 +867,24 @@ code {
   pointer-events: none;
   z-index: 2;
 }
+/* The one line beside the pointer over a link, a port or a mark: a name, not a card. */
+.hover-tag {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  color: var(--ink);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.card .card-details {
+  pointer-events: auto;
+  display: block;
+  margin: 6px 0 0 auto;
+}
 .card .kind {
   color: var(--muted);
   margin-left: 8px;
@@ -577,6 +901,63 @@ code {
   padding: 7px 14px;
   max-width: 520px;
   z-index: 5;
+}
+/* The map is drawn without the graphics card: one line at the top, steps only when asked for. */
+.graphics-notice {
+  position: absolute;
+  left: 50%;
+  top: 10px;
+  transform: translateX(-50%);
+  max-width: min(560px, calc(100% - 520px));
+  min-width: 320px;
+  padding: 6px 8px 6px 12px;
+  border-color: color-mix(in srgb, var(--warn) 55%, transparent);
+  z-index: 6;
+  font-size: 12.5px;
+}
+.graphics-notice-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.graphics-notice-line > span:nth-child(2) {
+  flex: 1;
+}
+.graphics-mark {
+  color: var(--warn);
+}
+.graphics-how {
+  white-space: nowrap;
+  color: var(--warn);
+}
+.graphics-notice-body {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--panel-border);
+}
+.graphics-guide ol {
+  margin: 4px 0 6px;
+  padding-left: 20px;
+}
+.graphics-guide li {
+  margin: 3px 0;
+}
+.graphics-notice code {
+  user-select: all;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+.graphics-others {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 4px 0;
+}
+/* The toast shares the top middle: it steps below the notice while both show. */
+.chrome:has(.graphics-notice) .toast {
+  top: 52px;
 }
 .search {
   position: absolute;
@@ -891,6 +1272,33 @@ code {
   text-overflow: ellipsis;
   cursor: pointer;
 }
+.menu-item {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+}
+.menu-item > span:first-child {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.menu-key {
+  color: var(--muted);
+  font-size: 11px;
+}
+kbd.menu-key {
+  font-family: inherit;
+}
+.menu-group {
+  padding: 6px 10px 2px;
+  color: var(--muted);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.menu-back {
+  color: var(--muted);
+}
 .menu-item:hover,
 .menu-item:focus-visible {
   background: color-mix(in srgb, var(--ink) 12%, transparent);
@@ -965,6 +1373,22 @@ code {
   padding: 0;
   font-size: 15px;
 }
+/* The compass (camera pick 11B): a needle whose red end points the way straight on is. */
+.bar .compass {
+  display: grid;
+  place-items: center;
+}
+.bar .compass .needle {
+  position: relative;
+  width: 6px;
+  height: 18px;
+  border-radius: 3px;
+  background: linear-gradient(#e5534b 0 50%, var(--muted) 50% 100%);
+  opacity: 0.55;
+}
+.bar .compass.is-turned .needle {
+  opacity: 1;
+}
 .bar .sep {
   flex: none;
   width: 1px;
@@ -982,6 +1406,172 @@ code {
   text-transform: uppercase;
   color: var(--muted);
 }
+/* Lenses: one click colours the map by a question. */
+.lenses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.lens {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--panel-border);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.lens[aria-pressed="true"] {
+  border-color: var(--accent-1);
+  background: color-mix(in srgb, var(--accent-1) 22%, transparent);
+}
+.channels > summary {
+  cursor: pointer;
+  margin: 4px 0 8px;
+}
+/* The legend of the colour in force, docked bottom left while the Look tray is closed. */
+.legend-dock {
+  position: absolute;
+  left: 12px;
+  bottom: calc(var(--bar-h, 56px) + 22px);
+  max-width: 280px;
+  max-height: 40vh;
+  overflow: auto;
+  padding: 6px 8px;
+  border-radius: 8px;
+  pointer-events: auto;
+  z-index: 2;
+}
+.has-outline .legend-dock {
+  left: 304px;
+}
+.legend-dock-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 11px;
+  margin-bottom: 4px;
+}
+/* Show: views as cards, the rest folded one line each. */
+.view-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.view-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 9px;
+  text-align: left;
+  border: 1px solid var(--panel-border);
+  border-radius: 7px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.view-card span {
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+.view-card:hover,
+.view-card:focus-visible {
+  border-color: var(--accent-1);
+}
+.view-saved {
+  margin-bottom: 8px;
+}
+.show-fold {
+  border-top: 1px solid var(--panel-border);
+  padding: 5px 0;
+}
+.show-fold > summary {
+  cursor: pointer;
+}
+.show-fold > .chips {
+  margin-top: 6px;
+}
+.show-fold-name {
+  font-weight: 600;
+}
+/* The find palette: sections, keys on the right, finished filter terms as tokens before the box. */
+.results.palette .palette-section {
+  padding: 6px 8px 2px;
+  color: var(--muted);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: default;
+  background: none;
+}
+.palette-key {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 11px;
+}
+.find-token {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 2px 1px 7px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent-1) 22%, transparent);
+  border: 1px solid var(--accent-1);
+  font-family: var(--mono, monospace);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.settings-group h4 {
+  margin: 10px 0 4px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.key-groups {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+.key-groups h4 {
+  margin: 4px 0;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.bar .bar-group-label {
+  font-size: 9.5px;
+  margin: 0 2px 0 4px;
+}
+/* The depth switch: each level named by what it shows, with how many. */
+.segmented.depth {
+  gap: 0;
+  border: 1px solid var(--panel-border);
+  border-radius: 7px;
+  overflow: hidden;
+}
+.segmented.depth > button {
+  white-space: nowrap;
+  border-radius: 0;
+  padding: 3px 9px;
+}
+.segmented.depth > button + button {
+  border-left: 1px solid var(--panel-border);
+}
+.segmented.depth > button.is-on {
+  background: color-mix(in srgb, var(--accent-1) 25%, transparent);
+}
+.segmented.depth small {
+  margin-left: 4px;
+  color: var(--muted);
+  font-size: 10.5px;
+}
 .bar .find {
   flex: 0 1 280px;
   min-width: 140px;
@@ -994,6 +1584,11 @@ code {
   background: color-mix(in srgb, var(--bg) 70%, transparent);
   color: var(--ink);
   font: inherit;
+}
+/* A finished token takes room from the field, not from the rest of the bar. */
+.bar .find-token ~ .find {
+  flex-basis: 150px;
+  min-width: 96px;
 }
 .bar .find.is-unknown {
   border-color: var(--warn);
@@ -1171,24 +1766,102 @@ code {
   padding: 1px 5px;
   color: var(--muted);
 }
-.crumb button:last-child {
+.crumb button.is-here {
   color: var(--ink);
+  font-weight: 600;
+}
+.crumb .crumb-title {
+  color: var(--ink);
+  padding-left: 0;
+}
+.crumb .crumb-hop {
+  padding: 1px 4px;
+  color: var(--muted);
+}
+.crumb .crumb-hop:hover {
+  color: var(--ink);
+}
+.crumb .crumb-title {
+  color: var(--ink);
+  padding-left: 0;
 }
 .crumb-sep {
   color: var(--muted);
 }
 
 /* The mini-map and the matrix stand above the bar, clear of the outline and the panel. */
-.chrome .minimap {
-  left: 12px;
-  bottom: calc(var(--bar-h) + 48px);
+.panel > .panel-pin + header {
+  margin-top: -6px;
 }
-.has-outline .minimap {
-  left: 304px;
+
+/* Opening-up study, round 14. The click card's head carries Details as a real button (Chris: "how am I
+   supposed to know how to open the Detail"); onward moves sit along its foot. */
+.card .card-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0;
 }
-.chrome .matrix {
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: calc(var(--bar-h) + 48px);
-  max-height: calc(100% - var(--bar-h) - 120px);
+.card .card-head .card-details {
+  pointer-events: auto;
+  margin: 0 0 0 auto;
+  padding: 2px 8px;
+  font-size: 11.5px;
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--accent-1) 55%, transparent);
+  background: color-mix(in srgb, var(--accent-1) 16%, transparent);
+  color: var(--ink);
+  white-space: nowrap;
+  align-self: center;
+  margin-left: 12px;
+}
+.card .card-buttons {
+  pointer-events: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin-top: 7px;
+}
+/* The way into the panel while something is picked: a tab on the right edge, at the panel's edge while it is out. */
+.details-tab {
+  position: absolute;
+  right: 0;
+  top: 42%;
+  z-index: 4;
+  padding: 10px 6px;
+  writing-mode: vertical-rl;
+  border-radius: 8px 0 0 8px;
+  border-right: none;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  color: var(--ink);
+}
+.details-tab:hover {
+  background: color-mix(in srgb, var(--accent-1) 18%, var(--panel));
+}
+.has-panel .details-tab {
+  right: calc(min(var(--panel-w, 360px), 100vw - 24px) + 12px);
+}
+
+/* -- Embed mode (ui/embed.ts) --------------------------------------------------- */
+/* The map alone: no toolbar, breadcrumb or minimap. Cards, the details panel and a flow's strip stay. */
+.embed .bar,
+.embed .crumb,
+.embed .minimap {
+  display: none !important;
+}
+.embed-full {
+  position: fixed;
+  top: 10px;
+  right: 10px;
+  z-index: 6;
+  padding: 5px 10px;
+  font-size: 12px;
+  color: var(--ink);
+  text-decoration: none;
+  opacity: 0.85;
+}
+.embed-full:hover,
+.embed-full:focus-visible {
+  opacity: 1;
 }

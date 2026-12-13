@@ -19,14 +19,23 @@
 import * as THREE from "three";
 import { mixHex } from "../style/themes";
 import { keep } from "../shapes/connectorKit";
-import { num, str, type ConnectorShape } from "../shapes/types";
+import { flag, num, str, type ConnectorShape } from "../shapes/types";
 import { COPPER, GOLD } from "./kit";
 
 /** Most lanes drawn for one bundle. A bigger bundle is still this wide. */
 export const LANES = 5;
 /** One lane's width per unit of the `width` parameter, and the lane pitch as a multiple of that width. */
 export const TRACE = { lane: 0.035, pitch: 2.6 };
+/**
+ * Feedback. A board that asks for it (`feedback`, set by the skin on small boards) reads left to
+ * right, so a link whose target stands this far or more to the left of its source runs against
+ * the reading direction: something answering back, or a loop. Its copper is tinned, a pale steel,
+ * so the few links that go back are told at a glance from the many that go forward.
+ */
+export const FEEDBACK = { from: 0.5, color: "#a9c4dc" };
 /** A level change smaller than this is a step between zones, not a drop off the board. */
+/** The leg a lane ends on: how far it reaches out over the board and in to the part, and the coloured foot beyond it. */
+export const PIN = { width: 0.05, height: 0.045, out: 0.07, in: 0.1, foot: 0.05 };
 const DROP = 0.2;
 const MAX_POINTS = 64;
 const MAX_PLUGS = 8;
@@ -155,6 +164,7 @@ export const trace: ConnectorShape = {
     const ribbon = wire * 2.3; // Wire to wire.
 
     const copper = ctx.finish("solid", health || COPPER, opacity, health ? 0.45 : 0.1).fill;
+    const tinned = flag(p, "feedback") && ctx.directed && !health ? ctx.finish("solid", FEEDBACK.color, opacity, 0.1).fill : null;
     const own = ctx.finish("solid", health || color, opacity, 0.6).fill; // The link's colour: pads and arrow.
     const jacket = ctx.finish("solid", mixHex(health || color, "#000000", 0.3), opacity).fill;
     const object = new THREE.Group();
@@ -170,6 +180,8 @@ export const trace: ConnectorShape = {
     const first = lanes > 1 ? make(ROUND, ctx.finish("solid", ctx.theme.tokens.bad ?? "#ff6b6b", opacity).fill, MAX_POINTS) : null;
     const plugs = make(FLAT, ctx.finish("solid", GOLD, opacity).fill, MAX_PLUGS);
     const pads = make(FLAT, own, LANES * 2);
+    // The leg each lane lands on. It belongs to the link, so every leg on a part is a link and sits exactly where its copper ends.
+    const pins = make(FLAT, plugs.material as THREE.Material, LANES * 2);
 
     let arrow: THREE.Mesh | null = null;
     if (ctx.directed) {
@@ -263,8 +275,13 @@ export const trace: ConnectorShape = {
             const q = moved[k === 0 ? 1 : k - 1]!;
             direction.subVectors(moved[k]!, q).setY(0);
             if (direction.lengthSq() > 1e-9) aim(direction.normalize(), quaternion);
-            stretch.set(width * 2.4, height * 1.3, width * 2.4);
-            matrix.compose(middle.copy(moved[k]!).setY(moved[k]!.y + height * 0.65), quaternion, stretch);
+            // The leg straddles the part's edge: out over the board, and in to the body. Its foot, in the link's colour, is on the board side.
+            const wide = Math.max(PIN.width, width * 1.5);
+            stretch.set(wide, PIN.height, PIN.out + PIN.in);
+            matrix.compose(middle.copy(moved[k]!).addScaledVector(direction, (PIN.in - PIN.out) / 2).setY(moved[k]!.y + PIN.height / 2), quaternion, stretch);
+            pins.setMatrixAt(pad, matrix);
+            stretch.set(wide * 1.25, height * 1.3, PIN.foot);
+            matrix.compose(middle.copy(moved[k]!).addScaledVector(direction, -(PIN.out + PIN.foot / 2)).setY(moved[k]!.y + height * 0.65), quaternion, stretch);
             pads.setMatrixAt(pad++, matrix);
           }
           if (dashed) {
@@ -281,8 +298,9 @@ export const trace: ConnectorShape = {
         strips.dispose();
         strips = make(FLAT, copper, Math.ceil(pieces.length * 1.5));
       }
+      if (tinned) strips.material = points[points.length - 1]!.x < points[0]!.x - FEEDBACK.from ? tinned : copper;
       for (const [a, b, extra] of pieces) put(strips, strip++, a, b, width, height, extra, height / 2);
-      for (const [mesh, count] of [[strips, strip], [cable, tube], [first, red], [plugs, plug], [pads, pad]] as const) {
+      for (const [mesh, count] of [[strips, strip], [cable, tube], [first, red], [plugs, plug], [pads, pad], [pins, pad]] as const) {
         if (!mesh) continue;
         mesh.count = count;
         mesh.instanceMatrix.needsUpdate = true;

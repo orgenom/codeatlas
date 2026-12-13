@@ -7,6 +7,7 @@
 // walks every object in the scene on every frame, which at 2,000 modules was
 // 40% of a frame.)
 import * as THREE from "three";
+import { SLOTS } from "./pinSlots";
 
 export interface Pin {
   /** The point the pin follows. A live vector: the pin moves as it does. */
@@ -14,6 +15,8 @@ export interface Pin {
   /** Offset from that point, in scene units. */
   dx: number;
   dy: number;
+  /** Offset in depth. An open container's name sits at its far edge, clear of what stands inside it. */
+  dz: number;
   readonly className: string;
   readonly onClick: () => void;
   readonly onOpen: () => void;
@@ -21,6 +24,12 @@ export interface Pin {
   shown: boolean;
   selected: boolean;
   title: string;
+  /** A container's "▸ 6": a button after the name that opens it. Empty for none. */
+  badge: string;
+  /** Which of SLOTS the pin sits in, and where on the page its anchor last was. */
+  slot: number;
+  x: number;
+  y: number;
 }
 
 const point = new THREE.Vector3();
@@ -31,7 +40,7 @@ export class PinLayer {
   constructor(private readonly dom: HTMLElement) {}
 
   make(at: THREE.Vector3, className: string, onClick: () => void, onOpen: () => void, dx = 0, dy = 0): Pin {
-    return { at, dx, dy, className, onClick, onOpen, element: null, shown: false, selected: false, title: "" };
+    return { at, dx, dy, dz: 0, className, onClick, onOpen, element: null, shown: false, selected: false, title: "", badge: "", slot: 0, x: 0, y: 0 };
   }
 
   /** Show or hide a pin and set what it says. */
@@ -66,7 +75,22 @@ export class PinLayer {
       pin.shown = true;
       this.shown.add(pin);
     }
-    if (element.textContent !== name) element.textContent = name; // Text only, never HTML.
+    const says = pin.badge ? `${name}\n${pin.badge}` : name;
+    if (element.dataset.says !== says) {
+      element.dataset.says = says;
+      element.replaceChildren(name); // Text only, never HTML.
+      if (pin.badge) {
+        const more = document.createElement("button");
+        more.className = "pin-more";
+        more.textContent = pin.badge;
+        more.title = "Open it: show what is inside";
+        more.addEventListener("click", (event) => {
+          event.stopPropagation();
+          pin.onOpen();
+        });
+        element.append(more);
+      }
+    }
     if (pin.title && element.title !== pin.title) element.title = pin.title;
     element.classList.toggle("is-glass", glass);
     element.classList.toggle("is-selected", selected);
@@ -84,17 +108,29 @@ export class PinLayer {
     return [...this.shown];
   }
 
+  /** Move a pin to another slot (see pinSlots). */
+  seat(pin: Pin, slot: number): void {
+    if (pin.slot === slot) return;
+    pin.slot = slot;
+    if (pin.element) this.put(pin);
+  }
+
+  private put(pin: Pin): void {
+    const slot = SLOTS[pin.slot] ?? SLOTS[0]!;
+    pin.element!.style.transform = `translate(${slot.x * 100}%,${slot.y * 100}%) translate(${pin.x.toFixed(1)}px,${pin.y.toFixed(1)}px)`;
+  }
+
   /** Put every shown pin over its place. Nearer pins sit on top. */
   render(camera: THREE.Camera, width: number, height: number): void {
     for (const pin of this.shown) {
       const element = pin.element!;
-      point.set(pin.at.x + pin.dx, pin.at.y + pin.dy, pin.at.z).project(camera);
+      point.set(pin.at.x + pin.dx, pin.at.y + pin.dy, pin.at.z + pin.dz).project(camera);
       const visible = point.z >= -1 && point.z <= 1;
       element.style.display = visible ? "" : "none";
       if (!visible) continue;
-      const x = (point.x * 0.5 + 0.5) * width;
-      const y = (-point.y * 0.5 + 0.5) * height;
-      element.style.transform = `translate(-50%,-100%) translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+      pin.x = (point.x * 0.5 + 0.5) * width;
+      pin.y = (-point.y * 0.5 + 0.5) * height;
+      this.put(pin);
       element.style.zIndex = String(Math.round((1 - point.z) * 100000));
     }
   }

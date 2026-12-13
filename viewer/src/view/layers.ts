@@ -2,13 +2,14 @@
 // reader. A layer is a registry entry, so a plugin adds one the same way the
 // core does. A layer can contribute to a frame in three ways, all plain data:
 //
-//   extras  free-standing geometry: a rung, a pillar, an arc (see FrameExtra)
+//   extras  free-standing geometry: a rung, a pillar, an arc, a line of print (see FrameExtra)
 //   marks   small boxes that ride on a station or a belt (see view/marks.ts)
 //   edges   a recolour of belts that are drawn anyway
 //
 // Every extra and every mark carries a DataRef, so the rule that nothing drawn
 // is inert holds for layers too. A layer drawn beside the scene (the matrix,
 // the mini-map) has a `mount` instead.
+import type { Scalar } from "../atlas/types";
 import type { World } from "../atlas/world";
 import type { Placement, Vec3 } from "../layout/types";
 import { Registry } from "../registry";
@@ -45,6 +46,60 @@ export type FrameExtra =
       opacity: number;
       /** A name pin over the box. Clicking it acts like clicking the box. */
       label?: string;
+      /** Turned about the upright axis by this many radians: a trace's 45° run. */
+      yaw?: number;
+    }
+  /** A flat round disc lying on a surface: a plated hole, a via, the glow round a lit LED. */
+  | {
+      kind: "disc";
+      key: string;
+      ref: DataRef;
+      /** The middle of the disc, at the middle of its thickness. */
+      center: Vec3;
+      radius: number;
+      height: number;
+      color: string;
+      opacity: number;
+    }
+  /** A flat band through four points (a cubic curve), `width` across, with `stripes` lighter lines along it: a flex cable. */
+  | {
+      kind: "ribbon";
+      key: string;
+      ref: DataRef;
+      points: [Vec3, Vec3, Vec3, Vec3];
+      width: number;
+      color: string;
+      stripes?: { count: number; color: string };
+      opacity: number;
+    }
+  /** A part drawn as the map draws it (a node shape with its params), fitted into `size` with its foot on `center` less half the height. */
+  | {
+      kind: "part";
+      key: string;
+      ref: DataRef;
+      shape: string;
+      params: Record<string, Scalar>;
+      center: Vec3;
+      size: Vec3;
+    }
+  /** One line of text marked flat on a surface (scene/prints.ts). It names what `ref` is and takes no clicks itself. */
+  | {
+      kind: "print";
+      key: string;
+      ref: DataRef;
+      /** Where the line starts (or its middle or end, by `align`), at the middle of its height, on the surface. */
+      at: Vec3;
+      text: string;
+      /** Height of the line and the most room it may take, in scene units. A longer text is squeezed, then cut. */
+      height: number;
+      width: number;
+      color: string;
+      opacity: number;
+      align?: "left" | "center" | "right";
+      mono?: boolean;
+      bold?: boolean;
+      /** Read bottom to top (along -z), for a name down the side of something narrow. */
+      turned?: boolean;
     }
   /** A small person standing on `feet`: someone who uses the system, not code. */
   | {
@@ -74,6 +129,8 @@ export interface LayerContext {
   tokens: Record<string, string>;
   /** Each entity's look as drawn this frame, after skins and look feeds. */
   lookOf?: (id: string) => EntityLook;
+  /** Each entity's name as the scene shows it (a role lens may give plain words). */
+  nameOf?: (id: string) => string;
 }
 
 export interface LayerOutput {
@@ -81,6 +138,8 @@ export interface LayerOutput {
   marks?: FrameMark[];
   /** Belt colours to override, by bundle key. */
   edges?: Map<string, string>;
+  /** Kinds of mark to leave out while the layer is on, because it draws the real thing they stand in for. */
+  mutes?: string[];
 }
 
 export interface Layer {
@@ -102,7 +161,7 @@ export interface Layer {
 export const layers = new Registry<Layer>("layer");
 
 export function composeLayers(ctx: LayerContext): Required<LayerOutput> {
-  const out: Required<LayerOutput> = { extras: [], marks: [], edges: new Map() };
+  const out: Required<LayerOutput> = { extras: [], marks: [], edges: new Map(), mutes: [] };
   for (const name of layers.names()) {
     const layer = layers.get(name)!;
     // Always-on layers register with a leading "+", and have no switch.
@@ -114,6 +173,7 @@ export function composeLayers(ctx: LayerContext): Required<LayerOutput> {
     out.extras.push(...(made.extras ?? []));
     out.marks.push(...(made.marks ?? []));
     for (const [key, color] of made.edges ?? []) out.edges.set(key, color);
+    out.mutes.push(...(made.mutes ?? []));
   }
   return out;
 }

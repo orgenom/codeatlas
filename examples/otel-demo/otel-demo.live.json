@@ -10,11 +10,20 @@
         "name": "grpc.health.v1.Health/Check"
       },
       "ignore": true
+    },
+    {
+      "match": {
+        "db.system.name": "postgresql"
+      },
+      "kinds": [
+        "log"
+      ],
+      "entity": "shop/data/postgres"
     }
   ],
   "redact": [
     "\\b\\d{4}[- ]?\\d{4}[- ]?\\d{4}[- ]?\\d{4}\\b",
-    "[\\w.+-]+@[\\w-]+\\.[\\w.]+"
+    "[\\w.+-]+@[\\w-]+(\\.[\\w-]+)*\\.[A-Za-z]{2,}\\b"
   ],
   "capacity": {
     "shop/data/valkey": 20000000.0,

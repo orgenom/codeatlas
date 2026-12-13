@@ -47,6 +47,11 @@ export interface Api {
   camera(): { position: [number, number, number]; target: [number, number, number] } | null;
   /** Slide the camera so it looks at a point on the floor, keeping its angle and distance. */
   lookAt(x: number, z: number): void;
+  /**
+   * Outline parts on the map without selecting them, for a panel beside it pointing at what it means
+   * (the matrix's rows). `uses` and `usedBy` take the selection's two colours. Null clears.
+   */
+  highlight(items: { id: string; role?: "uses" | "usedBy" }[] | null): void;
   /** Pull a station apart into its files and symbols, or put it back with null. */
   xray(id: string | null): void;
   /** Frame a box in space: a stack of floors, a part of a layer. */
@@ -55,4 +60,14 @@ export interface Api {
   inset?(bottom: number): void;
   /** Seconds until the flow marker reaches the step it is travelling to. Zero when it is resting. */
   arrival?(): number;
+  /** Bring these things into view together, with a little room around them. */
+  frameThings?(ids: string[]): void;
+  /** Fly in to one thing, keeping the direction the camera looks from (double-click). */
+  diveTo?(id: string): void;
+  /** Turn the camera back to straight on where it is (Home, the compass). */
+  squareUp?(): void;
+  /** Draw routes made of links on the map until replaced: a story's chapter and the trail behind it. Empty clears them. */
+  storyRoutes?(routes: { links: { key: string; reversed: boolean }[]; color: string; opacity: number }[]): void;
+  /** Where a drawn thing is on screen, in page pixels: the middle of its top and about how wide it looks. */
+  screenOf?(id: string): { x: number; y: number; r: number } | null;
 }

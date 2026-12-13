@@ -52,15 +52,28 @@ export function hiddenCount(state: ViewState): number {
 /** The atlas's title, which keys the reader's saved views. */
 const atlasName = (api: Api) => (api.world.root?.atlas.meta as { title?: string } | undefined)?.title ?? "atlas";
 
+/** Which Show sections the reader has unfolded. */
+const unfolded = new Set<string>();
+
 export function fillShow(api: Api, tray: HTMLElement, panels: readonly string[], refill: () => void): void {
   const { state } = api.store;
   const world = api.world;
   const inv = api.frame()?.inventory;
   const hide = (key: string, off: boolean) => api.store.set({ hide: toggled(state.hide, key, off) });
-  const row = (label: string, hint: string, ...content: unknown[]) => [
-    h("span", { class: "bar-label", title: hint }, label),
-    h("div", { class: "chips" }, ...(content as never[])),
-  ];
+  // Views first as cards, then one folded line per section saying what is on (UI study round 13, pick 11B).
+  const fold = (label: string, hint: string, says: string, ...content: unknown[]) => {
+    const details = h(
+      "details",
+      { class: "show-fold" },
+      h("summary", { title: hint }, h("span", { class: "show-fold-name" }, label), says && h("span", { class: "hint" }, ` · ${says}`)),
+      h("div", { class: "chips" }, ...(content as never[])),
+    );
+    // The tray is built again on every change, so a section stays open across a click inside it.
+    details.open = unfolded.has(label);
+    details.addEventListener("toggle", () => (details.open ? unfolded.add(label) : unfolded.delete(label)));
+    return details;
+  };
+  const onOff = (total: number, off: number, noun: string) => `${total} ${noun}${total === 1 ? "" : "s"}, ${off ? `${off} off` : "all on"}`;
 
   // Views.
   const current: ViewChoices = { hide: state.hide, show: state.show, lenses: state.lenses, labels: state.labels, isolate: state.isolate };
@@ -76,8 +89,12 @@ export function fillShow(api: Api, tray: HTMLElement, panels: readonly string[],
     event.stopPropagation();
     if (event.key === "Enter") save();
   });
+  const cards = h(
+    "div",
+    { class: "view-cards" },
+    presets.entries().map(([name, p]) => h("button", { class: "view-card", "data-view": name, title: p.title, onclick: () => api.store.set(p.apply(current, world)) }, h("strong", {}, p.label), h("span", {}, p.title))),
+  );
   const views = [
-    presets.entries().map(([name, p]) => chip(false, p.label, p.title, () => api.store.set(p.apply(current, world)), { "data-view": name })),
     mine.map((v) =>
       h(
         "span",
@@ -92,10 +109,12 @@ export function fillShow(api: Api, tray: HTMLElement, panels: readonly string[],
 
   // Parts: repositories, boards, top-level systems.
   const parts = partsOf(world).filter((id) => world.entities.has(id));
+  const partsOff = parts.filter((id) => state.hide.has(`root:${id}`) || (state.isolate && state.isolate !== id)).length;
   const partRow = parts.length > 1 &&
-    row(
+    fold(
       "Parts",
       "Show or hide a whole repository or board. The dot shows only that one.",
+      onOff(parts.length, partsOff, "part"),
       parts.map((id) => {
         const name = world.entities.get(id)!.raw.name;
         const shown = !state.hide.has(`root:${id}`) && (!state.isolate || state.isolate === id);
@@ -117,10 +136,12 @@ export function fillShow(api: Api, tray: HTMLElement, panels: readonly string[],
 
   // Links: every kind this view draws, plus the kinds already switched off.
   const kinds = new Set([...(inv?.edgeKinds.keys() ?? []), ...[...state.hide].filter((k) => k.startsWith("edge:") && k !== "edge:inferred").map((k) => k.slice(5))]);
+  const linksOff = [...kinds].filter((k) => state.hide.has(`edge:${k}`)).length + (state.hide.has("edge:inferred") ? 1 : 0);
   const linkRow = (kinds.size > 0 || (inv?.inferred ?? 0) > 0) &&
-    row(
+    fold(
       "Links",
       "Each kind of link. Pressed is drawn.",
+      onOff(kinds.size, linksOff, "kind"),
       [...kinds].sort().map((kind) =>
         chip(!state.hide.has(`edge:${kind}`), counted(kind, inv?.edgeKinds.get(kind)), api.vocab.kind("relationships", kind)?.meaning, () => hide(`edge:${kind}`, !state.hide.has(`edge:${kind}`))),
       ),
@@ -130,10 +151,12 @@ export function fillShow(api: Api, tray: HTMLElement, panels: readonly string[],
 
   // Marks and start pins.
   const markKinds = new Set([...(inv?.markKinds.keys() ?? []), ...[...state.hide].filter((k) => k.startsWith("mark:")).map((k) => k.slice(5))]);
+  const marksOff = [...markKinds].filter((k) => state.hide.has(`mark:${k}`)).length + (state.hide.has("starts") ? 1 : 0);
   const markRow = (markKinds.size > 0 || (inv?.starts ?? 0) > 0) &&
-    row(
+    fold(
       "Marks",
       "Small marks on parts and belts. Pressed is drawn.",
+      onOff(markKinds.size + ((inv?.starts ?? 0) > 0 ? 1 : 0), marksOff, "kind"),
       ((inv?.starts ?? 0) > 0 || state.hide.has("starts")) && chip(!state.hide.has("starts"), "Starts", "Green pins where flows begin.", () => hide("starts", !state.hide.has("starts"))),
       [...markKinds].sort().map((kind) => {
         const [label, hint] = MARK_LABELS[kind] ?? [kind, undefined];
@@ -146,10 +169,12 @@ export function fillShow(api: Api, tray: HTMLElement, panels: readonly string[],
   const switchable = available.filter(([name]) => !name.startsWith("+"));
   const always = available.filter(([name, layer]) => name.startsWith("+") && layer.compose);
   const historyOn = state.show.has("history");
+  const overlaysOn = switchable.filter(([name]) => state.show.has(name)).length + always.filter(([name]) => !state.hide.has(`layer:${name}`)).length;
   const overlayRow = (switchable.length > 0 || always.length > 0) &&
-    row(
+    fold(
       "Overlays",
       "Extra layers over the map. Pressed is drawn.",
+      overlaysOn ? `${overlaysOn} on` : "none on",
       switchable.map(([name, layer]) => chip(state.show.has(name), layer.label, layer.meaning, () => api.store.set({ show: toggled(state.show, name, !state.show.has(name)) }))),
       historyOn &&
         layers.get("history")?.available(world) &&
@@ -164,17 +189,20 @@ export function fillShow(api: Api, tray: HTMLElement, panels: readonly string[],
 
   // Boundaries: group lenses and container floors.
   const groupKinds = world.groupKinds();
-  const boundaryRow = row(
+  const boundariesOn = groupKinds.filter((k) => state.lenses.has(k)).length;
+  const boundaryRow = fold(
     "Boundaries",
     "Group boundaries, and the floors of open containers.",
+    `${boundariesOn ? `${boundariesOn} on` : "none on"}${state.hide.has("enclosures") ? ", floors off" : ""}`,
     groupKinds.map((kind) => chip(state.lenses.has(kind), kind, api.vocab.kind("groups", kind)?.meaning, () => api.store.set({ lenses: toggled(state.lenses, kind, !state.lenses.has(kind)) }))),
     ((inv?.enclosures ?? 0) > 0 || state.hide.has("enclosures")) &&
       chip(!state.hide.has("enclosures"), "floors", "The floor and walls of each open container. What is inside stays.", () => hide("enclosures", !state.hide.has("enclosures"))),
   );
 
-  const namesRow = row(
+  const namesRow = fold(
     "Names",
     "How many names the scene shows.",
+    ({ off: "off", few: "few", more: "more" } as Record<string, string>)[state.labels] ?? state.labels,
     ([["off", "Off", "Only what you hover or select."], ["few", "Few", "Landmarks and whatever is in focus."], ["more", "More", "Most things, up to a limit."]] as const).map(([value, label, hint]) =>
       chip(state.labels === value, label, hint, () => api.store.set({ labels: value })),
     ),
@@ -182,7 +210,10 @@ export function fillShow(api: Api, tray: HTMLElement, panels: readonly string[],
 
   add(
     tray,
-    h("div", { class: "tray-grid show-grid" }, row("Views", "Jump to a set of choices, or save the current one.", ...views), partRow, linkRow, markRow, overlayRow, boundaryRow, namesRow),
+    h("h3", {}, "Views"),
+    cards,
+    h("div", { class: "chips view-saved" }, ...(views as never[])),
+    h("div", { class: "show-folds" }, partRow, linkRow, markRow, overlayRow, boundaryRow, namesRow),
     h(
       "p",
       { class: "hint" },

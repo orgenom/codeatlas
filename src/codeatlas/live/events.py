@@ -32,6 +32,36 @@ def level_of(text: str | int | None) -> str:
     return "info"
 
 
+#: Attributes that say how many bytes a call carried: what was sent, then what came back.
+#: Current OpenTelemetry names first, the older ones after.
+SIZE_KEYS: tuple[tuple[str, ...], tuple[str, ...]] = (
+    (
+        "http.request.body.size",
+        "http.request_content_length",
+        "messaging.message.body.size",
+        "messaging.message.payload_size_bytes",
+        "rpc.request.body.size",
+    ),
+    (
+        "http.response.body.size",
+        "http.response_content_length",
+        "rpc.response.body.size",
+    ),
+)
+
+
+def payload_bytes(event: Event) -> int | None:
+    """Bytes a span says it carried, request plus response, or None when it does not say."""
+    total: float | None = None
+    for keys in SIZE_KEYS:
+        for key in keys:
+            value = event.attrs.get(key)
+            if isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0:
+                total = (total or 0) + value
+                break
+    return None if total is None else int(total)
+
+
 @dataclass
 class Frame:
     """One stack frame: the most precise address an error has."""

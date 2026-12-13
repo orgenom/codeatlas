@@ -125,31 +125,11 @@ layers.register("+story-figures", {
  */
 export function registerFigures(describers: Registry<Describer>): void {
   // The walker at a start answers as the start does (which stories and flows begin here; click to choose).
-  // A segment of its disc answers for one flow.
   describers.register("start.figure", {
-    card(ref, api) {
-      const flow = ref.flow ? api.world.flows.find((f) => f.id === ref.flow) : undefined;
-      if (!flow) return describers.get("start")?.card(ref, api) ?? null;
-      const here = stories(api.world).filter((s) => flowsIn(s).some((f) => f.id === flow.id));
-      return {
-        title: flow.raw.name,
-        kind: "flow that starts here",
-        text: flow.raw.trigger ?? undefined,
-        rows: [
-          { label: "Steps", value: String(flow.steps.length) },
-          ...(here.length ? [{ label: "In stories", value: here.map((s) => s.name).join(" · ") }] : []),
-        ],
-        hint: "Click to play this flow",
-      };
-    },
-    click(ref, api) {
-      if (ref.flow) api.startFlow(ref.flow);
-      else describers.get("start")?.click(ref, api);
-    },
-    open(ref, api) {
-      if (ref.flow) api.startFlow(ref.flow);
-      else describers.get("start")?.open?.(ref, api);
-    },
+    card: (ref, api) => describers.get("start")?.card({ type: "start", id: ref.id }, api) ?? null,
+    // The walker answers as one thing, body or feet (a study defect: the body offered the choice while
+    // a segment of the disc under its feet played its flow straight away). Its disc shows progress, nothing more.
+    click: (ref, api) => describers.get("start")?.click({ type: "start", id: ref.id }, api),
     actions: (ref, api) => describers.get("start")?.actions?.(ref, api) ?? [],
   });
   // A person drawn on the map (an entity of kind `actor`) is where their user stories are reached from:

@@ -9,7 +9,7 @@
 //          by: a boom barrier that lifts and drops across the belt
 //   port   one end of a belt, sized by how many links it carries
 //   hatch  the door in the station's wall the belt's goods come out of
-//   load   traffic on a live belt (a pipe whose `flow` is set, or the trace a pipe becomes on a circuit): how many ride
+//   load   traffic on a live belt (a pipe whose `flow` is set; a circuit's traces carry none): how many ride
 //          it and how fast is the call rate, and the way they go is the flow
 //   spark  a publish on a boundary-jumping belt (an arc with a `rate`)
 //
@@ -88,10 +88,6 @@ interface Belt {
 }
 
 const LOAD = 0.1;
-/** A comet on a trace: head size, and the tail's pieces and spacing. */
-const COMET = 0.07;
-const COMET_TAIL = 3;
-const COMET_GAP = 0.045;
 /** Most loads or sparks on one belt: past this the rate shows as speed only. */
 const MOST_TRAFFIC = 6;
 
@@ -161,7 +157,6 @@ export function composeMarks(input: MarkInput): FrameMark[] {
   const { world, stations, belts } = input;
   const tokens = world.theme.tokens;
   const ink = tokens.ink ?? "#ffffff";
-  const background = world.theme.background;
   const marks: FrameMark[] = [];
   const before = keptByWorld.get(world);
   const old = before && before.theme === world.theme ? before : null;
@@ -225,7 +220,8 @@ export function composeMarks(input: MarkInput): FrameMark[] {
     // Ports: where the belt leaves one station and enters the other. Where it
     // leaves, a hatch in the station's wall is the door the goods come out of.
     const port = 0.15 * belt.bundle;
-    for (const end of ["a", "b"] as const) {
+    // A trace has no door to come out of: it ends on a leg in its own colour, which the trace draws (circuit/trace.ts).
+    for (const end of belt.shape === "trace" ? [] : (["a", "b"] as const)) {
       const out = end === "a";
       const color = out ? mixHex(belt.color, ink, 0.55) : mixHex(belt.color, "#000000", 0.35);
       const t = out ? 0 : 1;
@@ -261,10 +257,13 @@ export function composeMarks(input: MarkInput): FrameMark[] {
     const length = Math.max(0.5, belt.length ?? 3);
     for (const use of perFlow.values()) {
       const lit = input.flow === use.flow;
+      // The flow being read has no train: its step travels as a comet (live/beads.ts), the one thing that moves.
+      // On a board the other flows have none either: what moves there is live traffic alone.
+      if (lit || belt.shape === "trace") continue;
       const head = (slot++ + 0.5) / perFlow.size;
       const cars = Math.max(1, Math.min(MOST_CARS, world.flows.find((f) => f.id === use.flow)?.steps.length ?? 1));
-      const body = lit ? mixHex(tokens.warn ?? "#ffc857", belt.color, 0.25) : mixHex(belt.color, ink, 0.45);
-      const lead = lit ? (tokens.warn ?? "#ffc857") : mixHex(belt.color, ink, 0.8);
+      const body = mixHex(belt.color, ink, 0.45);
+      const lead = mixHex(belt.color, ink, 0.8);
       for (let car = 0; car < cars; car++) {
         marks.push({
           ref: { type: "edge", id: belt.key, part: "crate", flow: use.flow, index: use.step },
@@ -274,36 +273,28 @@ export function composeMarks(input: MarkInput): FrameMark[] {
           // Each car trails the one in front by its own length and a small gap, whatever the belt's length.
           on: { edge: belt.key, t: head - (car * (CAR[2] + CAR_GAP)) / length, lift: CAR[1] / 2 + 0.03, travel: { reversed: use.reversed, speed: 1 } },
           reach: REACH.crate,
-          glass: belt.glass && !lit,
+          glass: belt.glass,
         });
       }
     }
     // Loads: a live belt's traffic. More and faster as the call rate rises.
     const params = belt.params ?? {};
     const flow = String(params.flow ?? "none");
-    // In the circuit layout a pipe is drawn as a trace; `was` keeps what it was, so its pulses still ride it.
-    const onTrace = belt.shape === "trace" && params.was === "pipe";
-    if ((belt.shape === "pipe" || onTrace) && (flow === "forward" || flow === "both")) {
+    // A trace carries no stand-in traffic: on a board, movement means real calls (live/beads.ts).
+    if (belt.shape === "pipe" && (flow === "forward" || flow === "both")) {
       const rate = Math.max(0.1, Number(params.flow_speed ?? 1));
       const count = Math.max(1, Math.min(MOST_TRAFFIC, Math.round(rate * 2)));
-      // On a trace each load is a comet: a bright head and a tail fading into the board, so direction reads in a still frame.
-      const tail = onTrace ? COMET_TAIL : 0;
-      const length = Math.max(0.5, belt.length ?? 1);
       for (let i = 0; i < count; i++) {
         const back = flow === "both" && i % 2 === 1;
-        for (let j = 0; j <= tail; j++) {
-          const behind = ((j * COMET_GAP) / length) * (back ? -1 : 1);
-          const shrink = 1 - j * 0.2;
-          marks.push({
-            ref: { type: "edge", id: belt.key, part: "load" },
-            kind: "load",
-            color: j ? mixHex(mixHex(belt.color, "#ffffff", 0.35), background, j / (tail + 1)) : onTrace ? mixHex(belt.color, "#ffffff", 0.45) : mixHex(belt.color, ink, 0.12),
-            size: onTrace ? [COMET * shrink, COMET * 0.35 * shrink, COMET * shrink] : [LOAD, LOAD * 0.5, LOAD],
-            on: { edge: belt.key, t: (i + 0.25) / count - behind, lift: onTrace ? 0.02 : 0.075, travel: { reversed: back, speed: rate } },
-            reach: REACH.load,
-            glass: belt.glass,
-          });
-        }
+        marks.push({
+          ref: { type: "edge", id: belt.key, part: "load" },
+          kind: "load",
+          color: mixHex(belt.color, ink, 0.12),
+          size: [LOAD, LOAD * 0.5, LOAD],
+          on: { edge: belt.key, t: (i + 0.25) / count, lift: 0.075, travel: { reversed: back, speed: rate } },
+          reach: REACH.load,
+          glass: belt.glass,
+        });
       }
     }
     // Sparks: each publish across a boundary, at the publish rate.

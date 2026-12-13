@@ -9,9 +9,11 @@ import { CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
 import type { Vec3 } from "../layout/types";
 import type { FrameExtra } from "../view/layers";
 import { silhouette } from "../shapes/core/figure";
+import { shapes, type BuildContext, type NodeShape } from "../shapes/types";
 import { mixHex } from "../style/themes";
-import { tag, type DataRef } from "./dataref";
+import { refKey, tag, type DataRef } from "./dataref";
 import { InstanceStore, partsOf } from "./instances";
+import { PrintLayer, type Print } from "./prints";
 
 const v3 = (p: Vec3) => new THREE.Vector3(p[0], p[1], p[2]);
 const UNIT = new THREE.BoxGeometry(1, 1, 1);
@@ -66,6 +68,7 @@ function box(extra: Extract<FrameExtra, { kind: "box" }>, onPick?: (ref: DataRef
   const mesh = new THREE.Mesh(UNIT, material(extra.color, extra.opacity));
   mesh.position.copy(v3(extra.center));
   mesh.scale.copy(v3(extra.size));
+  if (extra.yaw) mesh.rotation.y = extra.yaw;
   if (!extra.label) return mesh;
   // The pin rides in a group beside the mesh, so the mesh's scale does not stretch it.
   const group = new THREE.Group();
@@ -80,6 +83,85 @@ function box(extra: Extract<FrameExtra, { kind: "box" }>, onPick?: (ref: DataRef
   pin.center.set(0, 0.5);
   pin.position.set(extra.center[0] + extra.size[0] / 2 + 0.12, extra.center[1], extra.center[2]);
   group.add(mesh, pin);
+  return group;
+}
+
+const discs = new Map<string, THREE.CylinderGeometry>();
+function disc(extra: Extract<FrameExtra, { kind: "disc" }>): THREE.Object3D {
+  const key = `${Math.round(extra.radius * 1e4)}|${Math.round(extra.height * 1e4)}`;
+  let made = discs.get(key);
+  if (!made) {
+    made = new THREE.CylinderGeometry(extra.radius, extra.radius, extra.height, 20);
+    made.userData.shared = true;
+    discs.set(key, made);
+  }
+  const mesh = new THREE.Mesh(made, material(extra.color, extra.opacity));
+  mesh.position.copy(v3(extra.center));
+  return mesh;
+}
+
+/** A flat band along a cubic curve, level across, with lighter stripes along it as vertex colours. */
+function ribbon(extra: Extract<FrameExtra, { kind: "ribbon" }>): THREE.Object3D {
+  const [a, b, c, d] = extra.points.map(v3) as [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3];
+  const curve = new THREE.CubicBezierCurve3(a, b, c, d);
+  const steps = 32;
+  const lanes = Math.max(1, (extra.stripes?.count ?? 0) * 2 + 1);
+  const base = new THREE.Color(extra.color);
+  const lit = new THREE.Color(extra.stripes?.color ?? extra.color);
+  const position: number[] = [];
+  const color: number[] = [];
+  const index: number[] = [];
+  const along = new THREE.Vector3();
+  const across = new THREE.Vector3();
+  for (let i = 0; i <= steps; i++) {
+    const p = curve.getPoint(i / steps);
+    curve.getTangent(i / steps, along);
+    across.set(-along.z, 0, along.x);
+    if (across.lengthSq() < 1e-6) across.set(1, 0, 0);
+    across.normalize();
+    // Each lane has its own two edges, so a stripe's colour stops sharply at its edge.
+    for (let l = 0; l < lanes; l++) {
+      const tone = l % 2 ? lit : base;
+      for (const edge of [l, l + 1]) {
+        const s = (edge / lanes - 0.5) * extra.width;
+        position.push(p.x + across.x * s, p.y, p.z + across.z * s);
+        color.push(tone.r, tone.g, tone.b);
+      }
+    }
+  }
+  const row = lanes * 2;
+  for (let i = 0; i < steps; i++) {
+    for (let l = 0; l < lanes; l++) {
+      const q = i * row + l * 2;
+      index.push(q, q + 1, q + row, q + 1, q + row + 1, q + row);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(position, 3));
+  geometry.setAttribute("color", new THREE.Float32BufferAttribute(color, 3));
+  geometry.setIndex(index);
+  const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: extra.opacity < 1, opacity: extra.opacity, toneMapped: false });
+  return new THREE.Mesh(geometry, mat);
+}
+
+/** A part as the map draws it, scaled evenly to fit `size`, standing on the bottom of that box. */
+function part(extra: Extract<FrameExtra, { kind: "part" }>, ctx: BuildContext | null): THREE.Object3D {
+  const shape = shapes.get(extra.shape) as NodeShape | undefined;
+  const group = new THREE.Group();
+  if (!ctx || shape?.category !== "node") {
+    group.add(box({ kind: "box", key: extra.key, ref: extra.ref, center: extra.center, size: extra.size, color: String(extra.params.color ?? "#555b66"), opacity: 1 }));
+    return group;
+  }
+  const [bw, bh, bd] = shape.bounds(extra.params);
+  // Turned a quarter when that lets it be drawn bigger: a long part laid along the long side of its room.
+  const fit = (w: number, d: number) => Math.min(extra.size[0] / Math.max(w, 1e-3), extra.size[2] / Math.max(d, 1e-3), extra.size[1] / Math.max(bh, 1e-3));
+  const turn = fit(bd, bw) > fit(bw, bd) * 1.05;
+  const scale = turn ? fit(bd, bw) : fit(bw, bd);
+  const built = shape.build(extra.params, ctx);
+  built.scale.setScalar(scale);
+  if (turn) built.rotation.y = Math.PI / 2;
+  built.position.set(extra.center[0], extra.center[1] - extra.size[1] / 2 + (bh * scale) / 2, extra.center[2]);
+  group.add(built);
   return group;
 }
 
@@ -176,6 +258,8 @@ export class ExtrasLayer {
   /** What can be drawn as copies is: a layer that adds a thousand bars costs a draw per colour, not per bar. */
   private readonly store = new InstanceStore();
   private stale = false;
+  /** Lines of print are one mesh between them (scene/prints.ts), not an object each. */
+  private readonly prints = new PrintLayer();
 
   /** Turn the cut-out people towards the camera, and hand changed copies to the graphics card. Call before drawing. */
   place(eye: THREE.Vector3): void {
@@ -184,15 +268,50 @@ export class ExtrasLayer {
     this.store.sync();
   }
 
-  update(extras: FrameExtra[], _motion: boolean): void {
+  /** The boxes each ref is drawn as, joined: what the hover outline goes round when a spot is pointed at. */
+  private readonly spots = new Map<string, THREE.Box3>();
+
+  /** Where a ref's boxes are, as one box: a pad and its row, a note's square and rim, a file's plate. Null when it has none. */
+  boxOf(ref: DataRef): { position: THREE.Vector3; size: [number, number, number] } | null {
+    const box = this.spots.get(refKey(ref)!);
+    if (!box) return null;
+    const size = box.getSize(new THREE.Vector3());
+    return { position: box.getCenter(new THREE.Vector3()), size: [Math.max(size.x, 0.02), Math.max(size.y, 0.02), Math.max(size.z, 0.02)] };
+  }
+
+  /** What node shapes are built with, for extras that draw a part as the map does. Without it they are plain boxes. */
+  private ctx: BuildContext | null = null;
+
+  update(extras: FrameExtra[], _motion: boolean, ctx?: BuildContext): void {
+    if (ctx) this.ctx = ctx;
     const seen = new Set<string>();
+    this.spots.clear();
     for (const extra of extras) {
+      if (extra.kind !== "box" && extra.kind !== "disc" && extra.kind !== "part") continue;
+      const key = refKey(extra.ref)!;
+      const size: Vec3 = extra.kind === "disc" ? [extra.radius * 2, extra.height, extra.radius * 2] : extra.size;
+      const half = size.map((v) => v / 2);
+      const box = new THREE.Box3(
+        new THREE.Vector3(extra.center[0] - half[0]!, extra.center[1] - half[1]!, extra.center[2] - half[2]!),
+        new THREE.Vector3(extra.center[0] + half[0]!, extra.center[1] + half[1]!, extra.center[2] + half[2]!),
+      );
+      const have = this.spots.get(key);
+      if (have) have.union(box);
+      else this.spots.set(key, box);
+    }
+    if (!this.prints.object.parent) this.object.add(this.prints.object);
+    this.prints.update(extras.filter((extra): extra is Print => extra.kind === "print"));
+    for (const extra of extras) {
+      if (extra.kind === "print") continue;
       seen.add(extra.key);
       const signature = JSON.stringify(extra);
       const have = this.built.get(extra.key);
       if (have?.signature === signature) continue;
       if (have) this.remove(extra.key);
-      const object = tag(extra.kind === "tube" ? tube(extra) : extra.kind === "figure" ? person(extra) : box(extra, this.onPick), extra.ref);
+      const object = tag(
+        extra.kind === "tube" ? tube(extra) : extra.kind === "figure" ? person(extra) : extra.kind === "disc" ? disc(extra) : extra.kind === "ribbon" ? ribbon(extra) : extra.kind === "part" ? part(extra, this.ctx) : box(extra, this.onPick),
+        extra.ref,
+      );
       this.object.add(object);
       this.built.set(extra.key, { signature, object });
       const parts = partsOf(object);
@@ -233,6 +352,7 @@ export class ExtrasLayer {
   }
 
   dispose(): void {
+    this.prints.dispose();
     for (const key of [...this.built.keys()]) this.remove(key);
   }
 }

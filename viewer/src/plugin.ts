@@ -36,7 +36,9 @@ import { themes } from "./style/themes";
 import { clocks } from "./time/clock";
 import { barTrays, findAnswers } from "./ui/answers";
 import { describer, describers, extendCard } from "./ui/describe";
-import { panelSections } from "./ui/panel";
+import { glanceFlags, glanceTiles } from "./ui/glance";
+import { panelActions, panelPlaces, panelSections } from "./ui/panel";
+import { xrayStyles } from "./xray/styles";
 import { h } from "./ui/dom";
 import { settings } from "./ui/settings";
 import { facet, facets, format } from "./view/facets";
@@ -63,6 +65,19 @@ export const viewer = {
   cameras,
   themes,
   panelSections,
+  /**
+   * Version 2. Which tab of the details panel a section sits under, by section id: "top" (above
+   * the tabs), "overview", "connections", "work" or "numbers". A section not listed goes on Overview.
+   */
+  panelPlaces,
+  /** Version 2. Buttons in the panel's header (Open inside, Centre, Trace, Copy link, X-ray). */
+  panelActions,
+  /** Version 2. The four tiles under the panel's name: each source offers one tile; the lowest orders win. */
+  glanceTiles,
+  /** Version 2. One-line warnings under the tiles (hotspot, no owner, broken rule); each can jump to its section. */
+  glanceFlags,
+  /** Other ways to draw a thing pulled apart (X-ray), by layout name. The circuit takes a chip's lid off. */
+  xrayStyles,
   settings,
   /** Version 2. A layout's own way of drawing things: maps each look to one in its idiom. A strategy names one in `skin`. */
   skins,
@@ -72,7 +87,7 @@ export const viewer = {
   facets,
   /** Version 2. Named views in the Show tray: sets of what is hidden and shown, applied in one click. */
   presets,
-  /** Version 2. What each kind of drawn part says on hover and does on click, double click and right click. */
+  /** Version 2. What each kind of drawn part says on click (its card) and does on click, double click and right click. */
   describers,
   /** Version 2. Kinds of time the map can be wound back through on the time strip (history, live). */
   clocks,

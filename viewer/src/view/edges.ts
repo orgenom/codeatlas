@@ -5,6 +5,7 @@
 // A relationship whose ends collapse onto one shape is hidden.
 import type { World } from "../atlas/world";
 import type { Look } from "../style/looks";
+import { throughDoor } from "./doors";
 import { railsOf } from "./rails";
 import { nearestVisible, type Visible } from "./visible";
 
@@ -36,11 +37,14 @@ export function bundleEdges(world: World, visible: Visible): Bundle[] {
   const rails = railsOf(world);
   for (const rel of world.relationships) {
     if (rails.has(rel.to)) continue;
-    const a = nearestVisible(world, visible, rel.from);
-    const b = nearestVisible(world, visible, rel.to);
+    let a = nearestVisible(world, visible, rel.from);
+    let b = nearestVisible(world, visible, rel.to);
     if (!a || !b || a === b) continue;
     // One end sits inside the other's open enclosure: nothing useful to draw.
     if (world.isAncestor(a, b) || world.isAncestor(b, a)) continue;
+    // A link written at a container that now stands open goes on to its door (view/doors.ts).
+    if (a === rel.from) a = throughDoor(world, visible, a, "out");
+    if (b === rel.to) b = throughDoor(world, visible, b, "in");
     const key = `${a}|${b}|${rel.raw.kind}`;
     const bundle = bundles.get(key);
     if (bundle) {

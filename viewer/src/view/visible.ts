@@ -80,6 +80,44 @@ export function levels(world: World): number {
   return deepest;
 }
 
+const named = new WeakMap<World, { label: string; count: number }[]>();
+
+/**
+ * What each explode level shows, for the depth switch: "Areas 4 · Parts 24 · Inside 59" (UI study, round 13).
+ * A level is named by the kind most of its things are, when one kind is at least half of them.
+ */
+export function levelNames(world: World): { label: string; count: number }[] {
+  const known = named.get(world);
+  if (known) return known;
+  const total = levels(world);
+  const depth = new Map<string, number>();
+  for (const node of world.entities.values()) depth.set(node.id, world.ancestors(node.id).length);
+  const out: { label: string; count: number }[] = [];
+  for (let level = 0; level <= total; level++) {
+    const kinds = new Map<string, number>();
+    let count = 0;
+    for (const node of world.entities.values()) {
+      const d = depth.get(node.id)!;
+      if (d === level || (d < level && !node.children.length)) count++;
+      if (d === level) kinds.set(node.raw.kind, (kinds.get(node.raw.kind) ?? 0) + 1);
+    }
+    const atDepth = [...kinds.values()].reduce((a, b) => a + b, 0);
+    const [kind, n] = [...kinds].sort((a, b) => b[1] - a[1])[0] ?? ["", 0];
+    const label = kind && n * 2 >= atDepth ? plural(kind) : level === 0 ? "Top" : level === total ? "Inside" : `Level ${level}`;
+    // Packages inside packages: the second level of the same kind says where it is, so two buttons never share a name.
+    const seen = out.some((o) => o.label === label);
+    out.push({ label: seen ? `Inside ${label.toLowerCase()}` : label, count });
+  }
+  named.set(world, out);
+  return out;
+}
+
+function plural(kind: string): string {
+  const word = kind.replace(/[_-]/g, " ");
+  const many = /(s|x|ch|sh)$/.test(word) ? `${word}es` : /[^aeiou]y$/.test(word) ? `${word.slice(0, -1)}ies` : `${word}s`;
+  return many[0]!.toUpperCase() + many.slice(1);
+}
+
 /**
  * Exploding the scene: every container down to `level` is opened, so level 0 is
  * the closed system, 1 shows what is inside the top containers, and so on.

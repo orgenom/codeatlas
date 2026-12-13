@@ -1,9 +1,12 @@
 // What components stand on, and what is drawn around them.
 //
-//   board    an open repository: a circuit board on four standoffs. Its
-//            solder mask colour is the board's own, so boards tell apart.
-//   zone     an open package: an area marked out on the board in silkscreen.
-//            It adds no height, as on a real board.
+//   board    an open repository: a circuit board on standoffs, cut round what
+//            it carries (circuit/cut.ts). Its solder mask colour is the
+//            board's own, so boards tell apart.
+//   zone     an open package. On a small board (`pour`) it is an area poured
+//            in its own colour with a line round it, its name printed in its
+//            corner (circuit/marking.ts). On a big planned board it is marked
+//            out in silkscreen. Either way it adds no height, as on a real board.
 //   backplane  the open spine of a big board (circuit/floorplan.ts): the zone
 //            every other zone uses. Copper bus bars run its whole length, one
 //            per level of gold the eye can count (up to six), so it reads as
@@ -19,8 +22,9 @@
 // children stand. The layout engine and the router read the same number.
 import * as THREE from "three";
 import { at, group } from "../shapes/kit";
-import { num, str, type EnclosureShape, type Params } from "../shapes/types";
+import { flag, num, str, type EnclosureShape, type Params } from "../shapes/types";
 import { mixHex } from "../style/themes";
+import { outlineOf, unpackRects } from "./cut";
 import { boxes, FR4, GOLD, type Box } from "./kit";
 
 /** Thickness of the board itself. The rest of a board's `thickness` is the standoffs under it. */
@@ -109,6 +113,9 @@ function slab(w: number, t: number, d: number, material: THREE.Material, y: numb
   return out;
 }
 
+/** How big one repeat of the pour pattern is on a board, in scene units. */
+const POUR_REPEAT = 2.4;
+
 export const board: EnclosureShape = {
   category: "enclosure",
   build(p, ctx) {
@@ -118,27 +125,52 @@ export const board: EnclosureShape = {
     const mask = str(p, "color", "#0f5a40");
     const opacity = opacityOf(p);
     const texture = pourTexture();
-    let map: THREE.Texture | null = null;
-    if (texture) {
-      // One copy of the shared pattern per board, repeated to the board's size.
-      map = texture.clone();
-      // Each tile of a huge board carries the pattern whole, so it repeats a whole number of times per tile.
-      const { tw, td } = tiling(w, d);
-      map.repeat.set(Math.max(1, Math.round(tw / 2.4)), Math.max(1, Math.round(td / 2.4)));
-      map.needsUpdate = true;
+    // A board cut to fit (circuit/cut.ts) is the rectangles it keeps. Without a cut it is its whole rectangle.
+    const kept = unpackRects(str(p, "cut", ""));
+    const out = group();
+    if (kept.length) {
+      const laminate: Box[] = [];
+      const skin: Box[] = [];
+      for (const r of kept) {
+        const [rw, rd, x, z] = [r.x1 - r.x0, r.z1 - r.z0, (r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2];
+        laminate.push([rw, SLAB - 0.03, rd, x, top - 0.03 - (SLAB - 0.03) / 2, z]);
+        skin.push([rw, 0.03, rd, x, top - 0.015, z]);
+      }
+      const maskGeometry = boxes(skin);
+      // The pattern is laid by place, so it runs unbroken across the pieces.
+      const position = maskGeometry.getAttribute("position");
+      const uv = maskGeometry.getAttribute("uv");
+      for (let i = 0; i < position.count; i++) uv.setXY(i, position.getX(i) / POUR_REPEAT, position.getZ(i) / POUR_REPEAT);
+      delete maskGeometry.userData.boxes;
+      const map = texture ? texture.clone() : null;
+      if (map) map.needsUpdate = true;
+      const edge = outlineOf(kept).map((e): Box => (e.z0 === e.z1 ? [e.x1 - e.x0 + 0.05, 0.008, 0.05, (e.x0 + e.x1) / 2, top + 0.004, e.z0 + (e.z0 < 0 ? 0.055 : -0.055)] : [0.05, 0.008, e.z1 - e.z0 + 0.05, e.x0 + (e.x0 < 0 ? 0.055 : -0.055), top + 0.004, (e.z0 + e.z1) / 2]));
+      out.add(new THREE.Mesh(boxes(laminate), lit(FR4, opacity)), new THREE.Mesh(maskGeometry, lit(mask, opacity, map ? { map } : {})), new THREE.Mesh(boxes(edge), lit(GOLD, opacity * 0.9)));
+    } else {
+      let map: THREE.Texture | null = null;
+      if (texture) {
+        // One copy of the shared pattern per board, repeated to the board's size.
+        map = texture.clone();
+        // Each tile of a huge board carries the pattern whole, so it repeats a whole number of times per tile.
+        const { tw, td } = tiling(w, d);
+        map.repeat.set(Math.max(1, Math.round(tw / POUR_REPEAT)), Math.max(1, Math.round(td / POUR_REPEAT)));
+        map.needsUpdate = true;
+      }
+      out.add(
+        // The laminate, with the solder mask as a skin on top of it.
+        slab(w, SLAB - 0.03, d, lit(FR4, opacity), top - 0.03 - (SLAB - 0.03) / 2),
+        slab(w, 0.03, d, lit(mask, opacity, map ? { map } : {}), top - 0.015),
+        // A bare copper border all round, as on a board with a plated edge.
+        new THREE.Mesh(boxes(frame(w - 0.06, d - 0.06, 0.05, 0.008, top + 0.004)), lit(GOLD, opacity * 0.9)),
+      );
     }
-    const out = group(
-      // The laminate, with the solder mask as a skin on top of it.
-      slab(w, SLAB - 0.03, d, lit(FR4, opacity), top - 0.03 - (SLAB - 0.03) / 2),
-      slab(w, 0.03, d, lit(mask, opacity, map ? { map } : {}), top - 0.015),
-      // A bare copper border all round, as on a board with a plated edge.
-      new THREE.Mesh(boxes(frame(w - 0.06, d - 0.06, 0.05, 0.008, top + 0.004)), lit(GOLD, opacity * 0.9)),
-    );
-    // Mounting holes with their pads, and the standoffs that hold the board off the chassis.
+    // Mounting holes with their pads, and the standoffs that hold the board off the chassis: at each corner the board still has.
     const inset = Math.min(0.42, Math.min(w, d) * 0.12);
     const post = lift - SLAB;
+    const has = (x: number, z: number) => !kept.length || kept.some((r) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1);
     for (const x of [-w / 2 + inset, w / 2 - inset]) {
       for (const z of [-d / 2 + inset, d / 2 - inset]) {
+        if (!has(x, z)) continue;
         out.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.012, 20), lit(GOLD, opacity)), x, top + 0.006, z));
         out.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.05, 6), lit("#8d939e", opacity)), x, top + 0.025, z));
         if (post > 0.02) out.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, post, 6), lit("#b08a3c", opacity)), x, -h / 2 + post / 2, z));
@@ -148,27 +180,47 @@ export const board: EnclosureShape = {
   },
 };
 
+/** How strongly a zone's colour lies over the board's mask. Nested zones lie on each other, so the inner one reads a step stronger. */
+export const POUR = { tint: 0.5, shade: 0.25, line: 0.85 };
+
 export const zone: EnclosureShape = {
   category: "enclosure",
   build(p, ctx) {
     const [w, h, d] = ctx.size;
     const t = Math.max(0.01, num(p, "thickness", 0.02));
-    const ink = str(p, "color", ctx.theme.tokens.ink ?? "#ffffff");
+    const color = str(p, "color", ctx.theme.tokens.ink ?? "#ffffff");
     const y = -h / 2 + t;
-    const tick = Math.min(0.5, Math.min(w, d) * 0.2);
-    const bar = 0.035;
-    // Corner brackets in a heavier stroke, and a fine line joining them.
-    const marks: Box[] = [];
-    for (const sx of [-1, 1]) {
-      for (const sz of [-1, 1]) {
-        marks.push([tick, 0.008, bar * 1.7, sx * (w / 2 - tick / 2), y + 0.004, sz * (d / 2 - (bar * 1.7) / 2)]);
-        marks.push([bar * 1.7, 0.008, tick, sx * (w / 2 - (bar * 1.7) / 2), y + 0.004, sz * (d / 2 - tick / 2)]);
+    if (!flag(p, "pour")) {
+      // A big planned board: the area is only marked out, in silkscreen. Corner brackets in a heavier stroke, and a fine line joining them.
+      const tick = Math.min(0.5, Math.min(w, d) * 0.2);
+      const bar = 0.035;
+      const marks: Box[] = [];
+      for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          marks.push([tick, 0.008, bar * 1.7, sx * (w / 2 - tick / 2), y + 0.004, sz * (d / 2 - (bar * 1.7) / 2)]);
+          marks.push([bar * 1.7, 0.008, tick, sx * (w / 2 - (bar * 1.7) / 2), y + 0.004, sz * (d / 2 - tick / 2)]);
+        }
       }
+      return group(
+        slab(w, t, d, flat(color, 0.06 * opacityOf(p)), -h / 2 + t / 2),
+        new THREE.Mesh(boxes(frame(w, d, bar * 0.6, 0.006, y + 0.003)), flat(color, 0.55)),
+        new THREE.Mesh(boxes(marks), flat(color, 0.95)),
+      );
     }
+    // A copper pour in the area's own colour: the hatch shows through, so areas read apart from far away
+    // and the parts keep their contrast. A line of the same colour, lighter, closes it.
+    const texture = pourTexture();
+    let map: THREE.Texture | null = null;
+    if (texture) {
+      map = texture.clone();
+      const { tw, td } = tiling(w, d);
+      map.repeat.set(Math.max(1, Math.round(tw / 1.2)), Math.max(1, Math.round(td / 1.2)));
+      map.needsUpdate = true;
+    }
+    const pourMaterial = new THREE.MeshBasicMaterial({ color: mixHex(color, "#000000", POUR.shade), transparent: true, opacity: POUR.tint * opacityOf(p), depthWrite: false, side: THREE.DoubleSide, ...(map ? { map } : {}) });
     return group(
-      slab(w, t, d, flat(ink, 0.06 * opacityOf(p)), -h / 2 + t / 2),
-      new THREE.Mesh(boxes(frame(w, d, bar * 0.6, 0.006, y + 0.003)), flat(ink, 0.55)),
-      new THREE.Mesh(boxes(marks), flat(ink, 0.95)),
+      slab(w, t, d, pourMaterial, -h / 2 + t / 2),
+      new THREE.Mesh(boxes(frame(w, d, 0.03, 0.006, y + 0.003)), flat(mixHex(color, "#ffffff", 0.45), POUR.line)),
     );
   },
 };

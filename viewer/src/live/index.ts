@@ -8,9 +8,11 @@
 //
 // The core knows one thing about it: app.ts calls `mountLive` once the scene
 // is up. Everything else goes through the registries.
+import { showByDefault } from "../view/state";
 import { loadOverlay } from "../atlas/overlay";
 import { siblingName, type AtlasFile } from "../host";
 import type { SceneOverlay } from "../scene/SceneView";
+import { mixHex } from "../style/themes";
 import type { Api } from "../ui/api";
 import { Beads, type BeadColors } from "./beads";
 import { mountControl } from "./control";
@@ -23,17 +25,47 @@ import "./live.css";
 export interface Stage {
   addOverlay(overlay: SceneOverlay): () => void;
   invalidate(): void;
+  /** The flow step being shown and how far its marker has come, or null when no flow is read. */
+  stepTravel?(): { edge: string | null; reversed: boolean; at: string; u: number } | null;
 }
 
 /** Recompose at most this often for live numbers, however fast they arrive. */
 const REDRAW_MS = 1800;
 
 let unmount: (() => void) | null = null;
+let dropStory: (() => void) | null = null;
 
 export async function mountLive(root: HTMLElement, api: Api, stage: Stage, file: AtlasFile, redraw: () => void): Promise<void> {
   unmount?.();
   unmount = null;
   live.close();
+  const colors = (): BeadColors => {
+    const t = api.world.theme.tokens;
+    return {
+      bead: t["accent-1"] ?? "#6ea8fe",
+      failed: t.bad ?? "#ff5c5c",
+      info: t.muted ?? "#9aa4b2",
+      warn: t.warn ?? "#ffc857",
+      error: t.bad ?? "#ff5c5c",
+      work: mixHex(t.warn ?? "#ffc857", "#ffffff", 0.6),
+    };
+  };
+  // A story's step is drawn the way a live call is, whether or not anything live is connected.
+  dropStory?.();
+  const story = new Beads(colors());
+  story.setStory(() => {
+    if (!api.store.state.motion) return null;
+    story.setFrame(api.frame());
+    return stage.stepTravel?.() ?? null;
+  });
+  const removeStory = stage.addOverlay(story);
+  const stopTheme = api.store.subscribe((_, changed) => {
+    if (changed.has("theme")) story.setColors(colors());
+  });
+  dropStory = () => {
+    stopTheme();
+    removeStory();
+  };
   const endpoints = api.host.live ?? null;
   if (endpoints) {
     live.connect(endpoints);
@@ -46,15 +78,23 @@ export async function mountLive(root: HTMLElement, api: Api, stage: Stage, file:
     if (!checked.overlay || !live.loadSnapshot(checked.overlay as Parameters<typeof live.loadSnapshot>[0])) return;
   }
 
-  const colors = (): BeadColors => {
-    const t = api.world.theme.tokens;
-    return { bead: t["accent-1"] ?? "#6ea8fe", failed: t.bad ?? "#ff5c5c", info: t.muted ?? "#9aa4b2", warn: t.warn ?? "#ffc857", error: t.bad ?? "#ff5c5c" };
-  };
   const beads = new Beads(colors());
   const removeBeads = stage.addOverlay(beads);
   installRealtime(() => api.store.state.show);
 
-  // Live data waits for the reader to switch it on (Show tray or the Live bar): the map opens with no layers.
+  // A connected source, or the simulator, switches Live on by itself: it joins what a fresh view shows, so a
+  // role pick or a reset keeps it, and it is switched on once when the stream opens. After that it is the
+  // reader's switch: off in the Show tray stays off, and a link that names its layers is left as it is.
+  // A snapshot file stays off until asked for.
+  let opened = false;
+  const open = () => {
+    if (opened) return;
+    opened = true;
+    showByDefault("live", true);
+    if (new URLSearchParams(location.hash.replace(/^#/, "")).has("show")) return;
+    const show = withLive(api.store.state.show, live.status);
+    if (show) api.store.set({ show });
+  };
 
   let last = 0;
   let pending = 0;
@@ -78,15 +118,24 @@ export async function mountLive(root: HTMLElement, api: Api, stage: Stage, file:
 
   const stopLive = live.subscribe((event, delta) => {
     if (event === "state" || event === "flow") schedule();
-    if (event === "status" && live.status === "live") schedule();
-    if (event === "tick" && delta && api.store.state.show.has("live") && api.store.state.motion) {
+    if (event === "status" && live.status === "live") {
+      open();
+      schedule();
+    }
+    if (event === "tick" && delta && api.store.state.show.has("live") && api.store.state.motion && !api.store.state.flow) {
       beads.setFrame(api.frame());
       beads.add(api.world, delta);
+      live.setPerDot(beads.perDot);
       if (beads.active) stage.invalidate();
     }
   });
+  if (live.status === "live") open();
   const stopStore = api.store.subscribe((_, changed) => {
-    if (changed.has("flow")) followFlow();
+    if (changed.has("flow")) {
+      followFlow();
+      beads.setFrame(api.frame());
+      if (api.store.state.flow) beads.clear();
+    }
     if (changed.has("theme")) beads.setColors(colors());
     if (changed.has("show") && !api.store.state.show.has("live")) beads.clear();
   });
@@ -97,6 +146,7 @@ export async function mountLive(root: HTMLElement, api: Api, stage: Stage, file:
 
   unmount = () => {
     stopLive();
+    showByDefault("live", false);
     stopStore();
     stopControl();
     removeBeads();
@@ -104,6 +154,11 @@ export async function mountLive(root: HTMLElement, api: Api, stage: Stage, file:
     window.clearTimeout(pending);
     live.close();
   };
+}
+
+/** The layers with Live added, when a stream is open and it is not on yet; null when there is nothing to change. */
+export function withLive(show: ReadonlySet<string>, status: string): Set<string> | null {
+  return status === "live" && !show.has("live") ? new Set([...show, "live"]) : null;
 }
 
 /**

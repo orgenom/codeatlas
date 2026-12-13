@@ -279,6 +279,57 @@ def test_spans_become_links_and_arrivals(atlas: dict[str, Any]) -> None:
     assert ing.snapshot(now)["entities"]["todo/server/mailer"]["w"][0][0] == 1
 
 
+def test_paths_through_other_peoples_packages_are_not_the_projects(atlas: dict[str, Any]) -> None:
+    r = Resolver(atlas)
+    assert r.by_path("/srv/app/api.py") == "todo/server/api"
+    # The same tail inside a dependency is not this project's file, nor its folder.
+    assert r.by_path("/usr/lib/python3/site-packages/app/api.py") is None
+    assert r.by_path("/web/node_modules/app/api.py") is None
+    assert r.by_path("go.example.io/lib/helper@v0.166.0/app/api.py") is None
+    assert r.by_path("/go/pkg/mod/go.example.io/x@v1.2.0/app/other.py") is None
+
+
+def test_flush_survives_a_held_chain_that_settles_itself(atlas: dict[str, Any]) -> None:
+    # Children first, then their parent late, then its parent never: what a real collector
+    # sends when services batch on their own clocks. Settling the first held span settles the
+    # ones below it too, so the flush must not look them up again.
+    ing = Ingestor(Resolver(atlas), LiveConfig())
+    t0 = time.time()
+    where = {"code.file.path": "app/api.py"}
+    a = span("a", where, trace_id="t", span_id="A", parent_id="H", time=t0)
+    b = span("b", where, trace_id="t", span_id="B", parent_id="A", time=t0)
+    c = span("c", where, trace_id="t", span_id="C", parent_id="B", time=t0)
+    ing.ingest([a, b, c], t0)
+    h = span("h", where, trace_id="t", span_id="H", parent_id="G", time=t0 + 1.5)
+    ing.ingest([h], t0 + 1.5)
+    ing.flush(t0 + 2.5)  # A and B have waited long enough, H has not
+    ing.flush(t0 + 10)
+    assert not ing.held and not ing.pending and not ing.waiting
+
+
+def test_a_failing_tick_does_not_stop_the_ticks(atlas: dict[str, Any], tmp_path: Path) -> None:
+    path = tmp_path / "tiny.atlas.json"
+    path.write_text(json.dumps(atlas), encoding="utf-8")
+    hub = make_hub(path, live=True, use_profile=False, otlp_port=0)
+    hub.tick = 0.01
+    broken = {"n": 0}
+
+    def flush(_now: float) -> None:
+        broken["n"] += 1
+        if broken["n"] == 1:
+            raise KeyError("boom")
+
+    hub.ingestor.flush = flush  # type: ignore[method-assign]
+    sub = hub.subscribe()
+    hub.start()
+    try:
+        message = sub.get(timeout=2)
+    finally:
+        hub.stop()
+    assert message and message["type"] == "tick"
+    assert broken["n"] >= 2
+
+
 def test_errors_group_into_issues_and_logs_are_kept(atlas: dict[str, Any]) -> None:
     ing = Ingestor(Resolver(atlas), parse({"redact": ["secret-\\w+"]}))
     now = time.time()
@@ -1018,3 +1069,85 @@ def test_aggregator_caps_issues() -> None:
         agg.error(None, Event("error", float(i), f"E{i}", {}, {}), [], 10.0)
     agg.note(UNPLACED)
     assert len(agg.issues) == 2
+
+
+# -- single calls, for the comets --------------------------------------------------------------
+
+
+def test_a_tick_carries_each_call_with_the_call_that_brought_it(atlas: dict[str, Any]) -> None:
+    ing = Ingestor(Resolver(atlas), LiveConfig())
+    now = time.time()
+    api = span(
+        "api",
+        {"code.file.path": "app/api.py", "http.response.body.size": 900},
+        trace_id="t1",
+        span_id="a",
+        time=now,
+        duration_ms=10,
+    )
+    inner = span(
+        "api.inner",
+        {"code.file.path": "app/api.py"},
+        trace_id="t1",
+        span_id="a2",
+        parent_id="a",
+        time=now + 0.001,
+        duration_ms=2,
+    )
+    svc = span(
+        "svc",
+        {
+            "code.file.path": "app/service.py",
+            "http.request.body.size": 100,
+            "http.response_content_length": 4000,
+        },
+        trace_id="t1",
+        span_id="b",
+        parent_id="a2",
+        time=now + 0.002,
+        duration_ms=5,
+        error=True,
+    )
+    # Children first, as exporters usually send them.
+    ing.ingest([svc, inner], now)
+    ing.ingest([api], now)
+    delta = ing.agg.take_delta()
+    calls = sorted(delta["calls"])
+    assert delta["per_dot"] == 1
+    # The request from outside, then the call it set off: its parent is the first call's id,
+    # though the span between them stayed inside one box.
+    assert [c[:4] for c in calls] == [
+        [1, None, None, "todo/server/api"],
+        [2, 1, "todo/server/api", "todo/server/service"],
+    ]
+    assert calls[0][5:] == [10, 0, 900]
+    assert calls[1][5:] == [5, 1, 4100]
+    assert "calls" not in ing.agg.take_delta()
+
+
+def test_a_busy_tick_keeps_whole_requests_and_says_how_many_it_left_out() -> None:
+    from codeatlas.live.aggregate import CALLS_PER_TICK
+
+    agg = Aggregator()
+    for i in range(CALLS_PER_TICK * 5):
+        trace = f"t{i // 2}"  # two calls a request
+        agg.call(i, None if i % 2 == 0 else i - 1, "a", "b", span(trace_id=trace, time=1000.0 + i))
+    delta = agg.take_delta()
+    assert delta["per_dot"] > 1
+    assert 0 < len(delta["calls"]) <= CALLS_PER_TICK
+    kept = {c[0] for c in delta["calls"]}
+    # Never half a request: a call that is kept has its parent kept too.
+    assert all(c[1] is None or c[1] in kept for c in delta["calls"])
+    # Once traffic drops, every request is sent again.
+    for _ in range(8):
+        agg.call(1, None, "a", "b", span(trace_id="quiet"))
+        agg.take_delta()
+    assert agg.per_dot == 1
+
+
+def test_payload_size_is_read_only_where_a_span_states_it() -> None:
+    from codeatlas.live.events import payload_bytes
+
+    assert payload_bytes(span()) is None
+    assert payload_bytes(span(attrs={"messaging.message.body.size": 512})) == 512
+    assert payload_bytes(span(attrs={"http.response.body.size": True})) is None

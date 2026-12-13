@@ -21,94 +21,24 @@
 //
 // Files and symbols come from `codeatlas metrics` (`<name>.metrics.overlay.json`).
 // The fixed density scale: calm at 0, amber at half of DENSE, red at DENSE.
-import type { FileFacts, World } from "../atlas/world";
 import type { SourceRef } from "../atlas/types";
+import type { FileFacts } from "../atlas/world";
 import type { Vec3 } from "../layout/types";
 import type { DataRef } from "../scene/dataref";
 import { mixHex } from "../style/themes";
 import type { Api } from "../ui/api";
 import { describers, type Action } from "../ui/describe";
 import { h } from "../ui/dom";
-import { panelSections, reference } from "../ui/panel";
+import { panelActions, panelSections, reference } from "../ui/panel";
 import { layers, type FrameExtra, type LayerContext } from "../view/layers";
 import { ASPECT_TOKENS } from "../view/marks";
+import { DENSE, floorFor, floorsOf, MAX_FLOORS, sameFile, SYMBOL_TOKENS, xrayStyles, type Floor } from "./styles";
 
-export type Floor =
-  | { kind: "file"; file: FileFacts; index: number; measured: boolean }
-  | { kind: "entity"; id: string }
-  /** One symbol of a one-file station: `index` is the file's, `sub` the symbol's. `nested` inside a class. */
-  | { kind: "symbol"; file: FileFacts; index: number; sub: number; nested: boolean };
-
-/** Most floors in one stack. The rest are counted on the top floor's card. */
-export const MAX_FLOORS = 40;
-
-/** Branches per 100 lines at which a floor is fully warm. Around 25 is dense, branch-heavy code. */
-const DENSE = 25;
+export { DENSE, floorFor, floorsOf, MAX_FLOORS, SYMBOL_TOKENS, xrayStyles, type Floor, type XrayStyle } from "./styles";
 
 const XRAY = { lift: 0.55, gap: 0.16, thin: 0.14, thick: 0.6, edge: 0.07, pip: 0.14, stud: 0.07 };
 
-const SYMBOL_TOKENS: Record<string, string> = {
-  class: "accent-2",
-  type: "accent-4",
-  function: "accent-1",
-  method: "accent-3",
-  signal: "accent-5",
-};
-
 const baseName = (path: string) => path.split("/").pop() ?? path;
-const sameFile = (ref: SourceRef, file: FileFacts) => ref.source === file.source && ref.path.replace(/\\/g, "/").replace(/^\.\//, "") === file.path;
-
-/** What an entity's X-ray stacks: its files, else its children, else the files the atlas cites. */
-export function floorsOf(world: World, id: string): Floor[] {
-  const files = world.files.get(id);
-  // One file: go a level deeper, to its symbols, standing on the file itself.
-  if (files?.length === 1 && (files[0]!.symbols?.length ?? 0) >= 2) {
-    const file = files[0]!;
-    const symbols = file.symbols!;
-    const inside = (j: number) => symbols.some((o, k) => k < j && (o.kind === "class" || o.kind === "type") && o.line < symbols[j]!.line && (o.end ?? o.line) >= (symbols[j]!.end ?? symbols[j]!.line));
-    return [
-      { kind: "file", file, index: 0, measured: true },
-      ...symbols.map((_, sub): Floor => ({ kind: "symbol", file, index: 0, sub, nested: inside(sub) })),
-    ];
-  }
-  if (files?.length) return files.map((file, index) => ({ kind: "file", file, index, measured: true }));
-  const entity = world.entities.get(id);
-  if (!entity) return [];
-  if (entity.children.length) return entity.children.map((child) => ({ kind: "entity", id: child }));
-  const seen = new Set<string>();
-  const cited: Floor[] = [];
-  for (const ref of entity.raw.source ?? []) {
-    if (/[*?]/.test(ref.path) || seen.has(`${ref.source}|${ref.path}`)) continue;
-    seen.add(`${ref.source}|${ref.path}`);
-    const lines = ref.lines ? Number(ref.lines[1]) - Number(ref.lines[0]) + 1 : 0;
-    cited.push({ kind: "file", file: { path: ref.path, source: ref.source, loc: lines }, index: cited.length, measured: false });
-  }
-  return cited;
-}
-
-/**
- * The floor some evidence points at: a symbol whose lines hold the cited
- * lines beats the file it is in. -1 when it cites nothing in the stack.
- */
-export function floorFor(floors: Floor[], refs: readonly SourceRef[]): number {
-  let best = -1;
-  let bestScore = 0;
-  floors.forEach((floor, i) => {
-    if (floor.kind === "entity") return;
-    for (const ref of refs) {
-      if (!sameFile(ref, floor.file)) continue;
-      let score = 1;
-      if (floor.kind === "symbol") {
-        const s = floor.file.symbols![floor.sub]!;
-        const start = ref.lines ? Number(ref.lines[0]) : NaN;
-        if (!(start >= s.line && start <= (s.end ?? s.line))) continue;
-        score = 2 + (floor.nested ? 1 : 0); // the narrowest symbol wins
-      }
-      if (score > bestScore) [best, bestScore] = [i, score];
-    }
-  });
-  return best;
-}
 
 function compose(ctx: LayerContext): { extras: FrameExtra[] } {
   const { world, state, boxes, tokens, bundles } = ctx;
@@ -117,6 +47,9 @@ function compose(ctx: LayerContext): { extras: FrameExtra[] } {
   const entity = id ? world.entities.get(id) : undefined;
   if (!id || !box || !entity) return { extras: [] };
   const floors = floorsOf(world, id).slice(0, MAX_FLOORS);
+  // A layout's own style also draws a thing with nothing inside: it may still have something to say about it.
+  const style = xrayStyles.get(state.strategy);
+  if (style) return { extras: style(ctx, id, floors) };
   if (!floors.length) return { extras: [] };
   const token = (name: string) => tokens[name] ?? "#888888";
   const calm = mixHex(token("muted"), token("surface"), 0.35);
@@ -300,20 +233,52 @@ function xrayActions(ref: DataRef, api: Api, file: FileFacts | null, line = 1): 
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en")} ${n === 1 ? one : many}`;
 
+/** What in the atlas points at a file: the part's notes and its links whose evidence cites it. */
+function citing(api: Api, id: string, file: FileFacts): { notes: string[]; links: string[] } {
+  const cites = (refs: readonly SourceRef[] | null | undefined) => (refs ?? []).some((r) => sameFile(r, file));
+  const notes = (api.world.entities.get(id)?.raw.notes ?? []).filter((n) => cites(n.evidence)).map((n) => n.text);
+  const links = new Set<string>();
+  for (const rel of api.world.relationshipsOf(id)) {
+    if (!cites(rel.raw.evidence)) continue;
+    const other = rel.from === id ? rel.to : rel.from;
+    links.add(api.world.entities.get(other)?.raw.name ?? other);
+  }
+  return { notes, links: [...links] };
+}
+
+const listed = (items: string[], most = 3) => items.slice(0, most).join(", ") + (items.length > most ? ` and ${items.length - most} more` : "");
+
+// The plate under the die: say what is known about the file, and how to learn more when it was never measured (pick 7B).
 describers.register("file", {
   card(ref, api) {
     const file = fileOf(api, ref);
     if (!file) return null;
     const symbols = file.symbols ?? [];
+    const { notes, links } = citing(api, ref.id, file);
+    const measured = (ref.index ?? 0) >= 0;
     const rows = [
-      { label: "Thickness · Lines of code", value: file.loc ? file.loc.toLocaleString("en") : "not measured" },
+      measured
+        ? { label: "Thickness · Lines of code", value: file.loc.toLocaleString("en") }
+        : { label: "Size", value: file.loc ? `${file.loc.toLocaleString("en")} lines cited` : "not measured" },
       ...(file.complexity != null ? [{ label: "Colour · Branches per 100 lines", value: file.loc ? ((100 * file.complexity) / file.loc).toFixed(1) : "0" }] : []),
       ...(symbols.length ? [{ label: "Front edge · Symbols", value: `${symbols.length} (${symbols.filter((s) => s.public).length} public)` }] : []),
       ...(file.todos ? [{ label: "Studs · TODO markers", value: String(file.todos) }] : []),
+      { label: "Notes citing it", value: notes.length ? String(notes.length) : "none" },
+      ...(links.length ? [{ label: "Links citing it", value: listed(links) }] : []),
     ];
-    return { title: baseName(file.path), kind: file.test ? "test file" : "file", text: file.path, rows, hint: "Double-click to open it" };
+    return {
+      title: baseName(file.path),
+      kind: file.test ? "test file" : measured ? "file" : "file the atlas cites",
+      text: measured ? file.path : `${file.path}. Its lines and symbols were not measured: \`codeatlas metrics <atlas> --root ${file.source}=<folder>\` measures them.`,
+      rows,
+      buttons: [{ label: "Open in your editor ›", hint: file.path, run: () => void openAt(api, file, 1) }],
+    };
   },
   click: (ref, api) => api.select({ type: "entity", id: ref.id }),
+  verb(ref, api) {
+    const file = fileOf(api, ref);
+    return file ? `Click · what is known about ${baseName(file.path)}` : null;
+  },
   open(ref, api) {
     const file = fileOf(api, ref);
     if (file) void openAt(api, file, 1);
@@ -332,10 +297,14 @@ describers.register("symbol", {
       kind: `${symbol.public ? "public" : "private"} ${symbol.kind}`,
       text: `${file.path}:${symbol.line}`,
       rows: [{ label: "Width · Lines", value: plural(span, "line") }],
-      hint: "Double-click to open it at this line",
+      buttons: [{ label: "Open in your editor ›", hint: `${file.path}:${symbol.line}`, run: () => void openAt(api, file, symbol.line) }],
     };
   },
   click: (ref, api) => api.select({ type: "entity", id: ref.id }),
+  verb(ref, api) {
+    const symbol = fileOf(api, ref)?.symbols?.[ref.sub ?? -1];
+    return symbol ? `Click · about ${symbol.name}` : null;
+  },
   open(ref, api) {
     const file = fileOf(api, ref);
     const symbol = file?.symbols?.[ref.sub ?? -1];
@@ -350,12 +319,30 @@ describers.register("symbol", {
 // A child stacked as a floor: the entity describer, with X-ray as its double click.
 const entityDescriber = describers.get("entity");
 if (entityDescriber) {
+  // `floor` is also the floor of an open container on the map: only a tile inside an opened part is a floor of the X-ray.
+  const tile = (ref: DataRef, api: Api) => Boolean(api.store.state.xray && api.world.isAncestor(api.store.state.xray, ref.id));
   describers.register("entity.floor", {
     ...entityDescriber,
-    open: (ref, api) => api.xray(ref.id),
-    actions: (ref, api) => [{ label: "X-ray this one", run: () => api.xray(ref.id) }, ...(entityDescriber.actions?.(ref, api) ?? [])],
+    card(ref, api) {
+      const card = entityDescriber.card(ref, api);
+      if (!card || !tile(ref, api)) return card;
+      return { ...card, buttons: [{ label: "Open it ›", hint: "Double-click", run: () => api.xray(ref.id) }, { label: "Pick it on the map ›", run: () => (api.xray(null), api.reveal(ref.id)) }] };
+    },
+    open: (ref, api) => (tile(ref, api) ? api.xray(ref.id) : entityDescriber.open?.(ref, api)),
+    verb: (ref, api) => (tile(ref, api) ? `Click · about ${api.world.entities.get(ref.id)?.raw.name ?? ref.id}` : undefined),
+    actions: (ref, api) => [...(tile(ref, api) ? [{ label: "X-ray this one", run: () => api.xray(ref.id) }] : []), ...(entityDescriber.actions?.(ref, api) ?? [])],
   });
 }
+
+// -- the panel: an X-ray button in the header, and the files ------------------------------
+
+panelActions.register("xray", (target, api) => {
+  if (target.type !== "entity") return null;
+  const id = target.entity.id;
+  const on = api.store.state.xray === id;
+  if (!on && !floorsOf(api.world, id).length) return null;
+  return h("button", { title: on ? "Put it back together (Esc)" : "Pull it apart into its files and symbols (X)", onclick: () => api.xray(on ? null : id) }, on ? "Put back together" : "X-ray");
+});
 
 // -- the panel: the files, for whatever is selected ---------------------------------------
 
@@ -363,16 +350,13 @@ panelSections.register("files", (target, api) => {
   if (target.type !== "entity") return null;
   const id = target.entity.id;
   const floors = floorsOf(api.world, id).filter((f): f is Extract<Floor, { kind: "file" }> => f.kind === "file" && f.measured);
-  const on = api.store.state.xray === id;
-  const canXray = on || floorsOf(api.world, id).length > 0;
-  if (!floors.length && !canXray) return null;
+  // X-ray itself is a button in the header; this section is for the files.
+  if (!floors.length) return null;
   const doc = target.entity.doc;
   return h(
     "section",
     { class: "panel-section xray-files" },
-    h("h3", {}, floors.length ? `Files (${floors.length})` : "Inside"),
-    canXray &&
-      h("button", { class: "ghost small", title: on ? "Put it back together (Esc)" : "Pull it apart into its files and symbols (X)", onclick: () => api.xray(on ? null : id) }, on ? "Put back together" : "X-ray"),
+    h("h3", {}, `Files (${floors.length})`),
     floors.length > 0 &&
       h(
         "div",

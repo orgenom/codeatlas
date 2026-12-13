@@ -81,7 +81,7 @@ describe("marks: the atlas's own content, drawn", () => {
   });
 
   it("puts a crate on a belt for each flow that uses it, and none on a belt no flow uses", () => {
-    const { frame, world } = frameFor();
+    const { frame, world } = frameFor({ strategy: "factory" });
     const crates = frame.marks.filter((m) => m.kind === "crate");
     expect(crates.length).toBeGreaterThan(0);
     for (const crate of crates) {
@@ -97,9 +97,12 @@ describe("marks: the atlas's own content, drawn", () => {
   });
 
   it("gives every drawn belt a port at each end, and lights the crates of the flow being played", () => {
-    const { frame } = frameFor({ flow: { id: "add-todo", step: 0 } });
+    const { frame } = frameFor({ strategy: "factory", flow: { id: "add-todo", step: 0 } });
     const ports = frame.marks.filter((m) => m.kind === "port");
     expect(ports.length).toBe(frame.edges.length * 2);
+    // On a board a link ends on a leg the trace draws itself, so it gets no port and no hatch.
+    const board = frameFor({ strategy: "circuit" }).frame;
+    expect(board.marks.filter((m) => m.kind === "port" || m.kind === "hatch").length).toBe(0);
     const crates = frame.marks.filter((m) => m.kind === "crate");
     expect(crates.filter((c) => c.ref.flow === "add-todo").every((c) => !c.glass)).toBe(true);
   });

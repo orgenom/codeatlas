@@ -5,7 +5,7 @@ import { synthAtlas } from "../bench/synth";
 import { loadAtlas } from "../src/atlas/load";
 import { World } from "../src/atlas/world";
 import "../src/circuit";
-import { FLOORPLAN_FROM, PLAN, planOf } from "../src/circuit/floorplan";
+import { arrayCell, family, FLOORPLAN_FROM, PLAN, planOf } from "../src/circuit/floorplan";
 import "../src/layout/strategies";
 import { strategies, type Placement } from "../src/layout/types";
 import { skins } from "../src/style/skins";
@@ -113,10 +113,10 @@ describe("the floorplan", () => {
 });
 
 /** A board of plain zones, one zone every other zone uses, and a zone of look-alike ports. */
-function boardWorld(): World {
+function boardWorld(beside: string[] = []): World {
   const entities: Record<string, unknown>[] = [{ id: "os", kind: "repository", name: "os" }];
   const relationships: Record<string, unknown>[] = [];
-  const add = (id: string, kind: string, parent: string) => entities.push({ id, kind, name: id.split("/").pop(), parent });
+  const add = (id: string, kind: string, parent: string, name = id.split("/").pop()) => entities.push({ id, kind, name, parent });
   const zones = ["drivers", "fs", "net", "mm", "sound"];
   add("os/shared", "package", "os");
   for (let m = 0; m < 300; m++) add(`os/shared/h${m}`, "module", "os/shared");
@@ -127,6 +127,15 @@ function boardWorld(): World {
       relationships.push({ id: `l${relationships.length}`, kind: "depends_on", from: `os/${zone}/m${m}`, to: `os/shared/h${(m * 7) % 300}` });
     }
   }
+  for (const zone of beside) {
+    add(`os/${zone}`, "package", "os");
+    for (let m = 0; m < 60; m++) add(`os/${zone}/m${m}`, "module", `os/${zone}`);
+  }
+  // A folder of source files the way they come: many of two endings and a few odd ones.
+  add("os/lib", "package", "os");
+  for (let m = 0; m < 20; m++) add(`os/lib/s${m}.c`, "module", "os/lib");
+  for (let m = 0; m < 9; m++) add(`os/lib/s${m}.h`, "module", "os/lib");
+  for (const odd of ["Makefile", "Kconfig", "notes.txt"]) add(`os/lib/${odd.toLowerCase()}`, "module", "os/lib", odd);
   add("os/ports", "package", "os");
   for (const port of ["alpha", "arm", "mips", "ppc", "riscv", "s390", "sparc", "x86"]) {
     add(`os/ports/${port}`, "package", "os/ports");
@@ -140,6 +149,58 @@ function boardWorld(): World {
   world.addDoc(loaded.atlas!);
   return world;
 }
+
+describe("arrays of look-alike parts", () => {
+  it("stands each family of look-alike files together, the odd ones first, and draws its members as cells", () => {
+    const world = boardWorld();
+    const plan = planOf(treeOf(world))!;
+    const order = plan.loose.get("os/lib")!.map((id) => world.entities.get(id)!.raw.name);
+    expect(order.slice(0, 3)).toEqual(["Kconfig", "Makefile", "notes.txt"]);
+    expect(order.slice(3, 23).every((n) => n.endsWith(".c"))).toBe(true);
+    expect(order.slice(23).every((n) => n.endsWith(".h"))).toBe(true);
+    expect(plan.arrays.get("os/lib/s3.c")).toBe("c");
+    expect(plan.arrays.get("os/lib/s3.h")).toBe("h");
+    expect(plan.arrays.has("os/lib/makefile")).toBe(false);
+    // Files with nothing in common but their folder are not an array.
+    expect(plan.arrays.has("os/drivers/m1")).toBe(false);
+    const skin = skins.get("circuit")!;
+    const lookOf = (id: string) => skin.entity!(world.entities.get(id)!.look, world.entities.get(id)!, world);
+    const cell = lookOf("os/lib/s3.c");
+    expect(cell.shape).toBe("cell");
+    expect(lookOf("os/lib/makefile").shape).not.toBe("cell");
+    // A cell fits the room its part has, and members of one family carry the same stripe.
+    const room = plan.cells.get("os/lib")!;
+    expect(Number(cell.params.side)).toBeLessThanOrEqual(Math.min(...room));
+    expect(Number(cell.params.side)).toBeGreaterThan(Math.min(...room) * 0.75);
+    expect(lookOf("os/lib/s7.c").params.stripe).toBe(cell.params.stripe);
+    expect(arrayCell(plan, "os/lib")).toBe(cell.params.side);
+    expect(family("pci.H")).toBe("h");
+    expect(family("Makefile")).toBe("makefile");
+  });
+});
+
+describe("the strip beside the product", () => {
+  it("puts tools, samples and docs in a strip at the end of the board's longer side, clear of the product", () => {
+    const beside = ["tools", "samples", "docs"];
+    const plan = planOf(treeOf(boardWorld(beside)))!;
+    expect([...plan.aside].sort()).toEqual(beside.map((z) => `os/${z}`).sort());
+    const product = ["shared", "drivers", "fs", "net", "mm", "sound", "ports"].map((z) => plan.rect.get(`os/${z}`)!);
+    const edge = Math.max(...product.map((r) => r.x + r.w));
+    for (const zone of beside) {
+      const r = plan.rect.get(`os/${zone}`)!;
+      expect(r.x).toBeGreaterThanOrEqual(edge);
+      expect(r.x + r.w).toBeLessThanOrEqual(plan.board.x + plan.board.w + 1e-6);
+    }
+    // The spine still crosses everything that is product.
+    expect(plan.spine).toBe("os/shared");
+    expect(plan.rect.get("os/shared")!.w).toBeGreaterThan(edge - plan.board.x - 4);
+  });
+
+  it("has no strip when nothing stands beside the product, or when most of the map does", () => {
+    expect(planOf(treeOf(boardWorld()))!.aside.size).toBe(0);
+    expect(planOf(treeOf(synthWorld(3000)))!.aside.size).toBe(0);
+  });
+});
 
 describe("the backplane and card slots", () => {
   it("makes the zone every other zone uses a spine across the board, with zones on both sides", () => {

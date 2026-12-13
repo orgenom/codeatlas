@@ -47,6 +47,9 @@ for (const strategy of ["circuit", "factory"]) {
 
     it("hands out the same marks again, with only their focus changed", () => {
       expect(focused.marks.length).toBe(other.marks.length);
+      // This world has no notes or flows, so its only marks are a factory's doors. A board has none of those: a link
+      // ends on a leg the trace draws (circuit/trace.ts).
+      if (strategy === "circuit") return expect(focused.marks.length).toBe(0);
       expect(focused.marks.length).toBeGreaterThan(100);
       for (let i = 0; i < focused.marks.length; i++) expect(other.marks[i]).toBe(focused.marks[i]);
       // And the focus did change: with a selection, most marks belong to things out of focus.

@@ -23,14 +23,18 @@ import { mixHex, type Theme } from "../style/themes";
 import type { Frame, FrameEdge, FrameEnclosure, FrameNode } from "../view/compose";
 import { cameras, type CameraRig } from "./cameras";
 import { audit, exempt, refKey, tag, type DataRef } from "./dataref";
+import { Outline, RelatedOutlines, RouteLight } from "./highlights";
 import { ExtrasLayer } from "./extrasLayer";
 import { MarksLayer, type MarkAnchors } from "./marksLayer";
 import { InstanceStore, joinParts, partsOf, stillParts, type Parts } from "./instances";
 import { FloorGrid } from "./floorGrid";
+import { readGraphics, type Graphics } from "./graphics";
 import { PathLine } from "./pathline";
 import { PinLayer, type Pin } from "./pins";
+import { seat } from "./pinSlots";
 import { crossings } from "./crossings";
 import { IdPicker } from "./picker";
+import { DEFAULT_FIT, NO_COVERS, arcFlight, fitDirection, frameBox, straightFlight, type Covers, type FitStyle, type Flight } from "./framing";
 
 /**
  * Something drawn over the frame that changes between frames, such as live
@@ -53,8 +57,15 @@ export interface SceneCallbacks {
   onSelect(pick: Pick | null): void;
   /** A right click that did not move: offer what can be done with the thing, at this place on the page. */
   onMenu(pick: Pick | null, x: number, y: number): void;
-  /** Double click: open or close a container. */
+  /** Double click: open a container and fly in, or fly to what was double-clicked. */
   onOpen(pick: Pick): void;
+  /**
+   * Whether a click on this does something new. Where it does not, the pointer stays an arrow and nothing
+   * is outlined (opening-up study, round 14). Leave it out and everything drawn acts.
+   */
+  acts?(pick: Pick): boolean;
+  /** The camera turned: degrees from straight on (as Fit and Home face), clockwise seen from above. For the compass. */
+  onHeading?(degrees: number): void;
   /** A shape was dragged by this much in world space. */
   onDragEnd(id: string, delta: Vec3): void;
   /** A builder threw. The scene drew the neutral shape for its category instead. */
@@ -130,6 +141,8 @@ interface NodeRecord {
   target: THREE.Vector3;
   size: Vec3;
   glass: boolean;
+  /** Glass in its own colour: the rest of an open story. */
+  faint?: boolean;
   animate: (object: THREE.Object3D, t: number) => void;
   /** False for the `none` animation, so a still scene can stop drawing. */
   animated: boolean;
@@ -280,6 +293,11 @@ const DETAIL_STEP = 0.04;
 /** How solid a link nobody cited a source for is drawn: a ghost of its own shape. */
 const INFERRED_OPACITY = 0.4;
 const v3 = (v: Vec3) => new THREE.Vector3(v[0], v[1], v[2]);
+/** How long a double-click fly-in keeps following the shape of what opened. */
+const DIVE_FOLLOW_SECONDS = 3;
+/** Where a drawn thing will stand and how big it will be, to notice when that changes. */
+const shapeKey = (record: { target: THREE.Vector3; size: ArrayLike<number> }) =>
+  [record.target.x, record.target.y, record.target.z, record.size[0], record.size[1], record.size[2]].map((v) => (v ?? 0).toFixed(2)).join(",");
 /** A frame costing more than this is not cheap: looping animations then run at a reduced rate. */
 const CHEAP_FRAME_MS = 4;
 const UNIT_BOX = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1));
@@ -379,8 +397,15 @@ export class SceneView {
   private readonly startLayer = new THREE.Group();
   private readonly raycaster = new THREE.Raycaster();
   private readonly clock = new THREE.Clock();
-  private readonly selectionBox = exempt(new THREE.LineSegments(UNIT_BOX, new THREE.LineBasicMaterial()), "selection");
-  private readonly hoverBox = exempt(new THREE.LineSegments(UNIT_BOX, new THREE.LineBasicMaterial({ transparent: true, opacity: 0.5 })), "hover");
+  // Outlines a few pixels wide at any distance: the selection's, the hovered part's (with a glow), and
+  // for a hovered link the light along its route and rings on the two parts it joins (UI study, round 13).
+  private readonly selectionBox = new Outline("selection", 3);
+  private readonly hoverBox = new Outline("hover", 2.5, 7);
+  private readonly routeLight = new RouteLight();
+  private readonly routeEnds = [new Outline("hover", 2), new Outline("hover", 2)] as const;
+  private readonly relatedBoxes = new RelatedOutlines();
+  /** With a part selected: its neighbours and how each is linked to it. */
+  private related: { id: string; role: "uses" | "usedBy" }[] = [];
   private readonly litBox = exempt(new THREE.LineSegments(UNIT_BOX, new THREE.LineBasicMaterial({ transparent: true })), "flow-highlight");
   private readonly marker = new THREE.Group();
   private readonly marks = new MarksLayer();
@@ -400,7 +425,9 @@ export class SceneView {
   viewFrom: Vec3 = [0.55, 0.35, 1];
   private motion = true;
   /** `started` may lie a moment ahead, while the camera gets to where the trip begins. `seconds` is how long the trip takes, known once the belt is. */
-  private markerState: { edge: string | null; reversed: boolean; at: string; started: number; seconds?: number } | null = null;
+  private markerState: { edge: string | null; reversed: boolean; at: string; started: number; seconds?: number; u?: number } | null = null;
+  /** A flow is being read: only its own step moves. Trains, pulses and the parts' own animations hold still. */
+  private quiet = false;
   /** The marker's caption: which step, and where it really happens. */
   private markerLabel: string | null = null;
   private markerPin!: Pin;
@@ -423,13 +450,25 @@ export class SceneView {
   private establishing = false;
   /** Pixels at the bottom of the view that a panel covers. Framing keeps its subject clear of them. */
   private insetBottom = 0;
-  private cameraMove: { from: THREE.Vector3; to: THREE.Vector3; targetFrom: THREE.Vector3; targetTo: THREE.Vector3; started: number } | null = null;
+  /** How Fit frames the scene (scene/framing.ts). */
+  fitStyle: FitStyle = { ...DEFAULT_FIT };
+  /** What bars and panels cover at the screen's edges, in pixels. The app reads them from the page. */
+  covers: () => Covers = () => NO_COVERS;
+  private cameraMove: { flight: Flight; started: number } | null = null;
+  /** The board top's height, or null until worked out again for a new frame (see floorHeight). */
+  private floorAt: number | null = null;
+  /** A double-click fly-in, followed for a moment in case what opened changes shape (see update). */
+  private diving: { id: string; until: number; shape: string } | null = null;
   private pointer = { x: 0, y: 0, moved: false, down: false, downX: 0, downY: 0 };
   private drag: { id: string; plane: THREE.Plane; offset: THREE.Vector3; start: THREE.Vector3 } | null = null;
   private hovered: string | null = null;
   private hoverRef: Pick | null = null;
+  /** Whether a click on what is hovered does something new: the hand, the outline and the pin follow it. */
+  private hoverActs = false;
   private hoverPinned: string | null = null;
   private hoverEvent: PointerEvent | null = null;
+  /** The last pointer move over the scene, so what is under a still pointer is asked again when the frame changes. */
+  private lastHover: PointerEvent | null = null;
   private running = true;
   private scheme = "";
   /** Set when something changed that the next frame must draw. */
@@ -453,19 +492,27 @@ export class SceneView {
     this.quality = options.quality ?? "auto";
     this.pixelRatio = this.startingRatio();
     this.renderer.setPixelRatio(this.pixelRatio);
+    // A screen reader hears what the canvas is and where the keyboard way through it lives.
+    this.renderer.domElement.setAttribute("role", "img");
+    this.renderer.domElement.setAttribute("aria-label", "3D map of the codebase. Press / to find a part by name, or open Outline in the bar for the same map as a tree.");
     host.append(this.renderer.domElement);
     this.labels.domElement.className = "pin-layer";
     host.append(this.labels.domElement);
     this.pins = new PinLayer(this.labels.domElement);
+    // A name lies over the canvas, so the wheel over a name would do nothing: hand it to the camera.
+    this.labels.domElement.addEventListener("wheel", (event) => {
+      event.preventDefault();
+      this.renderer.domElement.dispatchEvent(new WheelEvent("wheel", event));
+    }, { passive: false });
     this.markerPin = this.pins.make(this.marker.position, "pin-marker", () => {}, () => {});
     this.backLayer.add(this.enclosureLayer, this.floorStore.object);
 
-    this.setCamera(options.camera ?? "free");
+    this.setCamera(options.camera ?? "map");
 
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0x334466, 1.15));
     const sun = new THREE.DirectionalLight(0xffffff, 1.5);
     sun.position.set(6, 12, 8);
-    this.scene.add(sun, this.backLayer, this.edgeLayer, this.store.object, this.nodeLayer, this.startLayer, this.marks.object, this.extras.object, this.selectionBox, this.hoverBox, this.litBox, this.routeLine, this.routeHead, this.marker);
+    this.scene.add(sun, this.backLayer, this.edgeLayer, this.store.object, this.nodeLayer, this.startLayer, this.marks.object, this.extras.object, this.selectionBox, this.hoverBox, this.routeLight, ...this.routeEnds, this.relatedBoxes, this.litBox, this.routeLine, this.routeHead, this.marker);
     this.selectionBox.visible = this.hoverBox.visible = this.litBox.visible = this.marker.visible = this.routeLine.visible = this.routeHead.visible = false;
     this.routeLine.renderOrder = this.routeHead.renderOrder = 8;
     this.routeLine.frustumCulled = false;
@@ -518,13 +565,15 @@ export class SceneView {
 
   /** Switch what the mouse and keys do, keeping the current view. */
   setCamera(name: string): void {
-    const scheme = cameras.getOr(name, "free");
+    const scheme = cameras.getOr(name, "map");
     if (this.scheme === name && this.controls) return;
     const target = this.controls?.target.clone() ?? new THREE.Vector3();
     this.controls?.dispose();
     this.scheme = name;
     this.controls = scheme.create(this.camera, this.renderer.domElement, {
       pointUnder: (x, y) => this.pointUnder(x, y),
+      floor: () => (this.mode === "ground" ? this.floorHeight() : null),
+      middle: () => this.freeMiddle(),
       onGrab: () => {
         // The reader took the camera: stop moving it for them.
         this.cameraMove = null;
@@ -570,6 +619,11 @@ export class SceneView {
     this.setPixelRatio(Math.max(0.75, this.pixelRatio * 0.75));
   }
 
+  /** What is drawing the scene: the graphics card, or the browser's software stand-in. */
+  graphics(): Graphics {
+    return readGraphics(this.renderer.getContext());
+  }
+
   stats(): SceneStats {
     const info = this.renderer.info.render;
     return {
@@ -600,8 +654,11 @@ export class SceneView {
     this.glass = buildContext(theme, this.mode).finish("glass", theme.glass, 1);
     this.store.setGlass(this.glass);
     this.floorStore.setGlass(this.glass);
-    (this.selectionBox.material as THREE.LineBasicMaterial).color.set(theme.tokens.ink ?? "#ffffff");
-    (this.hoverBox.material as THREE.LineBasicMaterial).color.set(theme.tokens.ink ?? "#ffffff");
+    const accent = theme.tokens["accent-1"] ?? theme.tokens.ink ?? "#ffffff";
+    this.selectionBox.color = accent;
+    this.hoverBox.color = accent;
+    this.routeLight.color = theme.tokens.ink ?? "#ffffff";
+    for (const end of this.routeEnds) end.color = theme.tokens.ink ?? "#ffffff";
     (this.litBox.material as THREE.LineBasicMaterial).color.set(theme.tokens.warn ?? "#ffc857");
     (this.routeLine.material as THREE.MeshBasicMaterial).color.set(theme.tokens.warn ?? "#ffc857");
     for (const child of this.marker.children) {
@@ -666,18 +723,24 @@ export class SceneView {
 
   update(frame: Frame): void {
     const first = this.frame === null;
+    // What a click does may have changed (a part opened under a still pointer): ask again on the next draw.
+    if (this.lastHover && this.hovered !== null) {
+      this.hoverEvent = this.lastHover;
+      this.hovered = "\u0000stale";
+    }
     if (frame.mode !== this.mode) {
       this.mode = frame.mode;
       this.applyTheme();
       for (const record of this.enclosures.values()) record.signature = "";
     }
     this.frame = frame;
+    this.quiet = frame.focus === "flow" || frame.marker != null;
     this.info = frame.info;
     this.marks.update(frame.marks);
-    this.extras.update(frame.extras, this.motion);
+    const ctx = buildContext(this.theme, this.mode);
+    this.extras.update(frame.extras, this.motion, ctx);
     this.invalidate();
     this.routesStale = true;
-    const ctx = buildContext(this.theme, this.mode);
     const snap = first || !this.motion;
     this.lodLinks = frame.edges.length > LOD_LINKS;
     this.lodNodes = frame.nodes.length > LOD_NODES;
@@ -686,9 +749,11 @@ export class SceneView {
     // Nodes.
     const seen = new Set<string>();
     this.selected = null;
+    this.related = [];
     for (const node of frame.nodes) {
       seen.add(node.id);
       if (node.selected) this.selected = node.id;
+      if (node.role) this.related.push({ id: node.id, role: node.role });
       let record = this.nodes.get(node.id);
       const signature =
         record && sameAs(record.seen, node.look, node.more ? node.size[1] : -1, node.tint ? node.tint.strength : -1, node.tint ? node.tint.color : "")
@@ -709,13 +774,15 @@ export class SceneView {
       if (snap) record.position.copy(record.target);
       this.placeNode(record);
       if (record.position.distanceToSquared(record.target) > 0) this.unsettled.add(record);
-      if (record.glass !== node.glass) {
-        if (record.root) setGlass(record.inner!, node.glass, this.glass);
-        if (!record.root || record.still) this.store.glass(record.key, node.glass);
+      if (record.glass !== node.glass || Boolean(record.faint) !== Boolean(node.faint)) {
+        if (record.root && record.glass !== node.glass) setGlass(record.inner!, node.glass, this.glass);
+        if (!record.root || record.still) this.store.glass(record.key, node.glass, node.faint);
         record.glass = node.glass;
+        record.faint = node.faint;
       }
       record.name = node.name;
       record.label = node.label;
+      record.pin.badge = node.more && node.inside ? `▸ ${node.inside}` : "";
       this.pins.set(record.pin, node.name, node.label || node.id === this.hoverPinned, node.glass, node.selected);
     }
     if (this.nodes.size > seen.size) for (const id of [...this.nodes.keys()]) if (!seen.has(id)) this.removeNode(id);
@@ -745,6 +812,11 @@ export class SceneView {
         record.glass = enclosure.glass;
       }
       record.pin.dy = enclosure.size[1] / 2;
+      // On a floor an open container is named at its far left corner, where nothing inside it stands.
+      const corner = this.mode === "ground" && enclosure.type === "entity";
+      record.pin.dx = corner ? -enclosure.size[0] / 2 + Math.min(1.2, enclosure.size[0] * 0.25) : 0;
+      record.pin.dz = corner ? -enclosure.size[2] / 2 : 0;
+      if (corner) record.pin.dy = -enclosure.size[1] / 2;
       this.pins.set(record.pin, enclosure.name, enclosure.label, enclosure.glass, enclosure.selected);
     }
     if (this.enclosures.size > seenEnclosures.size) for (const key of [...this.enclosures.keys()]) if (!seenEnclosures.has(key)) this.removeEnclosure(key);
@@ -757,11 +829,11 @@ export class SceneView {
       // "Faint" only shows on a link that is not glass. A glass link keeps what it was built with,
       // so putting a focus on the scene does not rebuild every link in it.
       const faint = edge.glass && record ? record.faint : edge.faint;
-      const flags = (edge.directed ? 1 : 0) | (faint ? 2 : 0) | (edge.selected ? 4 : 0) | (edge.inferred ? 8 : 0);
+      const flags = (edge.directed ? 1 : 0) | (faint ? 2 : 0) | (edge.selected ? 4 : 0) | (edge.inferred ? 8 : 0) | (edge.role === "uses" ? 16 : edge.role === "usedBy" ? 32 : 0);
       const signature =
         record && sameAs(record.seen, edge.look, edge.bundle, flags, frame.routing)
           ? record.signature
-          : `${lookKey(edge.look)}|${edge.bundle}|${edge.directed ? 1 : 0}${faint ? 1 : 0}${edge.selected ? 1 : 0}${edge.inferred ? 1 : 0}|${frame.routing}`;
+          : `${lookKey(edge.look)}|${edge.bundle}|${edge.directed ? 1 : 0}${faint ? 1 : 0}${edge.selected ? 1 : 0}${edge.inferred ? 1 : 0}${edge.role ?? ""}|${frame.routing}`;
       if (!record || record.signature !== signature) {
         const previous = record;
         record = this.buildEdge(faint === edge.faint ? edge : { ...edge, faint }, signature);
@@ -839,10 +911,21 @@ export class SceneView {
     }
     if (marker) for (const part of [this.marker, this.routeLine, this.routeHead]) tag(part, { type: "step", id: marker.flow, part: "marker", index: marker.step, flow: marker.flow });
 
+    // Links may have been routed again: the story's routes follow them.
+    if (this.storyRouteWish.length) this.buildStoryRoutes();
+
     this.viewFrom = frame.viewFrom;
+    this.floorAt = null;
     this.store.prune();
     this.floorStore.prune();
     if (first) this.fit(false);
+    // An opened container can take its shape a moment after the double-click (routes come back,
+    // a big board is planned again): the camera follows the shape it ends up with.
+    if (this.diving) {
+      const record = this.enclosures.get(`entity:${this.diving.id}`) ?? this.nodes.get(this.diving.id);
+      if (!record || this.clock.getElapsedTime() > this.diving.until) this.diving = null;
+      else if (shapeKey(record) !== this.diving.shape) this.diveTo(this.diving.id, this.diving.until);
+    }
   }
 
   private originFor(id: string, frame: Frame): THREE.Vector3 | null {
@@ -1066,7 +1149,13 @@ export class SceneView {
     const opacity = Number(params.opacity ?? 1) * (ghost ? INFERRED_OPACITY : 1) * (edge.faint ? 0.45 : 1);
     if (opacity !== Number(params.opacity ?? 1)) params = { ...params, opacity: +opacity.toFixed(3) };
     if (selected) params = { ...params, color: this.theme.tokens.ink ?? "#ffffff" };
+    // A selected part's links: what it uses in amber, what uses it in teal.
+    else if (edge.role) params = { ...params, color: this.roleColor(edge.role), ...(params.rail ? { rail: this.roleColor(edge.role) } : {}) };
     return params;
+  }
+
+  private roleColor(role: "uses" | "usedBy"): string {
+    return (role === "uses" ? this.theme.tokens["accent-4"] : this.theme.tokens["accent-3"]) ?? "#ffffff";
   }
 
   private buildConnector(edge: FrameEdge, params: Record<string, string | number | boolean>, context: ConnectorContext): Connector {
@@ -1378,7 +1467,7 @@ export class SceneView {
       const y = this.mode === "ground" ? box.position.y - box.size[1] / 2 + 0.04 : box.position.y;
       record.root.position.set(box.position.x - box.size[0] / 2 - 0.3, y, box.position.z);
       record.chevrons.forEach((mesh, i) => {
-        const wave = this.motion ? 0.45 + 0.55 * Math.max(0, Math.sin(t * 3.2 - i * 0.9)) : 0.9;
+        const wave = this.motion && !this.quiet ? 0.45 + 0.55 * Math.max(0, Math.sin(t * 3.2 - i * 0.9)) : 0.9;
         (mesh.material as THREE.MeshBasicMaterial).opacity = record.glass ? 0.12 : record.primary ? wave : 0.4;
       });
     }
@@ -1523,38 +1612,160 @@ export class SceneView {
     return record ? { position: record.position, size: record.size } : null;
   }
 
-  private moveCamera(position: THREE.Vector3, target: THREE.Vector3, animate: boolean): void {
+  /**
+   * Take the camera to a view. `travel` is how: the camera scheme's own
+   * (up, across and down for the map camera) unless the caller needs the
+   * straight 0.8 s trip, as a story's beats do, whose timing counts on it.
+   */
+  private moveCamera(position: THREE.Vector3, target: THREE.Vector3, animate: boolean, travel?: "straight" | "arc"): void {
     this.invalidate();
     if (!animate || !this.motion) {
       this.controls.setView(position, target);
       this.cameraMove = null;
       return;
     }
-    this.cameraMove = {
-      from: this.camera.position.clone(),
-      to: position,
-      targetFrom: this.controls.target.clone(),
-      targetTo: target,
-      started: this.clock.getElapsedTime(),
-    };
+    const from = { position: this.camera.position.toArray() as Vec3, target: this.controls.target.toArray() as Vec3 };
+    const to = { position: position.toArray() as Vec3, target: target.toArray() as Vec3 };
+    const flight = (travel ?? this.controls.travel ?? "straight") === "arc" ? arcFlight(from, to, this.camera.fov) : straightFlight(from, to);
+    this.cameraMove = { flight, started: this.clock.getElapsedTime() };
   }
 
-  /** Frame the whole scene. */
-  fit(animate = true): void {
+  /** The height of the board top: the lowest bottom of anything drawn. Worked out once per frame of data. */
+  private floorHeight(): number | null {
+    if (this.floorAt !== null) return Number.isFinite(this.floorAt) ? this.floorAt : null;
+    let y = Infinity;
+    for (const record of this.enclosures.values()) y = Math.min(y, record.target.y - record.size[1] / 2);
+    for (const record of this.nodes.values()) y = Math.min(y, record.target.y - record.size[1] / 2);
+    this.floorAt = y;
+    return Number.isFinite(y) ? y : null;
+  }
+
+  /** The middle of the part of the view no bar or panel covers, in client pixels. */
+  private freeMiddle(): [number, number] {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const c = this.covers();
+    const bottom = Math.max(c.bottom, this.insetBottom);
+    return [rect.left + (c.left + rect.width - c.right) / 2, rect.top + (c.top + rect.height - bottom) / 2];
+  }
+
+  /** The direction Fit and Home look from, for the map as it stands now. */
+  private straightOn(): THREE.Vector3 | null {
+    const box = new THREE.Box3();
+    for (const record of this.nodes.values()) box.expandByPoint(record.target);
+    for (const record of this.enclosures.values()) {
+      const half = v3(record.size).multiplyScalar(0.5);
+      box.expandByPoint(record.target.clone().sub(half)).expandByPoint(record.target.clone().add(half));
+    }
+    if (box.isEmpty()) return null;
+    const style: FitStyle = this.mode === "ground" ? this.fitStyle : { ...this.fitStyle, turn: "layout", tilt: null };
+    return v3(fitDirection(style, this.viewFrom, box.min.toArray() as Vec3, box.max.toArray() as Vec3));
+  }
+
+  /**
+   * Turn back to straight on (pick 11B): the direction and tilt Fit uses,
+   * around the spot in the middle of the view, at the same distance. The
+   * camera does not travel anywhere else.
+   */
+  squareUp(): void {
+    const direction = this.straightOn();
+    if (!direction) return;
+    const [x, y] = this.freeMiddle();
+    const spot = this.pointUnder(x, y) ?? this.controls.target.clone();
+    const distance = Math.max(2, this.camera.position.distanceTo(spot));
+    this.moveCamera(spot.clone().addScaledVector(direction, distance), spot, true, "straight");
+  }
+
+  /** Degrees the camera is turned from straight on, clockwise seen from above. */
+  heading(): number {
+    const direction = this.straightOn();
+    const look = this.camera.position.clone().sub(this.controls.target);
+    if (!direction) return 0;
+    const a = Math.atan2(direction.x, direction.z);
+    const b = Math.atan2(look.x, look.z);
+    return ((((b - a) * 180) / Math.PI + 540) % 360) - 180;
+  }
+
+  /**
+   * Fly in to one thing (double-click, pick 9C): the whole of it, as large as
+   * fits in the part of the view no bar or panel covers, with a little room
+   * around it. The camera keeps looking from the side it was on, but never
+   * flatter than 25 degrees, so the inside of an opened container is seen.
+   */
+  diveTo(id: string, until = this.clock.getElapsedTime() + DIVE_FOLLOW_SECONDS): void {
+    // An opened container is drawn as its enclosure; the closed box may still be fading out.
+    const record = this.enclosures.get(`entity:${id}`) ?? this.nodes.get(id);
+    if (!record) return;
+    this.diving = { id, until, shape: shapeKey(record) };
+    const half = v3(record.size).multiplyScalar(0.5);
+    const lo = record.target.clone().sub(half).toArray() as Vec3;
+    const hi = record.target.clone().add(half).toArray() as Vec3;
+    const direction = this.camera.position.clone().sub(this.controls.target).normalize();
+    const lowest = Math.sin((25 * Math.PI) / 180);
+    if (this.mode === "ground" && direction.y < lowest) {
+      const flat = Math.hypot(direction.x, direction.z) || 1;
+      const k = Math.cos((25 * Math.PI) / 180) / flat;
+      direction.set(direction.x * k, lowest, direction.z * k);
+    }
+    const covers = { ...this.covers() };
+    covers.bottom = Math.max(covers.bottom, this.insetBottom);
+    const view = frameBox({
+      lo,
+      hi,
+      direction: direction.toArray() as Vec3,
+      fov: this.camera.fov,
+      width: this.host.clientWidth,
+      height: this.host.clientHeight,
+      covers,
+      margin: 0.1,
+    });
+    this.moveCamera(v3(view.position), v3(view.target), true);
+  }
+
+
+  /**
+   * Frame the whole scene: as large as fits in the part of the screen no bar
+   * or panel covers, centred there, seen from the direction the fit style
+   * asks for (scene/framing.ts).
+   */
+  fit(animate = true, onlyIfSpills = false): void {
     const box = new THREE.Box3();
     const grow = (target: THREE.Vector3, size: Vec3) =>
       box.expandByPoint(target.clone().sub(v3(size).multiplyScalar(0.5))).expandByPoint(target.clone().add(v3(size).multiplyScalar(0.5)));
     for (const record of this.nodes.values()) grow(record.target, record.size);
     for (const record of this.enclosures.values()) grow(record.target, record.size);
     if (box.isEmpty()) return;
-    const sphere = box.getBoundingSphere(new THREE.Sphere());
-    const from = v3(this.viewFrom);
-    const aspect = Math.min(1, this.camera.aspect);
-    // A grounded scene is flat, so the sphere around it overstates what has to fit.
-    const snug = this.mode === "ground" ? 0.82 : 1.05;
-    const distance = (sphere.radius / Math.sin((this.camera.fov * Math.PI) / 360)) * (snug / aspect);
-    const view = this.aim(sphere.center, from.normalize(), distance);
-    this.moveCamera(view.position, view.target, animate);
+    if (onlyIfSpills && !this.cameraMove && this.boxOnScreen(box)) return;
+    const lo = box.min.toArray() as Vec3;
+    const hi = box.max.toArray() as Vec3;
+    // A floating scene has no floor to square up to: it keeps the layout's own direction.
+    const style: FitStyle = this.mode === "ground" ? this.fitStyle : { ...this.fitStyle, turn: "layout", tilt: null };
+    const covers = style.avoidCovers ? { ...this.covers() } : { ...NO_COVERS };
+    covers.bottom = Math.max(covers.bottom, this.insetBottom);
+    const view = frameBox({
+      lo,
+      hi,
+      direction: fitDirection(style, this.viewFrom, lo, hi),
+      fov: this.camera.fov,
+      width: this.host.clientWidth,
+      height: this.host.clientHeight,
+      covers,
+      margin: style.margin,
+    });
+    this.moveCamera(v3(view.position), v3(view.target), animate);
+  }
+
+  /** Whether every corner of a box is on screen, clear of bars and panels. */
+  private boxOnScreen(box: THREE.Box3): boolean {
+    const c = this.covers();
+    const [W, H] = [this.host.clientWidth, this.host.clientHeight];
+    const bottom = Math.max(c.bottom, this.insetBottom);
+    for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) {
+      const p = new THREE.Vector3(x, y, z).project(this.camera);
+      if (p.z > 1) return false;
+      const [sx, sy] = [((p.x + 1) / 2) * W, ((1 - p.y) / 2) * H];
+      if (sx < c.left || sx > W - c.right || sy < c.top || sy > H - bottom) return false;
+    }
+    return true;
   }
 
   /** Bring one thing to the middle of the view, keeping the viewing direction. */
@@ -1667,12 +1878,18 @@ export class SceneView {
     const wide = (Math.max(near, sphere.radius + near * 0.6) / sin) * 1.25;
     const view = this.aim(sphere.center, raised(direction, 16), wide);
     this.establishing = true;
-    this.moveCamera(view.position, view.target, true);
+    this.moveCamera(view.position, view.target, true, "straight");
     this.buildRoute(points, length, wide * 0.011);
     this.route = { points, started: now + CAMERA_SECONDS * 0.45, until: now + hold };
 
     // Ride, then settle: set up here, played by the render loop.
     this.chase = { distance: (near / sin) * 1.9, direction, blend: null, dest: dest.target.clone(), settle: (near / sin) * 1.5 };
+  }
+
+  /** The flow step being shown: its link, which way along it, and how far the marker has come (1 once it rests). */
+  stepTravel(): { edge: string | null; reversed: boolean; at: string; u: number } | null {
+    const state = this.markerState;
+    return state ? { edge: state.edge, reversed: state.reversed, at: state.at, u: state.u ?? 0 } : null;
   }
 
   /** Seconds until the flow marker reaches the step it is travelling to. Zero when it is resting. */
@@ -1721,6 +1938,93 @@ export class SceneView {
     this.routePoints = even;
   }
   private routePoints: THREE.Vector3[] = [];
+
+  /** A ribbon a little above a route, as triangles, in travel order. */
+  private ribbon(points: THREE.Vector3[], width: number, lift = 0.14): THREE.BufferGeometry {
+    const half = Math.max(0.05, width) / 2;
+    const position = new Float32Array(points.length * 6);
+    const index: number[] = [];
+    const up = new THREE.Vector3(0, 1, 0);
+    const side = new THREE.Vector3(1, 0, 0);
+    const along = new THREE.Vector3();
+    for (let i = 0; i < points.length; i++) {
+      along.subVectors(points[Math.min(points.length - 1, i + 1)]!, points[Math.max(0, i - 1)]!);
+      const flat = new THREE.Vector3().crossVectors(along, up);
+      if (flat.lengthSq() > 1e-8) side.copy(flat.normalize());
+      const p = points[i]!;
+      position.set([p.x - side.x * half, p.y + lift, p.z - side.z * half, p.x + side.x * half, p.y + lift, p.z + side.z * half], i * 6);
+      if (i) index.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2 - 1, i * 2 + 1, i * 2);
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.BufferAttribute(position, 3));
+    geometry.setIndex(index);
+    return geometry;
+  }
+
+  /** What the open story asked to have drawn: each route is a list of links, with a colour and how strong. */
+  private storyRouteWish: { links: { key: string; reversed: boolean }[]; color: string; opacity: number }[] = [];
+  private readonly storyRoutes = new THREE.Group();
+
+  /**
+   * Draw a story's routes on the map and keep them until told otherwise: the
+   * chapter being read, bright, and the one before it, faint. They follow the
+   * links if those are routed again. An empty list takes them away.
+   */
+  setStoryRoutes(routes: { links: { key: string; reversed: boolean }[]; color: string; opacity: number }[]): void {
+    this.storyRouteWish = routes;
+    this.buildStoryRoutes();
+  }
+
+  private buildStoryRoutes(): void {
+    if (!this.storyRoutes.parent) {
+      this.storyRoutes.renderOrder = 7;
+      this.scene.add(this.storyRoutes);
+    }
+    for (const child of [...this.storyRoutes.children]) {
+      const mesh = child as THREE.Mesh;
+      mesh.geometry.dispose();
+      (mesh.material as THREE.Material).dispose();
+      this.storyRoutes.remove(mesh);
+    }
+    // As wide as a link reads from the distance the whole scene is seen at, so it is a line and not a road.
+    const box = new THREE.Box3();
+    for (const record of this.nodes.values()) box.expandByPoint(record.target);
+    const width = box.isEmpty() ? 0.2 : Math.max(0.12, Math.min(0.5, box.getSize(new THREE.Vector3()).length() * 0.0018));
+    for (const route of this.storyRouteWish) {
+      const material = new THREE.MeshBasicMaterial({ color: route.color, transparent: true, opacity: route.opacity, depthTest: false, side: THREE.DoubleSide });
+      for (const link of route.links) {
+        const edge = this.edges.get(link.key);
+        if (!edge) continue;
+        const points: THREE.Vector3[] = [];
+        for (let i = 0; i <= 32; i++) points.push(this.pointOn(edge, link.reversed ? 1 - i / 32 : i / 32, new THREE.Vector3()));
+        const mesh = new THREE.Mesh(this.ribbon(points, width * (route.opacity < 0.5 ? 0.7 : 1), 0.1), material);
+        mesh.renderOrder = 7;
+        mesh.frustumCulled = false;
+        // Drawn over a link, it stands for that link: clicking it is clicking the link.
+        tag(mesh, { type: "edge", id: link.key });
+        this.storyRoutes.add(mesh);
+      }
+    }
+    this.invalidate();
+  }
+
+  /**
+   * Where a thing is on screen, in page pixels: the middle of its top, and about
+   * how wide it looks. Null when it is not drawn or is behind the camera.
+   */
+  screenOf(id: string): { x: number; y: number; r: number } | null {
+    const box = this.boxOf(id);
+    if (!box) return null;
+    const top = box.position.clone();
+    top.y += box.size[1] / 2;
+    const p = top.clone().project(this.camera);
+    if (p.z > 1) return null;
+    const side = top.clone();
+    side.x += Math.max(box.size[0], box.size[2]) / 2;
+    const q = side.project(this.camera);
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    return { x: rect.left + ((p.x + 1) / 2) * rect.width, y: rect.top + ((1 - p.y) / 2) * rect.height, r: Math.max(6, (Math.abs(q.x - p.x) / 2) * rect.width) };
+  }
 
   private clearRoute(): void {
     if (this.route || this.routeLine.visible) this.invalidate();
@@ -1817,10 +2121,8 @@ export class SceneView {
     const hit = this.hitNode();
     if (hit) return hit.point;
     if (this.mode !== "ground" || !this.frame) return null;
-    let y = Infinity;
-    for (const record of this.enclosures.values()) y = Math.min(y, record.target.y - record.size[1] / 2);
-    for (const record of this.nodes.values()) y = Math.min(y, record.target.y - record.size[1] / 2);
-    if (!Number.isFinite(y)) return null;
+    const y = this.floorHeight();
+    if (y == null) return null;
     const point = this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), new THREE.Vector3());
     // A grazing ray meets the floor far away, which would make one scroll step a leap.
     return point && point.distanceTo(this.camera.position) < 600 ? point : null;
@@ -1855,15 +2157,18 @@ export class SceneView {
   private hover(): void {
     const event = this.hoverEvent!;
     this.hoverEvent = null;
+    this.lastHover = event;
     const pick = this.pick(event);
     const key = refKey(pick);
     this.hoverRef = pick;
-    this.renderer.domElement.style.cursor = pick ? "pointer" : "";
+    if (key !== this.hovered) this.hoverActs = Boolean(pick) && (this.callbacks.acts?.(pick!) ?? true);
+    this.renderer.domElement.style.cursor = pick && this.hoverActs ? "pointer" : "";
     if (key !== this.hovered || pick) this.callbacks.onHover(pick, event.clientX, event.clientY);
     if (key === this.hovered) return;
     this.hovered = key;
     this.invalidate(); // The box around what is hovered has to be redrawn.
-    const entity = pick?.type === "entity" ? pick.id : null;
+    // A part whose click does nothing new (the opened part's own die) does not pop its name pin over itself.
+    const entity = pick?.type === "entity" && this.hoverActs ? pick.id : null;
     if (entity === this.hoverPinned) return;
     for (const id of [this.hoverPinned, entity]) {
       const record = id ? this.nodes.get(id) : null;
@@ -1929,7 +2234,7 @@ export class SceneView {
     });
     dom.addEventListener("pointercancel", () => (this.pointer.down = false));
     dom.addEventListener("pointerleave", () => {
-      this.hoverEvent = null;
+      this.hoverEvent = this.lastHover = null;
       if (this.hovered === null) return;
       this.hovered = null;
       this.hoverRef = null;
@@ -2000,7 +2305,8 @@ export class SceneView {
 
     // Ease things towards where the layout put them.
     let moving = Boolean(this.drag);
-    let animated = this.motion && (Boolean(this.markerState) || this.marks.moving || this.overlays.some((o) => o.active) || [...this.starts.values()].some((s) => s.primary && !s.glass));
+    const calm = this.motion && !this.quiet;
+    let animated = this.motion && (Boolean(this.markerState) || this.overlays.some((o) => o.active) || (calm && (this.marks.moving || [...this.starts.values()].some((s) => s.primary && !s.glass))));
     // Only what is still on its way is visited, however much the scene holds.
     if (!this.drag) {
       for (const record of this.unsettled) {
@@ -2014,16 +2320,13 @@ export class SceneView {
         moving = true;
       }
     }
-    if (this.motion && !animated) for (const record of this.lively) if (!record.glass) { animated = true; break; }
+    if (calm && !animated) for (const record of this.lively) if (!record.glass) { animated = true; break; }
 
     let cameraMoved = false;
     if (this.cameraMove) {
-      const k = Math.min(1, (t - this.cameraMove.started) / CAMERA_SECONDS);
-      const s = k * k * (3 - 2 * k);
-      this.controls.setView(
-        this.scratchA.lerpVectors(this.cameraMove.from, this.cameraMove.to, s).clone(),
-        new THREE.Vector3().lerpVectors(this.cameraMove.targetFrom, this.cameraMove.targetTo, s),
-      );
+      const k = Math.min(1, (t - this.cameraMove.started) / this.cameraMove.flight.seconds);
+      const view = this.cameraMove.flight.at(k);
+      this.controls.setView(v3(view.position), v3(view.target));
       if (k >= 1) this.cameraMove = null;
       cameraMoved = true;
     }
@@ -2045,11 +2348,12 @@ export class SceneView {
           // Settle: end close on the place the step happens.
           this.chase = null;
           const rest = this.aim(chase.dest, chase.direction, chase.settle);
-          this.moveCamera(rest.position, rest.target, true);
+          this.moveCamera(rest.position, rest.target, true, "straight");
         }
       }
     }
     cameraMoved = this.controls.update(dt) || cameraMoved;
+    if (cameraMoved && this.callbacks.onHeading) this.callbacks.onHeading(this.heading());
 
     const changed = this.dirty || moving || cameraMoved;
     let draw = changed;
@@ -2065,7 +2369,7 @@ export class SceneView {
     this.dirty = false;
     this.lastAnimated = started;
 
-    if (animated) {
+    if (animated && calm) {
       for (const record of this.lively) {
         if (record.glass) continue;
         record.animate(record.inner!, t * record.speed);
@@ -2080,12 +2384,25 @@ export class SceneView {
     // Marks sit on stations and belts, so they are placed again when either moved.
     if (moving || this.anchorsMoved) this.marks.invalidate();
     this.anchorsMoved = false;
-    this.marks.place(t, this.camera.position, this.anchors, { motion: this.motion, all: this.info });
+    this.marks.place(t, this.camera.position, this.anchors, { motion: calm, all: this.info });
     for (const overlay of this.overlays) overlay.place(t, this.anchors, this.camera.position, this.motion);
 
-    this.placeHighlight(this.selectionBox, this.selected, 1.12, 0);
-    const hovered = this.hoverRef?.type === "entity" || this.hoverRef?.type === "start" ? this.hoverRef.id : null;
-    this.placeHighlight(this.hoverBox, hovered !== this.selected ? hovered : null, 1.06, 0);
+    this.placeOutline(this.selectionBox, this.selected, 1.12);
+    const ref = this.hoverActs ? this.hoverRef : null;
+    const whole = (ref?.type === "entity" && (ref.part ?? "body") === "body") || ref?.type === "start";
+    const hovered = whole ? ref!.id : null;
+    // A spot inside an opened part (a pad, a note, a file plate) is outlined itself, not the part it is in.
+    const spot = ref && !whole ? this.extras.boxOf(ref) : null;
+    if (spot) this.hoverBox.over(spot.position, spot.size, 1.0);
+    else this.placeOutline(this.hoverBox, hovered !== this.selected ? hovered : null, 1.06);
+    this.placeRouteLight();
+    const accent = this.theme.tokens["accent-1"] ?? "#ffffff";
+    this.relatedBoxes.show(
+      [...(this.pointed.length ? this.pointed : this.related)].flatMap(({ id, role }) => {
+        const box = id === this.selected && !this.pointed.length ? null : this.boxOf(id);
+        return box ? [{ position: box.position, size: box.size, color: role ? this.roleColor(role) : accent }] : [];
+      }),
+    );
     this.placeHighlight(this.litBox, this.frame?.marker?.at ?? null, 1.2, t);
     this.placeMarker(t);
     this.placeRoute(t);
@@ -2152,25 +2469,52 @@ export class SceneView {
   };
 
   /**
-   * Hide the less important of any two pins that overlap. Selected pins win,
-   * then shape names, then enclosure names. Runs a few times a second.
+   * Give every name a place of its own (see pinSlots): one that overlaps a
+   * more important name moves aside, and is hidden only when it has nowhere
+   * to go. Selected pins win, then shape names, then enclosure names. Runs a
+   * few times a second.
    */
   private declutterPins(): void {
     const rank = (el: HTMLElement) =>
       el.classList.contains("is-selected") || el.classList.contains("pin-start") ? 0 : el.classList.contains("pin-enclosure") ? 2 : 1;
-    const pins = this.pins
-      .visible()
-      .filter((pin) => pin.element?.isConnected && pin.element.style.display !== "none")
-      .map((pin) => ({ el: pin.element!, rect: pin.element!.getBoundingClientRect() }))
-      .sort((a, b) => rank(a.el) - rank(b.el));
-    const kept: DOMRect[] = [];
-    for (const { el, rect } of pins) {
-      const clash = kept.some(
-        (k) => rect.left < k.right + 4 && rect.right > k.left - 4 && rect.top < k.bottom + 2 && rect.bottom > k.top - 2,
-      );
-      el.classList.toggle("is-crowded", clash);
-      if (!clash) kept.push(rect);
+    const pins = this.pins.visible().filter((pin) => pin.element?.isConnected && pin.element.style.display !== "none");
+    const names = pins.map((pin) => {
+      const el = pin.element!;
+      const rect = el.getBoundingClientRect();
+      return { x: pin.x, y: pin.y, width: rect.width, height: rect.height, rank: rank(el), was: el.classList.contains("is-crowded") ? -1 : pin.slot };
+    });
+    seat(names).forEach((slot, i) => {
+      const pin = pins[i]!;
+      pin.element!.classList.toggle("is-crowded", slot < 0);
+      if (slot >= 0) this.pins.seat(pin, slot);
+    });
+  }
+
+  /** Parts outlined for a panel beside the map (the matrix): its own colour, or the selection's two. */
+  private pointed: { id: string; role?: "uses" | "usedBy" }[] = [];
+
+  highlight(items: { id: string; role?: "uses" | "usedBy" }[] | null): void {
+    this.pointed = items ?? [];
+    this.invalidate();
+  }
+
+  private placeOutline(box: Outline, id: string | null, grow: number): void {
+    const target = id ? this.boxOf(id) : null;
+    if (target) box.over(target.position, target.size, grow);
+    else box.visible = false;
+  }
+
+  /** The link under the pointer (or the link a hovered port belongs to) lights along its route, and its two ends get rings. */
+  private placeRouteLight(): void {
+    const ref = this.hoverRef;
+    const record = ref?.type === "edge" ? this.edges.get(ref.id) : undefined;
+    if (!record || record.glass) {
+      if (this.routeLight.visible) this.routeLight.hide();
+      for (const end of this.routeEnds) end.visible = false;
+      return;
     }
+    this.routeLight.along(ref!.id, record.line.points);
+    [record.edge.a, record.edge.b].forEach((id, i) => this.placeOutline(this.routeEnds[i]!, id, 1.1));
   }
 
   private placeHighlight(box: THREE.LineSegments, id: string | null, grow: number, t: number): void {
@@ -2208,8 +2552,10 @@ export class SceneView {
     const progress = this.motion ? Math.min(1, Math.max(0, (t - state.started) / state.seconds)) : 1;
     if (edge && progress < 1) {
       const eased = progress * progress * (3 - 2 * progress);
+      state.u = eased;
       this.pointOn(edge, state.reversed ? 1 - eased : eased, this.marker.position);
     } else {
+      state.u = 1;
       this.marker.position.copy(rest);
     }
     // Never smaller than a readable dot, however far the camera is.
@@ -2261,6 +2607,7 @@ export class SceneView {
     this.forgetEdgeFinishes();
     for (const template of this.nodeTemplates.values()) disposeShared(template.source);
     this.badge?.dispose();
+    for (const o of [this.selectionBox, this.hoverBox, this.routeLight, ...this.routeEnds, this.relatedBoxes]) o.dispose();
     this.marks.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();

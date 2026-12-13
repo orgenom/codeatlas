@@ -1,6 +1,7 @@
 // From view state to a frame: a plain description of exactly what is on
 // screen, with every position, look and emphasis decided. The scene stage only
 // draws frames, so everything here can be tested without a browser.
+import { xrayStyles } from "../xray/styles";
 import type { World } from "../atlas/world";
 import { routers, type RouteRequest, type RouteScene } from "../layout/routing";
 import { bounds, strategies, type Placement, type Strategy, type Vec3 } from "../layout/types";
@@ -30,6 +31,8 @@ export interface FrameNode {
   size: Vec3;
   /** Outside the current focus, so drawn as glass. */
   glass: boolean;
+  /** Glass, but part of what is being read (the rest of an open story): drawn as glass in its own colour. */
+  faint?: boolean;
   label: boolean;
   /** Has something inside that is not shown: closed children or an unloaded child atlas. */
   more: boolean;
@@ -40,7 +43,12 @@ export interface FrameNode {
   tint: { color: string; strength: number } | null;
   /** How many things are inside, shown or not. The badge on a closed container stands for this. */
   inside: number;
+  /** With a part selected: this part is one it uses, or one that uses it. Drawn as an outline in that colour. */
+  role?: Related;
 }
+
+/** How a part or link stands to the selected part: it is used by the selection, or it uses the selection. */
+export type Related = "uses" | "usedBy";
 
 export interface FrameEnclosure {
   key: string;
@@ -75,6 +83,8 @@ export interface FrameEdge {
   selected: boolean;
   /** No link in the bundle cites a source, so it is drawn dashed. */
   inferred: boolean;
+  /** With a part selected: a link from it (what it uses) or into it (what uses it). Drawn in that colour. */
+  role?: Related;
   /** The route the layout worked out, or null to draw the link straight between its ends. */
   path: Vec3[] | null;
   /** One of the picked thing's own links, drawn on top of merged ones. */
@@ -147,7 +157,7 @@ export interface Frame {
   /** Which facts drive height, base and colour right now, and the legend for them. */
   encoding: Encoding;
   /** Why most of the scene is glass, when it is: a flow, a selection, a trace or a filter. */
-  focus: "flow" | "selection" | "trace" | "filter" | null;
+  focus: "flow" | "selection" | "trace" | "filter" | "xray" | null;
   /** How many entities the filter matched, or null with no filter. */
   matched: number | null;
   /** Info mode: every mark is drawn whatever the distance. */
@@ -279,9 +289,17 @@ function focusOf(
         focus.edges.add(edge.key);
         focus.entities.add(edge.a).add(edge.b);
       }
+      // The whole flow is the chapter being read: its places and links stay solid, the step itself is lit.
+      for (const other of flow.steps) {
+        const there = nearestVisible(world, visible, other.at);
+        if (there) focus.entities.add(there);
+        const link = other.via != null ? bundles.find((b) => b.rels.includes(other.via!)) : undefined;
+        if (link) focus.edges.add(link.key);
+      }
       return {
         focus,
-        marker: { flow: flow.id, step: Math.min(flow.steps.length, state.flow!.step), edge: edge?.key ?? null, reversed: edge ? edge.a === at : false, at, inside: at !== step.at, label: at !== step.at ? `${Math.min(flow.steps.length, state.flow!.step)} · ${world.entities.get(step.at)?.raw.name ?? step.at}` : String(Math.min(flow.steps.length, state.flow!.step)) },
+        // No number on the marker: the dock says where in the story this is, once. Only a place hidden inside `at` is named.
+        marker: { flow: flow.id, step: Math.min(flow.steps.length, state.flow!.step), edge: edge?.key ?? null, reversed: edge ? edge.a === at : false, at, inside: at !== step.at, label: at !== step.at ? (world.entities.get(step.at)?.raw.name ?? step.at) : undefined },
         why: "flow",
       };
     }
@@ -295,6 +313,14 @@ function focusOf(
       if (edge) focus.edges.add(edge.key);
     }
     return { focus, marker: null, why: "flow" };
+  }
+
+  // An opened part: its neighbours are glass until it is put back (opening-up pick 8B). Its links stay
+  // solid, so a gold pad's trace can still be followed to the part at the other end.
+  if (state.xray && visible.has(state.xray)) {
+    focus.entities.add(state.xray);
+    for (const bundle of bundles) if (bundle.a === state.xray || bundle.b === state.xray) focus.edges.add(bundle.key);
+    return { focus, marker: null, why: "xray" };
   }
 
   // A trace: everything a thing feeds, or everything that feeds it.
@@ -438,6 +464,31 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
         })
       : base;
   const { focus, marker, why, matched } = focusOf(world, state, visible, bundles);
+  // A selected part's links and neighbours say which way they run: what it uses, and what uses it.
+  const related = new Map<string, Related>();
+  const linkRole = new Map<string, Related>();
+  if (why === "selection" && state.selection?.type === "entity") {
+    const at = state.selection.id;
+    for (const b of bundles) {
+      if (b.a === b.b) continue;
+      if (b.a === at) {
+        linkRole.set(b.key, "uses");
+        if (!related.has(b.b)) related.set(b.b, "uses");
+      } else if (b.b === at) {
+        linkRole.set(b.key, "usedBy");
+        if (!related.has(b.a)) related.set(b.a, "usedBy");
+      }
+    }
+  }
+  // Reading a flow under a filter (a story lends one): what the filter matches is faint, not glass.
+  // So a story reads in three levels: the step lit, its chapter solid, the rest of the story faint.
+  const faint = new Set<string>();
+  if (why === "flow" && state.filter) {
+    for (const id of matchFilter(world, state.filter) ?? []) {
+      const at = nearestVisible(world, visible, id);
+      if (at) faint.add(at);
+    }
+  }
 
   // A focused container keeps everything inside it solid.
   const solid = new Set(focus?.entities);
@@ -572,12 +623,14 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
       center,
       size,
       glass: isGlass,
+      faint: isGlass && faint.has(v.id),
       label: false,
       more: entity.children.length > 0 || (Boolean(entity.raw.child_atlas) && !world.loadedChildren.has(v.id)),
       selected: selectedId === v.id,
       lit: marker?.at === v.id,
       tint: tints.get(v.id) ?? null,
       inside: world.descendants(v.id).length,
+      ...(related.has(v.id) ? { role: related.get(v.id) } : {}),
     });
   }
 
@@ -590,6 +643,8 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
   if (state.labels !== "off" || state.info) {
     const wants = (n: FrameNode): number => {
       if (hidden?.(n.id)) return -1;
+      // Pulled apart by a layout's own X-ray, a thing is named on what is drawn: a tag would lie over it.
+      if (n.id === state.xray && xrayStyles.get(state.strategy)) return -1;
       if (n.selected || n.lit) return 3;
       if (focus?.entities.has(n.id)) return 2;
       if (n.look.params.label === "never" && !state.info) return -1;
@@ -636,6 +691,7 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
       faint: !focus && bundle.look.shape === "line",
       selected: selectedEdge === bundle.key,
       inferred: bundle.rels.every((i) => !world.relationships[i]!.raw.evidence?.length),
+      ...(linkRole.has(bundle.key) ? { role: linkRole.get(bundle.key) } : {}),
       path: null,
       detail: bundle.detail,
     });
@@ -739,7 +795,7 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
   // Where the atlas draws its users, they are the one place reading starts: no marker is scattered over the map.
   if (hasPeople(world)) starts.clear();
   // A start is a landmark, so it is always named.
-  if (state.labels !== "off") for (const node of nodes) if (starts.get(node.id)?.primary) node.label = true;
+  if (state.labels !== "off") for (const node of nodes) if (starts.get(node.id)?.primary && node.id !== state.xray) node.label = true;
 
   const marks = composeMarks({
     world,
@@ -750,13 +806,30 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
     flow: state.flow?.id ?? null,
   });
 
+  strategy.fit?.({ nodes, enclosures, edges, routed: !routesPending });
+
   // Layers: the optional things drawn over the map.
   const boxes = new Map<string, { center: Vec3; size: Vec3; glass: boolean; station: boolean }>();
   for (const e of enclosures) if (e.type === "entity") boxes.set(e.id, { center: e.center, size: e.size, glass: e.glass, station: false });
   for (const n of nodes) boxes.set(n.id, { center: n.center, size: n.size, glass: n.glass, station: true });
-  const layered = composeLayers({ world, state, visible, placement, bundles, boxes, solid: focus ? solid : null, tokens: world.theme.tokens, lookOf, starts: [...starts.values()] });
+  const layered = composeLayers({ world, state, visible, placement, bundles, boxes, solid: focus ? solid : null, tokens: world.theme.tokens, lookOf, nameOf: (id) => sceneName(world, id, state), starts: [...starts.values()] });
   // A layer that draws a start itself (the story walker) takes it over, so the scene draws no marker there.
   for (const extra of layered.extras) if (extra.ref.type === "start" && !extra.ref.flow) starts.delete(extra.ref.id);
+  // A name tag would lie over an X-ray's tray: things standing under it go unnamed while it is open.
+  const tray = state.xray ? layered.extras.find((e) => e.kind === "box" && e.key === `xray:${state.xray}:tray`) : undefined;
+  if (tray?.kind === "box") {
+    for (const node of nodes) {
+      if (node.selected || !node.label) continue;
+      if (Math.abs(node.center[0] - tray.center[0]) < tray.size[0] / 2 && Math.abs(node.center[2] - tray.center[2]) < tray.size[2] / 2 && node.center[1] < tray.center[1]) node.label = false;
+    }
+  }
+  // A layer that draws the real thing (live calls) asks for the stand-ins to step aside.
+  if (layered.mutes.length) {
+    const muted = new Set(layered.mutes);
+    let kept = 0;
+    for (const mark of marks) if (!muted.has(mark.kind)) marks[kept++] = mark;
+    marks.length = kept;
+  }
   marks.push(...layered.marks);
   // A layer's belt colour (health) goes on the rails only, where a belt has
   // them, so the belt, its loads and its crates keep the kind's colour and

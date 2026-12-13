@@ -3,7 +3,9 @@ import type { DataRef } from "../scene/dataref";
 import type { Api } from "../ui/api";
 import { describers, extendCard, type Card, type Describer } from "../ui/describe";
 import { h, safeUrl } from "../ui/dom";
-import { panelSections, type PanelTarget } from "../ui/panel";
+import { glanceFlags, glanceTiles } from "../ui/glance";
+import { panelSections, panelView, type PanelTarget } from "../ui/panel";
+import { sparkline } from "../ui/spark";
 import { band, fmtAgo, fmtGauge, fmtMs, fmtRate, fmtShare, own, rolled, stepTimes, WINDOW_LABELS, type FlowTrace, type LiveIssue, type Numbers } from "./model";
 import { live } from "./store";
 
@@ -44,6 +46,8 @@ export function numberRows(n: Numbers | null): { label: string; value: string }[
 }
 
 const windowLabel = () => WINDOW_LABELS[live.window] ?? "";
+/** The window in a sentence: "minute", "5 minutes". */
+const windowWords = () => (live.window === 0 ? "minute" : windowLabel().replace(" min", " minutes"));
 
 function entityCard(ref: DataRef, api: Api, kind: string, extra: { label: string; value: string }[] = [], hint?: string): Card | null {
   const state = live.shown;
@@ -68,6 +72,10 @@ describers.register("entity.ring", {
 });
 describers.register("entity.bead", {
   card: (ref, api) => entityCard(ref, api, "request arriving", [], "A request that came in from outside the map."),
+  click: selectEntity,
+});
+describers.register("entity.work", {
+  card: (ref, api) => entityCard(ref, api, "working", [], "One light for each call this is working on right now. They turn yellow past eight."),
   click: selectEntity,
 });
 describers.register("entity.spark", {
@@ -131,7 +139,7 @@ describers.register("edge.bead", {
   card(ref, api) {
     const bundle = api.frame()?.bundles.find((b) => b.key === ref.id);
     if (!bundle) return null;
-    return { title: `${name(api, bundle.a)} → ${name(api, bundle.b)}`, kind: "call in flight", rows: edgeRows(api, ref.id), hint: "Each bead is a call. Red ones failed." };
+    return { title: `${name(api, bundle.a)} → ${name(api, bundle.b)}`, kind: "call in flight", rows: edgeRows(api, ref.id), hint: "Each comet is one call, leaving when it really did. The reply rides back once the call is done, red if it failed. Fatter comets carried more bytes." };
   },
   click: (ref, api) => api.select({ type: "edge", key: ref.id }),
 });
@@ -230,25 +238,6 @@ extend("edge", (ref, api) => edgeRows(api, ref.id));
 const titled = (title: string, ...children: (Node | string | null | false)[]) =>
   h("section", { class: "panel-section live-section" }, h("h3", {}, live.simulated && title === "Live" ? "Live · simulated" : title), children);
 
-function numbersTable(api: Api, id: string): HTMLElement | null {
-  const state = live.shown!;
-  const cols = state.windows.map((_, w) => rolled(api.world, state, id, w));
-  if (cols.every((n) => !n || (n.count === 0 && n.logs.every((x) => x === 0)))) return null;
-  const row = (label: string, cell: (n: Numbers) => string) =>
-    h("tr", {}, h("th", {}, label), cols.map((n, w) => h("td", { class: w === live.window ? "is-current" : undefined }, n ? cell(n) : "–")));
-  return h(
-    "table",
-    { class: "live-table" },
-    h("tr", {}, h("th", {}), WINDOW_LABELS.map((l, w) => h("th", { class: w === live.window ? "is-current" : undefined }, l))),
-    row("Requests", (n) => (n.count ? fmtRate(n.rate) : "–")),
-    row("Failing", (n) => (n.count ? fmtShare(n.errors) : "–")),
-    row("Median", (n) => fmtMs(n.p50)),
-    row("Slowest 5%", (n) => fmtMs(n.p95)),
-    row("Logs", (n) => String(n.logs[0] + n.logs[1] + n.logs[2])),
-    row("Warn / error", (n) => `${n.logs[1]} / ${n.logs[2]}`),
-  );
-}
-
 function issueList(api: Api, inside: Set<string>): HTMLElement | null {
   const issues = (live.shown?.issues ?? []).filter((i) => i.entity && inside.has(i.entity));
   if (!issues.length) return null;
@@ -296,7 +285,7 @@ function gaugeList(api: Api, inside: Set<string>): HTMLElement | null {
     "div",
     { class: "gauges" },
     items.slice(0, 12).map(({ id, k, g }) =>
-      h("div", { class: "gauge" }, h("span", { class: "gauge-label", title: name(api, id) }, k), h("span", { class: "gauge-value" }, fmtGauge(g))),
+      h("div", { class: "gauge" }, h("span", { class: "gauge-label", title: `${name(api, id)}: ${k}` }, inside.size > 1 ? `${name(api, id)} · ${k.replace(/^db\./, "")}` : k.replace(/^db\./, "")), h("span", { class: "gauge-value" }, fmtGauge(g))),
     ),
     [...inside].filter((id) => state.entities[id]?.level != null).map((id) => {
       const level = state.entities[id]!.level!;
@@ -348,6 +337,73 @@ export function setReplay(fn: typeof replayTrace): void {
   replayTrace = fn;
 }
 
+/**
+ * One number per minute over the last 15 minutes, from the states the store
+ * keeps for scrubbing (one every 2 s). Null where nothing was kept.
+ */
+export function liveSeries(api: Api, id: string, pick: (n: Numbers) => number | null, minutes = 15): (number | null)[] {
+  const kept = live.kept;
+  const now = live.shown?.t;
+  if (!kept.length || now == null) return [];
+  const out: (number | null)[] = [];
+  let j = 0;
+  for (let m = minutes - 1; m >= 0; m--) {
+    const t = now - m * 60;
+    while (j + 1 < kept.length && Math.abs(kept[j + 1]!.t - t) <= Math.abs(kept[j]!.t - t)) j++;
+    const state = kept[j]!;
+    if (Math.abs(state.t - t) > 40) {
+      out.push(null);
+      continue;
+    }
+    const n = rolled(api.world, state, id, 0);
+    out.push(n ? pick(n) : null);
+  }
+  return out;
+}
+
+// The glance tiles that come from live data. Calls first: on a running system
+// "is it busy, is it failing" is the first question.
+const liveNumbers = (api: Api, id: string) => (live.shown && api.store.state.show.has("live") ? rolled(api.world, live.shown, id, live.window) : null);
+glanceTiles.register("calls", {
+  order: 10,
+  tile(entity, api) {
+    const n = liveNumbers(api, entity.id);
+    if (!n || n.count === 0) return null;
+    return { label: "Calls", value: fmtRate(n.rate), series: liveSeries(api, entity.id, (x) => x.rate), title: `Requests arriving, over the last ${windowWords()}${live.simulated ? " (simulated)" : ""}.`, live: true };
+  },
+});
+glanceTiles.register("failing", {
+  order: 20,
+  tile(entity, api) {
+    const n = liveNumbers(api, entity.id);
+    if (!n || n.count === 0) return null;
+    const bad = n.errors > (live.shown?.error_threshold ?? 0.01);
+    return { label: "Failing", value: fmtShare(n.errors), series: liveSeries(api, entity.id, (x) => (x.count ? x.errors * 100 : null)), color: bad ? "var(--bad)" : "var(--good)", title: "Share of calls that failed.", live: true };
+  },
+});
+glanceTiles.register("slowest", {
+  order: 30,
+  tile(entity, api) {
+    const n = liveNumbers(api, entity.id);
+    if (!n || n.p95 == null) return null;
+    return { label: "Slowest 5%", value: fmtMs(n.p95), series: liveSeries(api, entity.id, (x) => x.p95), color: "var(--accent-2)", title: "95 in 100 calls finish faster than this.", live: true };
+  },
+});
+glanceFlags.register("live", (entity, api) => {
+  if (!live.shown || !api.store.state.show.has("live")) return null;
+  const n = rolled(api.world, live.shown, entity.id, live.window);
+  if (n && n.count > 0 && n.errors > (live.shown.error_threshold ?? 0.01)) return { text: `${fmtShare(n.errors)} of calls failing`, section: "live" };
+  const issues = (live.shown.issues ?? []).filter((i) => i.entity && (i.entity === entity.id || api.world.isAncestor(entity.id, i.entity)));
+  if (issues.length) return { text: issues.length === 1 ? "1 error seen" : `${issues.length} errors seen`, section: "live" };
+  if (!n || (n.count === 0 && n.logs.every((x) => x === 0))) return { text: "Live: nothing placed here yet (see Unplaced in the Live bar)", level: "note" };
+  return null;
+});
+
+/** One signal: its name, its last 15 minutes and its value now. */
+function signal(label: string, series: (number | null)[], value: string, color?: string): HTMLElement {
+  return h("div", { class: "signal" }, h("span", { class: "hint" }, label), sparkline(series, { color, width: 160, height: 20 }) ?? h("span", { class: "hint" }, "…"), h("span", { class: "signal-value" }, value));
+}
+
 panelSections.register(
   "live",
   (target, api) => {
@@ -358,27 +414,34 @@ panelSections.register(
       return rows.length ? titled(`Live · last ${windowLabel()}`, h("div", { class: "live-rows" }, rows.map((r) => h("p", {}, h("span", { class: "hint" }, r.label), " ", r.value)))) : null;
     }
     if (target.type !== "entity") return null;
+    // Opened from the glance tiles; closed, the tiles say enough.
+    if (!panelView.liveOpen) return null;
     const id = target.entity.id;
     const inside = new Set([id, ...api.world.descendants(id)]);
-    const table = numbersTable(api, id);
+    const n = rolled(api.world, live.shown, id, live.window);
     const issues = issueList(api, inside);
     const logs = logList(api, inside);
     const gauges = gaugeList(api, inside);
     const how = placedBy(id);
-    if (!table && !issues && !logs && !gauges) {
+    if (!n && !issues && !logs && !gauges) {
       return titled("Live", h("p", { class: "hint" }, "Nothing live has been placed here yet. If it runs, check the Unplaced list in the Live bar."));
     }
-    return titled(
-      "Live",
-      table,
-      how && h("p", { class: "hint" }, `Placed by ${how}.`),
-      !own(live.shown, id, live.window) && inside.size > 1 && h("p", { class: "hint" }, "Summed over what is inside."),
+    const logCount = n ? n.logs[0] + n.logs[1] + n.logs[2] : 0;
+    const section = titled(
+      `Live · last 15 minutes${live.simulated ? " · simulated" : ""}`,
+      n && n.count > 0 && signal("Calls", liveSeries(api, id, (x) => x.rate), fmtRate(n.rate)),
+      n && n.count > 0 && signal("Failing", liveSeries(api, id, (x) => (x.count ? x.errors * 100 : null)), fmtShare(n.errors), n.errors > (live.shown.error_threshold ?? 0.01) ? "var(--bad)" : "var(--good)"),
+      n?.p95 != null && signal("Slowest 5%", liveSeries(api, id, (x) => x.p95), fmtMs(n.p95), "var(--accent-2)"),
+      n && signal("Log lines", liveSeries(api, id, (x) => x.logs[0] + x.logs[1] + x.logs[2]), `${logCount}${n.logs[2] ? `, ${n.logs[2]} errors` : ""}`, "var(--muted)"),
+      h("p", { class: "hint" }, [inside.size > 1 && !own(live.shown, id, live.window) ? "Summed over what is inside. " : "", how ? `Placed by ${how}. ` : "", `Values now are over the last ${windowWords()}.`]),
       gauges,
       issues && h("h4", {}, "Errors"),
       issues,
       logs && h("h4", {}, "Recent log lines"),
       logs,
     );
+    section.classList.add("live-detail");
+    return section;
   },
   { after: "header" },
 );

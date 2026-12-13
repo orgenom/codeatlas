@@ -91,6 +91,34 @@ export function unknownKeys(world: World, query: string): string[] {
   return [...new Set(parseFilter(query).map((t) => t.key).filter((k): k is string => k != null && !TEXT_KEYS[k] && !facet(world, k)))];
 }
 
+/** "service" → "services", "class" → "classes", "library" → "libraries". */
+export function pluralKind(kind: string): string {
+  const word = kind.replace(/[_-]/g, " ");
+  return /(s|x|ch|sh)$/.test(word) ? `${word}es` : /[^aeiou]y$/.test(word) ? `${word.slice(0, -1)}ies` : `${word}s`;
+}
+
+/**
+ * A filter said as a plain sentence for the chip over the bar (UI study round 13, pick 14B):
+ * `kind:service` is "Showing only services", `in:shop` is "Showing only what is in Shop".
+ */
+export function filterSentence(query: string, nameOf: (id: string) => string): string {
+  const phrases = parseFilter(query).map(({ key, op, value }) => {
+    if (key == null) return `names with "${value}"`;
+    if (op === ":" || op === "=") {
+      if (key === "kind") return pluralKind(value);
+      if (key === "in") return `what is in ${nameOf(value)}`;
+      if (key === "tech") return `parts built with ${value}`;
+      if (key === "tag") return `parts tagged ${value}`;
+      if (key === "name") return `names with "${value}"`;
+      if (key === "aspect") return `parts with ${value} notes`;
+      return `${key.replace(/_/g, " ")} ${value}`;
+    }
+    const says = { ">": "over", "<": "under", ">=": "at least", "<=": "at most" }[op] ?? op;
+    return `${key.replace(/_/g, " ")} ${says} ${value}`;
+  });
+  return phrases.length ? `Showing only ${phrases.join(" and ")}` : "";
+}
+
 export interface Trace {
   id: string;
   /** `down` follows links the way they point: what this feeds. `up` goes against them: what feeds this. */

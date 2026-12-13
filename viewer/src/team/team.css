@@ -1,11 +1,4 @@
 /* The answer card: owners, links and the run-it card in the detail panel. */
-.team-section .owner { display: flex; flex-direction: column; gap: 4px; padding: 4px 0; }
-.team-section .owner + .owner { border-top: 1px solid var(--panel-border); padding-top: 8px; }
-.team-section .owner-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.team-section .owner-name { font-weight: 600; background: transparent; border-color: transparent; padding: 0; color: var(--ink); text-decoration: underline dotted; cursor: pointer; }
-.team-section .owner-share { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 11.5px; }
-.team-section .owner-share .bar { display: inline-block; width: 40px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 12%, transparent); overflow: hidden; }
-.team-section .owner-share .bar i { display: block; height: 100%; background: var(--accent-1); }
 .team-section .origin { font-size: 10.5px; color: var(--muted); }
 .team-section .origin-proposed { border-style: dashed; }
 .team-section .contact, .team-section .command { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -23,9 +16,6 @@
 .team-section .home + .home { border-top: 1px solid var(--panel-border); }
 .team-section .home-head { display: flex; align-items: center; gap: 8px; }
 .team-section .home-health { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted); }
-.team-section .home-health .bar { display: inline-block; width: 64px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 12%, transparent); overflow: hidden; }
-.team-section .home-health .bar i { display: block; height: 100%; background: var(--good); }
-.team-section .home-health.is-broken .bar i { background: var(--warn); }
 .team-section .home-outliers summary { cursor: pointer; font-size: 12px; color: var(--warn); }
 .team-section .home-outliers ul { margin: 4px 0 0; padding-left: 16px; font-size: 12px; }
 .team-section .home-outliers code { font: 11.5px/1.4 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
@@ -56,3 +46,37 @@
 
 /* A published site that may be out of date. */
 .site-notice { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; align-items: center; padding: 6px 10px; font-size: 12.5px; border-color: var(--warn); z-index: 5; max-width: min(640px, 90vw); }
+
+/* One owner row: initials, the team, where that came from, Copy. */
+.team-section .owner { display: grid; grid-template-columns: 28px 1fr auto; gap: 2px 8px; align-items: center; padding: 2px 0; }
+.team-section .owner + .owner { border-top: 1px solid var(--panel-border); padding-top: 8px; }
+.team-section .owner-initials { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 600; background: color-mix(in srgb, var(--accent-1) 25%, var(--bg)); color: var(--ink); }
+.team-section .owner-who { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.team-section .owner-name { font-weight: 600; background: transparent; border-color: transparent; padding: 0; color: var(--ink); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.team-section .owner-name:hover { text-decoration: underline dotted; background: transparent; }
+.team-section .owner-from { font-size: 11px; color: var(--muted); }
+.team-section .owner .owner-summary, .team-section .owner .team-links { grid-column: 2 / -1; }
+/* The small share bar in a home's card. Its own class: `.bar` is the bottom toolbar. */
+.team-section .meter { display: inline-block; width: 64px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 12%, transparent); overflow: hidden; flex: none; }
+.team-section .meter i { display: block; height: 100%; background: var(--good); }
+.team-section .home-health.is-broken .meter i { background: var(--warn); }
+/* Run it: the command most people want, large, then the rest folded. */
+.team-section .run-main { display: flex; flex-direction: column; gap: 3px; }
+.team-section .command.big code { font-size: 13.5px; padding: 4px 8px; }
+.team-section .run-rest > summary { cursor: pointer; font-size: 12px; color: var(--muted); }
+.team-section .run-rest[open] > summary { margin-bottom: 6px; }
+/* Where things go: one line per rule; open it for the card. */
+.team-section .home-lines { display: flex; flex-direction: column; }
+.team-section .home-line { border-top: 1px solid color-mix(in srgb, var(--panel-border) 60%, transparent); padding: 5px 0; }
+.team-section .home-line:first-child { border-top: 0; }
+.team-section .home-line > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; font-size: 12.5px; }
+.team-section .home-line > summary::-webkit-details-marker { display: none; }
+.team-section .home-line > summary code.path { grid-column: 1 / -1; font-size: 11.5px; background: none; padding: 0; color: color-mix(in srgb, var(--ink) 75%, var(--muted)); }
+.team-section .home-count { font-size: 11.5px; color: var(--good); font-variant-numeric: tabular-nums; }
+.team-section .home-line.is-broken .home-count { color: var(--warn); }
+.team-section .home-line .home { padding: 6px 0 2px; }
+.team-section .home-line .home-head strong { display: none; }
+/* The first ask: six broad roles and a way past it (UI study, round 13). */
+.role-short { grid-template-columns: repeat(2, minmax(180px, 1fr)); max-width: 440px; }
+.role-skip { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; max-width: 440px; }
+.role-skip .primary { background: var(--accent-1); color: #0a0e17; border: 0; border-radius: 6px; padding: 7px 14px; font: inherit; font-weight: 600; cursor: pointer; }

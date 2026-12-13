@@ -1,6 +1,7 @@
 // The app: wires the host, the world, view state, the scene and the UI.
 // Data flows one way. Controls change view state, a change composes a new
 // frame, and the scene and UI draw it.
+import { onSpaceTap } from "./ui/spaceTap";
 import { health } from "./view/health";
 import { loading, megabytes } from "./ui/loading";
 import { parseAtlas, type Problem } from "./atlas/load";
@@ -22,8 +23,13 @@ import type { LookContext } from "./style/looks";
 import { themes, withOverrides, type Theme } from "./style/themes";
 import type { Api } from "./ui/api";
 import { createChrome, type Chrome } from "./ui/chrome";
+import { mountGraphicsNotice } from "./ui/graphicsNotice";
 import { describer, type Action } from "./ui/describe";
-import { renderPanel } from "./ui/panel";
+import { affordance, insideXray, isGround } from "./ui/affordance";
+import { opensTo } from "./xray/styles";
+import { refKey } from "./scene/dataref";
+import { tabRequest, renderPanel } from "./ui/panel";
+import "./ui/glance";
 import { facet } from "./view/facets";
 import { History } from "./view/history";
 import { compose, type Frame, type LayoutCache } from "./view/compose";
@@ -37,9 +43,12 @@ import { eyeOf } from "./scene/eye";
 import { zoomOpen } from "./view/zoomOpen";
 import { planOf } from "./circuit/floorplan";
 import { treeOf } from "./view/layoutInput";
+import { readCovers } from "./ui/covers";
 
 /** Seconds each step stays up during autoplay. Slow on purpose: the point is to follow along. */
 /** View state keys that are saved with the sidecar because they are preferences, not a place. */
+/** Marks a saved camera as chosen since the map camera became the default; see where the sidecar is read. */
+const CAMERAS_VERSION = 2;
 const PREFERENCES = ["strategy", "theme", "labels", "edges", "motion", "camera", "quality", "stats"] as const;
 /** View state keys that make up "where the reader is", for back and forward. Not "time": a drag along the timeline would fill back and forward with every stop it passed. */
 const PLACE = ["open", "selection", "lenses", "flow", "tierCap", "colorBy", "sizeBy", "baseBy", "filter", "trace", "show", "hide", "isolate", "xray"] as const;
@@ -76,6 +85,8 @@ export class App {
   private history = new History<Place>((a, b) => placeKey(a) === placeKey(b));
   private restoring = false;
   private pointer = { x: 0, y: 0 };
+  /** Where the last press in the scene landed, so a click's card stands beside it. */
+  private pressed = { x: 0, y: 0 };
   /** How much of the scene's bottom a panel covers, kept so a rebuilt scene knows too. */
   private insetBottom = 0;
 
@@ -158,7 +169,10 @@ export class App {
     if (saved.labels === "off" || saved.labels === "few" || saved.labels === "more") preferences.labels = saved.labels;
     if (saved.edges === "all" || saved.edges === "focus") preferences.edges = saved.edges;
     if (typeof saved.motion === "boolean") preferences.motion = saved.motion;
-    if (typeof saved.camera === "string" && cameras.has(saved.camera)) preferences.camera = saved.camera;
+    // Every save wrote the camera, so "free" from before the map camera (round 13) was the old default,
+    // not a choice: only a camera saved since then (cameras: 2) is kept.
+    const chosen = (saved as { cameras?: unknown }).cameras === CAMERAS_VERSION || saved.camera !== "free";
+    if (typeof saved.camera === "string" && cameras.has(saved.camera) && chosen) preferences.camera = saved.camera;
     if (saved.quality === "auto" || saved.quality === "sharp" || saved.quality === "fast") preferences.quality = saved.quality;
     // What the reader switched off in the Show tray is kept with the atlas, as a list.
     const hide = (saved as { hide?: unknown }).hide;
@@ -210,11 +224,15 @@ export class App {
     this.scene = new SceneView(this.sceneHost, theme, {
       onHover: (pick, x, y) => this.onHover(pick, x, y),
       onSelect: (pick) => this.onPick(pick),
-      onOpen: (pick) => describer(pick)?.open?.(pick, this.api!),
+      onOpen: (pick) => this.onOpen(pick),
+      acts: (pick) => (this.api ? affordance(pick, this.api).acts : true),
+      onHeading: (degrees) => this.chrome.heading(degrees),
       onMenu: (pick, x, y) => {
         this.pointer = { x, y };
+        // The same right-click that brought the menu up puts it away (pick 10B).
+        if (this.chrome.before().menu === (refKey(pick) ?? "scene")) return;
         const actions = pick ? (describer(pick)?.actions?.(pick, this.api!) ?? []) : [];
-        this.chrome.menu(actions.length ? actions : this.sceneActions(), x, y);
+        this.chrome.menu(actions.length ? actions : this.sceneActions(), x, y, pick);
       },
       onDragEnd: (id, delta) => this.onDragEnd(id, delta),
       onBuildError: (shape, error) => {
@@ -223,8 +241,13 @@ export class App {
         this.chrome.toast(message);
       },
     }, { camera: state.camera, quality: state.quality });
+    // Any press (chrome.ts) or zoom puts the card away; a click that lands on something brings it back.
+    const canvas = this.scene.renderer.domElement;
+    canvas.addEventListener("wheel", () => this.chrome.describe(null, null, 0, 0), { passive: true });
     this.scene.setMotion(state.motion);
     this.scene.setInsets(this.insetBottom);
+    const sceneHost = this.sceneHost;
+    this.scene.covers = () => readCovers(sceneHost);
     this.onChange(null);
     // The first click reads the dependency health. On a huge atlas that takes seconds, so it is paid here, named, not as a freeze later.
     if (world.relationships.length >= HEALTH_AHEAD_FROM) {
@@ -232,6 +255,8 @@ export class App {
       health(world);
     }
     loading.done();
+    // A browser with its graphics acceleration off paints the map on the processor, many times slower. Say so, with the way to fix it.
+    mountGraphicsNotice(this.chrome.root, this.scene.graphics(), (message) => this.chrome.toast(message));
     // Stories and flows are stepped through in one dock. It drives `state.flow`, so it mounts once the scene is up.
     mountStories(this.chrome.root, this.api);
     mountStructures(this.chrome.root, this.api);
@@ -258,6 +283,7 @@ export class App {
       if (!flow) delete out.flow;
       else out.flow.step = Math.min(flow.steps.length, out.flow.step);
     }
+    if (out.playing && !out.flow) delete out.playing;
     return out;
   }
 
@@ -334,7 +360,9 @@ export class App {
       if (parts.length) {
         const lo = [0, 1, 2].map((i) => Math.min(...parts.map((p) => p.center[i]! - p.size[i]! / 2)));
         const hi = [0, 1, 2].map((i) => Math.max(...parts.map((p) => p.center[i]! + p.size[i]! / 2)));
-        scene.frameBox([0, 1, 2].map((i) => (lo[i]! + hi[i]!) / 2) as [number, number, number], [0, 1, 2].map((i) => hi[i]! - lo[i]!) as [number, number, number]);
+        // Something flat (a die on its tray) needs less room around it than a stack of floors.
+        const flat = hi[1]! - lo[1]! < 0.4 * Math.max(hi[0]! - lo[0]!, hi[2]! - lo[2]!);
+        scene.frameBox([0, 1, 2].map((i) => (lo[i]! + hi[i]!) / 2) as [number, number, number], [0, 1, 2].map((i) => hi[i]! - lo[i]!) as [number, number, number], flat ? 1.15 : 1.6);
       }
     }
     if (changed?.has("flow") && state.flow && this.frame) {
@@ -367,7 +395,7 @@ export class App {
 
   private saveSidecar(): void {
     const state = this.store!.state;
-    this.sidecar.view = { ...Object.fromEntries(PREFERENCES.map((k) => [k, state[k]])), hide: [...state.hide] };
+    this.sidecar.view = { ...Object.fromEntries(PREFERENCES.map((k) => [k, state[k]])), hide: [...state.hide], cameras: CAMERAS_VERSION };
     window.clearTimeout(this.saveTimer);
     this.saveTimer = window.setTimeout(() => {
       this.host.saveSidecar(this.files[0]!, this.sidecar).catch((error) => this.chrome.toast(String(error)));
@@ -376,11 +404,69 @@ export class App {
 
   // -- input from the scene -------------------------------------------------------------
 
-  /** Hovering only moves the hover card. It never re-composes the scene, so it stays cheap. */
+  /**
+   * Hovering only outlines what is under the pointer and shows its name. The card
+   * that describes it waits for a click: a card on every hover got in the way.
+   */
   private onHover(pick: Ref | null, x: number, y: number): void {
     // (0, 0) means the pointer left the scene, often onto a pin: keep the last real place.
     if (pick || x || y) this.pointer = { x, y };
-    this.chrome.hover(this.api, pick, x, y);
+    // The chip says what a click will do (pick 1C); a spot where a click does nothing new says nothing.
+    const can = this.api && pick ? affordance(pick, this.api) : null;
+    this.chrome.tag(can?.acts ? (can.verb ?? this.tagFor(pick!)) : null, x, y);
+  }
+
+  private tagged: { key: string; text: string | null } = { key: "", text: null };
+  /** The last click: what it landed on and when, so a double-click acts on what its first click hit. */
+  private clicks: ({ ref: Ref | null; at: number } | null)[] = [null, null];
+  /** A pad's far end is outlined while its card is up. */
+  private lit = false;
+
+  private unlight(): void {
+    if (!this.lit) return;
+    this.lit = false;
+    this.api?.highlight(null);
+  }
+
+  /**
+   * Double-click. Whatever the first click brought up goes (a study defect). A walker or a mark standing
+   * on a part opens the part (a study defect: on small parts they took the double-click). A part with
+   * nothing inside does not pretend to open: its card says so (pick 14C).
+   */
+  private onOpen(pick: Ref): void {
+    const api = this.api!;
+    this.chrome.describe(null, null, 0, 0);
+    this.chrome.menu([], 0, 0);
+    this.unlight();
+    // A double-click is about what its first click landed on. That click may already have changed what is
+    // under the pointer (a lid's badge opens on a click), and the second would then open a miniature too (pick 11B).
+    const first = this.clicks[0] && performance.now() - this.clicks[0].at < 700 ? this.clicks[0] : null;
+    let target: Ref = first?.ref && refKey(first.ref) !== refKey(pick) && first.ref.type === "entity" && first.ref.part !== "floor" ? first.ref : pick;
+    if (target !== pick && target.type === "entity") api.store.set({ selection: { type: "entity", id: target.id } });
+    if (!(api.store.state.xray && insideXray(target, api))) {
+      if (target.type === "start" || (target.type === "entity" && target.part === "pip")) target = { type: "entity", id: target.id };
+    }
+    if (target.type === "entity" && (target.part ?? "body") === "body" && !opensTo(api.world, target.id)) {
+      this.chrome.describe(api, target, this.pressed.x, this.pressed.y);
+      return;
+    }
+    describer(target)?.open?.(target, api);
+  }
+
+  /**
+   * The one line a hover gives for a link, a port or a mark: "frontend → checkout · calls".
+   * A part needs none, its name pin shows. Worked out once per thing, not per mouse move.
+   */
+  private tagFor(pick: Ref): string | null {
+    const key = `${pick.type}|${pick.id}|${pick.part ?? ""}|${pick.index ?? ""}|${pick.end ?? ""}`;
+    if (this.tagged.key === key) return this.tagged.text;
+    let text: string | null = null;
+    if (!(pick.type === "entity" && (pick.part ?? "body") === "body") && pick.type !== "start") {
+      const card = describer(pick)?.card(pick, this.api!);
+      if (card) text = pick.part === "badge" ? `${card.text ?? card.title} · click to open` : card.kind ? `${card.title} · ${card.kind}` : card.title;
+    }
+    this.tagged = { key, text };
+    return text;
   }
 
   /** Record the view the reader is in, so Back can return to it. */
@@ -436,7 +522,10 @@ export class App {
       const drawn = frame.enclosures.find((e) => e.type === "entity" && plan.rect.has(e.id));
       const at = drawn && plan.rect.get(drawn.id)!;
       const shift = drawn && at ? [drawn.center[0] - (at.x + at.w / 2), drawn.center[2] - (at.z + at.d / 2)] : [0, 0];
+      const xray = store.state.xray;
       const outline = (id: string) => {
+        // A part lifted into its tray stays shut on the board under it (opening-up pick 13C).
+        if (xray && (id === xray || world.isAncestor(xray, id))) return null;
         const r = plan.rect.get(id);
         return r ? { id, center: [r.x + r.w / 2 + shift[0]!, 0, r.z + r.d / 2 + shift[1]!] as [number, number, number], size: [r.w, 0.5, r.d] as [number, number, number] } : null;
       };
@@ -471,10 +560,46 @@ export class App {
     this.statsTimer = window.setInterval(write, 500);
   }
 
+  /** A click does what the thing does, then describes it where the pointer is. */
   private onPick(pick: Ref | null): void {
     const api = this.api!;
-    if (!pick) api.select(null);
-    else describer(pick)?.click(pick, api);
+    const state = api.store.state;
+    this.clicks = [this.clicks[1] ?? null, { ref: pick, at: performance.now() }];
+    // While a part is open, the ground (an open container's floor) is bare map.
+    if (pick && state.xray && isGround(pick, api)) pick = null;
+    const shown = this.chrome.before();
+    this.unlight();
+    // Hiding takes the same gesture as showing (pick 10B): the spot that brought a card up puts it
+    // away, with any panel the card opened, and a click on bare map only puts things away.
+    if (!pick) {
+      if (shown.card || shown.menu || (shown.panelFrom && state.panel)) return this.chrome.closeCardPanel(api);
+      // The bare board does not leave an opened part: Esc or the tab on its lid does (pick 9B).
+      if (state.xray) return;
+      api.select(null);
+      this.chrome.describe(api, null, 0, 0);
+      return;
+    }
+    const key = refKey(pick);
+    if (shown.card === key || (shown.panelFrom === key && state.panel)) return this.chrome.closeCardPanel(api);
+    if (state.xray) {
+      // Inside an opened part every click shows that spot's card and the part stays picked (pick 4B).
+      if (insideXray(pick, api)) {
+        describer(pick)?.clickInside?.(pick, api);
+        this.lit = pick.type === "edge";
+        this.chrome.describe(api, pick, this.pressed.x, this.pressed.y);
+        return;
+      }
+      // A neighbour is glass until the part is put back, then it is picked as usual (pick 8B).
+      api.xray(null);
+    }
+    // Card first (UI study, round 13): a click on the map selects and brings up the card. The details
+    // panel stays as it was: closed stays closed (the card's Details › opens it), open follows the click.
+    const before = api.store.state.selection;
+    const showing = !this.chrome.panel.hidden;
+    describer(pick)?.click(pick, api);
+    const after = api.store.state;
+    if (!showing && after.panel && after.selection && after.selection !== before) api.store.set({ panel: false });
+    this.chrome.describe(api, pick, this.pressed.x, this.pressed.y);
   }
 
   private onDragEnd(id: string, delta: [number, number, number]): void {
@@ -531,7 +656,8 @@ export class App {
         const closed = selection?.type === "entity" ? world.ancestors(selection.id).reverse().find((a) => !open.has(a)) : undefined;
         store.set({ open, tierCap: null, ...(closed ? { selection: { type: "entity", id: closed } } : {}) });
         store.flush();
-        this.scene?.fit();
+        // Keep the reader's view while the opened map still fits; pull back only when it spills off screen.
+        this.scene?.fit(true, true);
       },
       reveal: (id) => {
         const entity = world.entities.get(id);
@@ -577,8 +703,10 @@ export class App {
       openFile: () => this.pickFile(),
       notify: (message) => this.chrome.toast(message),
       showNote: (id, index) => {
+        tabRequest.ask("overview");
         store.set({ selection: { type: "entity", id }, panel: true });
         store.flush();
+        tabRequest.settle(api);
         const note = this.chrome.panel.querySelector<HTMLElement>(`[data-note="${index}"]`);
         note?.scrollIntoView({ block: "center" });
         note?.classList.add("is-pointed");
@@ -597,6 +725,7 @@ export class App {
       forward: () => this.go(this.history.forward()),
       canGo: () => ({ back: this.history.canBack, forward: this.history.canForward }),
       camera: () => this.scene?.pose() ?? null,
+      highlight: (items) => this.scene?.highlight(items),
       lookAt: (x, z) => {
         const pose = this.scene?.pose();
         if (!pose || !this.scene) return;
@@ -615,6 +744,11 @@ export class App {
       },
       frameBox: (center, size) => this.scene?.frameBox(center, size),
       arrival: () => this.scene?.arrival() ?? 0,
+      frameThings: (ids) => this.scene?.frameThings(ids, 1.15),
+      diveTo: (id) => this.scene?.diveTo(id),
+      squareUp: () => this.scene?.squareUp(),
+      storyRoutes: (routes) => this.scene?.setStoryRoutes(routes),
+      screenOf: (id) => this.scene?.screenOf(id) ?? null,
       inset: (bottom) => {
         this.insetBottom = bottom;
         this.scene?.setInsets(bottom);
@@ -668,6 +802,13 @@ export class App {
   }
 
   private bindGlobal(): void {
+    // The app keeps the hash in step with replaceState, which fires no event, so a hashchange is
+    // someone else's: an edited address, or the page around an embedded frame pointing it at a
+    // flow or a part (ui/embed.ts). Go there, starting from no selection and no flow.
+    window.addEventListener("hashchange", () => {
+      if (!this.world || !this.store) return;
+      this.store.set({ selection: null, flow: null, playing: false, ...this.validView(decodeView(location.hash)) });
+    });
     this.root.addEventListener("dragover", (event) => event.preventDefault());
     this.root.addEventListener("drop", (event) => {
       event.preventDefault();
@@ -681,6 +822,12 @@ export class App {
     window.addEventListener("click", press, true);
     window.addEventListener("keydown", (event) => {
       const target = event.target as HTMLElement;
+      // Ctrl K (Cmd K) opens the palette from anywhere, the way most tools do.
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k" && this.api) {
+        event.preventDefault();
+        this.chrome.openSearch(this.api);
+        return;
+      }
       if (/^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName) || event.metaKey || event.ctrlKey) return;
       const { api, store } = this;
       if (!api || !store) return;
@@ -699,16 +846,35 @@ export class App {
         // X-ray the selected station, or put the X-rayed one back.
         const id = state.xray ?? (state.selection?.type === "entity" ? state.selection.id : null);
         if (id) api.xray(state.xray ? null : id);
+      } else if (event.key === "d" && !event.repeat && state.selection) {
+        // D opens and closes the details of what is picked, the way the tab on the right edge does.
+        store.set({ panel: !state.panel });
       } else if (event.key === "Escape") {
-        if (state.xray) api.xray(null);
+        // One layer per press (pick 9B): the card and menu went first (chrome.ts), then the panel, then the opened part.
+        this.unlight();
+        if (state.panel && state.selection) store.set({ panel: false });
+        else if (state.xray) api.xray(null);
         else if (state.selection) api.select(null);
         else if (state.flow) api.stopFlow();
         else if (state.trace) store.set({ trace: null });
         else if (state.filter) store.set({ filter: "" });
       } else if (event.key === "f") {
         api.fit();
+      } else if (event.key === "Home") {
+        event.preventDefault();
+        api.squareUp?.();
       } else if (event.key === "?") {
         this.chrome.openHelp();
+      } else if ((event.key === "o" || event.key === "m" || event.key === "n") && !event.altKey && !event.repeat) {
+        // O the outline, M the matrix, N the overview map: the bar's Read switches, from the keys.
+        if (event.key === "o") store.set({ outline: !state.outline });
+        else {
+          const name = event.key === "m" ? "matrix" : "map";
+          const show = new Set(state.show);
+          if (show.has(name)) show.delete(name);
+          else show.add(name);
+          store.set({ show });
+        }
       } else if (event.key === "[" || event.key === "]") {
         const level = openLevel(api.world, state.open) + (event.key === "]" ? 1 : -1);
         if (level >= 0 && level <= levels(api.world)) api.explodeTo(level);
@@ -716,14 +882,18 @@ export class App {
         api.setStep(state.flow.step + 1);
       } else if (state.flow && event.key === "ArrowLeft") {
         api.setStep(state.flow.step - 1);
-      } else if (state.flow && event.key === " ") {
-        event.preventDefault();
-        store.set({ playing: !state.playing });
       }
+    });
+    // A Space tap plays and pauses a flow; Space held while scrolling slides the board instead.
+    onSpaceTap({
+      active: () => !!this.store?.state.flow,
+      run: () => this.store?.set({ playing: !this.store.state.playing }),
     });
   }
 
   private bindInfoKey(): void {
+    // Name pins are page elements over the canvas, so the press is read on the window.
+    window.addEventListener("pointerdown", (event) => (this.pressed = { x: event.clientX, y: event.clientY }), true);
     const off = () => this.store?.state.info && this.store.set({ info: false });
     window.addEventListener("keyup", (event) => event.key === "i" && off());
     window.addEventListener("blur", off);

@@ -4,21 +4,26 @@
 // Chris picked each look in shape review round 6; every part carries the same
 // data as the factory shape it stands in for.
 //
-//   chip     a unit of code: a clear package on legs with one die per part
-//            inside (`floors`), lit up to the gauge (`fill`) in its
-//            good-to-bad colour.
+//   chip     a unit of code: a dark marked package. Its name is printed on the
+//            top (circuit/marking.ts), the stripe down its left edge is its
+//            colour, lit up to the gauge (`fill`) in its good-to-bad colour,
+//            and it has one tick per part inside (`floors`). Its only legs
+//            are the ones its links land on.
 //   smd      a single symbol: the package says its kind (a two-ended part for a
 //            function, a square chip for a class, a banded diode for a type, a
 //            round part for a value). Public ones have gold ends and a lit dot.
-//   memory   a datastore: one memory stick per schema standing in a row of
-//            slots, one chip on it per table, and a clear capacitor at the end
-//            filled to how full the store is when it is monitored. A table
-//            (`stick`) is one stick, one chip per column.
+//   memory   a datastore: a memory carrier, a small board with a column of
+//            chips per schema, one chip per table, and a clear capacitor at the
+//            end filled to how full the store is when it is monitored. A table
+//            (`stick`) is one column, one chip per column of the table.
+//   glasslid a closed area on a small board: smoked glass over a low model of
+//            what is inside, each part where it stands when the area is open.
 //   header   a way in: a shrouded socket with a short ribbon, one wire per lane,
 //            glowing in time with incoming calls (`rate`) when monitored.
-//   jack     an outside service: ganged network ports, one per endpoint you
-//            call. A plug sits in one port per caller group, and each port's
-//            activity light blinks at the call rate (`rate`).
+//   jack     an outside service: ganged network ports facing up, one per
+//            endpoint you call. A plug sits in one port per caller group, its
+//            cable bending back off the rear, and each port's activity light
+//            blinks at the call rate (`rate`).
 //   standee  someone who uses it: the factory's standee on a gold pad, with
 //            one ring per story they start.
 //   rom      an artifact: a package with a window, one lit line per file.
@@ -30,14 +35,15 @@
 //            row of balls along each side per level of folders inside.
 //   rail     something almost everything links to (view/rails.ts): a copper
 //            bus bar. Links to it are not drawn as wires.
-//   crystal  a coordinator: a clock crystal with one trace per connection;
-//            light runs out along them in turn at the dispatch rate.
+//   crystal  a coordinator: a clock crystal on a base. Its links land on the
+//            base, and the light on the can beats at the dispatch rate.
 //   led      an entry point: an LED on two legs that flashes once per run.
 import * as THREE from "three";
 import { at, group, halo } from "../shapes/kit";
 import { stacks, tank } from "../shapes/core/drum";
 import { figure } from "../shapes/core/figure";
 import { flag, num, str, type BuildContext, type NodeShape, type Params } from "../shapes/types";
+import { unpackMini } from "../shapes/mini";
 import { mixHex } from "../style/themes";
 import { bodyColor, boxes, colored, COPPER, GOLD, mesh, PACKAGE, plain, TIN, type Box } from "./kit";
 
@@ -91,6 +97,26 @@ function blinker(geometry: THREE.BufferGeometry, color: string, opacity: number,
 }
 const setOpacity = (m: THREE.Mesh, v: number) => ((m.material as THREE.MeshBasicMaterial).opacity = v);
 
+/** How wide the colour stripe down a marked package's left edge is. */
+const stripeOf = (w: number) => Math.min(0.16, w * 0.14);
+
+/**
+ * Where a part's top can be written on, for the layer that marks names on parts (circuit/marking.ts):
+ * the free rectangle of its top face, relative to the part's centre, and the height of that face.
+ */
+export interface Face {
+  x0: number;
+  x1: number;
+  z0: number;
+  z1: number;
+  y: number;
+}
+
+export function chipFace(p: Params): Face {
+  const [w, h, d] = chipBody(p);
+  return { x0: -w / 2 + stripeOf(w) + 0.05, x1: w / 2 - 0.05, z0: -d / 2 + 0.04, z1: d / 2 - 0.04, y: (h + STANDOFF) / 2 };
+}
+
 export const chip: NodeShape = {
   category: "node",
   bounds(p) {
@@ -101,26 +127,38 @@ export const chip: NodeShape = {
     const [w, h, d] = chipBody(p);
     const total = h + STANDOFF;
     const floor = -total / 2;
+    const top = total / 2;
     const opacity = num(p, "opacity", 1);
-    const color = str(p, "color", "#888888");
     const out = group();
-    // The package is clear, so what is inside reads from any side.
+    // A moulded package, dark and tinted by the part's colour. Its name is marked on the top (circuit/marking.ts).
     const body = new THREE.BoxGeometry(w, h, d);
-    out.add(at(mesh(body, ctx.finish(str(p, "surface", "solid"), color, opacity * 0.2, num(p, "emphasis", 0)), true), 0, floor + STANDOFF + h / 2, 0));
-    out.add(mesh(boxes(legs(w, d, floor)), plain(p, ctx, GOLD)));
-    // One die per part inside, lit from the bottom up to the gauge. With no gauge (fill 1) every die is lit in the chip's colour.
-    const dies = clampInt(num(p, "floors", 1), 1, MAX_DIES);
+    out.add(at(mesh(body, colored(p, ctx, bodyColor(p, 0.38)), true), 0, floor + STANDOFF + h / 2, 0));
+    // The top is darker than the sides, set in from the rim: the colour carries from the side and from far, the print from above.
+    const rim = Math.min(0.035, Math.min(w, d) * 0.05);
+    out.add(mesh(boxes([[w - stripeOf(w) - rim, 0.008, d - rim * 2, stripeOf(w) / 2 - rim / 2, total / 2 + 0.004, 0]]), plain(p, ctx, bodyColor(p, 0.74))));
+    // No legs of its own: each link brings the leg it lands on (circuit/trace.ts), so a leg always means a link. Four corner
+    // pads hold the package to the board.
+    const foot = Math.min(0.12, Math.min(w, d) * 0.16);
+    out.add(mesh(boxes([-1, 1].flatMap((sx) => [-1, 1].map((sz): Box => [foot, LEG_H * 0.5, foot, sx * (w / 2 - foot / 2), floor + LEG_H * 0.25, sz * (d / 2 - foot / 2)]))), plain(p, ctx, GOLD)));
+    // The stripe down the left edge is the part's colour. With a gauge (`fill` under 1) it is lit from the near end up
+    // to the gauge, in its good-to-bad colour, and dark beyond.
+    const stripe = stripeOf(w);
     const fill = Math.min(1, Math.max(0, num(p, "fill", 1)));
-    const gauge = fill < 1;
-    const litCount = gauge ? Math.round(fill * dies) : dies;
-    const step = (h - 0.06) / dies;
-    const lit: Box[] = [];
-    const dark: Box[] = [];
-    for (let i = 0; i < dies; i++) {
-      (i < litCount ? lit : dark).push([w * 0.72, step * 0.55, d * 0.72, 0, floor + STANDOFF + 0.03 + step * (i + 0.5), 0]);
+    const x = -w / 2 + stripe / 2;
+    const lit = d * fill;
+    const t = 0.014;
+    if (fill < 1) {
+      if (lit > 0.01) out.add(mesh(boxes([[stripe, t, lit, x, top + t / 2, d / 2 - lit / 2]]), ctx.finish("solid", gaugeColor(fill, ctx), opacity, 0.7)));
+      out.add(mesh(boxes([[stripe, t, d - lit, x, top + t / 2, -d / 2 + (d - lit) / 2]]), plain(p, ctx, bodyColor(p, 0.55))));
+    } else out.add(mesh(boxes([[stripe, t, d, x, top + t / 2, 0]]), colored(p, ctx)));
+    // One tick along the near edge per part inside (`floors`), so a module of many files reads apart from a module of one.
+    const inside = clampInt(num(p, "floors", 1), 1, MAX_DIES);
+    if (inside > 1) {
+      const pitch = Math.min(0.09, (w - stripe - 0.1) / inside);
+      const ticks: Box[] = [];
+      for (let i = 0; i < inside; i++) ticks.push([pitch * 0.55, t, 0.03, w / 2 - 0.05 - pitch * (i + 0.5), top + t / 2, d / 2 - 0.035]);
+      out.add(mesh(boxes(ticks), plain(p, ctx, TIN)));
     }
-    if (lit.length) out.add(mesh(boxes(lit), gauge ? ctx.finish("solid", gaugeColor(fill, ctx), opacity, 0.7) : colored(p, ctx)));
-    if (dark.length) out.add(mesh(boxes(dark), plain(p, ctx, bodyColor(p, 0.6))));
     const glow = halo(body, p);
     if (glow) out.add(at(glow, 0, floor + STANDOFF + h / 2, 0));
     return out;
@@ -186,11 +224,39 @@ export const smd: NodeShape = {
 const STICK_PITCH = 0.34;
 const MAX_CHIPS = 8;
 
-/** Memory sticks: one per schema (or one for a table), and the level tank when monitored. */
+/** A datastore's parts: tables per schema (or the columns of one table), and the level tank when monitored. */
 function memoryLayout(p: Params): { sticks: number[]; tank: boolean; s: number } {
   const s = num(p, "radius", 1) * 0.8;
   if (flag(p, "stick")) return { sticks: [clampInt(num(p, "columns", 4), 1, MAX_CHIPS)], tank: false, s };
   return { sticks: stacks(p), tank: flag(p, "monitored"), s };
+}
+
+/** How much of a carrier's depth, at the near edge, is left clear for its name. */
+const CARRIER_NAME = 0.2;
+
+export function memoryFace(p: Params): Face {
+  const { sticks, tank: hasTank, s } = memoryLayout(p);
+  const w = (sticks.length * STICK_PITCH + (hasTank ? 0.5 : 0)) * s + 0.05;
+  const d = 1.1 * s;
+  const h = 0.62 * s;
+  return { x0: -w / 2 + 0.05 * s, x1: w / 2 - 0.05 * s, z0: d / 2 - CARRIER_NAME * s, z1: d / 2 - 0.02 * s, y: -h / 2 + 0.07 * s };
+}
+
+/** Where each table's chip stands on a carrier, relative to the part's centre, in the order of the tables. `y` is its top. */
+export function memoryChips(p: Params): { x: number; z: number; w: number; d: number; y: number }[] {
+  const { sticks, tank: hasTank, s } = memoryLayout(p);
+  const w = (sticks.length * STICK_PITCH + (hasTank ? 0.5 : 0)) * s + 0.05;
+  const [h, d] = [0.62 * s, 1.1 * s];
+  const room = d * (1 - CARRIER_NAME) - 0.1 * s;
+  const top = -h / 2 + 0.07 * s + Math.min(h - 0.07 * s, 0.16 * s);
+  const out: { x: number; z: number; w: number; d: number; y: number }[] = [];
+  sticks.forEach((tables, i) => {
+    const x = -w / 2 + 0.025 + (i + 0.5) * STICK_PITCH * s;
+    const n = Math.min(MAX_CHIPS, tables);
+    const pitch = Math.min(0.24 * s, room / n);
+    for (let j = 0; j < n; j++) out.push({ x, z: -d / 2 + 0.05 * s + pitch * (j + 0.5), w: STICK_PITCH * s * 0.78, d: pitch * 0.78, y: top });
+  });
+  return out;
 }
 
 export const memory: NodeShape = {
@@ -200,41 +266,34 @@ export const memory: NodeShape = {
     return [(sticks.length * STICK_PITCH + (hasTank ? 0.5 : 0)) * s + 0.05, 0.62 * s, 1.1 * s];
   },
   build(p, ctx) {
-    const [w, h] = this.bounds(p);
-    const { sticks, tank: hasTank, s } = memoryLayout(p);
+    const [w, h, d] = this.bounds(p);
+    const { tank: hasTank, s } = memoryLayout(p);
     const floor = -h / 2;
-    const slot = 0.09 * s;
-    const stickH = 0.46 * s;
-    const stickL = 1.0 * s;
-    const slots: Box[] = [];
-    const boards: Box[] = [];
-    const fingers: Box[] = [];
-    const chips: Box[] = [];
-    sticks.forEach((tables, i) => {
-      const x = -w / 2 + (i + 0.5) * STICK_PITCH * s;
-      slots.push([0.14 * s, slot, 1.1 * s, x, floor + slot / 2, 0]);
-      boards.push([0.035 * s, stickH, stickL, x, floor + slot + stickH / 2, 0]);
-      fingers.push([0.037 * s, 0.03 * s, stickL * 0.95, x, floor + slot + 0.015 * s, 0]);
-      // One chip per table, on both faces, in rows of four.
-      for (let j = 0; j < Math.min(MAX_CHIPS, tables); j++) {
-        const row = j < 4 ? 0 : 1;
-        const col = j % 4;
-        for (const side of [-1, 1]) chips.push([0.02 * s, 0.1 * s, 0.17 * s, x + side * 0.027 * s, floor + slot + 0.33 * s - row * 0.15 * s, -0.32 * s + col * 0.21 * s]);
-      }
-    });
+    const color = str(p, "color", "#888888");
+    // The carrier: a small board of its own in the store's colour, with a gold edge where links plug in.
+    const slab = 0.07 * s;
+    const carrier = new THREE.BoxGeometry(w, slab, d);
     const out = group(
-      mesh(boxes(slots), plain(p, ctx, PACKAGE), true),
-      mesh(boxes(boards), colored(p, ctx, mixHex(str(p, "color", "#888888"), PACKAGE, 0.25)), true),
-      mesh(boxes(fingers), plain(p, ctx, GOLD)),
-      mesh(boxes(chips), plain(p, ctx, PACKAGE)),
-      halo(new THREE.BoxGeometry(w, h, 1.1 * s), p),
+      at(mesh(carrier, colored(p, ctx, mixHex(color, PACKAGE, 0.55)), true), 0, floor + slab / 2, 0),
+      mesh(boxes([[0.05 * s, 0.012, d * 0.8, -w / 2 + 0.035 * s, floor + slab + 0.006, 0]]), plain(p, ctx, GOLD)),
+      halo(new THREE.BoxGeometry(w, h, d), p),
     );
+    // One chip per table, in a column per schema. A table (`stick`) is one column of its columns.
+    const chipH = Math.min(h - slab, 0.16 * s);
+    const bodies: Box[] = [];
+    const faces: Box[] = [];
+    for (const c of memoryChips(p)) {
+      bodies.push([c.w, chipH, c.d, c.x, floor + slab + chipH / 2, c.z]);
+      faces.push([c.w * 0.86, 0.012, c.d * 0.8, c.x, floor + slab + chipH + 0.006, c.z]);
+    }
+    out.add(mesh(boxes(bodies), plain(p, ctx, PACKAGE), true));
+    out.add(mesh(boxes(faces), colored(p, ctx)));
     if (hasTank) {
       // The capacitor: the factory's level tank, with a metal top.
       const r = 0.18 * s;
       const x = w / 2 - 0.25 * s;
-      out.add(at(tank(p, ctx, r, h - 0.03, floor), x, 0, 0));
-      out.add(at(mesh(new THREE.CylinderGeometry(r, r, 0.03, 32), plain(p, ctx, TIN)), x, h / 2 - 0.015, 0));
+      out.add(at(tank(p, ctx, r, h - slab - 0.03, floor + slab), x, 0, -0.08 * s));
+      out.add(at(mesh(new THREE.CylinderGeometry(r, r, 0.03, 32), plain(p, ctx, TIN)), x, h / 2 - 0.015, -0.08 * s));
     }
     return out;
   },
@@ -285,45 +344,52 @@ export const header: NodeShape = {
 };
 
 const MAX_PORTS = 8;
+/** The jack's proportions, in units of a radius-0.7 jack: body height, front-to-back depth, plug and boot heights. */
+export const JACK = { body: 0.3, depth: 0.6, plug: 0.22, boot: 0.2 };
 
 export const jack: NodeShape = {
   category: "node",
+  // The ports face up, as on a board-mounted jack block seen from above: every
+  // mouth, light and plug reads from the camera, which looks down on the board.
   bounds(p) {
     const s = num(p, "radius", 0.7) / 0.7;
     const ports = clampInt(num(p, "endpoints", 1) || 1, 1, MAX_PORTS);
     const plugs = Math.min(ports, clampInt(num(p, "callers", 0), 0, MAX_PORTS));
-    return [ports * 0.42 * s, 0.42 * s, (0.6 + (plugs ? 0.62 : 0)) * s];
+    return [ports * 0.42 * s, (JACK.body + (plugs ? JACK.plug + JACK.boot : 0)) * s, JACK.depth * s];
   },
   build(p, ctx) {
-    const [w, h, d] = this.bounds(p);
+    const [w, total, d] = this.bounds(p);
     const s = num(p, "radius", 0.7) / 0.7;
     const ports = clampInt(num(p, "endpoints", 1) || 1, 1, MAX_PORTS);
     const plugs = Math.min(ports, clampInt(num(p, "callers", 0), 0, MAX_PORTS));
     const rate = Math.max(0, num(p, "rate", 0));
     const opacity = num(p, "opacity", 1);
     const pw = 0.42 * s;
-    const depth = 0.6 * s;
-    const z0 = -d / 2 + depth / 2;
-    const face = z0 + depth / 2;
+    const h = JACK.body * s;
+    const floor = -total / 2;
+    const top = floor + h;
     const shield = mixHex(str(p, "color", "#888888"), TIN, 0.5);
-    const shell = new THREE.BoxGeometry(w, h, depth);
-    const out = group(at(mesh(shell, colored(p, ctx, shield), true), 0, 0, z0), at(halo(shell, p) ?? new THREE.Group(), 0, 0, z0));
+    const shell = new THREE.BoxGeometry(w, h, d);
+    const out = group(at(mesh(shell, colored(p, ctx, shield), true), 0, floor + h / 2, 0), at(halo(shell, p) ?? new THREE.Group(), 0, floor + h / 2, 0));
+    // Each mouth sits towards the back of the top, its two lights along the front edge.
+    const mouthZ = -d * 0.08;
+    const lightZ = d / 2 - d * 0.12;
     const mouths: Box[] = [];
     const links: Box[] = [];
+    const xOf = (i: number) => -w / 2 + pw * (i + 0.5);
     for (let i = 0; i < ports; i++) {
-      const x = -w / 2 + pw * (i + 0.5);
-      mouths.push([pw * 0.62, h * 0.52, 0.012, x, -h * 0.07, face + 0.006]);
-      links.push([pw * 0.17, pw * 0.1, 0.02, x - pw * 0.3, h * 0.36, face + 0.01]);
+      mouths.push([pw * 0.62, 0.012, d * 0.6, xOf(i), top + 0.006, mouthZ]);
+      links.push([pw * 0.17, 0.02, pw * 0.1, xOf(i) - pw * 0.3, top + 0.01, lightZ]);
     }
     out.add(mesh(boxes(mouths), plain(p, ctx, "#07090c")));
     // The link light: steady, the port is there.
     out.add(mesh(boxes(links), ctx.finish("solid", ctx.theme.tokens.good ?? "#4fd18b", opacity, 0.9)));
     // The activity lights: each blinks at the call rate, ports out of step with each other.
     const activity: THREE.Mesh[] = [];
-    const lamp = new THREE.BoxGeometry(pw * 0.17, pw * 0.1, 0.02);
+    const lamp = new THREE.BoxGeometry(pw * 0.17, 0.02, pw * 0.1);
     for (let i = 0; i < ports; i++) {
       const m = blinker(lamp, ctx.theme.tokens.warn ?? "#ffc857", opacity, ctx.theme.dark);
-      activity.push(at(m, -w / 2 + pw * (i + 0.5) + pw * 0.3, h * 0.36, face + 0.012));
+      activity.push(at(m, xOf(i) + pw * 0.3, top + 0.012, lightZ));
       out.add(m);
     }
     if (rate > 0) {
@@ -331,13 +397,21 @@ export const jack: NodeShape = {
         activity.forEach((m, i) => setOpacity(m, ((t * rate + i * 0.37) % 1 < 0.35 ? 1 : 0.12) * opacity));
       };
     }
-    // One plug per caller group, with its cable leaving forward.
+    // One plug per caller group, pushed in from above. Its cable rises out of the boot and
+    // bends back, running off the rear of the jack.
     if (plugs) {
+      const plugH = JACK.plug * s;
       const bodies: Box[] = [];
-      for (let i = 0; i < plugs; i++) bodies.push([pw * 0.55, h * 0.43, 0.3 * s, -w / 2 + pw * (i + 0.5), -h * 0.07, face + 0.15 * s]);
+      for (let i = 0; i < plugs; i++) bodies.push([pw * 0.55, plugH, d * 0.5, xOf(i), top + plugH / 2, mouthZ]);
       out.add(mesh(boxes(bodies), ctx.finish("solid", mixHex(str(p, "color", "#888888"), "#ffffff", 0.6), opacity * 0.6), true));
+      const r = 0.04 * s;
+      const rise = JACK.boot * s - r;
+      const back = mouthZ + d / 2;
       for (let i = 0; i < plugs; i++) {
-        out.add(at(mesh(new THREE.CylinderGeometry(0.04 * s, 0.04 * s, 0.32 * s, 10).rotateX(Math.PI / 2), colored(p, ctx)), -w / 2 + pw * (i + 0.5), -h * 0.07, face + 0.46 * s));
+        const x = xOf(i);
+        out.add(at(mesh(new THREE.CylinderGeometry(r, r, rise, 10), colored(p, ctx)), x, top + plugH + rise / 2, mouthZ));
+        out.add(at(mesh(new THREE.SphereGeometry(r, 10, 6), colored(p, ctx)), x, top + plugH + rise, mouthZ));
+        out.add(at(mesh(new THREE.CylinderGeometry(r, r, back, 10).rotateX(Math.PI / 2), colored(p, ctx)), x, top + plugH + rise, mouthZ - back / 2));
       }
     }
     return out;
@@ -440,55 +514,42 @@ export const module: NodeShape = {
   },
 };
 
-const MAX_SPOKES = 12;
+/** How much of a crystal's footprint its can covers. The rest is the base the links land on. */
+const CAN = 0.62;
+
+export function crystalFace(p: Params): Face {
+  const s = num(p, "size", 1);
+  const [w, h, d] = [s * 1.5, s * 0.3, s * 1.1];
+  // The strip of base in front of the can.
+  return { x0: -w / 2 + 0.04, x1: w / 2 - 0.04, z0: (d * CAN) / 2 + 0.01, z1: d / 2 - 0.01, y: -h / 2 + h * 0.3 };
+}
 
 export const crystal: NodeShape = {
   category: "node",
   bounds: (p) => {
     const s = num(p, "size", 1);
-    return [s * 2.2, s * 0.26, s * 1.8];
+    return [s * 1.5, s * 0.3, s * 1.1];
   },
   build(p, ctx) {
     const [w, h, d] = this.bounds(p);
-    const s = num(p, "size", 1);
-    const spokes = clampInt(num(p, "spokes", 6), 3, MAX_SPOKES);
     const speed = num(p, "speed", 1);
     const color = str(p, "color", "#888888");
     const opacity = num(p, "opacity", 1);
     const floor = -h / 2;
-    const can = new THREE.CylinderGeometry(s * 0.3, s * 0.3, h * 0.85, 32).scale(1.4, 1, 0.8);
-    const out = group(at(mesh(can, colored(p, ctx, mixHex(color, TIN, 0.45)), true), 0, floor + (h * 0.85) / 2, 0), at(halo(can, p) ?? new THREE.Group(), 0, floor + (h * 0.85) / 2, 0));
-    // One trace out per connection, and the light that runs along it.
-    const [rx, rz] = [w / 2, d / 2];
-    const [ix, iz] = [s * 0.42, s * 0.25];
-    const traces = new THREE.Group();
-    const pulses: { m: THREE.Mesh; a: number }[] = [];
-    const dot = new THREE.BoxGeometry(s * 0.08, 0.02, s * 0.08);
-    for (let i = 0; i < spokes; i++) {
-      const a = (i / spokes) * Math.PI * 2;
-      const [ca, sa] = [Math.cos(a), Math.sin(a)];
-      const [ax, az, bx, bz] = [ca * ix, sa * iz, ca * rx * 0.95, sa * rz * 0.95];
-      const length = Math.hypot(bx - ax, bz - az);
-      const m = at(mesh(new THREE.BoxGeometry(length, 0.012, s * 0.05), plain(p, ctx, mixHex(color, COPPER, 0.5))), (ax + bx) / 2, floor + 0.006, (az + bz) / 2);
-      m.rotation.y = -Math.atan2(bz - az, bx - ax);
-      traces.add(m);
-      if (speed > 0) {
-        const pulse = blinker(dot, mixHex(color, "#ffffff", 0.3), opacity, ctx.theme.dark);
-        pulse.visible = false;
-        pulses.push({ m: pulse, a });
-        out.add(pulse);
-      }
-    }
-    out.add(traces);
-    if (pulses.length) {
-      out.userData.tick = (t: number) => {
-        for (const [i, { m, a }] of pulses.entries()) {
-          const ph = (t * speed + i / spokes) % 1;
-          m.visible = ph < 0.7;
-          const u = ph / 0.7;
-          m.position.set(Math.cos(a) * (ix + (rx * 0.95 - ix) * u), floor + 0.015, Math.sin(a) * (iz + (rz * 0.95 - iz) * u));
-        }
-      };
+    // A dark base as big as the footprint, so a link's leg lands on the part itself, and the can on top of it.
+    const base = new THREE.BoxGeometry(w, h * 0.3, d);
+    const canH = h * 0.7;
+    const can = new THREE.CylinderGeometry(0.5, 0.5, canH, 32).scale(w * CAN, 1, d * CAN);
+    const out = group(
+      at(mesh(base, colored(p, ctx, bodyColor(p, 0.72)), true), 0, floor + h * 0.15, 0),
+      at(mesh(can, colored(p, ctx, mixHex(color, TIN, 0.45)), true), 0, floor + h * 0.3 + canH / 2, 0),
+      at(halo(can, p) ?? new THREE.Group(), 0, floor + h * 0.3 + canH / 2, 0),
+    );
+    // The light on the can beats at the dispatch rate. Still and dark when the rate is unknown.
+    if (speed > 0) {
+      const beat = blinker(new THREE.CylinderGeometry(0.5, 0.5, 0.012, 32).scale(w * CAN * 0.7, 1, d * CAN * 0.7), mixHex(color, "#ffffff", 0.3), opacity, ctx.theme.dark);
+      out.add(at(beat, 0, floor + h + 0.007, 0));
+      out.userData.tick = (t: number) => setOpacity(beat, (0.15 + 0.85 * Math.max(0, 1 - ((t * speed) % 1) * 3)) * opacity);
     }
     return out;
   },
@@ -554,6 +615,94 @@ export const lid: NodeShape = {
       marks.push([w + 0.03, t, 0.03, 0, y, -d / 2], [w + 0.03, t, 0.03, 0, y, d / 2], [0.03, t, d + 0.03, -w / 2, y, 0], [0.03, t, d + 0.03, w / 2, y, 0]);
     }
     out.add(mesh(boxes(marks), plain(p, ctx, GOLD)));
+    const glow = halo(new THREE.BoxGeometry(w, h, d), p);
+    if (glow) out.add(glow);
+    return out;
+  },
+};
+
+export function glassFace(p: Params): Face {
+  const [w, h, d] = [num(p, "w", 2), num(p, "h", 0.5), num(p, "d", 2)];
+  return { x0: -w / 2 + 0.12, x1: w / 2 - 0.12, z0: -d / 2 + 0.08, z1: d / 2 - 0.08, y: h / 2 };
+}
+
+/**
+ * A closed area on a small board: a smoked glass lid over a low model of what is inside (`mini`), each
+ * part where it stands when the area is open and in its own colour. So a closed area shows what it
+ * holds, how much, and of what kind, and opening it lifts the lid off the same arrangement.
+ */
+export const glasslid: NodeShape = {
+  category: "node",
+  bounds: (p) => [num(p, "w", 2), num(p, "h", 0.5), num(p, "d", 2)],
+  build(p, ctx) {
+    const [w, h, d] = this.bounds(p);
+    const floor = -h / 2;
+    const color = str(p, "color", "#888888");
+    const opacity = num(p, "opacity", 1);
+    const tray = 0.03;
+    const out = group(
+      // The tray the model stands on: dark, so the colours of the parts carry.
+      at(mesh(new THREE.BoxGeometry(w, tray, d), plain(p, ctx, mixHex(color, "#05080c", 0.82))), 0, floor + STANDOFF + tray / 2, 0),
+    );
+    const items = unpackMini(str(p, "mini", ""));
+    const room = h - STANDOFF - tray - 0.05;
+    const base = floor + STANDOFF + tray;
+    const byColor = new Map<string, Box[]>();
+    const lines: Box[] = [];
+    for (const item of items) {
+      if (item.h <= 0) {
+        lines.push(...outline(item.w, item.d, 0.02, 0.006, base + 0.003).map((b): Box => [b[0], b[1], b[2], b[3] + item.x, b[4], b[5] + item.z]));
+        continue;
+      }
+      const tall = Math.max(0.03, Math.min(room, item.h * 0.4));
+      const list = byColor.get(item.color) ?? [];
+      list.push([Math.max(0.04, item.w - 0.08), tall, Math.max(0.04, item.d - 0.08), item.x, base + tall / 2, item.z]);
+      byColor.set(item.color, list);
+    }
+    for (const [tint, list] of byColor) out.add(mesh(boxes(list), ctx.finish("solid", tint, opacity, 0.35)));
+    if (lines.length) out.add(mesh(boxes(lines), plain(p, ctx, mixHex(color, "#ffffff", 0.6))));
+    // The glass: the area's own colour, thin enough to see through, with a bright rim.
+    const glass = new THREE.BoxGeometry(w, h - STANDOFF, d);
+    out.add(at(mesh(glass, ctx.finish(str(p, "surface", "solid"), mixHex(color, "#ffffff", 0.35), opacity * 0.16, num(p, "emphasis", 0)), true), 0, floor + STANDOFF + (h - STANDOFF) / 2, 0));
+    // A frame round the top, and pin 1 in gold.
+    const post = Math.min(0.2, Math.min(w, d) * 0.08);
+    out.add(mesh(boxes(outline(w, d, 0.03, 0.02, h / 2 - 0.01)), colored(p, ctx, mixHex(color, "#ffffff", 0.25))));
+    out.add(mesh(boxes([[post, 0.03, post, -w / 2 + post / 2, floor + STANDOFF / 2 + 0.005, -d / 2 + post / 2], [post, 0.03, post, w / 2 - post / 2, floor + STANDOFF / 2 + 0.005, d / 2 - post / 2], [post, 0.03, post, -w / 2 + post / 2, floor + STANDOFF / 2 + 0.005, d / 2 - post / 2], [post, 0.03, post, w / 2 - post / 2, floor + STANDOFF / 2 + 0.005, -d / 2 + post / 2]]), plain(p, ctx, GOLD)));
+    const glow = halo(new THREE.BoxGeometry(w, h, d), p);
+    if (glow) out.add(glow);
+    return out;
+  },
+};
+
+/** Four bars round a w by d rectangle, centred at height y. */
+function outline(w: number, d: number, bar: number, height: number, y: number): Box[] {
+  return [
+    [w, height, bar, 0, y, -d / 2 + bar / 2],
+    [w, height, bar, 0, y, d / 2 - bar / 2],
+    [bar, height, Math.max(0.01, d - bar * 2), -w / 2 + bar / 2, y, 0],
+    [bar, height, Math.max(0.01, d - bar * 2), w / 2 - bar / 2, y, 0],
+  ];
+}
+
+/**
+ * One cell of an array: a look-alike part standing with its family
+ * (circuit/floorplan.ts `arrays`). Real boards put a run of identical parts
+ * in one package, a resistor network or a memory bank, and a reader takes it
+ * in as one thing. Each cell is still its own part and answers to the pointer;
+ * it is flat, has no legs, and nearly touches its neighbours, so a folder of
+ * two hundred source files reads as one tiled block and not two hundred chips.
+ * A stripe along one edge says which family, so `.c` and `.h` read apart.
+ */
+export const cell: NodeShape = {
+  category: "node",
+  bounds: (p) => [num(p, "side", 1.2), 0.16 + 0.07 * (num(p, "stripe", 0) % 3), num(p, "side", 1.2)],
+  build(p, ctx) {
+    const [w, h, d] = this.bounds(p);
+    const out = group(at(mesh(new THREE.BoxGeometry(w, h, d), colored(p, ctx), true), 0, 0, 0));
+    const mark = Math.min(0.16, w * 0.14);
+    // The family stripe: gold along the near edge, at one of three places across it.
+    const lane = (num(p, "stripe", 0) % 3) - 1;
+    out.add(mesh(boxes([[w * 0.3, 0.012, mark, lane * w * 0.3, h / 2 + 0.006, d / 2 - mark]]), plain(p, ctx, GOLD)));
     const glow = halo(new THREE.BoxGeometry(w, h, d), p);
     if (glow) out.add(glow);
     return out;

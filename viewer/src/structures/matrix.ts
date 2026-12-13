@@ -155,9 +155,39 @@ export function mountMatrix(root: HTMLElement, api: Api): () => void {
   const grid = h("div", { class: "matrix-grid" });
   const note = h("p", { class: "hint" });
   const close = h("button", { class: "ghost small", title: "Hide the matrix", onclick: () => toggle(false) }, "✕");
-  const el = h("section", { class: "matrix surface", "aria-label": "Dependency matrix" }, h("header", {}, h("h3", {}, "Row depends on column"), close), grid, note);
+  // Docked on the left beside the map, not over it, and linked to it: hovering a row lights the row and its
+  // column here, and on the map the part, what it uses (amber) and what uses it (teal). (UI study round 13, pick 17C.)
+  const el = h("section", { class: "matrix surface", "aria-label": "Dependency matrix", "data-cover": "left" }, h("header", {}, h("h3", {}, "Row depends on column"), close), grid, note);
   el.hidden = true;
   root.append(el);
+  let current: Matrix | null = null;
+
+  function cross(r: number | null, c: number | null): void {
+    for (const lit of grid.querySelectorAll(".is-cross")) lit.classList.remove("is-cross");
+    for (const [attr, at] of [["r", r], ["c", c]] as const) {
+      if (at != null) for (const cell of grid.querySelectorAll(`[data-${attr}="${at}"]`)) cell.classList.add("is-cross");
+    }
+    const m = current;
+    if (!m || (r == null && c == null)) return api.highlight(null);
+    if (r != null && c != null && r !== c) return api.highlight([{ id: m.ids[r]! }, { id: m.ids[c]!, role: "uses" }]);
+    const at = (r ?? c)!;
+    const items: { id: string; role?: "uses" | "usedBy" }[] = [{ id: m.ids[at]! }];
+    m.ids.forEach((id, i) => {
+      if (i === at) return;
+      if (m.cells[at]![i]) items.push({ id, role: "uses" });
+      else if (m.cells[i]![at]) items.push({ id, role: "usedBy" });
+    });
+    api.highlight(items);
+  }
+  grid.addEventListener("mouseover", (event) => {
+    const target = (event.target as HTMLElement).closest<HTMLElement>("[data-r],[data-c]");
+    if (!target || grid.classList.contains("folders")) return;
+    const r = target.dataset.r != null ? Number(target.dataset.r) : null;
+    const c = target.dataset.c != null ? Number(target.dataset.c) : null;
+    // A row's or a column's name stands for that one thing: light its row and its column.
+    cross(r ?? c, c ?? r);
+  });
+  grid.addEventListener("mouseleave", () => cross(null, null));
 
   function toggle(on: boolean): void {
     const show = new Set(api.store.state.show);
@@ -218,6 +248,7 @@ export function mountMatrix(root: HTMLElement, api: Api): () => void {
   function render(): void {
     const frame = api.frame();
     const on = api.store.state.show.has("matrix") && !!frame;
+    if (!on && !el.hidden) api.highlight(null);
     el.hidden = !on;
     if (!on || !frame) return;
     if (api.world.entities.size >= FOLDERS_FROM) return renderFolders();
@@ -232,18 +263,20 @@ export function mountMatrix(root: HTMLElement, api: Api): () => void {
     const seats = [...frame.nodes, ...frame.enclosures.filter((e) => e.type === "entity")];
     const order = seats.sort((a, b) => a.center[0] - b.center[0] || a.center[2] - b.center[2]).map((n) => n.id);
     const matrix = buildMatrix(api, order, frame.bundles);
+    current = matrix;
     const name = (id: string) => api.world.entities.get(id)?.raw.name ?? id;
     const chosen = selection?.type === "entity" ? selection.id : null;
     const edge = selection?.type === "edge" ? selection.key : null;
     grid.replaceChildren();
     grid.style.gridTemplateColumns = `minmax(60px, 140px) repeat(${matrix.ids.length}, 16px)`;
     grid.append(h("span", {}));
-    matrix.ids.forEach((id, i) => grid.append(h("button", { class: `matrix-col${id === chosen ? " on" : ""}`, title: name(id), onclick: () => api.reveal(id) }, String(i + 1))));
+    matrix.ids.forEach((id, i) => grid.append(h("button", { class: `matrix-col${id === chosen ? " on" : ""}`, title: name(id), "data-c": String(i), onclick: () => api.reveal(id) }, String(i + 1))));
     matrix.ids.forEach((id, row) => {
-      grid.append(h("button", { class: `matrix-row${id === chosen ? " on" : ""}`, title: name(id), onclick: () => api.reveal(id) }, h("span", { class: "n" }, String(row + 1)), name(id)));
+      grid.append(h("button", { class: `matrix-row${id === chosen ? " on" : ""}`, title: name(id), "data-r": String(row), onclick: () => api.reveal(id) }, h("span", { class: "n" }, String(row + 1)), name(id)));
       matrix.cells[row]!.forEach((cell, col) => {
-        if (row === col) return void grid.append(h("span", { class: "matrix-cell self" }));
-        if (!cell) return void grid.append(h("span", { class: `matrix-cell${col > row ? " upper" : ""}` }));
+        const at = { "data-r": String(row), "data-c": String(col) };
+        if (row === col) return void grid.append(h("span", { class: "matrix-cell self", ...at }));
+        if (!cell) return void grid.append(h("span", { class: `matrix-cell${col > row ? " upper" : ""}`, ...at }));
         const lit = cell.bundles.some((b) => b.key === edge);
         const why = cell.bad === "cycle" ? " Part of a loop." : cell.bad === "against_grain" ? " Runs against the layers." : cell.bad === "broken_constraint" ? " Breaks a rule." : "";
         grid.append(
@@ -251,6 +284,7 @@ export function mountMatrix(root: HTMLElement, api: Api): () => void {
             "button",
             {
               class: `matrix-cell full${cell.bad ? ` bad-${cell.bad}` : ""}${lit ? " on" : ""}`,
+              ...at,
               title: `${name(id)} depends on ${name(matrix.ids[col]!)}: ${cell.count} link${cell.count === 1 ? "" : "s"}.${why}`,
               onclick: () => api.select({ type: "edge", key: cell.bundles[0]!.key }),
             },

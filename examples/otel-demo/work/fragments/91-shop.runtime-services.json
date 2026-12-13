@@ -149,6 +149,18 @@
    "runtime": {
     "service": "chatbot"
    }
+  },
+  {
+   "id": "shop/telemetry/collector",
+   "runtime": {
+    "service": "otelcol-contrib"
+   }
+  },
+  {
+   "id": "shop/data/valkey",
+   "runtime": {
+    "service": "valkey-cart"
+   }
   }
  ]
 }

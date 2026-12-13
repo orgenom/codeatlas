@@ -11,7 +11,7 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | Name | Label | Default | Mode | Routing | Skin | What it does |
 |---|---|---|---|---|---|---|
 | `circuit` | Circuit | yes | ground | `trace` | `circuit` | Electronics. Each repository is a circuit board, packages are zones on it, modules are chips, and links are traces. A link that leaves a board becomes a cable. |
-| `factory` | Factory |  | ground | `conveyor` |  | A production line. Work enters on the left and moves right, station to station, on belts. |
+| `factory` | Factory |  | ground | `conveyor` | `factory` | A production line. Work enters on the left and moves right, station to station, on belts. |
 | `constellation` | Constellation |  | space | `direct` |  | A floating 3D space. Each container is a small cloud of the things inside it. |
 | `districts` | Districts |  | ground | `direct` |  | A ground plane, like a city. Containers are plates and code stands on them. |
 
@@ -21,7 +21,8 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 
 | Name | Label | Default | What it does | Controls |
 |---|---|---|---|---|
-| `free` | Free | yes | Right-drag turns the camera where it stands, like a free camera in a game. | Right-drag: look around; Drag: slide the view; Scroll: zoom towards the pointer; W A S D: fly, Q and E: down and up, Shift: faster; Shift-drag a shape: move it |
+| `map` | Map | yes | Drag grabs the board, right-drag turns around the middle, and the camera stays above the board. | Drag: slide the board; Right-drag: turn around the middle; Scroll: zoom towards the middle; Space and scroll (a two-finger swipe) slides; W A S D: travel over the board, Q and E: turn, Shift: faster; Home or the compass: turn back to straight on; Shift-drag a shape: move it |
+| `free` | Free |  | Right-drag turns the camera where it stands, like a free camera in a game. | Right-drag: look around; Drag: slide the view; Scroll: zoom towards the pointer; W A S D: fly, Q and E: down and up, Shift: faster; Shift-drag a shape: move it |
 | `orbit` | Orbit |  | Right-drag swings the camera around whatever is under the pointer. | Right-drag: turn around what you point at; Drag: slide the view; Scroll: zoom towards the pointer; W A S D: fly, Q and E: down and up, Shift: faster; Shift-drag a shape: move it |
 
 ## Themes
@@ -39,6 +40,7 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 
 | Name | Used by | Restyles |
 |---|---|---|
+| `factory` | `factory` | entities |
 | `circuit` | `circuit` | entities, links, groups |
 
 ## Layers
@@ -57,11 +59,13 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | `health` | Health | off | yes | Colour the links that form a dependency loop, run the wrong way between layers, or break a written rule. |
 | `history` | History | off | yes | Arcs between things that keep changing in the same commits, for what is selected (or for everything, from the Show tray). Dashed means nothing in the code links them; faint dashes are tests, tooling or generated files, which are expected to. |
 | `matrix` | Matrix | off | no, beside it | Every link between the things in view as one grid: a row depends on a column. Marks above the diagonal run against the reading order. |
-| `map` | Mini-map | off | no, beside it | The whole floor from above, with what the camera is looking at. Click it to go there. |
+| `map` | Mini-map | on | no, beside it | The whole floor from above, with what the camera is looking at. Click it to go there. |
 | `+xray` | X-ray | always | yes | One station pulled apart into its files and symbols. |
 | `homes` | Where things go | off | yes | A lit slot on each place the team keeps one kind of thing. Amber when some files there break its naming or limits. |
 | `decisions` | Decisions | off | yes | A flag over each thing a decision record shaped. Grey when the decision no longer holds. |
 | `+assets` | Unused assets | always | yes | An amber block on each asset set that holds files nothing names. |
+| `+marking` | Names on parts | always | yes | Each part's name printed on the part, and each area's in its corner. |
+| `+seams` | Seams on parts that open | always | yes | A fine seam and a tab across the top of every part that has something inside. |
 
 ## Facets
 
@@ -118,11 +122,12 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | 13 | `where` |
 | 14 | `relationships` |
 | 15 | `membership` |
-| 16 | `lifecycle` |
-| 17 | `health` |
-| 18 | `ways-on` |
-| 19 | `code` |
-| 20 | `files` |
+| 16 | `glance` |
+| 17 | `lifecycle` |
+| 18 | `health` |
+| 19 | `ways-on` |
+| 20 | `code` |
+| 21 | `files` |
 
 ## Settings
 
@@ -131,7 +136,7 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | Name | Label | View state | Default | Choices |
 |---|---|---|---|---|
 | `layout` | Layout | `strategy` | `circuit` | `circuit`, `factory`, `constellation`, `districts` |
-| `camera` | Camera | `camera` | `free` | `free`, `orbit` |
+| `camera` | Camera | `camera` | `map` | `map`, `free`, `orbit` |
 | `theme` | Theme | `theme` | `dark` | `dark`, `light` |
 | `labels` | Name pins | `labels` | `few` | `off`, `few`, `more` |
 | `edges` | Links | `edges` | `all` | `all`, `focus` |
@@ -185,6 +190,7 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | `gate` | node | core | A way in: an API surface, a pipe, a CLI. One arch per lane. |
 | `tablet` | node | core | A written agreement or a produced file: a stack of ruled sheets. |
 | `hub` | node | core | A coordinator that many things route through: a turntable, one rail per connection. |
+| `hall` | node | no, drawn by a skin |  |
 | `beacon` | node | core | An entry point, or a thing that runs on its own schedule: a lighthouse whose beam sweeps once per run. |
 | `figure` | node | core | Someone who uses the system: a cut-out person that faces the camera. Stands where work comes in. |
 | `shelf` | node | core | One table of stored records: a tray ruled into columns. |
@@ -206,7 +212,9 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | `led` | node | no, drawn by a skin |  |
 | `standee` | node | no, drawn by a skin |  |
 | `package` | node | no, drawn by a skin |  |
+| `glasslid` | node | no, drawn by a skin |  |
 | `rail` | node | no, drawn by a skin |  |
+| `cell` | node | no, drawn by a skin |  |
 | `board` | enclosure | no, drawn by a skin |  |
 | `zone` | enclosure | no, drawn by a skin |  |
 | `backplane` | enclosure | no, drawn by a skin |  |
@@ -217,13 +225,14 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 
 ## Describers
 
-`describers` in `src/ui/describe.ts`. What each kind of drawn part says and does, keyed by the type and part of its `DataRef`. Every part the scene can pick has one, since nothing drawn is inert, and every one gives a hover card and a click.
+`describers` in `src/ui/describe.ts`. What each kind of drawn part says and does, keyed by the type and part of its `DataRef`. Every part the scene can pick has one, since nothing drawn is inert, and every one gives a card and a click.
 
 | Part | Double click | Right-click menu |
 |---|---|---|
 | `entity` | yes | yes |
 | `entity.badge` | yes | yes |
 | `entity.pip` | yes | yes |
+| `entity.close` |  |  |
 | `edge` |  | yes |
 | `edge.trunk` |  | yes |
 | `edge.load` |  | yes |
@@ -233,11 +242,12 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | `step` |  | yes |
 | `group` |  | yes |
 | `start` |  | yes |
-| `start.figure` | yes | yes |
+| `start.figure` |  | yes |
 | `story` | yes | yes |
 | `entity.meter` |  |  |
 | `entity.ring` |  |  |
 | `entity.bead` |  |  |
+| `entity.work` |  |  |
 | `entity.spark` |  |  |
 | `entity.issue` |  | yes |
 | `entity.tank` |  |  |

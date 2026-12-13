@@ -1,6 +1,6 @@
 // Everything on screen that is not the 3D scene or the detail panel: the
 // toolbar, the controls, the flow strip, search, the outline, settings, the
-// hover card and the welcome screen. Each function builds or refreshes one
+// click card and the welcome screen. Each function builds or refreshes one
 // piece from the current state.
 import type { Problem } from "../atlas/load";
 import type { ViewState } from "../view/state";
@@ -10,25 +10,40 @@ import { describer, type Action } from "./describe";
 import { bar as barHooks, barTrays, claimed, findAnswers } from "./answers";
 import { settings } from "./settings";
 import { facet, facetNames, format, type Legend } from "../view/facets";
-import { unknownKeys } from "../view/filter";
+import { filterSentence, unknownKeys } from "../view/filter";
 import { layers } from "../view/layers";
-import { levels, openLevel } from "../view/visible";
+import { levelNames, levels, openLevel } from "../view/visible";
 import { storyDock } from "../story/dock";
 import { fillShow, hiddenCount } from "./show";
-import type { DataRef } from "../scene/dataref";
+import { refKey, type DataRef } from "../scene/dataref";
+import { readCovers } from "./covers";
+import { cameras } from "../scene/cameras";
 
 export interface Chrome {
   root: HTMLElement;
   panel: HTMLElement;
   /** Refresh every piece that depends on state. */
   update(api: Api, changed: ReadonlySet<keyof ViewState> | null): void;
-  hover(api: Api | null, ref: DataRef | null, x: number, y: number): void;
-  /** A list of things to do, at a point on the page. An empty list closes it. */
-  menu(actions: Action[], x: number, y: number): void;
+  /** The card that says what a clicked thing is, beside the click. A null ref puts it away. */
+  describe(api: Api | null, ref: DataRef | null, x: number, y: number): void;
+  /** One line beside the pointer naming what it is over (a link, a port, a mark). Null puts it away. */
+  tag(text: string | null, x: number, y: number): void;
+  /** A list of things to do, at a point on the page. An empty list closes it. `ref` is what it was opened on, if anything. */
+  menu(actions: Action[], x: number, y: number, ref?: DataRef | null): void;
+  /**
+   * What a click brought up that was showing when the last press began, before the press put it away:
+   * the card's and the menu's ref keys, and whether the panel was opened from a card (and for what).
+   * So the same gesture can hide them (opening-up pick 10B).
+   */
+  before(): { card: string | null; menu: string | null; panelFrom: string | null };
+  /** Put the panel away if a card opened it. */
+  closeCardPanel(api: Api): void;
   toast(message: string): void;
   openSearch(api: Api): void;
   /** Show what the mouse and keys do. */
   openHelp(): void;
+  /** Turn the compass needle: degrees the camera is turned from straight on, clockwise seen from above. */
+  heading(degrees: number): void;
   welcome(options: WelcomeOptions | null): void;
 }
 
@@ -37,6 +52,11 @@ export interface WelcomeOptions {
   fileName?: string;
   onOpenFile(): void;
   onExample?: () => void;
+}
+
+/** The trace chip's words: "down" follows links to what the part feeds, "up" to what feeds it. */
+export function traceLabel(dir: "up" | "down", name: string): string {
+  return dir === "down" ? `Tracing what ${name} feeds` : `Tracing what feeds ${name}`;
 }
 
 const set = <T>(s: ReadonlySet<T>, value: T, on: boolean): Set<T> => {
@@ -50,21 +70,81 @@ export function createChrome(host: HTMLElement): Chrome {
   // Everything you can do lives in one bar along the bottom. Bigger choices open a
   // tray upward from their button, one tray at a time. What is in force (a filter,
   // a trace, a playing flow) shows just above the bar, each with a way out.
-  const crumb = h("nav", { class: "crumb", "aria-label": "Where you are" });
-  const bar = h("div", { class: "bar surface", role: "toolbar", "aria-label": "Viewer" });
+  const crumb = h("nav", { class: "crumb", "aria-label": "Where you are", "data-cover": "top" });
+  const bar = h("div", { class: "bar surface", role: "toolbar", "aria-label": "Viewer", "data-cover": "bottom" });
   const tray = h("div", { class: "tray surface" });
   const chips = h("div", { class: "in-force" });
   const strip = h("div", { class: "strip surface" });
-  const panel = h("aside", { class: "panel surface", "aria-label": "Details" });
-  const outline = h("nav", { class: "outline surface", "aria-label": "Outline" });
+  const panel = h("aside", { class: "panel surface", "aria-label": "Details", "data-cover": "right" });
+  const outline = h("nav", { class: "outline surface", "aria-label": "Outline", "data-cover": "left" });
   const card = h("div", { class: "card surface" });
+  const tagLine = h("div", { class: "hover-tag", "aria-hidden": "true" });
+  const legendDock = h("div", { class: "legend-dock surface", role: "region", "aria-label": "Legend", "data-cover": "left" });
+  legendDock.hidden = true;
+  tagLine.hidden = true;
   const toast = h("div", { class: "toast surface", role: "status" });
   const welcome = h("div", { class: "welcome" });
   const menu = h("div", { class: "menu surface", role: "menu" });
-  for (const el of [tray, strip, panel, outline, card, toast, welcome, menu]) el.hidden = true;
-  const root = h("div", { class: "chrome" }, crumb, chips, strip, panel, outline, tray, bar, card, toast, welcome, menu);
-  window.addEventListener("pointerdown", (event) => !menu.contains(event.target as Node) && (menu.hidden = true), true);
-  window.addEventListener("keydown", (event) => event.key === "Escape" && (menu.hidden = true), true);
+  // The way into the details panel while something is picked and the panel is shut: a tab on the edge it slides out from.
+  const detailsTab = h("button", { class: "details-tab surface", title: "Details (D)" }, "‹ Details");
+  for (const el of [tray, strip, panel, outline, card, toast, welcome, menu, detailsTab]) el.hidden = true;
+  const root = h("div", { class: "chrome" }, crumb, chips, strip, panel, outline, tray, bar, legendDock, detailsTab, card, tagLine, toast, welcome, menu);
+  /** What the card and the menu were brought up for, and what opened the panel from a card. */
+  let cardKey: string | null = null;
+  let menuKey: string | null = null;
+  let panelFrom: string | null = null;
+  let pressed = { card: null as string | null, menu: null as string | null, panelFrom: null as string | null };
+  window.addEventListener("pointerdown", (event) => {
+    pressed = { card: card.hidden ? null : cardKey, menu: menu.hidden ? null : menuKey, panelFrom };
+    if (!menu.contains(event.target as Node)) menu.hidden = true;
+    if (!card.contains(event.target as Node)) card.hidden = true;
+    tagLine.hidden = true;
+  }, true);
+  // Esc steps back one layer (pick 9B): a menu or card first, and nothing else on that press.
+  window.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || (menu.hidden && card.hidden)) return;
+    menu.hidden = card.hidden = true;
+    event.stopImmediatePropagation();
+  }, true);
+  /**
+   * The menu's rows: a heading where the group changes, the shortcut on the right, and a folded list
+   * ("Play a flow ▸ 10") opening in place with a way back. Right and Left open and close it from the keys.
+   */
+  function fillMenu(actions: Action[], from: { label: string; actions: Action[] } | null): void {
+    clear(menu);
+    if (from) add(menu, h("button", { class: "menu-item menu-back", role: "menuitem", onclick: () => {
+      fillMenu(from.actions, null);
+      // Back lands on the row it came from.
+      [...menu.querySelectorAll<HTMLElement>(".menu-item")].find((item) => item.firstElementChild?.textContent === from.label)?.focus();
+    } }, h("span", {}, `‹ ${from.label}`)));
+    let group: string | undefined;
+    for (const action of actions) {
+      if (!from && action.group && action.group !== group) add(menu, h("div", { class: "menu-group", role: "presentation" }, action.group));
+      group = action.group;
+      const open = action.sub?.length ? () => (fillMenu(action.sub!, { label: action.label, actions }), menu.querySelector<HTMLElement>(".menu-item:not(.menu-back)")?.focus()) : null;
+      add(menu,
+        h("button", { class: `menu-item${open ? " has-sub" : ""}`, role: "menuitem", title: action.hint, "aria-haspopup": open ? "menu" : undefined, onclick: () => (open ? open() : ((menu.hidden = true), action.run())) },
+          h("span", {}, action.label),
+          open ? h("span", { class: "menu-key" }, `${action.sub!.length} ▸`) : action.key ? h("kbd", { class: "menu-key" }, action.key) : null,
+        ),
+      );
+    }
+    if (from) menu.querySelector<HTMLElement>(".menu-item")?.focus();
+  }
+
+  // Up and Down step through the menu and wrap; Home and End jump. The keys stop here, so the camera stays put.
+  menu.addEventListener("keydown", (event) => {
+    const items = [...menu.querySelectorAll<HTMLElement>(".menu-item")];
+    const at = items.indexOf(document.activeElement as HTMLElement);
+    const current = items[at];
+    if (event.key === "ArrowRight" && current?.classList.contains("has-sub")) return void (event.preventDefault(), event.stopPropagation(), current.click());
+    if (event.key === "ArrowLeft" && items[0]?.classList.contains("menu-back")) return void (event.preventDefault(), event.stopPropagation(), items[0].click());
+    const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: items.length - 1 }[event.key];
+    if (to === undefined || !items.length) return;
+    event.preventDefault();
+    event.stopPropagation();
+    items[(to + items.length) % items.length]!.focus();
+  });
   host.append(root);
   barHooks.find = (text: string) => {
     if (!lastApi) return;
@@ -81,6 +161,11 @@ export function createChrome(host: HTMLElement): Chrome {
 
   let toastTimer = 0;
   let lastApi: Api | null = null;
+  // The compass (pick 11B): its needle points the way straight on is, and a click turns back to it.
+  // Made once and put back into the bar each time the bar is drawn, so the needle keeps its turn.
+  const needle = h("i", { class: "needle", "aria-hidden": "true" });
+  const compass = h("button", { class: "ghost icon compass", title: "Turn back to straight on (Home)", "aria-label": "Turn back to straight on", onclick: () => lastApi?.squareUp?.() }, needle);
+  let shownHeading = 0;
 
   // -- trays ------------------------------------------------------------------------
 
@@ -92,7 +177,10 @@ export function createChrome(host: HTMLElement): Chrome {
     tray.hidden = true;
     trayKind = null;
     trayFill = null;
-    if (lastApi) renderBar(lastApi);
+    if (lastApi) {
+      renderBar(lastApi);
+      renderLegendDock(lastApi);
+    }
   };
   /** Fill the tray again in place, keeping it over its button. */
   const refillTray = () => {
@@ -119,7 +207,10 @@ export function createChrome(host: HTMLElement): Chrome {
     tray.hidden = false;
     tray.dataset.kind = kind;
     refillTray();
-    if (lastApi) renderBar(lastApi);
+    if (lastApi) {
+      renderBar(lastApi);
+      renderLegendDock(lastApi);
+    }
   };
   const trayButton = (api: Api, kind: string, fill: () => void, label: (string | HTMLElement)[], props: Record<string, unknown> = {}) =>
     h(
@@ -141,12 +232,20 @@ export function createChrome(host: HTMLElement): Chrome {
   let keep = true;
   let query = "";
   let matches: string[] = [];
+  /** Every row the palette offers, in order: parts, then stories and flows, then actions. Up and Down walk them all. */
+  let rows: { section: string; label: string; detail?: string; key?: string; run: () => void }[] = [];
   let cursor = 0;
+  /** Filter terms the reader has finished typing (`kind:service `): kept as tokens before the box, removable one by one. */
+  let tokens: string[] = [];
+  const isTerm = (t: string) => /^[a-z_][\w.-]*(>=|<=|:|=|>|<)/i.test(t);
+  const termsOf = (text: string) => text.match(/(?:[a-z_][\w.-]*(?:>=|<=|:|=|>|<))?(?:"[^"]*"|\S+)/gi) ?? [];
+  const typed = () => [...tokens, findInput.value].join(" ").trim();
   const findInput = h("input", {
     class: "find",
     // Not type=search: there Esc empties the box, and so the filter, as it closes.
     type: "text",
-    placeholder: "Find or filter…",
+    placeholder: "Find anything…  Ctrl K",
+    title: "Find a part, a flow or an action, or filter with kind:service (/ or Ctrl K)",
     "aria-label": "Find or filter",
     autocomplete: "off",
   }) as HTMLInputElement;
@@ -169,33 +268,56 @@ export function createChrome(host: HTMLElement): Chrome {
       .map((m) => m.id);
   }
 
+  /** The palette's rows for what is typed (UI study round 13, pick 8D): names, flows and stories, and actions with their keys. */
+  function paletteRows(api: Api, text: string): typeof rows {
+    const words = text.toLowerCase().split(/\s+/).filter((w) => w && !isTerm(w));
+    const hits = (label: string) => words.length > 0 && words.every((w) => label.toLowerCase().includes(w));
+    const parts = matches.map((id) => {
+      const entity = api.world.entities.get(id)!;
+      return { section: "Parts", label: entity.raw.name, detail: `${entity.raw.kind} · ${api.world.ancestors(id).reverse().map((a) => api.world.entities.get(a)!.raw.name).join(" / ")}`, run: () => fly(api, id) };
+    });
+    const flows = api.world.flows.filter((f) => hits(f.raw.name)).slice(0, 5).map((f) => ({ section: "Flows and stories", label: `▶ ${f.raw.name}`, detail: f.raw.trigger ?? undefined, run: () => (closeTray(), findInput.blur(), api.startFlow(f.id)) }));
+    const selected = api.store.state.selection?.type === "entity" ? api.store.state.selection.id : null;
+    const level = openLevel(api.world, api.store.state.open);
+    const actions: { label: string; key?: string; run: () => void }[] = [
+      { label: "Fit the map", key: "F", run: () => api.fit() },
+      { label: "Explode one level more", key: "]", run: () => api.explodeTo(level + 1) },
+      { label: "Explode one level less", key: "[", run: () => api.explodeTo(Math.max(0, level - 1)) },
+      ...(selected ? [{ label: "X-ray the selection", key: "X", run: () => api.xray(selected) }] : []),
+      { label: "Outline: everything as a tree", run: () => api.store.set({ outline: !api.store.state.outline }) },
+      ...PANELS.filter(([name]) => layers.get(name)?.available(api.world)).map(([name, label, hint]) => ({ label: `${label}: ${hint.split(".")[0]!.toLowerCase()}`, run: () => api.store.set({ show: set(api.store.state.show, name, !api.store.state.show.has(name)) }) })),
+      { label: "Settings", run: () => toggleTray("settings", null, () => renderSettings(api)) },
+      { label: "Keys and mouse", key: "?", run: () => toggleTray("help", null, renderHelp) },
+    ];
+    const acts = actions.filter((a) => hits(a.label)).map((a) => ({ section: "Actions", label: a.label, key: a.key, run: () => (closeTray(), findInput.blur(), a.run()) }));
+    return [...parts, ...flows, ...acts];
+  }
+
   function fillFind(api: Api): void {
     const { state } = api.store;
     const frame = api.frame();
     const unknown = unknownKeys(api.world, state.filter);
-    const go = (id: string) => fly(api, id);
     const example = (term: string) =>
       h("button", { class: "chip", onclick: () => api.store.set({ filter: term, selection: null, trace: null }) }, term);
     const answers = findAnswers.entries().filter(([, a]) => a.claims(query)).map(([, a]) => a.render(api, query, closeTray));
     add(tray,
       answers,
-      matches.length > 0 &&
+      rows.length > 0 &&
         h(
           "ul",
-          { class: "results" },
-          matches.map((id, i) => {
-            const entity = api.world.entities.get(id)!;
-            const path = api.world.ancestors(id).reverse().map((a) => api.world.entities.get(a)!.raw.name).join(" / ");
-            return h(
+          { class: "results palette" },
+          rows.map((row, i) => [
+            (i === 0 || rows[i - 1]!.section !== row.section) && h("li", { class: "palette-section", role: "presentation" }, row.section),
+            h(
               "li",
-              { class: i === cursor ? "is-active" : "", onclick: () => go(id), title: "Fly there" },
-              h("span", { class: "name" }, entity.raw.name),
-              h("span", { class: "kind" }, entity.raw.kind),
-              h("span", { class: "path" }, path),
-            );
-          }),
+              { class: i === cursor ? "is-active" : "", onclick: () => row.run() },
+              h("span", { class: "name" }, row.label),
+              row.key ? h("kbd", { class: "palette-key" }, row.key) : h("span"),
+              row.detail && h("span", { class: "path" }, row.detail),
+            ),
+          ]),
         ),
-      query && !matches.length && !answers.some(Boolean) && h("p", { class: "hint" }, "No names match. The filter still applies to kinds, tags and facts."),
+      query && !rows.length && !answers.some(Boolean) && h("p", { class: "hint" }, "Nothing by that name. Terms like kind:service still filter the map."),
       h(
         "div",
         { class: "setting" },
@@ -218,7 +340,7 @@ export function createChrome(host: HTMLElement): Chrome {
         h("p", { class: "hint warn" }, `Nothing here is called ${unknown.join(", ")}. Try ${facetNames(api.world).slice(0, 6).join(", ")}, tag, tech, name, in.`),
       h("h3", {}, "Try"),
       h("div", { class: "chips" }, ["kind:module", "risks>0", "tech:python", "flows>=2", "notes>0"].map(example)),
-      h("p", { class: "hint" }, "Words match names. key:value contains, key=value is exact, and > < >= <= compare numbers. Enter flies to the first name."),
+      h("p", { class: "hint" }, "Words match names and actions. key:value contains, key=value is exact, > < >= <= compare numbers; a finished term becomes a token. Ctrl K or / opens this."),
     );
   }
 
@@ -237,16 +359,29 @@ export function createChrome(host: HTMLElement): Chrome {
     if (!lastApi) return;
     query = findInput.value;
     matches = findMatches(lastApi, query);
+    rows = paletteRows(lastApi, query);
     if (trayKind !== "find") toggleTray("find", findInput, () => fillFind(lastApi!));
   });
   findInput.addEventListener("input", () => {
     const api = lastApi;
     if (!api) return;
+    // A finished term (a space after `kind:service`) moves out of the box into a token.
+    if (/\s$/.test(findInput.value)) {
+      const parts = termsOf(findInput.value);
+      const done = parts.filter(isTerm);
+      if (done.length) {
+        tokens = [...tokens, ...done];
+        findInput.value = parts.filter((t) => !isTerm(t)).join(" ");
+        renderBar(api);
+        findInput.focus();
+      }
+    }
     query = findInput.value;
     matches = findMatches(api, query);
+    rows = paletteRows(api, query);
     cursor = 0;
     // A question is answered, not used as a filter: its words would hide everything.
-    if (keep) api.store.set({ filter: claimed(query) ? "" : query, selection: null, trace: null });
+    if (keep) api.store.set({ filter: claimed(query) ? tokens.join(" ") : typed(), selection: null, trace: null });
     if (trayKind !== "find") toggleTray("find", findInput, () => fillFind(api));
     else refillTray();
   });
@@ -257,14 +392,19 @@ export function createChrome(host: HTMLElement): Chrome {
     if (event.key === "Escape") {
       closeTray();
       findInput.blur();
-    } else if (event.key === "Enter" && matches[cursor] && !claimed(query)) {
-      fly(api, matches[cursor]!);
+    } else if (event.key === "Backspace" && !findInput.value && tokens.length) {
+      // Backspace in an empty box takes the last token off.
+      tokens = tokens.slice(0, -1);
+      api.store.set({ filter: typed(), selection: null, trace: null });
+      event.preventDefault();
+    } else if (event.key === "Enter" && rows[cursor] && !claimed(query)) {
+      rows[cursor]!.run();
     } else if (event.key === "Enter" && claimed(query)?.enter) {
       closeTray();
       findInput.blur();
       claimed(query)!.enter!(api, query);
-    } else if ((event.key === "ArrowDown" || event.key === "ArrowUp") && matches.length) {
-      cursor = (cursor + (event.key === "ArrowDown" ? 1 : -1) + matches.length) % matches.length;
+    } else if ((event.key === "ArrowDown" || event.key === "ArrowUp") && rows.length) {
+      cursor = (cursor + (event.key === "ArrowDown" ? 1 : -1) + rows.length) % rows.length;
       refillTray();
       event.preventDefault();
     }
@@ -274,9 +414,10 @@ export function createChrome(host: HTMLElement): Chrome {
 
   const sep = () => h("span", { class: "sep", "aria-hidden": "true" });
   /** Panels that a switch in the bar shows or hides, when this atlas has something for them. */
+  // Every switch's tooltip ends with its key, so the keys are learnt where they are used (pick 18C).
   const PANELS: [string, string, string][] = [
-    ["matrix", "Matrix", "Who depends on whom, as a grid"],
-    ["map", "Map", "The whole floor from above. Click it to look there."],
+    ["matrix", "Matrix", "Who depends on whom, as a grid (M)"],
+    ["map", "Map", "The whole floor from above. Click it to open it large (N)"],
     ["timeline", "Timeline", "Wind the map back through git history or live data (, and . step)"],
   ];
 
@@ -285,6 +426,7 @@ export function createChrome(host: HTMLElement): Chrome {
     const { state } = api.store;
     const world = api.world;
     const errors = api.problems.filter((p) => p.severity === "error").length;
+    const warnings = api.problems.filter((p) => p.severity === "warning").length;
     const go = api.canGo();
     const total = levels(world);
     const level = openLevel(world, state.open);
@@ -293,42 +435,73 @@ export function createChrome(host: HTMLElement): Chrome {
     const off = hiddenCount(state);
     const hasStories = root.classList.contains("has-stories");
     const storiesOpen = root.classList.contains("stories-open");
-    if (document.activeElement !== findInput) findInput.value = state.filter;
+    if (document.activeElement !== findInput) {
+      // The filter in force, split: its terms as tokens before the box, its plain words in it.
+      const parts = termsOf(state.filter);
+      tokens = parts.filter(isTerm);
+      findInput.value = parts.filter((t) => !isTerm(t)).join(" ");
+    }
     findInput.classList.toggle("is-unknown", unknownKeys(world, state.filter).length > 0);
     const toggleShow = (name: string) => api.store.set({ show: set(state.show, name, !state.show.has(name)) });
     // The bar is rebuilt around the one input, so typing never loses focus.
     for (const child of [...bar.children]) if (child !== findInput) child.remove();
     // Moving a focused input blurs it, so the input stays put and the rest is built around it.
     if (findInput.parentElement !== bar) bar.append(findInput);
+    // The bar in four groups by job (UI study round 13, pick 7B): Go, Depth, Look, Read; then Fit, settings, help.
+    const label = (text: string) => h("span", { class: "bar-label bar-group-label", "aria-hidden": "true" }, text);
+    const named = levelNames(world);
     findInput.before(
+      label("Go"),
       h("button", { class: "ghost nav", title: "Back to the previous view (Alt+Left)", "aria-label": "Back", disabled: !go.back, onclick: () => api.back() }, "‹"),
       h("button", { class: "ghost nav", title: "Forward (Alt+Right)", "aria-label": "Forward", disabled: !go.forward, onclick: () => api.forward() }, "›"),
+      ...tokens.map((t, i) =>
+        h("span", { class: "find-token", title: filterSentence(t, (id) => api.world.entities.get(id)?.raw.name ?? id) }, t,
+          h("button", { class: "ghost small", "aria-label": `Remove ${t}`, onclick: () => { tokens = tokens.filter((_, j) => j !== i); api.store.set({ filter: typed(), selection: null, trace: null }); } }, "×"),
+        ),
+      ),
     );
     add(bar,
       sep(),
-      total > 0 &&
+      total > 0 && label("Depth"),
+      // Up to five levels, each named by what it shows with how many: "Areas 4 · Parts 24 · Inside 59" (pick 9B).
+      // Deeper systems keep the stepper, saying the current level's name.
+      total > 0 && total < 5 &&
         h(
           "div",
-          { class: "stepper", role: "group", "aria-label": "Explode", title: "Open the system one level at a time ([ and ]). Links stay attached." },
-          h("span", { class: "bar-label" }, "Explode"),
+          { class: "segmented depth", role: "group", "aria-label": "Depth", title: "How far the system is opened ([ and ]). Links stay attached." },
+          named.map((n, i) =>
+            h("button", { class: `ghost${i === level ? " is-on" : ""}`, "aria-pressed": String(i === level), title: `${n.label}: ${n.count.toLocaleString("en")} shown ([ and ])`, onclick: () => api.explodeTo(i) }, n.label, h("small", {}, String(n.count))),
+          ),
+        ),
+      total >= 5 &&
+        h(
+          "div",
+          { class: "stepper", role: "group", "aria-label": "Depth", title: "Open the system one level at a time ([ and ]). Links stay attached." },
           h("button", { class: "ghost", "aria-label": "One level less", disabled: level === 0, onclick: () => api.explodeTo(level - 1) }, "−"),
-          h("span", { class: "stepper-value" }, levelText),
+          h("span", { class: "stepper-value", title: levelText }, `${named[level]?.label ?? levelText} ${named[level]?.count ?? ""}`),
           h("button", { class: "ghost", "aria-label": "One level more", disabled: level >= total, onclick: () => api.explodeTo(level + 1) }, "+"),
         ),
       sep(),
+      label("Look"),
       trayButton(api, "look", () => fillLook(api), [h("i", { class: "swatch", "aria-hidden": "true" }), colour ? `Colour: ${colour}` : "Colour"], {
         title: "What colour, height and base stand for, with the legend",
       }),
       trayButton(api, "show", () => fillShow(api, tray, PANELS.map(([p]) => p), refillTray), [off ? `Show · ${off} off` : "Show"], {
         title: "What is drawn: parts, links, marks, overlays, boundaries, names, and saved views",
       }),
+      barTrays
+        .entries()
+        .filter(([, t]) => t.available(api))
+        .map(([name, t]) => trayButton(api, name, () => t.fill(api, tray, closeTray), [t.label(api)], { title: t.title })),
+      sep(),
+      label("Read"),
       hasStories &&
         h(
           "button",
           {
             class: "ghost",
             "aria-pressed": String(storiesOpen),
-            title: "Stories and flows, as a storyboard you can step through",
+            title: "Stories and flows, as a storyboard you can step through (← → step, Space plays)",
             onclick: () => {
               closeTray();
               const dock = storyDock();
@@ -340,22 +513,19 @@ export function createChrome(host: HTMLElement): Chrome {
           h("span", { class: "play-glyph", "aria-hidden": "true" }, "▶"),
           "Stories",
         ),
-      barTrays
-        .entries()
-        .filter(([, t]) => t.available(api))
-        .map(([name, t]) => trayButton(api, name, () => t.fill(api, tray, closeTray), [t.label(api)], { title: t.title })),
-      h("span", { class: "spacer" }),
-      h("button", { class: "ghost", "aria-pressed": String(state.outline), title: "Everything as a tree", onclick: () => api.store.set({ outline: !state.outline }) }, "Outline"),
-      PANELS.filter(([name]) => layers.get(name)?.available(world)).map(([name, label, hint]) =>
-        h("button", { class: "ghost", "aria-pressed": String(state.show.has(name)), title: hint, onclick: () => toggleShow(name) }, label),
+      h("button", { class: "ghost", "aria-pressed": String(state.outline), title: "Everything as a tree (O)", onclick: () => api.store.set({ outline: !state.outline }) }, "Outline"),
+      PANELS.filter(([name]) => layers.get(name)?.available(world)).map(([name, text, hint]) =>
+        h("button", { class: "ghost", "aria-pressed": String(state.show.has(name)), title: hint, onclick: () => toggleShow(name) }, text),
       ),
-      sep(),
+      h("span", { class: "spacer" }),
       h("button", { class: "ghost", title: "Frame the whole scene (f)", onclick: () => api.fit() }, "Fit"),
-      trayButton(api, "settings", () => renderSettings(api), ["⚙"], { title: "Layout, camera, theme, motion", "aria-label": "Settings", class: "ghost icon" }),
+      compass,
+      trayButton(api, "settings", () => renderSettings(api), ["⚙"], { title: "Settings: look, speed, this map", "aria-label": "Settings", class: "ghost icon" }),
       trayButton(api, "help", renderHelp, ["?"], { title: "What the mouse and keys do (?)", "aria-label": "Controls", class: "ghost icon" }),
-      api.problems.length > 0 &&
-        trayButton(api, "problems", () => renderProblems(api.problems), [errors ? `${errors} errors` : `${api.problems.length} findings`], {
-          title: "What the validator found",
+      // Only errors and warnings reach the bar; notes for the atlas's author are in Settings › This map (pick 19B).
+      errors + warnings > 0 &&
+        trayButton(api, "problems", () => renderProblems(api.problems.filter((p) => p.severity !== "info")), [errors ? `${errors} error${errors === 1 ? "" : "s"}` : `${warnings} warning${warnings === 1 ? "" : "s"}`], {
+          title: "What the validator found that needs fixing",
           class: `ghost badge${errors ? " bad" : ""}`,
         }),
     );
@@ -367,11 +537,39 @@ export function createChrome(host: HTMLElement): Chrome {
     const selection = api.store.state.selection;
     const id = selection?.type === "entity" ? selection.id : null;
     const path = id ? [...api.world.ancestors(id).reverse(), id] : [];
+    const title = meta?.title ?? "Atlas";
+    // A root part named like the atlas itself is the title: say it once, and the title goes there.
+    const top = path[0] !== undefined && api.world.entities.get(path[0])?.raw.name === title ? path.shift() : undefined;
     clear(crumb);
     add(crumb,
-      h("strong", { title: meta?.description ?? undefined }, meta?.title ?? "Atlas"),
-      path.map((at) => [h("span", { class: "crumb-sep", "aria-hidden": "true" }, "›"), h("button", { class: "ghost", onclick: () => api.reveal(at) }, api.world.entities.get(at)?.raw.name ?? at)]),
+      top !== undefined
+        ? h("button", { class: "ghost crumb-title", title: meta?.description ?? undefined, onclick: () => api.reveal(top) }, h("strong", {}, title))
+        : h("strong", { title: meta?.description ?? undefined }, title),
+      path.map((at, i) => [hop(api, i ? path[i - 1]! : (top ?? null)), h("button", { class: `ghost${at === id ? " is-here" : ""}`, onclick: () => api.reveal(at) }, api.world.entities.get(at)?.raw.name ?? at)]),
+      id && api.world.entities.get(id)?.children.length ? hop(api, id) : null,
     );
+  }
+
+  /**
+   * The › between two names opens what is inside the name before it, so the reader can hop across to a
+   * neighbour without going back up (UI study round 13, pick 13C). Null stands for the top of the atlas.
+   */
+  function hop(api: Api, parent: string | null): HTMLElement {
+    const inside = parent ? (api.world.entities.get(parent)?.children ?? []) : api.world.roots;
+    const where = parent ? (api.world.entities.get(parent)?.raw.name ?? parent) : "the atlas";
+    if (inside.length < 2 && !(parent && inside.length)) return h("span", { class: "crumb-sep", "aria-hidden": "true" }, "›");
+    return h("button", {
+      class: "ghost crumb-sep crumb-hop",
+      title: `What is in ${where}`,
+      "aria-label": `What is in ${where}`,
+      "aria-haspopup": "menu",
+      onclick: (event) => {
+        const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
+        const name = (id: string) => api.world.entities.get(id)?.raw.name ?? id;
+        const sorted = [...inside].sort((a, b) => name(a).localeCompare(name(b)));
+        chrome.menu(sorted.map((id) => ({ label: name(id), group: `In ${where}`, run: () => api.reveal(id) })), box.left, box.bottom + 4);
+      },
+    }, "›");
   }
 
   /** Just above the bar: what is narrowing the scene right now, each with a way out. */
@@ -384,18 +582,17 @@ export function createChrome(host: HTMLElement): Chrome {
         h(
           "span",
           { class: "chip surface in-force-chip" },
-          "Keeping ",
-          h("code", {}, state.filter),
-          frame?.matched != null && h("span", { class: "hint" }, ` · ${frame.matched} match`),
+          h("span", { title: state.filter }, filterSentence(state.filter, (id) => api.world.entities.get(id)?.raw.name ?? id)),
+          frame?.matched != null && h("span", { class: "hint" }, ` · ${frame.matched.toLocaleString("en")}`),
           h("button", { class: "ghost small", title: "Clear the filter", "aria-label": "Clear the filter", onclick: () => api.store.set({ filter: "" }) }, "×"),
         ),
       state.trace &&
         h(
           "span",
           { class: "chip surface in-force-chip" },
-          `${state.trace.dir === "down" ? "What feeds" : "What is fed by"} ${api.world.entities.get(state.trace.id)?.raw.name ?? state.trace.id}`,
+          `${traceLabel(state.trace.dir, api.world.entities.get(state.trace.id)?.raw.name ?? state.trace.id)} · `,
           h("button", { class: "ghost small", title: "Follow fewer links", onclick: () => api.store.set({ trace: { ...state.trace!, hops: state.trace!.hops === 0 ? 3 : Math.max(1, state.trace!.hops - 1) } }) }, "−"),
-          h("span", { title: "How many links are followed" }, state.trace.hops === 0 ? "all" : String(state.trace.hops)),
+          h("span", { class: "hint", title: "How many links are followed" }, state.trace.hops === 0 ? "all steps" : state.trace.hops === 1 ? "1 step" : `${state.trace.hops} steps`),
           h("button", { class: "ghost small", title: "Follow more links", onclick: () => api.store.set({ trace: { ...state.trace!, hops: state.trace!.hops === 0 ? 0 : state.trace!.hops + 1 } }) }, "+"),
           h("button", { class: "ghost small", title: "Stop tracing", "aria-label": "Stop tracing", onclick: () => api.store.set({ trace: null }) }, "×"),
         ),
@@ -405,14 +602,63 @@ export function createChrome(host: HTMLElement): Chrome {
 
   // -- the Colour tray (the Show tray is in ui/show.ts) --------------------------------------------------
 
+  // Lenses (UI study round 13, pick 10D): one click colours the map by a question, the first facet the atlas has
+  // for it. The three lists fold under "Choose each channel"; the legend stays docked while a lens is on.
+  const LENSES: [string, string, string[]][] = [
+    ["Kind", "What each part is", ["kind"]],
+    ["Hotspots", "Where change piles up", ["hotspot", "churn", "fan_in"]],
+    ["Ownership", "Who looks after it", ["owner", "authors"]],
+    ["Age", "How long since it changed", ["age", "last_changed", "last_commit"]],
+    ["Live load", "Requests a minute, from live data", ["live_rate"]],
+    ["Health", "Errors and risks", ["live_errors", "risks", "findings"]],
+  ];
+
+  let channelsOpen = false;
+
+  function lensesOf(api: Api): { label: string; hint: string; facet: string }[] {
+    const names = new Set(facetNames(api.world));
+    return LENSES.flatMap(([label, hint, wants]) => {
+      const name = wants.find((n) => names.has(n) && facet(api.world, n));
+      return name ? [{ label, hint, facet: name }] : [];
+    });
+  }
+
   function fillLook(api: Api): void {
-    add(tray,
+    const { colorBy } = api.store.state;
+    const lenses = lensesOf(api);
+    const picked = lenses.some((l) => l.facet === colorBy);
+    const channels = h("details", { class: "channels" },
+      h("summary", {}, "Choose each channel", h("span", { class: "hint" }, " · colour, height, base")),
       h("div", { class: "tray-grid" },
         channelChooser(api, "Colour", "colorBy", "What the colour of a shape stands for.", false),
         channelChooser(api, "Height", "sizeBy", "What the height of a shape stands for.", true),
         channelChooser(api, "Base", "baseBy", "What the footprint of a shape stands for. Changing it lays the scene out again.", true),
       ),
-      renderLegend(api, api.frame()?.encoding.legend ?? null) ?? h("p", { class: "hint" }, "Choose a colour to get a legend. Each of its entries is a filter."),
+    );
+    // Open as the reader left it; a colour chosen from the lists, not a lens, keeps the lists open.
+    channels.open = channelsOpen || (colorBy !== "atlas" && !picked);
+    channels.addEventListener("toggle", () => (channelsOpen = channels.open));
+    add(tray,
+      h("h3", {}, "Colour by"),
+      h("div", { class: "lenses", role: "group", "aria-label": "Lenses" },
+        h("button", { class: "lens", "aria-pressed": String(colorBy === "atlas"), title: "As the atlas draws it", onclick: () => api.store.set({ colorBy: "atlas" }) }, "As drawn"),
+        lenses.map((l) => h("button", { class: "lens", "aria-pressed": String(colorBy === l.facet), title: l.hint, onclick: () => api.store.set({ colorBy: colorBy === l.facet ? "atlas" : l.facet }) }, l.label)),
+      ),
+      channels,
+      renderLegend(api, api.frame()?.encoding.legend ?? null) ?? h("p", { class: "hint" }, "Pick a lens to get a legend. Each of its entries is a filter."),
+    );
+  }
+
+  /** While a colour is on, its legend stays bottom left, clear of the bar: click an entry to keep only those. */
+  function renderLegendDock(api: Api): void {
+    const legend = api.store.state.colorBy !== "atlas" && trayKind !== "look" ? renderLegend(api, api.frame()?.encoding.legend ?? null) : null;
+    clear(legendDock);
+    legendDock.hidden = !legend;
+    if (!legend) return;
+    const name = facet(api.world, api.store.state.colorBy)?.label ?? api.store.state.colorBy;
+    add(legendDock,
+      h("div", { class: "legend-dock-head" }, h("span", {}, name), h("button", { class: "ghost small", title: "Back to the atlas's own colours", "aria-label": "Clear the colour", onclick: () => api.store.set({ colorBy: "atlas" }) }, "×")),
+      legend,
     );
   }
 
@@ -479,76 +725,112 @@ export function createChrome(host: HTMLElement): Chrome {
     );
   }
 
+  // Grouped (UI study round 13, pick 20B): Look, Speed, This map, then Move and anything a plugin adds.
+  const SETTING_GROUPS: [string, string[]][] = [
+    ["Look", ["layout", "theme", "edges"]],
+    ["Speed", ["motion", "quality", "stats"]],
+    ["Move", ["camera"]],
+  ];
   function renderSettings(api: Api): void {
     const { state } = api.store;
-    add(tray, h("h3", {}, "Settings"));
-    for (const [, setting] of settings.entries()) {
-      // Names live in the Show tray, beside the other things drawn over the map.
-      if (setting.key === "labels") continue;
-      add(tray, 
-        h(
-          "div",
-          { class: "setting" },
-          h("span", {}, setting.label),
-          h(
-            "div",
-            { class: "segmented" },
-            setting.options().map((option) =>
-              h(
-                "button",
-                {
-                  title: option.hint,
-                  "aria-pressed": String(state[setting.key] === option.value),
-                  onclick: () => api.store.set({ [setting.key]: option.value } as Partial<ViewState>),
-                },
-                option.label,
-              ),
-            ),
-          ),
-          setting.notes && h("ul", { class: "setting-notes" }, setting.notes(state[setting.key]).map((note) => h("li", {}, note))),
-        ),
-      );
-    }
-    const pins = api.pins();
-    add(tray, 
+    const row = (setting: (typeof settings extends { entries(): (infer E)[] } ? E : never)[1]) =>
       h(
         "div",
         { class: "setting" },
-        h("span", { title: "Hold Shift and drag a shape to move it." }, `Moved shapes: ${pins}`),
+        h("span", {}, setting.label),
         h(
           "div",
           { class: "segmented" },
-          h("button", { disabled: pins === 0, onclick: () => (api.resetLayout(), refillTray()) }, "Reset"),
-          h("button", { title: "Download the sidecar file", onclick: () => api.downloadSidecar() }, "Save file"),
+          setting.options().map((option) =>
+            h(
+              "button",
+              {
+                title: option.hint,
+                "aria-pressed": String(state[setting.key] === option.value),
+                onclick: () => api.store.set({ [setting.key]: option.value } as Partial<ViewState>),
+              },
+              option.label,
+            ),
+          ),
         ),
+        setting.notes && h("ul", { class: "setting-notes" }, setting.notes(state[setting.key]).map((note) => h("li", {}, note))),
+      );
+    // Names live in the Show tray, beside the other things drawn over the map.
+    const all = settings.entries().filter(([name]) => name !== "labels");
+    const placed = new Set(SETTING_GROUPS.flatMap(([, keys]) => keys));
+    const group = (name: string, ...content: unknown[]) => h("section", { class: "settings-group" }, h("h4", {}, name), ...(content as never[]));
+    const pins = api.pins();
+    const notes = api.problems.filter((p) => p.severity === "info");
+    add(tray,
+      h("h3", {}, "Settings"),
+      group("Look", all.filter(([name]) => SETTING_GROUPS[0]![1].includes(name)).map(([, s]) => row(s))),
+      group("Speed", all.filter(([name]) => SETTING_GROUPS[1]![1].includes(name)).map(([, s]) => row(s))),
+      group(
+        "This map",
+        h(
+          "div",
+          { class: "setting" },
+          h("span", { title: "Hold Shift and drag a shape to move it." }, `Moved shapes: ${pins}`),
+          h(
+            "div",
+            { class: "segmented" },
+            h("button", { disabled: pins === 0, onclick: () => (api.resetLayout(), refillTray()) }, "Reset"),
+            h("button", { title: "Download the sidecar file", onclick: () => api.downloadSidecar() }, "Save file"),
+          ),
+        ),
+        h("div", { class: "setting" }, h("span", {}, "Atlas"), h("div", { class: "segmented" }, h("button", { onclick: () => api.openFile() }, "Open another…"))),
+        // Notes for whoever wrote the atlas live here, not in the bar (pick 19B).
+        api.problems.length > 0 &&
+          h("div", { class: "setting" }, h("span", {}, "Atlas checks"), h("div", { class: "segmented" }, h("button", { title: "What the validator found, notes included", onclick: () => toggleTray("problems", null, () => renderProblems(api.problems)) }, [api.problems.length > notes.length && `${api.problems.length - notes.length} to fix`, notes.length && `${notes.length} note${notes.length === 1 ? "" : "s"}`].filter(Boolean).join(" · ") + " ›"))),
       ),
-      h("div", { class: "setting" }, h("span", {}, "Atlas"), h("div", { class: "segmented" }, h("button", { onclick: () => api.openFile() }, "Open another…"))),
+      group("Move", all.filter(([name]) => SETTING_GROUPS[2]![1].includes(name)).map(([, s]) => row(s))),
+      all.some(([name]) => !placed.has(name)) && group("More", all.filter(([name]) => !placed.has(name)).map(([, s]) => row(s))),
     );
   }
 
   /** Everything the mouse and keys do, in one place. */
   const KEYS: [string, string][] = [
-    ["Hover", "What a thing is and what its colour, height and base stand for"],
-    ["Click", "Select it. It and what it links to stay solid"],
-    ["Double-click", "Open or close a container"],
+    ["Hover", "Outline what a click would act on and say what the click does. The pointer is a hand only where something new happens"],
+    ["Click", "Select it and show a card: what it is and what its colour, height and base stand for. Click it again to put the card away; a click on bare map only puts things away"],
+    ["d", "Open or close the details of what is selected (or the Details tab on the right edge, or Details on the card)"],
+    ["Double-click", "Open what has a seam: a closed container opens and the camera flies in, a part comes apart with its lid off. A part with nothing inside says so on its card"],
     ["Right-click", "Trace, isolate, centre, copy a link, play a flow"],
+    ["o, m, n", "Outline, matrix, overview map: on and off"],
     ["Stories", "In the bar: stories and every flow, as a storyboard you can step through"],
     ["Drag", "Slide the view"],
     ["Right-drag", "Turn the camera"],
     ["Scroll", "Zoom towards the pointer"],
     ["W A S D, Q E", "Fly. Shift goes faster"],
+    ["Home", "Turn back to straight on, where you are (or click the compass)"],
     ["Shift-drag", "Move a shape"],
     ["[ and ]", "Explode one level less or more"],
     ["Hold i", "Name everything and show every mark"],
-    ["/", "Find or filter: a name flies there, kind:module keeps matches solid"],
+    ["/ or Ctrl K", "Find anything: a name flies there, an action runs, kind:module keeps matches solid"],
     ["f", "Frame the whole scene"],
     ["x", "X-ray the selected station into its files and symbols"],
     [", and .", "Step the open timeline back and forward"],
     ["Alt ← and →", "Back and forward"],
-    ["Esc", "Clear the selection, then the flow, the trace and the filter"],
+    ["Esc", "Step back one layer: the card or menu, the details panel, an opened part, the selection, then the flow, the trace and the filter"],
+  ];
+  /** The keys grouped by task (pick 18B/C): what is near the pointer, reading, finding, moving. */
+  const KEY_GROUPS: [string, string[]][] = [
+    ["Look", ["Hover", "Click", "Double-click", "Right-click", "Hold i", "x", "[ and ]"]],
+    ["Read", ["Stories", "o, m, n", ", and ."]],
+    ["Find", ["/ or Ctrl K", "Esc", "Alt ← and →"]],
+    ["Move", ["Drag", "Right-drag", "Scroll", "W A S D, Q E", "Home", "f", "Shift-drag"]],
   ];
   function renderHelp(): void {
-    add(tray, h("h3", {}, "Controls"), h("dl", { class: "keys" }, KEYS.flatMap(([key, does]) => [h("dt", {}, key), h("dd", {}, does)])));
+    // The camera scheme says what its own mouse buttons and keys do; the rest is the same for all.
+    const does = new Map([...KEYS, ...(cameras.get(lastApi?.store.state.camera ?? "")?.keys ?? [])]);
+    add(tray,
+      h("h3", {}, "Keys and mouse"),
+      h("div", { class: "key-groups" },
+        KEY_GROUPS.map(([group, keys]) =>
+          h("section", {}, h("h4", {}, group), h("dl", { class: "keys" }, keys.filter((k) => does.has(k)).flatMap((k) => [h("dt", {}, h("kbd", {}, k)), h("dd", {}, does.get(k)!)]))),
+        ),
+      ),
+      h("p", { class: "hint" }, "Every button's tooltip ends with its key, and the Find palette shows them too."),
+    );
   }
 
   function renderProblems(problems: Problem[]): void {
@@ -654,36 +936,104 @@ export function createChrome(host: HTMLElement): Chrome {
       renderChips(api);
       if (trayKind && trayKind !== "find") refillTray();
       else if (trayKind === "find" && any("filter")) refillTray();
+      renderLegendDock(api);
       if (any("flow", "playing")) renderStrip(api);
       if (any("outline", "open", "selection")) renderOutline(api);
       root.classList.toggle("has-strip", !strip.hidden);
       root.classList.toggle("has-outline", api.store.state.outline);
       root.classList.toggle("has-panel", !panel.hidden);
+      const { selection, panel: open } = api.store.state;
+      if (!open) panelFrom = null;
+      // It stays at the panel's edge while the panel is out, so the same tab puts it away (pick 10B).
+      detailsTab.hidden = !selection;
+      detailsTab.textContent = open ? "Hide ›" : "‹ Details";
+      detailsTab.title = open ? "Hide the details (D)" : "Details (D)";
+      detailsTab.onclick = () => {
+        api.store.set({ panel: !api.store.state.panel });
+        panelFrom = null;
+      };
     },
-    hover(api, ref, x, y) {
-      const content = api && ref ? (describer(ref)?.card(ref, api) ?? null) : null;
+    describe(api, ref, x, y) {
+      // A click that brought up a choice (a walker with several stories) shows the choice, not the card.
+      const content = api && ref && menu.hidden ? (describer(ref)?.card(ref, api) ?? null) : null;
       card.hidden = !content;
       if (!api || !content) return;
+      cardKey = refKey(ref);
+      const key = cardKey;
+      /** A button on the card: it runs, the card goes, and a panel it opened is remembered as the card's. */
+      const press = (run: () => void) => () => {
+        const had = api.store.state.panel;
+        card.hidden = true;
+        run();
+        if (!had && api.store.state.panel) panelFrom = key;
+      };
+      // The panel is not open for what was picked: the card offers it, first, as a real button.
+      const details = api.store.state.selection && !api.store.state.panel
+        ? h("button", { class: "card-details", title: "Details (D)", onclick: press(() => api.store.set({ panel: true })) }, "Details ›")
+        : null;
       clear(card);
       add(card,
-        h("strong", {}, content.title),
-        h("span", { class: "kind" }, content.kind),
+        h("div", { class: "card-head" }, h("strong", {}, content.title), h("span", { class: "kind" }, content.kind), details),
         content.text && h("p", {}, content.text),
         content.rows?.length ? h("dl", {}, content.rows.map((row) => [h("dt", {}, row.label), h("dd", {}, row.value)])) : null,
-        content.hint && h("p", { class: "hint" }, content.hint),
+        content.buttons?.length
+          ? h("div", { class: "card-buttons" }, content.buttons.map((b) => h("button", { class: "ghost small", title: b.hint, onclick: press(b.run) }, b.label)))
+          : null,
       );
-      const bounds = host.getBoundingClientRect();
-      card.style.left = `${Math.min(x - bounds.left + 16, bounds.width - 300)}px`;
-      card.style.top = `${Math.min(y - bounds.top + 18, bounds.height - card.offsetHeight - 8)}px`;
+      // The card comes after the click, so its "Click to …" hint has already happened.
+      // Placed once the click's own changes are drawn (a panel may have opened), clear of every bar and panel.
+      const place = () => {
+        const bounds = host.getBoundingClientRect();
+        const cover = readCovers(host);
+        const [w, hgt] = [card.offsetWidth, card.offsetHeight];
+        const px = x - bounds.left;
+        const py = y - bounds.top;
+        const right = bounds.width - cover.right - 8;
+        const bottom = bounds.height - cover.bottom - 8;
+        const left = px + 16 + w <= right ? px + 16 : px - 16 - w;
+        const top = py + 18 + hgt <= bottom ? py + 18 : py - 18 - hgt;
+        card.style.left = `${Math.max(cover.left + 8, Math.min(left, right - w))}px`;
+        card.style.top = `${Math.max(cover.top + 8, Math.min(top, bottom - hgt))}px`;
+      };
+      place();
+      requestAnimationFrame(() => requestAnimationFrame(place));
     },
-    menu(actions, x, y) {
+    tag(text, x, y) {
+      tagLine.hidden = !text || !menu.hidden;
+      if (tagLine.hidden) return;
+      if (tagLine.textContent !== text) tagLine.textContent = text;
+      const bounds = host.getBoundingClientRect();
+      const left = Math.max(8, Math.min(x - bounds.left + 14, bounds.width - tagLine.offsetWidth - 8));
+      let top = Math.max(8, y - bounds.top + 16);
+      // Never under the card (a study defect): above the pointer instead, or not at all.
+      if (!card.hidden) {
+        const c = { left: card.offsetLeft - 4, top: card.offsetTop - 4, right: card.offsetLeft + card.offsetWidth + 4, bottom: card.offsetTop + card.offsetHeight + 4 };
+        const hits = (t: number) => left < c.right && left + tagLine.offsetWidth > c.left && t < c.bottom && t + tagLine.offsetHeight > c.top;
+        if (hits(top)) top = y - bounds.top - 12 - tagLine.offsetHeight;
+        if (hits(top) || top < 8) {
+          tagLine.hidden = true;
+          return;
+        }
+      }
+      tagLine.style.left = `${left}px`;
+      tagLine.style.top = `${top}px`;
+    },
+    before: () => pressed,
+    closeCardPanel(api) {
+      if (panelFrom && api.store.state.panel) api.store.set({ panel: false });
+      panelFrom = null;
+    },
+    menu(actions, x, y, ref) {
       menu.hidden = !actions.length;
+      // Undefined: brought up by a click's own choice (a walker's stories), not by a right-click.
+      menuKey = ref === undefined ? null : (refKey(ref) ?? "scene");
       if (!actions.length) return;
-      clear(menu);
-      add(menu, actions.map((action) => h("button", { class: "menu-item", role: "menuitem", title: action.hint, onclick: () => ((menu.hidden = true), action.run()) }, action.label)));
+      fillMenu(actions, null);
       const bounds = host.getBoundingClientRect();
       menu.style.left = `${Math.max(8, Math.min(x - bounds.left, bounds.width - menu.offsetWidth - 8))}px`;
       menu.style.top = `${Math.max(8, Math.min(y - bounds.top, bounds.height - menu.offsetHeight - 8))}px`;
+      // Focus goes in, so the arrow keys walk the items and Enter runs one.
+      menu.querySelector<HTMLElement>(".menu-item")?.focus({ preventScroll: true });
     },
     toast(message) {
       toast.textContent = message;
@@ -697,6 +1047,12 @@ export function createChrome(host: HTMLElement): Chrome {
       findInput.select();
     },
     openHelp: () => toggleTray("help", null, renderHelp),
+    heading(degrees) {
+      if (Math.abs(degrees - shownHeading) < 0.5) return;
+      shownHeading = degrees;
+      needle.style.transform = `rotate(${-degrees}deg)`;
+      compass.classList.toggle("is-turned", Math.abs(degrees) > 2);
+    },
     welcome(options) {
       welcome.hidden = !options;
       clear(welcome);

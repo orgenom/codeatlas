@@ -565,3 +565,247 @@ button.story-at:hover {
   margin-left: 4px;
   line-height: 1.2;
 }
+
+/* ---- Round 10: chapters, blueprint, spotlight, whole route first, people first ---- */
+
+/* Over the map, under the dock and the bar: the spotlight and the overview's stations. */
+.story-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none !important;
+  z-index: 1;
+  --x: 50%;
+  --y: 50%;
+  --r: 40px;
+}
+.story-overlay[hidden] {
+  display: none;
+}
+.story-spot,
+.story-ring,
+.story-spot-name {
+  /* The chrome hands pointer events back to its children: these must never take a click from the map. */
+  pointer-events: none !important;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.story-overlay.is-lit .story-spot,
+.story-overlay.is-lit .story-ring,
+.story-overlay.is-lit .story-spot-name {
+  opacity: 1;
+}
+/* Everything but where it happens now steps back a little. */
+.story-spot {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at var(--x) var(--y), transparent calc(var(--r) * 1.5), color-mix(in srgb, var(--bg) 38%, transparent) calc(var(--r) * 4.5));
+}
+.story-ring {
+  position: absolute;
+  left: calc(var(--x) - var(--r) * 1.25);
+  top: calc(var(--y) - var(--r) * 1.25);
+  width: calc(var(--r) * 2.5);
+  height: calc(var(--r) * 2.5);
+  border-radius: 50%;
+  border: 2px solid var(--warn);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--warn) 45%, transparent);
+}
+.story-spot-name {
+  position: absolute;
+  left: calc(var(--x) + var(--r) * 1.3 + 8px);
+  top: calc(var(--y) - 14px);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--panel);
+  border: 1px solid var(--warn);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.story-spot-name:empty {
+  display: none;
+}
+.story-spot-name span {
+  color: var(--muted);
+  font-size: 11px;
+}
+/* The overview's numbered stations: where each chapter starts. */
+.story-station {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: -30px 0 0 -14px;
+  min-width: 24px;
+  padding: 2px 7px;
+  border-radius: 12px;
+  background: var(--chapter);
+  border: 2px solid var(--bg);
+  color: #0b0f18;
+  font: 700 11.5px/1.3 inherit;
+  pointer-events: auto;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+.story-station[hidden] {
+  display: none;
+}
+
+/* The chapter being read, in words: its name large, where in the story small, then one sentence. */
+.story-headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.story-chapter {
+  font-size: 16px;
+  border-left: 4px solid var(--chapter);
+  padding-left: 8px;
+}
+.story-meta {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.story-folded {
+  font-size: 13px;
+}
+.story-start {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.story-start-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+}
+.stories .play.start {
+  min-width: 110px;
+  padding: 8px 16px;
+  font-size: 14px;
+}
+.stories .open-chapter[aria-pressed="true"] {
+  border-color: var(--warn);
+}
+
+/* The blueprint: a row per lane, a column per chapter. Fits the dock: nothing to scroll unless there are very many. */
+.story-board .lane-row {
+  fill: color-mix(in srgb, var(--ink) 2.5%, transparent);
+}
+.story-board .lane-row.odd {
+  fill: color-mix(in srgb, var(--ink) 5.5%, transparent);
+}
+.story-board .story-line {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1;
+  opacity: 0.45;
+  stroke-dasharray: 2 4;
+  pointer-events: none;
+}
+.story-board .chapter {
+  cursor: pointer;
+}
+.story-board .chapter-hit {
+  fill: transparent;
+}
+.story-board .chapter:hover .chapter-hit {
+  fill: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.story-board .chapter.is-current .chapter-hit {
+  fill: color-mix(in srgb, var(--chapter) 10%, transparent);
+}
+.story-board .chapter-band {
+  fill: var(--muted);
+  opacity: 0.35;
+}
+.story-board .chapter.is-done .chapter-band,
+.story-board .chapter.is-current .chapter-band {
+  fill: var(--chapter);
+  opacity: 1;
+}
+.story-board .chapter .dot {
+  fill: var(--panel);
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  opacity: 1;
+}
+.story-board .chapter.is-done .dot {
+  fill: var(--chapter);
+  stroke: var(--chapter);
+}
+.story-board .chapter.is-current .dot {
+  fill: var(--panel);
+  stroke: var(--chapter);
+  stroke-width: 2;
+}
+.story-board .chapter.is-current .dot.is-on {
+  fill: var(--warn);
+  stroke: var(--ink);
+}
+.story-board .dot.is-again {
+  stroke-dasharray: 2 1.5;
+}
+.story-board .chapter .rail {
+  fill: none;
+  stroke: var(--chapter);
+  stroke-width: 2;
+  opacity: 1;
+  stroke-dasharray: none;
+}
+.story-board .chapter .rail.ahead {
+  opacity: 0.4;
+  stroke-dasharray: 3 3;
+}
+.story-board .chapter .rail.thin {
+  stroke: var(--muted);
+  stroke-width: 1;
+}
+.story-board .chapter.is-done .rail.thin {
+  stroke: var(--chapter);
+}
+.story-board .again-mark {
+  fill: var(--muted);
+  font-size: 9px;
+}
+.story-lane {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Choosing a story: a row per person. */
+.person-row {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 10px;
+  align-items: start;
+}
+.person-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 13px;
+  padding-top: 8px;
+}
+.person-glyph {
+  color: var(--accent-1);
+}
+.flow-singles summary {
+  cursor: pointer;
+  font-size: 12px;
+  padding: 2px 0;
+}
+.flow-singles[open] summary {
+  margin-bottom: 6px;
+}
+.flow-singles .flow-group + .flow-group {
+  margin-top: 6px;
+}
+.story-stage {
+  grid-template-columns: 150px 1fr;
+}

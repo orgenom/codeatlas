@@ -3,7 +3,7 @@
 // could not be placed, with a rule for each to fill in.
 import type { Api } from "../ui/api";
 import { h } from "../ui/dom";
-import { fmtAgo, fmtRate, linear, logScale, merge, WINDOW_LABELS, type Scale } from "./model";
+import { fmtAgo, fmtRate, linear, logScale, merge, WINDOW_LABELS, type Scale, type SourceStatus } from "./model";
 import { live } from "./store";
 import { openTimeline } from "../time";
 
@@ -15,14 +15,78 @@ const STATUS: Record<string, string> = {
   snapshot: "Snapshot",
 };
 
+/**
+ * Real data is switched on and nothing has arrived yet: what the bar says, and what each source is waiting on.
+ * Null once anything has come in, in Simulated, and when there is no stream.
+ */
+export function waitingFor(status: string, mode: string | undefined, sources: readonly SourceStatus[]): { text: string; detail: string } | null {
+  if (status !== "live" || mode === "sim") return null;
+  const real = sources.filter((s) => !s.simulated && s.adapter !== "sim" && s.adapter !== "demo");
+  if (real.some((s) => (s.events ?? 0) > 0)) return null;
+  const detail = real.map((s) => `${s.id}: ${s.message || s.status}`).join("\n");
+  return { text: "Waiting for data: nothing received yet", detail: `${detail || "No real source is set up."}\nNothing is drawn until a source sends something.` };
+}
+
 export function mountControl(root: HTMLElement, api: Api): () => void {
-  const bar = h("div", { class: "live-bar surface", role: "toolbar", "aria-label": "Live data" });
+  const bar = h("div", { class: "live-bar surface", role: "toolbar", "aria-label": "Live data", "data-cover": "top" });
   const tray = h("div", { class: "live-tray surface" });
   tray.hidden = true;
   root.append(bar, tray);
   const label = h("span", { class: "hint live-at" });
+  /** Folded to one pill by default (UI study round 13, pick 15C); a click opens the full controls. */
+  let open = false;
+
+  /** Requests a second over the last minute or so, from the kept states, for the pill's sparkline. */
+  const recent = (): number[] => {
+    const kept = live.kept.slice(-40);
+    const out: number[] = [];
+    for (let i = 1; i < kept.length; i++) {
+      const [a, b] = [kept[i - 1]!, kept[i]!];
+      if (a.events == null || b.events == null || b.t <= a.t) continue;
+      out.push(Math.max(0, (b.events - a.events) / (b.t - a.t)));
+    }
+    return out.slice(-30);
+  };
+
+  const sparkline = (values: number[]): SVGSVGElement | null => {
+    if (values.length < 2) return null;
+    const max = Math.max(...values, 1e-9);
+    const [w, ht] = [56, 14];
+    const points = values.map((v, i) => `${((i / (values.length - 1)) * w).toFixed(1)},${(ht - 1 - (v / max) * (ht - 2)).toFixed(1)}`).join(" ");
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", `0 0 ${w} ${ht}`);
+    svg.setAttribute("width", String(w));
+    svg.setAttribute("height", String(ht));
+    svg.setAttribute("class", "live-spark");
+    svg.setAttribute("aria-hidden", "true");
+    const line = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+    line.setAttribute("points", points);
+    svg.append(line);
+    return svg;
+  };
+
+  const pill = (): HTMLElement => {
+    const series = recent();
+    const rate = live.simulated && live.sim ? (live.sim.now?.load ?? live.sim.load) : (series[series.length - 1] ?? 0);
+    const failing = live.sources.filter((s) => s.status === "error").length;
+    const word = live.simulated && live.status === "live" ? "Simulated" : (STATUS[live.status] ?? live.status);
+    return h(
+      "button",
+      { class: `live-pill is-${live.status}`, "aria-expanded": "false", title: "Live data: where it comes from, the window, pause and back. Click to open.", onclick: () => ((open = true), render()) },
+      h("i"),
+      `${word}${live.status === "live" ? ` · ${fmtRate(rate)}` : ""}`,
+      sparkline(series),
+      failing > 0 && h("span", { class: "badge bad" }, `${failing} failing`),
+      h("span", { "aria-hidden": "true" }, "▾"),
+    );
+  };
 
   const render = () => {
+    bar.classList.toggle("is-pill", !open);
+    if (!open) {
+      bar.replaceChildren(pill());
+      return;
+    }
     const shown = live.shown;
     const now = Date.now() / 1000;
     const on = api.store.state.show.has("live");
@@ -30,7 +94,11 @@ export function mountControl(root: HTMLElement, api: Api): () => void {
     const kept = live.kept;
     const oldest = kept[0]?.t ?? now;
     const scrubbing = live.status !== "snapshot";
+    const waiting = waitingFor(live.status, live.latest?.mode, live.sources);
+    // With the Real | Simulated switch on show, the switch names the source, so the dot does not say it again.
+    const switching = (live.latest?.modes?.length ?? 0) > 1;
     const parts: (Node | false | null | undefined | 0)[] = [
+      h("button", { class: "ghost small live-fold", title: "Fold back to the pill", "aria-label": "Fold the live controls", "aria-expanded": "true", onclick: () => ((open = false), render()) }, "▴"),
       h(
         "button",
         {
@@ -45,10 +113,10 @@ export function mountControl(root: HTMLElement, api: Api): () => void {
           },
         },
         h("i"),
-        live.simulated && live.status === "live" ? "Simulated" : (STATUS[live.status] ?? live.status),
+        live.simulated && live.status === "live" && !switching ? "Simulated" : (STATUS[live.status] ?? live.status),
       ),
       // Real and simulated data: one feeds the map at a time, and the reader picks.
-      (live.latest?.modes?.length ?? 0) > 1 &&
+      switching &&
         h(
           "div",
           { class: "segmented live-mode", role: "group", "aria-label": "Data" },
@@ -65,6 +133,9 @@ export function mountControl(root: HTMLElement, api: Api): () => void {
             ),
           ),
         ),
+      waiting && h("span", { class: "badge warn live-waiting", title: waiting.detail }, waiting.text),
+      waiting && (live.latest?.modes ?? []).includes("sim") &&
+        h("button", { class: "ghost small", title: "Play the simulated traffic from the sim profile instead. Not connected to anything.", onclick: () => void live.setMode("sim") }, "Show simulated"),
       live.simulated && live.sim &&
         h("button", { class: "ghost small live-traffic", title: "Tune the simulated traffic: load, errors, latency, spikes, flows", onclick: () => openTraffic() }, `Traffic · ${fmtRate(live.sim.now?.load ?? live.sim.load)}${live.sim.now?.spiking ? " ⚡" : ""}`),
       h(
@@ -74,6 +145,7 @@ export function mountControl(root: HTMLElement, api: Api): () => void {
           h("button", { class: `ghost small${live.window === w ? " is-on" : ""}`, "aria-pressed": String(live.window === w), title: `Numbers over the last ${label}`, onclick: () => live.setWindow(w) }, label),
         ),
       ),
+      live.perDot > 1 && h("span", { class: "hint", title: "More requests arrive than can be drawn one by one, so whole requests are left out evenly. The numbers still count every one." }, `1 drawn in ${live.perDot} requests`),
       scrubbing &&
         h(
           "button",

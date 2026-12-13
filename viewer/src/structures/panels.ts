@@ -3,6 +3,7 @@
 import type { SourceRef } from "../atlas/types";
 import type { Api } from "../ui/api";
 import { h } from "../ui/dom";
+import { glanceFlags } from "../ui/glance";
 import { panelSections, reference, type PanelTarget } from "../ui/panel";
 import { beltFindings, health } from "../view/health";
 import { lifecycleOf } from "./marksLayers";
@@ -66,7 +67,7 @@ panelSections.register("health", (target, api) => {
         : [];
   if (!findings.length) return null;
   const label = { cycle: "loop", against_grain: "against the grain", broken_constraint: "breaks a rule" };
-  return titled(
+  const section = titled(
     "Health",
     h(
       "div",
@@ -85,6 +86,17 @@ panelSections.register("health", (target, api) => {
     !api.store.state.show.has("health") &&
       h("button", { class: "ghost small", onclick: () => api.store.set({ show: new Set([...api.store.state.show, "health"]) }) }, "Colour these on the map"),
   );
+  section.dataset.flag = "health";
+  return section;
+});
+
+glanceFlags.register("health", (entity, api) => {
+  const inside = new Set([entity.id, ...api.world.descendants(entity.id)]);
+  const found = health(api.world).findings.filter((f) => f.entities.some((id) => inside.has(id)));
+  if (!found.length) return null;
+  const loops = found.filter((f) => f.kind === "cycle").length;
+  const text = loops === found.length ? (loops === 1 ? "1 dependency loop" : `${loops} dependency loops`) : found.length === 1 ? "1 health finding" : `${found.length} health findings`;
+  return { text, section: "health" };
 });
 
 panelSections.register("ways-on", (target, api) => {

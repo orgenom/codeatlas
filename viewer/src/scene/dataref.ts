@@ -14,7 +14,7 @@ import type * as THREE from "three";
 export type CoreRefType = "entity" | "edge" | "group" | "start" | "step" | "coupling" | "story" | "live" | "file" | "symbol" | "home" | "decision";
 export type CoreRefPart = "body" | "badge" | "pip" | "port" | "crate" | "gate" | "floor" | "marker" | "lamp" | "switch" | "rung" | "pillar" | "fork" | "arc" | "figure" | "trunk" | "load" | "spark"
   // Live data (see live/): an error ring, an issue, a tank's level, a traffic meter, a request in flight, a link the map lacks. A log line is a "spark" too.
-  | "ring" | "issue" | "tank" | "meter" | "bead" | "drift"
+  | "ring" | "issue" | "tank" | "meter" | "bead" | "drift" | "work"
   // Team knowledge (see team/): a home's slot, a decision's flag, an asset set's unused count.
   | "slot" | "flag" | "unused";
 
@@ -41,7 +41,8 @@ export interface DataRef {
 /** Why something drawn may have no data behind it. This list is the whole exemption. */
 export const EXEMPT = {
   selection: "The box around what is selected.",
-  hover: "The box around what the pointer is over.",
+  hover: "The box around what the pointer is over, or the light along the link it is over.",
+  related: "The boxes around what the selection uses and what uses it.",
   "flow-highlight": "The pulsing box around the current step.",
   backdrop: "Far points that give a floating scene depth.",
 } as const;

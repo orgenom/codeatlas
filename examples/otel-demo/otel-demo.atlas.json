@@ -3,7 +3,7 @@
   "atlas_version": "0.2.0",
   "meta": {
     "title": "OpenTelemetry Demo",
-    "generated_at": "2026-12-13T00:05:19Z",
+    "generated_at": "2026-12-13T04:43:44Z",
     "generator": {
       "name": "codeatlas-skill",
       "version": "0.2.0",
@@ -1799,6 +1799,9 @@
           ]
         }
       ],
+      "runtime": {
+        "service": "valkey-cart"
+      },
       "owners": [
         {
           "team": "open-telemetry/demo-approvers",
@@ -2389,6 +2392,9 @@
           ]
         }
       ],
+      "runtime": {
+        "service": "otelcol-contrib"
+      },
       "metrics": {
         "loc": 498
       },

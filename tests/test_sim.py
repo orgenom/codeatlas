@@ -231,3 +231,21 @@ def test_assemble_keeps_the_simulation_in_step(copy: Path, atlas: dict[str, Any]
     again = load_profile(sim_path(copy))
     assert again.load == 33 and again.flows["add-todo"]["share"] == 9
     assert "list" in again.flows and "add-todo-rejected" not in again.flows
+
+
+def test_simulated_calls_say_how_much_they_carry() -> None:
+    atlas = json.loads((Path(__file__).parents[1] / "examples/tiny/tiny.atlas.json").read_text())
+    profile = profile_from_atlas(atlas, seed=3)
+    station = next(iter(profile.stations))
+    profile.stations[station]["bytes"] = 1_000_000
+    sim = Simulator(atlas, profile)
+    sizes: dict[str, list[int]] = {}
+    for i in range(200):
+        for event in sim.request(1000.0 + i):
+            if event.kind == "span":
+                where = event.attrs.get("codeatlas.entity") or event.attrs["code.function.name"]
+                sizes.setdefault(str(where), []).append(event.attrs["http.response.body.size"])
+    assert sizes and all(v > 0 for values in sizes.values() for v in values)
+    # A station's own figure wins over the guess from its kind.
+    big = max(sizes.values(), key=lambda v: sum(v) / len(v))
+    assert sum(big) / len(big) > 300_000

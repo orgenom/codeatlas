@@ -85,7 +85,7 @@ try {
     return { glass: f.nodes.filter((n) => n.glass).length, solid: f.nodes.filter((n) => !n.glass).length };
   });
   check("selecting turns everything unrelated to glass", glass.glass > 0 && glass.solid > 1, JSON.stringify(glass));
-  check("the detail panel shows notes", (await page.locator(".panel .notes").count()) > 0);
+  check("the detail panel shows notes", (await page.locator(".panel .notes, .panel .lead-why").count()) > 0);
   const inferred = await page.evaluate(() => {
     const d = window.codeatlas.debug();
     const entity = [...d.world.entities.values()].find((e) => (e.raw.notes ?? []).some((n) => !(n.evidence ?? []).length));
@@ -93,12 +93,17 @@ try {
     return entity?.id ?? null;
   });
   await settle();
-  check("a note without evidence is marked inferred", inferred !== null && (await page.locator(".panel .note.inferred .mark").count()) > 0, String(inferred));
+  check("a note without evidence is marked inferred", inferred !== null && (await page.locator(".panel .note.inferred .mark, .panel .lead-why.inferred").count()) > 0, String(inferred));
   await page.evaluate(() => window.codeatlas.debug().api.select({ type: "entity", id: "todo/server/service" }));
   await settle();
 
   // Evidence opens in the editor through the server, which refuses unknown editors cleanly.
-  const open = page.locator(".panel .ref button").first();
+  // Sources sit folded under each note; open the first that has a file.
+  await page.evaluate(() => {
+    const d = [...document.querySelectorAll(".panel details.sources")].find((x) => x.querySelector(".ref button"));
+    if (d) d.open = true;
+  });
+  const open = page.locator(".panel details.sources[open] .ref button").first();
   if (await open.count()) {
     await open.click();
     await settle(600);
@@ -185,44 +190,89 @@ try {
   check("the factory layout routes every link as a belt", belts.routing === "conveyor" && belts.routed === belts.edges && belts.bent === 0, JSON.stringify(belts));
   check("no belt turns inside a station", belts.through === 0, JSON.stringify(belts));
 
-  // Camera: right-drag turns in place, drag slides, the wheel zooms, keys fly. Nothing drifts afterwards.
+  // Camera (the map camera, the default): right-drag turns around the middle of the view, drag
+  // grabs the board, the wheel zooms, keys travel over the board. A short glide, then nothing drifts.
   const pose = () =>
     page.evaluate(() => {
       const c = window.codeatlas.debug().scene.camera;
       return { p: c.position.toArray(), q: c.quaternion.toArray() };
     });
   const differs = (a, b) => a.some((v, i) => Math.abs(v - b[i]) > 1e-4);
-  const empty = { x: 1100, y: 120 };
+  /** Waits until the camera has not moved for 200 ms, at most `limit` ms. */
+  const still = async (limit = 5000) => {
+    let last = await pose();
+    for (let waited = 0; waited < limit; waited += 200) {
+      await settle(200);
+      const next = await pose();
+      if (!differs(last.p, next.p) && !differs(last.q, next.q)) return;
+      last = next;
+    }
+  };
+  const under = (x, y) => page.evaluate(([x, y]) => window.codeatlas.debug().scene.pointUnder(x, y)?.toArray() ?? null, [x, y]);
+  const near = (a, b, d) => a && b && Math.hypot(a[0] - b[0], a[2] - b[2]) < d;
+  const box = await page.locator("canvas").first().boundingBox();
+  const mid = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  check("the map camera is the default", (await page.evaluate(() => window.codeatlas.debug().store.state.camera)) === "map");
   let was = await pose();
-  await page.mouse.move(empty.x, empty.y);
+  const middleSpot = await page.evaluate(() => window.codeatlas.debug().scene.pose().target);
+  await page.mouse.move(mid.x, mid.y);
   await page.mouse.down({ button: "right" });
-  await page.mouse.move(empty.x + 80, empty.y + 30, { steps: 5 });
+  await page.mouse.move(mid.x + 80, mid.y + 30, { steps: 5 });
   await page.mouse.up({ button: "right" });
-  await settle(200);
+  await settle(900); // the turn glides a little after the hand lets go
   let now = await pose();
-  check("right-drag turns the camera where it stands", differs(was.q, now.q) && !differs(was.p, now.p), JSON.stringify(now));
+  const turnedSpot = await page.evaluate(() => window.codeatlas.debug().scene.pose().target);
+  check("right-drag turns the camera around the middle", differs(was.q, now.q) && differs(was.p, now.p) && near(middleSpot, turnedSpot, 1), JSON.stringify(now));
   was = now;
+  const grabbed = await under(mid.x, mid.y);
+  await page.mouse.move(mid.x, mid.y);
   await page.mouse.down();
-  await page.mouse.move(empty.x + 160, empty.y + 90, { steps: 5 });
+  await page.mouse.move(mid.x + 160, mid.y + 90, { steps: 5 });
+  const held = await under(mid.x + 160, mid.y + 90);
   await page.mouse.up();
-  await settle(200);
+  await settle(400);
   now = await pose();
-  check("drag slides the view without turning it", differs(was.p, now.p) && !differs(was.q, now.q));
+  check("drag grabs the board: the spot stays under the pointer, and nothing turns", near(grabbed, held, 0.05) && differs(was.p, now.p) && !differs(was.q, now.q), JSON.stringify([grabbed, held]));
   was = now;
   await page.mouse.wheel(0, -400);
-  await settle(200);
+  await settle(500);
   now = await pose();
   check("the wheel zooms", differs(was.p, now.p) && !differs(was.q, now.q));
-  was = now;
+  // The zoom eases out over frames, and each frame's step is capped, so on a slow machine it can still be
+  // moving after a fixed wait: wait for the camera to stand still, or W would see the zoom change its height.
+  await still();
+  was = await pose();
   await page.keyboard.down("w");
   await settle(300);
   await page.keyboard.up("w");
   await settle(100);
   now = await pose();
-  check("W flies forward", differs(was.p, now.p));
+  check("W travels over the board at the same height", differs(was.p, now.p) && Math.abs(was.p[1] - now.p[1]) < 1e-3, JSON.stringify({ was: was.p, now: now.p }));
+  await settle(800);
   const rest = await pose();
   await settle(400);
-  check("the camera stops when the hand stops", !differs(rest.p, (await pose()).p));
+  check("the camera stops after a short glide", !differs(rest.p, (await pose()).p));
+  for (let i = 0; i < 30; i++) await page.mouse.wheel(0, -300);
+  await settle(1200);
+  const floor = await page.evaluate(() => window.codeatlas.debug().scene.floorHeight());
+  check("zooming in never goes under the board", (await pose()).p[1] > floor, JSON.stringify({ y: (await pose()).p[1], floor }));
+  await page.keyboard.press("Home");
+  await settle(1200);
+  const heading = await page.evaluate(() => window.codeatlas.debug().scene.heading());
+  check("Home turns back to straight on", Math.abs(heading) < 1, String(heading));
+  await page.evaluate(() => window.codeatlas.debug().api.fit());
+  await settle(1500);
+  await page.evaluate(() => window.codeatlas.debug().store.set({ camera: "free" }));
+  await settle(200);
+  was = await pose();
+  const empty = { x: 1100, y: 120 };
+  await page.mouse.move(empty.x, empty.y);
+  await page.mouse.down({ button: "right" });
+  await page.mouse.move(empty.x + 80, empty.y + 30, { steps: 5 });
+  await page.mouse.up({ button: "right" });
+  await settle(200);
+  now = await pose();
+  check("the free camera's right-drag turns it where it stands", differs(was.q, now.q) && !differs(was.p, now.p), JSON.stringify(now));
   await page.evaluate(() => window.codeatlas.debug().store.set({ camera: "orbit" }));
   await settle(200);
   was = await pose();
@@ -233,10 +283,12 @@ try {
   await settle(200);
   now = await pose();
   check("the orbit camera swings around what it points at", differs(was.q, now.q) && differs(was.p, now.p));
-  await page.evaluate(() => window.codeatlas.debug().store.set({ camera: "free" }));
+  await page.evaluate(() => window.codeatlas.debug().store.set({ camera: "map" }));
 
-  // A still scene is not redrawn. Motion is switched off so no looping animation asks for frames.
-  await page.evaluate(() => window.codeatlas.debug().store.set({ motion: false }));
+  // A still scene is not redrawn. Motion is switched off so no looping animation asks for frames, and
+  // Live is hidden: with the simulator connected it is on by itself, and each tick is new data to draw.
+  const showBefore = await page.evaluate(() => [...window.codeatlas.debug().store.state.show]);
+  await page.evaluate(() => window.codeatlas.debug().store.set({ motion: false, show: new Set() }));
   await page.mouse.move(5, 5);
   await settle(800);
   const drawn = await page.evaluate(async () => {
@@ -246,7 +298,7 @@ try {
     return scene.stats().renders - before;
   });
   check("nothing is drawn while nothing changes", drawn === 0, `${drawn} frames in a second`);
-  await page.evaluate(() => window.codeatlas.debug().store.set({ motion: true }));
+  await page.evaluate((show) => window.codeatlas.debug().store.set({ motion: true, show: new Set(show) }), showBefore);
 
   // Switching layout keeps everything on screen.
   for (const [strategy, mode] of [["districts", "ground"], ["constellation", "space"], ["circuit", "ground"], ["factory", "ground"]]) {
@@ -282,6 +334,8 @@ try {
         const ref = scene.pick({ clientX: x, clientY: y });
         if (!ref) continue;
         const kind = `${ref.type}${ref.part ? "." + ref.part : ""}`;
+        // A person's click offers their stories, so stand in for "a station" with something else.
+        if (kind === "entity.body" && window.codeatlas.debug().world.entities.get(ref.id)?.raw.kind === "actor") continue;
         // Keep a place that is not under a panel, so the mouse can reach it.
         if (!out[kind] && document.elementFromPoint(x, y)?.tagName === "CANVAS") out[kind] = { x, y, ref };
       }
@@ -291,18 +345,45 @@ try {
   // Small marks only draw when the camera is near enough to read them, so come closer first.
   await page.mouse.move(700, 450);
   for (let i = 0; i < 3; i++) await page.mouse.wheel(0, -120);
-  await settle(900);
+  await settle(1500); // the zoom eases in and the marks fade up after it
   let found = await sweep();
   const kinds = Object.keys(found);
   check("stations, belts, floors, notes, crates and ports all answer to the pointer", ["entity.body", "edge", "entity.floor", "entity.pip", "edge.crate", "edge.port"].every((k) => kinds.includes(k)), kinds.join(" "));
 
   await page.mouse.move(found["entity.body"].x, found["entity.body"].y);
   await settle(300);
-  check("the hover card says what the shape's channels stand for", (await page.locator(".card dl dt").count()) > 0, await page.locator(".card").innerText().catch(() => ""));
-  await page.mouse.move(found["entity.pip"].x, found["entity.pip"].y);
+  check("hovering alone brings up no card", await page.locator(".card").isHidden());
+  await page.mouse.click(found["entity.body"].x, found["entity.body"].y);
+  await settle(300);
+  check("the card after a click says what the shape's channels stand for", (await page.locator(".card dl dt").count()) > 0, await page.locator(".card").innerText().catch(() => ""));
+  // Esc steps back one layer at a time (opening-up pick 9B): the card, then the selection.
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  // Selecting opened the panel, which can move the picture: look again before aiming at a pip.
+  await settle(600);
+  found = { ...found, ...(await sweep()) };
+  await page.mouse.click(found["entity.pip"].x, found["entity.pip"].y);
   await settle(300);
   const pipCard = await page.locator(".card").innerText().catch(() => "");
-  check("hovering a note's pip shows the note", pipCard.length > 20 && /Evidence/.test(pipCard), pipCard.replace(/\n/g, " / ").slice(0, 120));
+  check("clicking a note's pip shows the note with its sources", pipCard.length > 20 && /Source/.test(pipCard), pipCard.replace(/\n/g, " / ").slice(0, 120));
+
+  // Opening up a part (round 14): the neighbours go to glass and Esc steps back a layer at a time. (The tiny
+  // atlas asks for the factory layout, whose X-ray has no tray: the circuit's key and tab are unit-tested.)
+  const opened = await page.evaluate((id) => {
+    const d = window.codeatlas.debug();
+    d.api.xray(id);
+    d.store.flush();
+    const f = d.frame();
+    return { focus: f.focus, glass: f.nodes.filter((n) => n.id !== id && !n.glass).length };
+  }, found["entity.pip"].ref.id);
+  check("an opened part leaves its neighbours as glass", opened.focus === "xray" && opened.glass === 0, JSON.stringify(opened));
+  await settle(600);
+  await page.keyboard.press("Escape"); // the note's card
+  const stillOpen = await page.evaluate(() => window.codeatlas.debug().store.state.xray);
+  await page.keyboard.press("Escape"); // the opened part
+  await settle(300);
+  const after = await page.evaluate(() => window.codeatlas.debug().store.state.xray);
+  check("Esc puts away the card first, then the opened part", stillOpen !== null && after === null, JSON.stringify({ stillOpen, after }));
 
   await page.mouse.click(found["edge.crate"].x, found["edge.crate"].y);
   await settle();
@@ -317,7 +398,9 @@ try {
   await page.mouse.click(found["entity.body"].x, found["entity.body"].y, { button: "right" });
   await settle(300);
   const items = await page.locator(".menu .menu-item").allInnerTexts();
-  check("a right click offers what can be done with the thing", items.includes("Trace what this feeds"), items.join(" | "));
+  check("a right click offers what can be done with the thing", items.some((i) => i.startsWith("Trace")), items.join(" | "));
+  // The two traces fold under one Trace row, which opens them in place.
+  await page.locator(".menu .menu-item", { hasText: "Trace" }).first().click();
   await page.locator(".menu .menu-item", { hasText: "Trace what this feeds" }).click();
   await settle();
   const traced = await page.evaluate(() => ({ focus: window.codeatlas.debug().frame().focus, trace: window.codeatlas.debug().store.state.trace }));
@@ -401,9 +484,9 @@ try {
   await settle(500);
   const card = await page.evaluate(() => {
     const sections = [...document.querySelectorAll(".panel .panel-section h3, .panel section h3")].map((x) => x.textContent);
-    return { sections, owner: document.querySelector(".team-section .owner-name")?.textContent, contact: document.querySelector(".team-section .contact button")?.textContent, links: document.querySelectorAll(".team-links a").length };
+    return { sections, owner: document.querySelector(".team-section .owner-name")?.textContent, contact: document.querySelector(".team-section .owner-from")?.textContent, links: document.querySelectorAll(".team-links a").length };
   });
-  check("the panel names the owning team and how to reach it", card.owner === "Notifications" && card.contact === "#todo-notify", JSON.stringify(card));
+  check("the panel names the owning team and how to reach it", card.owner === "Notifications" && /ask #todo-notify/.test(card.contact ?? ""), JSON.stringify(card));
   check("the team comes first, right after the header", card.sections[0] === "Who looks after it", JSON.stringify(card.sections));
   check("links open from the panel", card.links >= 1);
   await page.screenshot({ path: resolve(repo, "viewer/shots/team-card.png") }).catch(() => {});
@@ -413,7 +496,10 @@ try {
   await page.evaluate(() => window.codeatlas.debug().store.set({ filter: "" }));
   await page.evaluate(() => window.codeatlas.debug().api.select({ type: "entity", id: "todo/server" }));
   await settle(500);
-  check("a repository shows its run-it card", (await page.locator(".run-it .command code").count()) === 3);
+  // Run it sits under the Work on it tab: the most-wanted command large, the rest folded under it.
+  await page.locator(".panel-tabs button", { hasText: "Work on it" }).click();
+  await settle(200);
+  check("a repository shows its run-it card", (await page.locator(".run-it .command.big code").count()) === 1 && (await page.locator(".run-it .command code").count()) === 3);
 
   // -- team knowledge: questions, homes, decisions, roles, guides ----------------------
   await page.keyboard.press("Escape");

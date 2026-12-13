@@ -1,4 +1,5 @@
 // Builds what a layout strategy needs from the world and what is visible.
+import { isAside } from "./aside";
 import type { World } from "../atlas/world";
 import type { LayoutInput, LayoutNode, Tree, Vec3 } from "../layout/types";
 import { shapes, type NodeShape } from "../shapes";
@@ -33,6 +34,7 @@ export function treeOf(world: World): Tree {
       children: (id) => world.entities.get(id)?.children ?? NONE,
       near: (container) => links(world).affinities.get(container) ?? NONE,
       name: (id) => world.entities.get(id)?.raw.name ?? id,
+      aside: (id) => isAside(world, id),
     };
     trees.set(world, tree);
   }
@@ -67,6 +69,7 @@ export function buildLayoutInput(
       padding: typeof padding === "number" ? padding : 0.5,
       plate: typeof plate === "number" ? plate : undefined,
       mount: typeof mount === "string" ? mount : undefined,
+      hold: look.params.hold === true ? true : undefined,
     };
   };
   const { affinities, flows } = links(world);
