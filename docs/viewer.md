@@ -78,6 +78,10 @@ Everything you can do is in one bar along the bottom of the screen, left to righ
 
 How many names are shown is a switch in Show. Two names never overlap. A name normally stands centred above its part. When a more important name is already there (the selection first, then parts, then containers), it leans right of its anchor, leans left, or stands one line higher, and is hidden only when all four places are taken. It keeps the place it found while the camera moves and goes back to the centre once that is free. The rule is `seat` in `viewer/src/scene/pinSlots.ts`, plain arithmetic on rectangles the scene has already measured; `SLOTS` there is the list of places, and adding one gives names another place to go. It runs a few times a second and once at rest, never on every frame.
 
+### Links to an opened container
+
+Some links are written at a whole container: "the proxy calls the frontend". Closed, the container is one shape and the link ends on it. Open, it has no body to end on, and a wire that stops at its outline reads as going nowhere. So the link runs on to the container's door: coming in, the part where work enters (a child that nothing else inside links to but which links onward; an interface wins among several); going out, the part where work leaves. If that part stands open too, the link goes on through its door. Tests, tooling and docs are never a door, and a container with no door keeps the link on its outline. This is a reading of the links inside the container, not a new fact: the link's record, evidence and details are unchanged. The rule is `throughDoor` in `viewer/src/view/doors.ts`; `DOORS.on = false` turns it off, and `DOORS.kinds` lists the kinds preferred as a door.
+
 ### Nothing drawn is decoration
 
 Every object in the scene stands for something in the atlas and answers to the pointer. The few that do not (the selection outline, the hover outline, the backdrop) are named in a short exempt list in `src/scene/dataref.ts`. `tests/interactive.test.ts` builds every registered shape and fails if any mesh carries neither a data reference nor an exemption, so a new shape cannot add an inert part.
