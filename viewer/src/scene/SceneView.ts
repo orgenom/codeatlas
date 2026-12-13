@@ -33,7 +33,7 @@ import { PinLayer, type Pin } from "./pins";
 import { seat } from "./pinSlots";
 import { crossings } from "./crossings";
 import { IdPicker } from "./picker";
-import { DEFAULT_FIT, NO_COVERS, fitDirection, frameBox, type Covers, type FitStyle } from "./framing";
+import { DEFAULT_FIT, NO_COVERS, arcFlight, fitDirection, frameBox, straightFlight, type Covers, type FitStyle, type Flight } from "./framing";
 
 /**
  * Something drawn over the frame that changes between frames, such as live
@@ -56,8 +56,10 @@ export interface SceneCallbacks {
   onSelect(pick: Pick | null): void;
   /** A right click that did not move: offer what can be done with the thing, at this place on the page. */
   onMenu(pick: Pick | null, x: number, y: number): void;
-  /** Double click: open or close a container. */
+  /** Double click: open a container and fly in, or fly to what was double-clicked. */
   onOpen(pick: Pick): void;
+  /** The camera turned: degrees from straight on (as Fit and Home face), clockwise seen from above. For the compass. */
+  onHeading?(degrees: number): void;
   /** A shape was dragged by this much in world space. */
   onDragEnd(id: string, delta: Vec3): void;
   /** A builder threw. The scene drew the neutral shape for its category instead. */
@@ -441,7 +443,9 @@ export class SceneView {
   fitStyle: FitStyle = { ...DEFAULT_FIT };
   /** What bars and panels cover at the screen's edges, in pixels. The app reads them from the page. */
   covers: () => Covers = () => NO_COVERS;
-  private cameraMove: { from: THREE.Vector3; to: THREE.Vector3; targetFrom: THREE.Vector3; targetTo: THREE.Vector3; started: number } | null = null;
+  private cameraMove: { flight: Flight; started: number } | null = null;
+  /** The board top's height, or null until worked out again for a new frame (see floorHeight). */
+  private floorAt: number | null = null;
   private pointer = { x: 0, y: 0, moved: false, down: false, downX: 0, downY: 0 };
   private drag: { id: string; plane: THREE.Plane; offset: THREE.Vector3; start: THREE.Vector3 } | null = null;
   private hovered: string | null = null;
@@ -486,7 +490,7 @@ export class SceneView {
     this.markerPin = this.pins.make(this.marker.position, "pin-marker", () => {}, () => {});
     this.backLayer.add(this.enclosureLayer, this.floorStore.object);
 
-    this.setCamera(options.camera ?? "free");
+    this.setCamera(options.camera ?? "map");
 
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0x334466, 1.15));
     const sun = new THREE.DirectionalLight(0xffffff, 1.5);
@@ -544,13 +548,15 @@ export class SceneView {
 
   /** Switch what the mouse and keys do, keeping the current view. */
   setCamera(name: string): void {
-    const scheme = cameras.getOr(name, "free");
+    const scheme = cameras.getOr(name, "map");
     if (this.scheme === name && this.controls) return;
     const target = this.controls?.target.clone() ?? new THREE.Vector3();
     this.controls?.dispose();
     this.scheme = name;
     this.controls = scheme.create(this.camera, this.renderer.domElement, {
       pointUnder: (x, y) => this.pointUnder(x, y),
+      floor: () => (this.mode === "ground" ? this.floorHeight() : null),
+      middle: () => this.freeMiddle(),
       onGrab: () => {
         // The reader took the camera: stop moving it for them.
         this.cameraMove = null;
@@ -882,6 +888,7 @@ export class SceneView {
     if (this.storyRouteWish.length) this.buildStoryRoutes();
 
     this.viewFrom = frame.viewFrom;
+    this.floorAt = null;
     this.store.prune();
     this.floorStore.prune();
     if (first) this.fit(false);
@@ -1571,21 +1578,114 @@ export class SceneView {
     return record ? { position: record.position, size: record.size } : null;
   }
 
-  private moveCamera(position: THREE.Vector3, target: THREE.Vector3, animate: boolean): void {
+  /**
+   * Take the camera to a view. `travel` is how: the camera scheme's own
+   * (up, across and down for the map camera) unless the caller needs the
+   * straight 0.8 s trip, as a story's beats do, whose timing counts on it.
+   */
+  private moveCamera(position: THREE.Vector3, target: THREE.Vector3, animate: boolean, travel?: "straight" | "arc"): void {
     this.invalidate();
     if (!animate || !this.motion) {
       this.controls.setView(position, target);
       this.cameraMove = null;
       return;
     }
-    this.cameraMove = {
-      from: this.camera.position.clone(),
-      to: position,
-      targetFrom: this.controls.target.clone(),
-      targetTo: target,
-      started: this.clock.getElapsedTime(),
-    };
+    const from = { position: this.camera.position.toArray() as Vec3, target: this.controls.target.toArray() as Vec3 };
+    const to = { position: position.toArray() as Vec3, target: target.toArray() as Vec3 };
+    const flight = (travel ?? this.controls.travel ?? "straight") === "arc" ? arcFlight(from, to, this.camera.fov) : straightFlight(from, to);
+    this.cameraMove = { flight, started: this.clock.getElapsedTime() };
   }
+
+  /** The height of the board top: the lowest bottom of anything drawn. Worked out once per frame of data. */
+  private floorHeight(): number | null {
+    if (this.floorAt !== null) return Number.isFinite(this.floorAt) ? this.floorAt : null;
+    let y = Infinity;
+    for (const record of this.enclosures.values()) y = Math.min(y, record.target.y - record.size[1] / 2);
+    for (const record of this.nodes.values()) y = Math.min(y, record.target.y - record.size[1] / 2);
+    this.floorAt = y;
+    return Number.isFinite(y) ? y : null;
+  }
+
+  /** The middle of the part of the view no bar or panel covers, in client pixels. */
+  private freeMiddle(): [number, number] {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const c = this.covers();
+    const bottom = Math.max(c.bottom, this.insetBottom);
+    return [rect.left + (c.left + rect.width - c.right) / 2, rect.top + (c.top + rect.height - bottom) / 2];
+  }
+
+  /** The direction Fit and Home look from, for the map as it stands now. */
+  private straightOn(): THREE.Vector3 | null {
+    const box = new THREE.Box3();
+    for (const record of this.nodes.values()) box.expandByPoint(record.target);
+    for (const record of this.enclosures.values()) {
+      const half = v3(record.size).multiplyScalar(0.5);
+      box.expandByPoint(record.target.clone().sub(half)).expandByPoint(record.target.clone().add(half));
+    }
+    if (box.isEmpty()) return null;
+    const style: FitStyle = this.mode === "ground" ? this.fitStyle : { ...this.fitStyle, turn: "layout", tilt: null };
+    return v3(fitDirection(style, this.viewFrom, box.min.toArray() as Vec3, box.max.toArray() as Vec3));
+  }
+
+  /**
+   * Turn back to straight on (pick 11B): the direction and tilt Fit uses,
+   * around the spot in the middle of the view, at the same distance. The
+   * camera does not travel anywhere else.
+   */
+  squareUp(): void {
+    const direction = this.straightOn();
+    if (!direction) return;
+    const [x, y] = this.freeMiddle();
+    const spot = this.pointUnder(x, y) ?? this.controls.target.clone();
+    const distance = Math.max(2, this.camera.position.distanceTo(spot));
+    this.moveCamera(spot.clone().addScaledVector(direction, distance), spot, true, "straight");
+  }
+
+  /** Degrees the camera is turned from straight on, clockwise seen from above. */
+  heading(): number {
+    const direction = this.straightOn();
+    const look = this.camera.position.clone().sub(this.controls.target);
+    if (!direction) return 0;
+    const a = Math.atan2(direction.x, direction.z);
+    const b = Math.atan2(look.x, look.z);
+    return ((((b - a) * 180) / Math.PI + 540) % 360) - 180;
+  }
+
+  /**
+   * Fly in to one thing (double-click, pick 9C): the whole of it, as large as
+   * fits in the part of the view no bar or panel covers, with a little room
+   * around it. The camera keeps looking from the side it was on, but never
+   * flatter than 25 degrees, so the inside of an opened container is seen.
+   */
+  diveTo(id: string): void {
+    // An opened container is drawn as its enclosure; the closed box may still be fading out.
+    const record = this.enclosures.get(`entity:${id}`) ?? this.nodes.get(id);
+    if (!record) return;
+    const half = v3(record.size).multiplyScalar(0.5);
+    const lo = record.target.clone().sub(half).toArray() as Vec3;
+    const hi = record.target.clone().add(half).toArray() as Vec3;
+    const direction = this.camera.position.clone().sub(this.controls.target).normalize();
+    const lowest = Math.sin((25 * Math.PI) / 180);
+    if (this.mode === "ground" && direction.y < lowest) {
+      const flat = Math.hypot(direction.x, direction.z) || 1;
+      const k = Math.cos((25 * Math.PI) / 180) / flat;
+      direction.set(direction.x * k, lowest, direction.z * k);
+    }
+    const covers = { ...this.covers() };
+    covers.bottom = Math.max(covers.bottom, this.insetBottom);
+    const view = frameBox({
+      lo,
+      hi,
+      direction: direction.toArray() as Vec3,
+      fov: this.camera.fov,
+      width: this.host.clientWidth,
+      height: this.host.clientHeight,
+      covers,
+      margin: 0.1,
+    });
+    this.moveCamera(v3(view.position), v3(view.target), true);
+  }
+
 
   /**
    * Frame the whole scene: as large as fits in the part of the screen no bar
@@ -1743,7 +1843,7 @@ export class SceneView {
     const wide = (Math.max(near, sphere.radius + near * 0.6) / sin) * 1.25;
     const view = this.aim(sphere.center, raised(direction, 16), wide);
     this.establishing = true;
-    this.moveCamera(view.position, view.target, true);
+    this.moveCamera(view.position, view.target, true, "straight");
     this.buildRoute(points, length, wide * 0.011);
     this.route = { points, started: now + CAMERA_SECONDS * 0.45, until: now + hold };
 
@@ -1986,10 +2086,8 @@ export class SceneView {
     const hit = this.hitNode();
     if (hit) return hit.point;
     if (this.mode !== "ground" || !this.frame) return null;
-    let y = Infinity;
-    for (const record of this.enclosures.values()) y = Math.min(y, record.target.y - record.size[1] / 2);
-    for (const record of this.nodes.values()) y = Math.min(y, record.target.y - record.size[1] / 2);
-    if (!Number.isFinite(y)) return null;
+    const y = this.floorHeight();
+    if (y == null) return null;
     const point = this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), new THREE.Vector3());
     // A grazing ray meets the floor far away, which would make one scroll step a leap.
     return point && point.distanceTo(this.camera.position) < 600 ? point : null;
@@ -2188,12 +2286,9 @@ export class SceneView {
 
     let cameraMoved = false;
     if (this.cameraMove) {
-      const k = Math.min(1, (t - this.cameraMove.started) / CAMERA_SECONDS);
-      const s = k * k * (3 - 2 * k);
-      this.controls.setView(
-        this.scratchA.lerpVectors(this.cameraMove.from, this.cameraMove.to, s).clone(),
-        new THREE.Vector3().lerpVectors(this.cameraMove.targetFrom, this.cameraMove.targetTo, s),
-      );
+      const k = Math.min(1, (t - this.cameraMove.started) / this.cameraMove.flight.seconds);
+      const view = this.cameraMove.flight.at(k);
+      this.controls.setView(v3(view.position), v3(view.target));
       if (k >= 1) this.cameraMove = null;
       cameraMoved = true;
     }
@@ -2215,11 +2310,12 @@ export class SceneView {
           // Settle: end close on the place the step happens.
           this.chase = null;
           const rest = this.aim(chase.dest, chase.direction, chase.settle);
-          this.moveCamera(rest.position, rest.target, true);
+          this.moveCamera(rest.position, rest.target, true, "straight");
         }
       }
     }
     cameraMoved = this.controls.update(dt) || cameraMoved;
+    if (cameraMoved && this.callbacks.onHeading) this.callbacks.onHeading(this.heading());
 
     const changed = this.dirty || moving || cameraMoved;
     let draw = changed;

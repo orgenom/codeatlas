@@ -53,6 +53,11 @@ Everything you can do is in one bar along the bottom of the screen, grouped by j
 
 | Control | Does |
 |---|---|
+| Right-drag | Turn the camera around the middle of the view, so what you are looking at stays put. Alt-drag does the same on a trackpad. (The Free camera turns where it stands; the Orbit camera swings around what you point at.) |
+| Drag | Grab the board and slide it: the spot you took hold of stays under the pointer, and the camera's height does not change. It glides a moment after you let go. |
+| Scroll | Zoom towards the middle of the view, eased over a few frames, 13% a notch. On a trackpad a two-finger swipe zooms; hold Space while scrolling or swiping to slide instead. |
+| `W` `A` `S` `D`, `Q` `E` | Travel over the board at the camera's height, faster the higher you are; `Q` and `E` turn around the middle. Hold Shift to go faster. |
+| `Home`, or the compass | Turn back to straight on (the direction Fit faces), where you are. The compass beside Fit points the way straight on is and brightens once you have turned. |
 | Right-drag | Turn the camera. With the Free camera it turns where it stands. With the Orbit camera it swings around what you point at. Alt-drag does the same on a trackpad. |
 | Drag | Slide the view. What was under the pointer stays under it. |
 | Scroll | Zoom towards the pointer. |
@@ -60,7 +65,7 @@ Everything you can do is in one bar along the bottom of the screen, grouped by j
 | Right-click | A short menu for the thing under the pointer, grouped as Look (open, X-ray, centre), Narrow (trace, isolate), Read (play a flow) and Share (copy a link), with each item's key beside it. The two traces fold under one Trace row and the flows under one Play a flow row, which open in place (‹ goes back). On empty space: frame the scene, copy a link. Up and Down walk the items, Right opens a folded row, Left goes back, Enter runs one, Esc closes it. |
 | Hold `i` | Info mode. Every station is named, with the value its height stands for, and every mark is shown whatever the distance. |
 | `Alt` + `←` / `→` | Back and forward through the views you have been in. The same as the two arrows in the toolbar. |
-| Double-click | Open or close a container. A small ring on top of a shape means there is more inside. If the entity links a child atlas, it is fetched and merged in. |
+| Double-click | Open a closed container and fly in until all of it fills the part of the view no bar or panel covers. On an open one it only flies there; closing is in the right-click menu and the panel. A station with nothing inside opens into its X-ray. A small ring on top of a shape means there is more inside. If the entity links a child atlas, it is fetched and merged in. |
 | Shift-drag | Move a shape. The position is saved to the sidecar. |
 | `/` or `Ctrl` `K` | Puts you in the Find box in the bar, which lists parts, flows and stories, and actions with their keys. Enter or a click goes there or runs it. `kind:module`, `risks>0` and the like keep the matches solid and turn the rest to glass; a finished term (followed by a space) becomes a token with × beside the box, and Backspace on an empty box takes the last one off. |
 | `Esc` | Clear the selection, then close the flow, then clear the trace, then the filter. |
@@ -73,6 +78,8 @@ Everything you can do is in one bar along the bottom of the screen, grouped by j
 | Stories | The Stories button in the bar opens the one place to step through behaviour: the atlas's stories and every single flow. See [Stories](#stories). |
 | Outline, Matrix, Map | Switches in the bar (and `o`, `m`, `n`) for the tree of everything, the dependency grid and the overview map. The map is on from the start, small in the top right: click it to enlarge it, then click or drag in it to jump there. The matrix stands at the left beside the map, and hovering a name or cell outlines those parts on the map. |
 | Settings | The ⚙ in the bar, grouped: Look (layout, theme, links), Speed (motion, sharpness, the frame-rate readout), This map (moved shapes, the sidecar file, opening another atlas, and the validator's notes) and Move (the camera). |
+
+The camera never goes under the board, and it never looks flatter than 5° above the horizon there. Going somewhere (Find, Back, a click on the mini-map, double-click) flies up, across and down when the trip is long, so both ends are in sight on the way, and takes 0.5 to 1.6 seconds by distance; a story's beats keep their straight 0.8-second moves. How each camera moves is one `MoveStyle` in `viewer/src/scene/cameras.ts` (`MAP_STYLE` is the default, picked in the camera study, round 13), so another scheme is one more style and one `cameras.register` call. A map saved before the Map camera existed comes back with the Map camera; one chosen since is kept.
 
 ### Names
 

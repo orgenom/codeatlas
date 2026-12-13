@@ -102,7 +102,8 @@ function entityActions(ref: DataRef, api: Api): Action[] {
   const canOpen = entity.children.length > 0 || Boolean(entity.raw.child_atlas);
   const flows = api.world.flows.filter((f) => f.steps.some((s) => s.at === ref.id || api.world.isAncestor(ref.id, s.at)));
   return [
-    ...(canOpen ? [{ label: state.open.has(ref.id) ? "Close" : "Open", group: "Look", key: "Double-click", run: () => void api.toggleOpen(ref.id) }] : []),
+    // Double-click opens (and flies in) but never closes, so only Open names it.
+    ...(canOpen ? [{ label: state.open.has(ref.id) ? "Close" : "Open", group: "Look", ...(state.open.has(ref.id) ? {} : { key: "Double-click" }), run: () => void api.toggleOpen(ref.id) }] : []),
     state.xray === ref.id
       ? { label: "Put back together", group: "Look", key: "X", hint: "Esc or X", run: () => api.xray(null) }
       : { label: "X-ray", group: "Look", key: "X", hint: "Pull it apart into its files and symbols (X).", run: () => api.xray(ref.id) },
@@ -122,6 +123,22 @@ function entityActions(ref: DataRef, api: Api): Action[] {
   ];
 }
 
+/**
+ * Double-click (camera pick 9C): a closed container opens and the camera flies
+ * in so all of it is in view; an open one is flown to and stays open. A station
+ * with nothing inside opens into its X-ray instead, which frames it the same way.
+ */
+async function openAndFly(id: string, api: Api): Promise<void> {
+  const entity = api.world.entities.get(id);
+  if (!entity) return;
+  if (!entity.children.length && !entity.raw.child_atlas) {
+    api.xray(api.store.state.xray === id ? null : id);
+    return;
+  }
+  if (!api.store.state.open.has(id)) await api.toggleOpen(id);
+  api.diveTo?.(id);
+}
+
 describers.register("entity", {
   card(ref, api) {
     const entity = api.world.entities.get(ref.id);
@@ -132,12 +149,7 @@ describers.register("entity", {
     return { title: entity.raw.name, kind: entity.raw.kind, text: entity.raw.summary ?? undefined, rows };
   },
   click: (ref, api) => api.select({ type: "entity", id: ref.id }),
-  // A container opens. A station with nothing inside opens into its X-ray instead.
-  open(ref, api) {
-    const entity = api.world.entities.get(ref.id);
-    if (entity && !entity.children.length && !entity.raw.child_atlas) api.xray(api.store.state.xray === ref.id ? null : ref.id);
-    else void api.toggleOpen(ref.id);
-  },
+  open: (ref, api) => void openAndFly(ref.id, api),
   actions: entityActions,
 });
 
@@ -159,7 +171,7 @@ describers.register("entity.badge", {
     };
   },
   click: (ref, api) => void api.toggleOpen(ref.id),
-  open: (ref, api) => void api.toggleOpen(ref.id),
+  open: (ref, api) => void openAndFly(ref.id, api),
   actions: entityActions,
 });
 

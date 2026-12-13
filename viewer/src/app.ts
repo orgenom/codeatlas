@@ -1,6 +1,7 @@
 // The app: wires the host, the world, view state, the scene and the UI.
 // Data flows one way. Controls change view state, a change composes a new
 // frame, and the scene and UI draw it.
+import { onSpaceTap } from "./ui/spaceTap";
 import { health } from "./view/health";
 import { loading, megabytes } from "./ui/loading";
 import { parseAtlas, type Problem } from "./atlas/load";
@@ -42,6 +43,8 @@ import { readCovers } from "./ui/covers";
 
 /** Seconds each step stays up during autoplay. Slow on purpose: the point is to follow along. */
 /** View state keys that are saved with the sidecar because they are preferences, not a place. */
+/** Marks a saved camera as chosen since the map camera became the default; see where the sidecar is read. */
+const CAMERAS_VERSION = 2;
 const PREFERENCES = ["strategy", "theme", "labels", "edges", "motion", "camera", "quality", "stats"] as const;
 /** View state keys that make up "where the reader is", for back and forward. Not "time": a drag along the timeline would fill back and forward with every stop it passed. */
 const PLACE = ["open", "selection", "lenses", "flow", "tierCap", "colorBy", "sizeBy", "baseBy", "filter", "trace", "show", "hide", "isolate", "xray"] as const;
@@ -162,7 +165,10 @@ export class App {
     if (saved.labels === "off" || saved.labels === "few" || saved.labels === "more") preferences.labels = saved.labels;
     if (saved.edges === "all" || saved.edges === "focus") preferences.edges = saved.edges;
     if (typeof saved.motion === "boolean") preferences.motion = saved.motion;
-    if (typeof saved.camera === "string" && cameras.has(saved.camera)) preferences.camera = saved.camera;
+    // Every save wrote the camera, so "free" from before the map camera (round 13) was the old default,
+    // not a choice: only a camera saved since then (cameras: 2) is kept.
+    const chosen = (saved as { cameras?: unknown }).cameras === CAMERAS_VERSION || saved.camera !== "free";
+    if (typeof saved.camera === "string" && cameras.has(saved.camera) && chosen) preferences.camera = saved.camera;
     if (saved.quality === "auto" || saved.quality === "sharp" || saved.quality === "fast") preferences.quality = saved.quality;
     // What the reader switched off in the Show tray is kept with the atlas, as a list.
     const hide = (saved as { hide?: unknown }).hide;
@@ -215,6 +221,7 @@ export class App {
       onHover: (pick, x, y) => this.onHover(pick, x, y),
       onSelect: (pick) => this.onPick(pick),
       onOpen: (pick) => describer(pick)?.open?.(pick, this.api!),
+      onHeading: (degrees) => this.chrome.heading(degrees),
       onMenu: (pick, x, y) => {
         this.pointer = { x, y };
         const actions = pick ? (describer(pick)?.actions?.(pick, this.api!) ?? []) : [];
@@ -378,7 +385,7 @@ export class App {
 
   private saveSidecar(): void {
     const state = this.store!.state;
-    this.sidecar.view = { ...Object.fromEntries(PREFERENCES.map((k) => [k, state[k]])), hide: [...state.hide] };
+    this.sidecar.view = { ...Object.fromEntries(PREFERENCES.map((k) => [k, state[k]])), hide: [...state.hide], cameras: CAMERAS_VERSION };
     window.clearTimeout(this.saveTimer);
     this.saveTimer = window.setTimeout(() => {
       this.host.saveSidecar(this.files[0]!, this.sidecar).catch((error) => this.chrome.toast(String(error)));
@@ -664,6 +671,8 @@ export class App {
       frameBox: (center, size) => this.scene?.frameBox(center, size),
       arrival: () => this.scene?.arrival() ?? 0,
       frameThings: (ids) => this.scene?.frameThings(ids, 1.15),
+      diveTo: (id) => this.scene?.diveTo(id),
+      squareUp: () => this.scene?.squareUp(),
       storyRoutes: (routes) => this.scene?.setStoryRoutes(routes),
       screenOf: (id) => this.scene?.screenOf(id) ?? null,
       inset: (bottom) => {
@@ -764,6 +773,9 @@ export class App {
         else if (state.filter) store.set({ filter: "" });
       } else if (event.key === "f") {
         api.fit();
+      } else if (event.key === "Home") {
+        event.preventDefault();
+        api.squareUp?.();
       } else if (event.key === "?") {
         this.chrome.openHelp();
       } else if ((event.key === "o" || event.key === "m" || event.key === "n") && !event.altKey && !event.repeat) {
@@ -783,10 +795,12 @@ export class App {
         api.setStep(state.flow.step + 1);
       } else if (state.flow && event.key === "ArrowLeft") {
         api.setStep(state.flow.step - 1);
-      } else if (state.flow && event.key === " ") {
-        event.preventDefault();
-        store.set({ playing: !state.playing });
       }
+    });
+    // A Space tap plays and pauses a flow; Space held while scrolling slides the board instead.
+    onSpaceTap({
+      active: () => !!this.store?.state.flow,
+      run: () => this.store?.set({ playing: !this.store.state.playing }),
     });
   }
 

@@ -1316,6 +1316,22 @@ kbd.menu-key {
   padding: 0;
   font-size: 15px;
 }
+/* The compass (camera pick 11B): a needle whose red end points the way straight on is. */
+.bar .compass {
+  display: grid;
+  place-items: center;
+}
+.bar .compass .needle {
+  position: relative;
+  width: 6px;
+  height: 18px;
+  border-radius: 3px;
+  background: linear-gradient(#e5534b 0 50%, var(--muted) 50% 100%);
+  opacity: 0.55;
+}
+.bar .compass.is-turned .needle {
+  opacity: 1;
+}
 .bar .sep {
   flex: none;
   width: 1px;

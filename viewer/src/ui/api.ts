@@ -62,6 +62,10 @@ export interface Api {
   arrival?(): number;
   /** Bring these things into view together, with a little room around them. */
   frameThings?(ids: string[]): void;
+  /** Fly in to one thing, keeping the direction the camera looks from (double-click). */
+  diveTo?(id: string): void;
+  /** Turn the camera back to straight on where it is (Home, the compass). */
+  squareUp?(): void;
   /** Draw routes made of links on the map until replaced: a story's chapter and the trail behind it. Empty clears them. */
   storyRoutes?(routes: { links: { key: string; reversed: boolean }[]; color: string; opacity: number }[]): void;
   /** Where a drawn thing is on screen, in page pixels: the middle of its top and about how wide it looks. */

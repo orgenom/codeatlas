@@ -62,3 +62,44 @@ describe("Fit framing", () => {
     expect(view.position.every(Number.isFinite)).toBe(true);
   });
 });
+
+import { arcFlight, straightFlight, type View } from "../src/scene/framing";
+
+describe("going from one view to another", () => {
+  const from: View = { position: [0, 10, 10], target: [0, 0, 0] };
+  const far: View = { position: [200, 10, 10], target: [200, 0, 0] };
+  const near: View = { position: [3, 4, 4], target: [3, 0, 0] };
+  const close = (a: number[], b: number[]) => a.every((v, i) => Math.abs(v - b[i]!) < 1e-6);
+
+  it("starts and ends on the two views", () => {
+    for (const flight of [arcFlight(from, far, 50), straightFlight(from, far)]) {
+      expect(close(flight.at(0).position, from.position)).toBe(true);
+      expect(close(flight.at(0).target, from.target)).toBe(true);
+      expect(close(flight.at(1).position, far.position)).toBe(true);
+      expect(close(flight.at(1).target, far.target)).toBe(true);
+    }
+  });
+
+  it("climbs on a long trip so both ends come into view, and the straight one does not", () => {
+    const top = (f: ReturnType<typeof arcFlight>) => Math.max(...Array.from({ length: 41 }, (_, i) => f.at(i / 40).position[1]));
+    expect(top(arcFlight(from, far, 50))).toBeGreaterThan(60);
+    expect(top(straightFlight(from, far))).toBeCloseTo(10, 5);
+  });
+
+  it("does not climb for a short hop and takes longer the further it goes", () => {
+    const hop = arcFlight(from, near, 50);
+    for (let i = 0; i <= 20; i++) expect(hop.at(i / 20).position[1]).toBeLessThanOrEqual(10 + 1e-6);
+    expect(hop.seconds).toBeLessThan(arcFlight(from, far, 50).seconds);
+    expect(arcFlight(from, far, 50).seconds).toBeLessThanOrEqual(1.6);
+    expect(arcFlight(from, from, 50).seconds).toBeGreaterThanOrEqual(0.5);
+  });
+
+  it("zooms straight in when only the distance changes", () => {
+    const zoom = arcFlight(from, { position: [0, 2, 2], target: [0, 0, 0] }, 50);
+    for (let i = 0; i <= 10; i++) {
+      const view = zoom.at(i / 10);
+      expect(close(view.target, [0, 0, 0])).toBe(true);
+      expect(Math.abs(view.position[1] - view.position[2])).toBeLessThan(1e-6);
+    }
+  });
+});

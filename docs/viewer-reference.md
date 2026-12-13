@@ -21,7 +21,8 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 
 | Name | Label | Default | What it does | Controls |
 |---|---|---|---|---|
-| `free` | Free | yes | Right-drag turns the camera where it stands, like a free camera in a game. | Right-drag: look around; Drag: slide the view; Scroll: zoom towards the pointer; W A S D: fly, Q and E: down and up, Shift: faster; Shift-drag a shape: move it |
+| `map` | Map | yes | Drag grabs the board, right-drag turns around the middle, and the camera stays above the board. | Drag: slide the board; Right-drag: turn around the middle; Scroll: zoom towards the middle; Space and scroll (a two-finger swipe) slides; W A S D: travel over the board, Q and E: turn, Shift: faster; Home or the compass: turn back to straight on; Shift-drag a shape: move it |
+| `free` | Free |  | Right-drag turns the camera where it stands, like a free camera in a game. | Right-drag: look around; Drag: slide the view; Scroll: zoom towards the pointer; W A S D: fly, Q and E: down and up, Shift: faster; Shift-drag a shape: move it |
 | `orbit` | Orbit |  | Right-drag swings the camera around whatever is under the pointer. | Right-drag: turn around what you point at; Drag: slide the view; Scroll: zoom towards the pointer; W A S D: fly, Q and E: down and up, Shift: faster; Shift-drag a shape: move it |
 
 ## Themes
@@ -134,7 +135,7 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | Name | Label | View state | Default | Choices |
 |---|---|---|---|---|
 | `layout` | Layout | `strategy` | `circuit` | `circuit`, `factory`, `constellation`, `districts` |
-| `camera` | Camera | `camera` | `free` | `free`, `orbit` |
+| `camera` | Camera | `camera` | `map` | `map`, `free`, `orbit` |
 | `theme` | Theme | `theme` | `dark` | `dark`, `light` |
 | `labels` | Name pins | `labels` | `few` | `off`, `few`, `more` |
 | `edges` | Links | `edges` | `all` | `all`, `focus` |

@@ -153,3 +153,97 @@ export function frameBox(req: FrameRequest): { position: V3; target: V3; distanc
   }
   return { position: along(target, d, distance), target, distance };
 }
+
+// -- going from one view to another -------------------------------------------------
+
+/** A camera view: where it is and what it looks at. */
+export interface View {
+  position: V3;
+  target: V3;
+}
+
+/** A trip between two views: how long it takes and where the camera is at a share of it (0 to 1). */
+export interface Flight {
+  seconds: number;
+  at(k: number): View;
+}
+
+const lerp3 = (a: V3, b: V3, k: number): V3 => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+const length3 = (a: V3) => Math.hypot(a[0], a[1], a[2]);
+const smooth = (k: number) => k * k * (3 - 2 * k);
+
+/** Seconds of the old straight trip, and of a trip with no distance to cover. */
+export const STRAIGHT_SECONDS = 0.8;
+
+/** The old trip: a straight line in 0.8 s, whatever the distance. */
+export function straightFlight(from: View, to: View): Flight {
+  return {
+    seconds: STRAIGHT_SECONDS,
+    at: (k) => {
+      const s = smooth(Math.min(1, Math.max(0, k)));
+      return { position: lerp3(from.position, to.position, s), target: lerp3(from.target, to.target, s) };
+    },
+  };
+}
+
+/**
+ * Up, across and down (camera study, pick 8B). The spot looked at runs along
+ * the straight line between the two, and the width of the view follows van
+ * Wijk and Nuij's path (the one d3.interpolateZoom uses), which climbs until
+ * both ends are in sight when they are far apart and keeps the perceived speed
+ * even. The viewing direction turns from the old one to the new one on the way.
+ * The trip takes 0.5 to 1.6 s, longer the further it goes.
+ */
+export function arcFlight(from: View, to: View, fov: number, rho = Math.SQRT2): Flight {
+  const W = 2 * Math.tan((fov * Math.PI) / 360);
+  const d0 = Math.max(1e-6, length3(sub(from.position, from.target)));
+  const d1 = Math.max(1e-6, length3(sub(to.position, to.target)));
+  const dir0 = sub(from.position, from.target).map((v) => v / d0) as V3;
+  const dir1 = sub(to.position, to.target).map((v) => v / d1) as V3;
+  const w0 = d0 * W;
+  const w1 = d1 * W;
+  const rho2 = rho * rho;
+  const rho4 = rho2 * rho2;
+  const span = length3(sub(to.target, from.target));
+  let S: number;
+  let path: (s: number) => [u: number, w: number];
+  if (span < 1e-6) {
+    S = Math.log(w1 / w0) / rho;
+    const sign = S;
+    path = (t) => [t, w0 * Math.exp(rho * t * sign)];
+    S = Math.abs(S);
+  } else {
+    const b0 = (w1 * w1 - w0 * w0 + rho4 * span * span) / (2 * w0 * rho2 * span);
+    const b1 = (w1 * w1 - w0 * w0 - rho4 * span * span) / (2 * w1 * rho2 * span);
+    const r0 = Math.log(Math.sqrt(b0 * b0 + 1) - b0);
+    const r1 = Math.log(Math.sqrt(b1 * b1 + 1) - b1);
+    const total = (r1 - r0) / rho;
+    S = total;
+    path = (t) => {
+      const s = t * total;
+      return [(w0 / (rho2 * span)) * (Math.cosh(r0) * Math.tanh(rho * s + r0) - Math.sinh(r0)), (w0 * Math.cosh(r0)) / Math.cosh(rho * s + r0)];
+    };
+  }
+  // Turn the viewing direction along the shorter arc between the two.
+  const cos = Math.max(-1, Math.min(1, dot(dir0, dir1)));
+  const angle = Math.acos(cos);
+  const turn = (k: number): V3 => {
+    if (angle < 1e-4) return dir1;
+    const a = Math.sin((1 - k) * angle) / Math.sin(angle);
+    const b = Math.sin(k * angle) / Math.sin(angle);
+    const v: V3 = [dir0[0] * a + dir1[0] * b, dir0[1] * a + dir1[1] * b, dir0[2] * a + dir1[2] * b];
+    const n = length3(v) || 1;
+    return [v[0] / n, v[1] / n, v[2] / n];
+  };
+  return {
+    seconds: Math.min(1.6, Math.max(0.5, 0.45 + S * 0.32)),
+    at: (k) => {
+      k = Math.min(1, Math.max(0, k));
+      if (k >= 1) return { position: [...to.position], target: [...to.target] };
+      const eased = k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2;
+      const [u, w] = path(eased);
+      const target = lerp3(from.target, to.target, u);
+      return { position: along(target, turn(smooth(k)), w / W), target };
+    },
+  };
+}

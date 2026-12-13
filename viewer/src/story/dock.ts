@@ -15,6 +15,7 @@
 // Everything about order and placement is in model.ts. This file is DOM and
 // the small amount of state the reader changes: where they are, which branch
 // of each choice they took, and how many times round each loop they go.
+import { onSpaceTap } from "../ui/spaceTap";
 import type { World } from "../atlas/world";
 import type { Api } from "../ui/api";
 import { add, clear, h } from "../ui/dom";
@@ -495,13 +496,14 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     else if (event.key === "ArrowLeft") prev();
     else if (event.key === "ArrowDown") setOpened(true);
     else if (event.key === "ArrowUp") setOpened(false);
-    else if (event.key === " ") togglePlay();
     else if (event.key === "d" || event.key === "D") setDetail(!detail);
     else return;
     event.preventDefault();
     event.stopImmediatePropagation();
   };
   window.addEventListener("keydown", onKey, true);
+  // Space plays and pauses on a tap, so Space held while scrolling can slide the board (see spaceTap).
+  const dropSpace = onSpaceTap({ active: () => !!story && !panel.hidden, run: () => togglePlay() });
 
   // -- the map: routes, spotlight, stations ------------------------------------------------
 
@@ -1134,6 +1136,7 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
       watch?.disconnect();
       api.inset?.(0);
       window.removeEventListener("keydown", onKey, true);
+      dropSpace();
       unsubscribe();
       panel.remove();
       tab.remove();

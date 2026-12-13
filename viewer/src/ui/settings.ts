@@ -28,7 +28,7 @@ settings.register("camera", {
   label: "Camera",
   key: "camera",
   options: () => cameras.entries().map(([value, c]) => ({ value, label: c.label, hint: c.description })),
-  notes: (current) => cameras.getOr(String(current), "free").help,
+  notes: (current) => cameras.getOr(String(current), "map").help,
 });
 settings.register("theme", {
   label: "Theme",

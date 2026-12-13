@@ -122,7 +122,7 @@ export function initialState(overrides: Partial<ViewState> = {}): ViewState {
     labels: "few",
     edges: "all",
     motion: true,
-    camera: "free",
+    camera: "map",
     quality: "auto",
     stats: false,
     panel: true,

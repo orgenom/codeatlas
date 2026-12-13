@@ -17,6 +17,7 @@ import { storyDock } from "../story/dock";
 import { fillShow, hiddenCount } from "./show";
 import type { DataRef } from "../scene/dataref";
 import { readCovers } from "./covers";
+import { cameras } from "../scene/cameras";
 
 export interface Chrome {
   root: HTMLElement;
@@ -33,6 +34,8 @@ export interface Chrome {
   openSearch(api: Api): void;
   /** Show what the mouse and keys do. */
   openHelp(): void;
+  /** Turn the compass needle: degrees the camera is turned from straight on, clockwise seen from above. */
+  heading(degrees: number): void;
   welcome(options: WelcomeOptions | null): void;
 }
 
@@ -137,6 +140,11 @@ export function createChrome(host: HTMLElement): Chrome {
 
   let toastTimer = 0;
   let lastApi: Api | null = null;
+  // The compass (pick 11B): its needle points the way straight on is, and a click turns back to it.
+  // Made once and put back into the bar each time the bar is drawn, so the needle keeps its turn.
+  const needle = h("i", { class: "needle", "aria-hidden": "true" });
+  const compass = h("button", { class: "ghost icon compass", title: "Turn back to straight on (Home)", "aria-label": "Turn back to straight on", onclick: () => lastApi?.squareUp?.() }, needle);
+  let shownHeading = 0;
 
   // -- trays ------------------------------------------------------------------------
 
@@ -490,6 +498,7 @@ export function createChrome(host: HTMLElement): Chrome {
       ),
       h("span", { class: "spacer" }),
       h("button", { class: "ghost", title: "Frame the whole scene (f)", onclick: () => api.fit() }, "Fit"),
+      compass,
       trayButton(api, "settings", () => renderSettings(api), ["⚙"], { title: "Settings: look, speed, this map", "aria-label": "Settings", class: "ghost icon" }),
       trayButton(api, "help", renderHelp, ["?"], { title: "What the mouse and keys do (?)", "aria-label": "Controls", class: "ghost icon" }),
       // Only errors and warnings reach the bar; notes for the atlas's author are in Settings › This map (pick 19B).
@@ -762,7 +771,7 @@ export function createChrome(host: HTMLElement): Chrome {
   const KEYS: [string, string][] = [
     ["Hover", "Outline it and show its name. Over a link: light its route and say what it is"],
     ["Click", "Select it and show a card: what it is and what its colour, height and base stand for. Details › opens the panel"],
-    ["Double-click", "Open or close a container"],
+    ["Double-click", "Open a closed container and fly in to it; fly to an open one. A station opens into its X-ray"],
     ["Right-click", "Trace, isolate, centre, copy a link, play a flow"],
     ["o, m, n", "Outline, matrix, overview map: on and off"],
     ["Stories", "In the bar: stories and every flow, as a storyboard you can step through"],
@@ -770,6 +779,7 @@ export function createChrome(host: HTMLElement): Chrome {
     ["Right-drag", "Turn the camera"],
     ["Scroll", "Zoom towards the pointer"],
     ["W A S D, Q E", "Fly. Shift goes faster"],
+    ["Home", "Turn back to straight on, where you are (or click the compass)"],
     ["Shift-drag", "Move a shape"],
     ["[ and ]", "Explode one level less or more"],
     ["Hold i", "Name everything and show every mark"],
@@ -785,10 +795,11 @@ export function createChrome(host: HTMLElement): Chrome {
     ["Look", ["Hover", "Click", "Double-click", "Right-click", "Hold i", "x", "[ and ]"]],
     ["Read", ["Stories", "o, m, n", ", and ."]],
     ["Find", ["/ or Ctrl K", "Esc", "Alt ← and →"]],
-    ["Move", ["Drag", "Right-drag", "Scroll", "W A S D, Q E", "f", "Shift-drag"]],
+    ["Move", ["Drag", "Right-drag", "Scroll", "W A S D, Q E", "Home", "f", "Shift-drag"]],
   ];
   function renderHelp(): void {
-    const does = new Map(KEYS);
+    // The camera scheme says what its own mouse buttons and keys do; the rest is the same for all.
+    const does = new Map([...KEYS, ...(cameras.get(lastApi?.store.state.camera ?? "")?.keys ?? [])]);
     add(tray,
       h("h3", {}, "Keys and mouse"),
       h("div", { class: "key-groups" },
@@ -975,6 +986,12 @@ export function createChrome(host: HTMLElement): Chrome {
       findInput.select();
     },
     openHelp: () => toggleTray("help", null, renderHelp),
+    heading(degrees) {
+      if (Math.abs(degrees - shownHeading) < 0.5) return;
+      shownHeading = degrees;
+      needle.style.transform = `rotate(${-degrees}deg)`;
+      compass.classList.toggle("is-turned", Math.abs(degrees) > 2);
+    },
     welcome(options) {
       welcome.hidden = !options;
       clear(welcome);

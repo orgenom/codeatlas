@@ -190,32 +190,42 @@ try {
   check("the factory layout routes every link as a belt", belts.routing === "conveyor" && belts.routed === belts.edges && belts.bent === 0, JSON.stringify(belts));
   check("no belt turns inside a station", belts.through === 0, JSON.stringify(belts));
 
-  // Camera: right-drag turns in place, drag slides, the wheel zooms, keys fly. Nothing drifts afterwards.
+  // Camera (the map camera, the default): right-drag turns around the middle of the view, drag
+  // grabs the board, the wheel zooms, keys travel over the board. A short glide, then nothing drifts.
   const pose = () =>
     page.evaluate(() => {
       const c = window.codeatlas.debug().scene.camera;
       return { p: c.position.toArray(), q: c.quaternion.toArray() };
     });
   const differs = (a, b) => a.some((v, i) => Math.abs(v - b[i]) > 1e-4);
-  const empty = { x: 1100, y: 120 };
+  const under = (x, y) => page.evaluate(([x, y]) => window.codeatlas.debug().scene.pointUnder(x, y)?.toArray() ?? null, [x, y]);
+  const near = (a, b, d) => a && b && Math.hypot(a[0] - b[0], a[2] - b[2]) < d;
+  const box = await page.locator("canvas").first().boundingBox();
+  const mid = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  check("the map camera is the default", (await page.evaluate(() => window.codeatlas.debug().store.state.camera)) === "map");
   let was = await pose();
-  await page.mouse.move(empty.x, empty.y);
+  const middleSpot = await page.evaluate(() => window.codeatlas.debug().scene.pose().target);
+  await page.mouse.move(mid.x, mid.y);
   await page.mouse.down({ button: "right" });
-  await page.mouse.move(empty.x + 80, empty.y + 30, { steps: 5 });
+  await page.mouse.move(mid.x + 80, mid.y + 30, { steps: 5 });
   await page.mouse.up({ button: "right" });
-  await settle(200);
+  await settle(900); // the turn glides a little after the hand lets go
   let now = await pose();
-  check("right-drag turns the camera where it stands", differs(was.q, now.q) && !differs(was.p, now.p), JSON.stringify(now));
+  const turnedSpot = await page.evaluate(() => window.codeatlas.debug().scene.pose().target);
+  check("right-drag turns the camera around the middle", differs(was.q, now.q) && differs(was.p, now.p) && near(middleSpot, turnedSpot, 1), JSON.stringify(now));
   was = now;
+  const grabbed = await under(mid.x, mid.y);
+  await page.mouse.move(mid.x, mid.y);
   await page.mouse.down();
-  await page.mouse.move(empty.x + 160, empty.y + 90, { steps: 5 });
+  await page.mouse.move(mid.x + 160, mid.y + 90, { steps: 5 });
+  const held = await under(mid.x + 160, mid.y + 90);
   await page.mouse.up();
-  await settle(200);
+  await settle(400);
   now = await pose();
-  check("drag slides the view without turning it", differs(was.p, now.p) && !differs(was.q, now.q));
+  check("drag grabs the board: the spot stays under the pointer, and nothing turns", near(grabbed, held, 0.05) && differs(was.p, now.p) && !differs(was.q, now.q), JSON.stringify([grabbed, held]));
   was = now;
   await page.mouse.wheel(0, -400);
-  await settle(200);
+  await settle(500);
   now = await pose();
   check("the wheel zooms", differs(was.p, now.p) && !differs(was.q, now.q));
   was = now;
@@ -224,10 +234,32 @@ try {
   await page.keyboard.up("w");
   await settle(100);
   now = await pose();
-  check("W flies forward", differs(was.p, now.p));
+  check("W travels over the board at the same height", differs(was.p, now.p) && Math.abs(was.p[1] - now.p[1]) < 1e-3);
+  await settle(800);
   const rest = await pose();
   await settle(400);
-  check("the camera stops when the hand stops", !differs(rest.p, (await pose()).p));
+  check("the camera stops after a short glide", !differs(rest.p, (await pose()).p));
+  for (let i = 0; i < 30; i++) await page.mouse.wheel(0, -300);
+  await settle(1200);
+  const floor = await page.evaluate(() => window.codeatlas.debug().scene.floorHeight());
+  check("zooming in never goes under the board", (await pose()).p[1] > floor, JSON.stringify({ y: (await pose()).p[1], floor }));
+  await page.keyboard.press("Home");
+  await settle(1200);
+  const heading = await page.evaluate(() => window.codeatlas.debug().scene.heading());
+  check("Home turns back to straight on", Math.abs(heading) < 1, String(heading));
+  await page.evaluate(() => window.codeatlas.debug().api.fit());
+  await settle(1500);
+  await page.evaluate(() => window.codeatlas.debug().store.set({ camera: "free" }));
+  await settle(200);
+  was = await pose();
+  const empty = { x: 1100, y: 120 };
+  await page.mouse.move(empty.x, empty.y);
+  await page.mouse.down({ button: "right" });
+  await page.mouse.move(empty.x + 80, empty.y + 30, { steps: 5 });
+  await page.mouse.up({ button: "right" });
+  await settle(200);
+  now = await pose();
+  check("the free camera's right-drag turns it where it stands", differs(was.q, now.q) && !differs(was.p, now.p), JSON.stringify(now));
   await page.evaluate(() => window.codeatlas.debug().store.set({ camera: "orbit" }));
   await settle(200);
   was = await pose();
@@ -238,7 +270,7 @@ try {
   await settle(200);
   now = await pose();
   check("the orbit camera swings around what it points at", differs(was.q, now.q) && differs(was.p, now.p));
-  await page.evaluate(() => window.codeatlas.debug().store.set({ camera: "free" }));
+  await page.evaluate(() => window.codeatlas.debug().store.set({ camera: "map" }));
 
   // A still scene is not redrawn. Motion is switched off so no looping animation asks for frames, and
   // Live is hidden: with the simulator connected it is on by itself, and each tick is new data to draw.
@@ -300,7 +332,7 @@ try {
   // Small marks only draw when the camera is near enough to read them, so come closer first.
   await page.mouse.move(700, 450);
   for (let i = 0; i < 3; i++) await page.mouse.wheel(0, -120);
-  await settle(900);
+  await settle(1500); // the zoom eases in and the marks fade up after it
   let found = await sweep();
   const kinds = Object.keys(found);
   check("stations, belts, floors, notes, crates and ports all answer to the pointer", ["entity.body", "edge", "entity.floor", "entity.pip", "edge.crate", "edge.port"].every((k) => kinds.includes(k)), kinds.join(" "));
