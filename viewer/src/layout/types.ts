@@ -49,6 +49,8 @@ export interface Tree {
   near(container: string): readonly Affinity[];
   /** A thing's name, for strategies that line up things of the same name. */
   name(id: string): string;
+  /** Whether a thing stands beside the product (tools, tests, samples, docs), for strategies that set those apart. */
+  aside?(id: string): boolean;
 }
 
 export interface LayoutInput {

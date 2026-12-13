@@ -78,12 +78,17 @@ export interface Plan {
   cut: Map<string, Cut>;
   /** The spine of the board, when it has one. */
   spine: string | null;
+  /** Top zones that stand beside the product, in a strip at the board's edge. */
+  aside: Set<string>;
   board: Rect;
   /** Chip area over board area, as achieved. */
   share: number;
 }
 
 const plans = new WeakMap<Tree, { stamp: number; plan: Plan | null }>();
+
+/** The strip for what stands beside the product takes at most this share of the board; a map that is mostly tools has no strip. */
+export const ASIDE_MOST = 0.3;
 
 export interface Item {
   id: string | null; // null: the block of loose parts
@@ -367,6 +372,7 @@ export function planOf(tree: Tree, knobs = PLAN): Plan | null {
   const rect = new Map<string, Rect>();
   const rows = new Map<string, Rect>();
   const cuts = new Map<string, Cut>();
+  const aside = new Set<string>();
   const carded = new Set<string>();
   let spineId: string | null = null;
   const w = Math.sqrt(area * knobs.aspect);
@@ -389,12 +395,27 @@ export function planOf(tree: Tree, knobs = PLAN): Plan | null {
       if (sliver) squarify(list, into, part);
       for (const [item, r] of part) placed.set(item, r);
     };
-    const spine = id === top ? spineOf(items, near) : null;
+    // What stands beside the product (tools, tests, samples, docs) goes in a strip at the far end of the longer side, by name.
+    let room = outline;
+    let core = items;
+    const side = id === top && tree.aside ? items.filter((item) => tree.aside!(item.id!)) : [];
+    if (side.length && side.length < items.length) {
+      const sum = (list: Item[]) => list.reduce((total, item) => total + item.need, 0);
+      const share = sum(side) / (sum(items) + (loose?.need ?? 0));
+      if (share <= ASIDE_MOST) {
+        const wide = outline.w >= outline.d;
+        room = wide ? { ...outline, w: outline.w * (1 - share) } : { ...outline, d: outline.d * (1 - share) };
+        byLinks([...side].sort(byName), wide ? { ...outline, x: room.x + room.w, w: outline.w - room.w } : { ...outline, z: room.z + room.d, d: outline.d - room.d });
+        core = items.filter((item) => !side.includes(item));
+        for (const item of side) aside.add(item.id!);
+      }
+    }
+    const spine = id === top ? spineOf(core, near) : null;
     if (spine) {
       // The spine is a band across the middle of the longer side. The rest is split in two halves that need about the same.
       cuts.set(id, "backplane");
       spineId = spine.id;
-      const rest = chain(items.filter((item) => item !== spine), near);
+      const rest = chain(core.filter((item) => item !== spine), near);
       if (loose) rest.unshift(loose);
       let total = spine.need;
       for (const item of rest) total += item.need;
@@ -412,28 +433,28 @@ export function planOf(tree: Tree, knobs = PLAN): Plan | null {
       const first = rest.slice(0, split);
       const a = first.reduce((sum, item) => sum + item.need, 0) / total;
       const s = spine.need / total;
-      const wide = outline.w >= outline.d;
+      const wide = room.w >= room.d;
       const band = (from: number, share: number): Rect =>
-        wide ? { x: outline.x, z: outline.z + outline.d * from, w: outline.w, d: outline.d * share } : { x: outline.x + outline.w * from, z: outline.z, w: outline.w * share, d: outline.d };
+        wide ? { x: room.x, z: room.z + room.d * from, w: room.w, d: room.d * share } : { x: room.x + room.w * from, z: room.z, w: room.w * share, d: room.d };
       byLinks(first, band(0, a));
       placed.set(spine, band(a, s));
       byLinks(rest.slice(split), band(a + s, 1 - a - s));
-    } else if (alike(tree, items.map((item) => item.id!))) {
+    } else if (alike(tree, core.map((item) => item.id!))) {
       cuts.set(id, "slots");
-      const cards = [...items].sort(byName);
+      const cards = [...core].sort(byName);
       if (loose) cards.unshift(loose);
-      slots(cards, outline, placed);
+      slots(cards, room, placed);
     } else if (carded.has(id)) {
       // Inside a card, folders go by name and never by links, so the same folder is in the same place on every card.
-      const list = [...items].sort(byName);
+      const list = [...core].sort(byName);
       if (loose) list.unshift(loose);
-      if (list.length) bisect(list, outline, placed);
+      if (list.length) bisect(list, room, placed);
     } else {
-      const ordered = chain(items, near);
+      const ordered = chain(core, near);
       if (loose) ordered.unshift(loose);
-      byLinks(ordered, outline);
+      byLinks(ordered, room);
     }
-    if (cuts.get(id) === "slots") for (const item of items) carded.add(item.id!);
+    if (cuts.get(id) === "slots") for (const item of core) carded.add(item.id!);
     if (!placed.size) return;
     for (const [item, r] of placed) {
       if (item.id === null) {
@@ -447,7 +468,7 @@ export function planOf(tree: Tree, knobs = PLAN): Plan | null {
   };
   cut(top, board, 0);
   if (!single) loose.set(TOP, looseOf(TOP));
-  const plan: Plan = { rect, rows, parts, loose, board, cut: cuts, spine: spineId, share: (all * knobs.chip) / area };
+  const plan: Plan = { rect, rows, parts, loose, board, cut: cuts, spine: spineId, aside, share: (all * knobs.chip) / area };
   if (knobs === PLAN) plans.set(tree, { stamp, plan });
   return plan;
 }

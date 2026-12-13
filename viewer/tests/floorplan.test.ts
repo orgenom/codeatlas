@@ -113,7 +113,7 @@ describe("the floorplan", () => {
 });
 
 /** A board of plain zones, one zone every other zone uses, and a zone of look-alike ports. */
-function boardWorld(): World {
+function boardWorld(beside: string[] = []): World {
   const entities: Record<string, unknown>[] = [{ id: "os", kind: "repository", name: "os" }];
   const relationships: Record<string, unknown>[] = [];
   const add = (id: string, kind: string, parent: string) => entities.push({ id, kind, name: id.split("/").pop(), parent });
@@ -126,6 +126,10 @@ function boardWorld(): World {
       add(`os/${zone}/m${m}`, "module", `os/${zone}`);
       relationships.push({ id: `l${relationships.length}`, kind: "depends_on", from: `os/${zone}/m${m}`, to: `os/shared/h${(m * 7) % 300}` });
     }
+  }
+  for (const zone of beside) {
+    add(`os/${zone}`, "package", "os");
+    for (let m = 0; m < 60; m++) add(`os/${zone}/m${m}`, "module", `os/${zone}`);
   }
   add("os/ports", "package", "os");
   for (const port of ["alpha", "arm", "mips", "ppc", "riscv", "s390", "sparc", "x86"]) {
@@ -140,6 +144,29 @@ function boardWorld(): World {
   world.addDoc(loaded.atlas!);
   return world;
 }
+
+describe("the strip beside the product", () => {
+  it("puts tools, samples and docs in a strip at the end of the board's longer side, clear of the product", () => {
+    const beside = ["tools", "samples", "docs"];
+    const plan = planOf(treeOf(boardWorld(beside)))!;
+    expect([...plan.aside].sort()).toEqual(beside.map((z) => `os/${z}`).sort());
+    const product = ["shared", "drivers", "fs", "net", "mm", "sound", "ports"].map((z) => plan.rect.get(`os/${z}`)!);
+    const edge = Math.max(...product.map((r) => r.x + r.w));
+    for (const zone of beside) {
+      const r = plan.rect.get(`os/${zone}`)!;
+      expect(r.x).toBeGreaterThanOrEqual(edge);
+      expect(r.x + r.w).toBeLessThanOrEqual(plan.board.x + plan.board.w + 1e-6);
+    }
+    // The spine still crosses everything that is product.
+    expect(plan.spine).toBe("os/shared");
+    expect(plan.rect.get("os/shared")!.w).toBeGreaterThan(edge - plan.board.x - 4);
+  });
+
+  it("has no strip when nothing stands beside the product, or when most of the map does", () => {
+    expect(planOf(treeOf(boardWorld()))!.aside.size).toBe(0);
+    expect(planOf(treeOf(synthWorld(3000)))!.aside.size).toBe(0);
+  });
+});
 
 describe("the backplane and card slots", () => {
   it("makes the zone every other zone uses a spine across the board, with zones on both sides", () => {
