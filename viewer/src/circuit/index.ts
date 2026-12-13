@@ -21,6 +21,7 @@ import { floorplan } from "./floorplan";
 import { chip, crystal, header, jack, led, lid, memory, module, rail, rom, smd, standee } from "./parts";
 import "./router";
 import { circuitSkin } from "./skin";
+import { SMALL } from "./small";
 import { trace } from "./trace";
 
 shapes
@@ -54,6 +55,9 @@ strategies.register("circuit", {
   routing: "trace",
   skin: "circuit",
   frameRoot: true,
+  get smallRails() {
+    return SMALL.railFrom;
+  },
   // A big map is budgeted from the top down (circuit/floorplan.ts). A small one reads as a line.
   layout: (input) =>
     floorplan(input) ??
@@ -63,6 +67,6 @@ strategies.register("circuit", {
       arrangements: { grid: pcb, free: pcb, ring: pcb, pcb, row, layers: row },
       fallback: "pcb",
       rootArrangement: "pcb",
-      gap: 0.6,
+      gap: SMALL.gap,
     }),
 });

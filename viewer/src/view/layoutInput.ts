@@ -3,18 +3,19 @@ import type { World } from "../atlas/world";
 import type { LayoutInput, LayoutNode, Tree, Vec3 } from "../layout/types";
 import { shapes, type NodeShape } from "../shapes";
 import { computeAffinities, computeFlows } from "./affinity";
+import { railRule } from "./rails";
 import type { EntityLook, Look } from "../style/looks";
 import type { Visible } from "./visible";
 
 type Links = { affinities: ReturnType<typeof computeAffinities>; flows: ReturnType<typeof computeFlows> };
-const linkCache = new WeakMap<World, { size: number; value: Links }>();
+const linkCache = new WeakMap<World, { size: number; rails: number; value: Links }>();
 
 /** Affinities and flows depend only on the world, so they are worked out once per world. */
 function links(world: World): Links {
   const cached = linkCache.get(world);
-  if (cached && cached.size === world.entities.size) return cached.value;
+  if (cached && cached.size === world.entities.size && cached.rails === railRule()) return cached.value;
   const value = { affinities: computeAffinities(world), flows: computeFlows(world) };
-  linkCache.set(world, { size: world.entities.size, value });
+  linkCache.set(world, { size: world.entities.size, rails: railRule(), value });
   return value;
 }
 

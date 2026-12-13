@@ -1,0 +1,243 @@
+// Small and mid-size boards: how parts are placed when the map is below the
+// floorplan's threshold (circuit/floorplan.ts FLOORPLAN_FROM).
+//
+// A small board is read, not surveyed, so it follows the rules a person
+// drawing a schematic follows:
+//
+//   - Work enters on the left and leaves on the right. Parts are put in
+//     columns by how far along they are, as in layout/line.ts.
+//   - A part sits level with what it talks to, so most traces are straight.
+//   - Parts with nothing to say to their neighbours do not get a column each:
+//     they fill the short columns, so the board has no bare half.
+//   - The channel between two columns is as wide as the traces that turn in it
+//     need, and no wider.
+//   - Connectors and sockets on the edges stand level with what they serve.
+//
+// `SMALL` holds every number. The tuner page (docs) drives the same object.
+import { grid } from "../layout/arrangements";
+import { lineOrder, netEdges } from "../layout/line";
+import type { ArrangeContext, Item, Vec3 } from "../layout/types";
+
+export const SMALL = {
+  /** `line` is the production line the factory uses. `flow` is the placement described above. */
+  placer: "flow" as "line" | "flow",
+  /** Space between neighbours in a column. */
+  gap: 0.3,
+  /** Width of an empty channel between two columns. */
+  aisle: 0.9,
+  /** Extra channel width for each trace that turns in it. */
+  lane: 0.1,
+  /** Width over depth a container aims for. A column deeper than this allows is split in two. */
+  aspect: 1.6,
+  /** Break a long strip into rows that all read left to right: off, rows starting at the left, or centred rows. */
+  wrap: "left" as false | "left" | "centre",
+  /** Room between a zone's outline and its parts, and between a board's edge and its zones. */
+  zonePad: 0.35,
+  boardPad: 0.7,
+  /** Room between boards, in gaps: cables run here. */
+  boardGap: 2.5,
+  /** Edge connectors stand level with what they serve, not centred in atlas order. */
+  alignEdges: true,
+  /** Datastores and their tables stand along the front edge, the way ground is drawn at the bottom. */
+  storesBelow: false,
+  /** A part this many others link to becomes a rail with no wires drawn to it. 0: never. */
+  railFrom: 8,
+  /** `trace` gives every link a path of its own on the grid. `bus` is the big-map router: links between two zones share one trunk (circuit/bus.ts). */
+  router: "bus" as "trace" | "bus",
+  /** Router: cost of a turn, of a cell another trace uses, and of leaving by the west or entering by the east. */
+  turn: 5,
+  shared: 0.25,
+  facing: 2,
+  /** Route short links first, so they are straight and long ones go round. */
+  shortFirst: true,
+};
+export type Small = typeof SMALL;
+export const SMALL_DEFAULT: Small = { ...SMALL };
+
+/**
+ * Centres as close to `want` as possible, in the given order, never closer than
+ * `sep[i]` to the one before. Least squares, by pooling neighbours that would overlap.
+ */
+export function spread(want: number[], sep: number[]): number[] {
+  const n = want.length;
+  // Work in offsets: y_i = z_i - sum(sep up to i) must be non-decreasing.
+  const shift: number[] = [];
+  let run = 0;
+  for (let i = 0; i < n; i++) shift.push((run += i ? sep[i]! : 0));
+  const blocks: { sum: number; count: number }[] = [];
+  for (let i = 0; i < n; i++) {
+    blocks.push({ sum: want[i]! - shift[i]!, count: 1 });
+    while (blocks.length > 1) {
+      const b = blocks[blocks.length - 1]!;
+      const a = blocks[blocks.length - 2]!;
+      if (a.sum / a.count <= b.sum / b.count) break;
+      a.sum += b.sum;
+      a.count += b.count;
+      blocks.pop();
+    }
+  }
+  const out: number[] = [];
+  for (const block of blocks) for (let k = 0; k < block.count; k++) out.push(block.sum / block.count + shift[out.length]!);
+  return out;
+}
+
+export function flow(items: Item[], ctx: ArrangeContext, knobs: Small = SMALL): Vec3[] {
+  const n = items.length;
+  if (n === 0) return [];
+  if (n === 1) return [[0, 0, 0]];
+  const gap = ctx.gap;
+  const depth = (i: number) => items[i]!.size[2];
+  const width = (i: number) => items[i]!.size[0];
+  const edges = netEdges(items, ctx.flows);
+  const lean = items.map((item) => ctx.bias.get(item.id) ?? 0);
+
+  // How deep a column may be: the container aims for `aspect`.
+  const area = items.reduce((sum, item) => sum + (item.size[0] + knobs.aisle) * (item.size[2] + gap), 0);
+  const deepest = Math.max(...items.map((item) => item.size[2]));
+  const limit = Math.max(deepest, Math.sqrt(area / knobs.aspect) * 1.15);
+
+  // Stages, as in the production line: as far left as inputs allow, then pulled right against what they feed.
+  const stage = new Array<number>(n).fill(0);
+  const linked = new Array<boolean>(n).fill(false);
+  let forward = edges;
+  if (edges.length) {
+    const order = lineOrder(n, edges, lean);
+    const position = new Array<number>(n);
+    order.forEach((item, k) => (position[item] = k));
+    forward = edges.map((e) => (position[e.from]! < position[e.to]! ? e : { from: e.to, to: e.from, weight: e.weight }));
+    for (const e of forward) linked[e.from] = linked[e.to] = true;
+    for (const item of order) for (const e of forward) if (e.from === item) stage[e.to] = Math.max(stage[e.to]!, stage[item]! + 1);
+    for (const item of [...order].reverse()) {
+      let next = Infinity;
+      for (const e of forward) if (e.from === item) next = Math.min(next, stage[e.to]!);
+      if (next !== Infinity) stage[item] = Math.max(stage[item]!, next - 1);
+    }
+  }
+  let last = Math.max(...stage);
+  const loose = items.map((_, i) => i).filter((i) => !linked[i]);
+  if (!edges.length) {
+    // Nothing says which way work passes: as many columns as the shape asks for.
+    const total = items.reduce((sum, item) => sum + item.size[2] + gap, 0);
+    last = Math.max(0, Math.min(n, Math.round(total / limit)) - 1);
+    if (last === 0 && !ctx.links.length) return grid(items, ctx);
+  }
+  const load = new Array<number>(last + 1).fill(0);
+  for (let i = 0; i < n; i++) if (linked[i]) load[stage[i]!]! += depth(i) + gap;
+  // A part with no link here stands where it serves the outside (intake first, output last), or else in the shortest column.
+  for (const i of [...loose].sort((a, b) => depth(b) - depth(a) || a - b)) {
+    let best = 0;
+    if (lean[i]! < 0 && edges.length) best = 0;
+    else if (lean[i]! > 0 && edges.length) best = last;
+    else for (let s = 1; s <= last; s++) if (load[s]! < load[best]! - 1e-9) best = s;
+    stage[i] = best;
+    load[best]! += depth(i) + gap;
+  }
+
+  // Neighbours, for ordering and for standing level. Closeness without direction counts a little.
+  const near: { other: number; weight: number }[][] = Array.from({ length: n }, () => []);
+  for (const e of forward) {
+    near[e.from]!.push({ other: e.to, weight: e.weight });
+    near[e.to]!.push({ other: e.from, weight: e.weight });
+  }
+  const index = new Map(items.map((item, i) => [item.id, i]));
+  for (const l of ctx.links) {
+    const [a, b] = [index.get(l.a), index.get(l.b)];
+    if (a == null || b == null || a === b) continue;
+    near[a]!.push({ other: b, weight: l.weight * 0.25 });
+    near[b]!.push({ other: a, weight: l.weight * 0.25 });
+  }
+
+  // Columns; one that is too deep is split into lanes side by side.
+  interface Lane { members: number[]; stage: number }
+  const lanes: Lane[] = [];
+  const laneOf = new Array<number>(n).fill(0);
+  const z = new Array<number>(n).fill(0);
+  const columns: number[][] = Array.from({ length: last + 1 }, () => []);
+  for (let i = 0; i < n; i++) columns[stage[i]!]!.push(i);
+  const want = (i: number) => {
+    let sum = 0;
+    let total = 0;
+    for (const { other, weight } of near[i]!) {
+      if (laneOf[other] === laneOf[i]) continue;
+      sum += z[other]! * weight;
+      total += weight;
+    }
+    // A part with nobody to stand level with drifts slowly to the middle.
+    return total ? sum / total : z[i]! * 0.9;
+  };
+  const settle = (lane: Lane, wanted: Map<number, number>) => {
+    lane.members.sort((a, b) => wanted.get(a)! - wanted.get(b)! || a - b);
+    const placed = spread(lane.members.map((i) => wanted.get(i)!), lane.members.map((i, k) => (k ? (depth(lane.members[k - 1]!) + depth(i)) / 2 + gap : 0)));
+    lane.members.forEach((i, k) => (z[i] = placed[k]!));
+  };
+  columns.forEach((column, s) => {
+    if (!column.length) return;
+    const total = column.reduce((sum, i) => sum + depth(i) + gap, -gap);
+    const count = Math.max(1, Math.ceil(total / limit - 0.15));
+    const per = Math.ceil(column.length / count);
+    for (let l = 0; l < count; l++) {
+      const members = column.slice(l * per, (l + 1) * per);
+      if (!members.length) continue;
+      members.forEach((i) => (laneOf[i] = lanes.length));
+      const lane = { members, stage: s };
+      lanes.push(lane);
+      let cursor = 0;
+      const start = new Map(members.map((i) => [i, (cursor += depth(i) + gap) - depth(i) / 2]));
+      settle(lane, new Map(members.map((i) => [i, start.get(i)! - cursor / 2])));
+    }
+  });
+  // An odd count, so the last sweep runs left to right and each part ends level with what feeds it.
+  for (let sweep = 0; sweep < 25; sweep++) {
+    for (const lane of sweep % 2 === 0 ? lanes : [...lanes].reverse()) settle(lane, new Map(lane.members.map((i) => [i, want(i)])));
+  }
+
+  // Columns along x. A channel is as wide as the traces that turn in it need.
+  const turning = new Array<number>(lanes.length).fill(0);
+  for (const e of forward) {
+    const [a, b] = [laneOf[e.from]!, laneOf[e.to]!];
+    if (a === b) continue;
+    const level = Math.abs(z[e.from]! - z[e.to]!) < Math.min(depth(e.from), depth(e.to)) / 2;
+    if (!level || Math.abs(a - b) > 1) for (let k = Math.min(a, b); k < Math.max(a, b); k++) turning[k]! += 1;
+  }
+  const out: Vec3[] = new Array(n);
+  const widest = lanes.map((lane) => Math.max(...lane.members.map(width)));
+  const channel = lanes.map((lane, k) => (lanes[k + 1]?.stage === lane.stage ? gap : knobs.aisle + knobs.lane * Math.min(8, turning[k]!)));
+  const near0 = lanes.map((lane) => Math.min(...lane.members.map((i) => z[i]! - depth(i) / 2)));
+  const far0 = lanes.map((lane) => Math.max(...lane.members.map((i) => z[i]! + depth(i) / 2)));
+
+  // A long strip is hard to read and wastes the board. It is broken into rows
+  // the way text is: every row runs left to right, and the next starts below
+  // on the left. A row never breaks inside a stage.
+  const length = widest.reduce((sum, w, k) => sum + w + (k < lanes.length - 1 ? channel[k]! : 0), 0);
+  const rowGap = knobs.aisle + knobs.lane * 2;
+  const span = Math.max(...far0) - Math.min(...near0) + rowGap;
+  const rowCount = knobs.wrap ? Math.max(1, Math.round(Math.sqrt(length / (knobs.aspect * span)))) : 1;
+  const rows: number[][] = [[]];
+  let filled = 0;
+  lanes.forEach((lane, k) => {
+    const row = rows[rows.length - 1]!;
+    const startsStage = k === 0 || lanes[k - 1]!.stage !== lane.stage;
+    if (row.length && startsStage && rows.length < rowCount && filled + widest[k]! / 2 > (length / rowCount) * rows.length) rows.push([k]);
+    else row.push(k);
+    filled += widest[k]! + channel[k]!;
+  });
+  let front = 0;
+  for (const row of rows) {
+    const near = Math.min(...row.map((k) => near0[k]!));
+    const far = Math.max(...row.map((k) => far0[k]!));
+    let x = 0;
+    for (const k of row) {
+      for (const i of lanes[k]!.members) out[i] = [x + widest[k]! / 2, 0, front + z[i]! - near];
+      x += widest[k]! + channel[k]!;
+    }
+    front += far - near + rowGap;
+  }
+  // Rows are centred on each other, so a short last row sits under the middle.
+  const rowWidth = rows.map((row) => row.reduce((sum, k, j) => sum + widest[k]! + (j < row.length - 1 ? channel[k]! : 0), 0));
+  const full = Math.max(...rowWidth);
+  rows.forEach((row, r) => {
+    if (knobs.wrap !== "centre") return;
+    for (const k of row) for (const i of lanes[k]!.members) out[i]![0] += (full - rowWidth[r]!) / 2;
+  });
+  return out;
+}

@@ -20,6 +20,7 @@ import { builtinRouters, clean, corners, routers, type RouteBox, type Router } f
 import { PLATE } from "../layout/engine";
 import type { Vec3 } from "../layout/types";
 import { busRouter } from "./bus";
+import { SMALL } from "./small";
 
 
 /** Height of a trace above the floor it runs on. */
@@ -52,6 +53,23 @@ export function chamfer(points: Vec3[], cut = CHAMFER): Vec3[] {
     out.push([p[0] + (v[0]! / lv) * c, p[1], p[2] + (v[1]! / lv) * c]);
   }
   out.push(points[points.length - 1]!);
+  return out;
+}
+
+/** Drop the places where a path goes out and straight back along itself: a bus leaves its trunk by a stub, and a short link can be all stub. */
+export function spurless(points: Vec3[]): Vec3[] {
+  const out = [...points];
+  for (let i = 1; i < out.length - 1; ) {
+    const [a, p, b] = [out[i - 1]!, out[i]!, out[i + 1]!];
+    const u = [p[0] - a[0], p[1] - a[1], p[2] - a[2]];
+    const v = [b[0] - p[0], b[1] - p[1], b[2] - p[2]];
+    const dot = u[0]! * v[0]! + u[1]! * v[1]! + u[2]! * v[2]!;
+    const back = dot < 0 && Math.abs(dot + Math.hypot(...u) * Math.hypot(...v)) < 1e-6;
+    if (back) {
+      out.splice(i, 1);
+      i = Math.max(1, i - 1);
+    } else i++;
+  }
   return out;
 }
 
@@ -96,7 +114,13 @@ export const traceRouter: Router = (requests, scene) => {
   if (!boxes.size) return out;
   // On a board so big that a grid cell would be wider than a chip, links run as buses in the channels (circuit/bus.ts).
   if (tooBig(scene)) return busRouter(requests, scene);
-  const grid = new FloorGrid(scene, RULES);
+  // A small board uses buses too when its knobs say so: links between two zones share a trunk. Corners are cut as on any trace.
+  if (SMALL.router === "bus") {
+    const paths = busRouter(requests, scene);
+    if (paths) for (const [key, path] of paths) paths.set(key, chamfer(clean(spurless(clean(path)))));
+    return paths;
+  }
+  const grid = new FloorGrid(scene, { ...RULES, turn: SMALL.turn, shared: SMALL.shared });
   const { cell, nx, standing, used, floorY } = grid;
   const [ix, iz, cx, cz] = [grid.ix.bind(grid), grid.iz.bind(grid), grid.cx.bind(grid), grid.cz.bind(grid)];
   const isStation = new Set(scene.stations.map((box) => box.id));
@@ -112,7 +136,9 @@ export const traceRouter: Router = (requests, scene) => {
       const index = pk * nx + pi;
       if (standing[index]! >= 0 || inside(box, cx(pi), cz(pk))) return;
       // A place already taken costs more, so the next link takes the next pin.
-      list.push({ index, dir: leaving ? face : (face + 2) % 4, cost: off * 0.12 + Math.min(3, used[index]!) * 9 });
+      // Work passes left to right: leaving by the east and arriving by the west is the cheap way.
+      const against = SMALL.facing * (leaving ? [0, 0.5, 1, 0.5][face]! : [1, 0.5, 0, 0.5][face]!);
+      list.push({ index, dir: leaving ? face : (face + 2) % 4, cost: off * 0.12 + Math.min(3, used[index]!) * 9 + against });
     };
     const east = ix(hi(box, 0) + cell * 0.7);
     const west = ix(lo(box, 0) - cell * 0.7);
@@ -141,7 +167,14 @@ export const traceRouter: Router = (requests, scene) => {
     return list;
   };
 
-  for (const request of [...requests].sort((p, q) => (p.key < q.key ? -1 : 1))) {
+  const span = (request: { a: string; b: string }) => {
+    const [a, b] = [boxes.get(request.a), boxes.get(request.b)];
+    return a && b ? Math.abs(a.center[0] - b.center[0]) + Math.abs(a.center[2] - b.center[2]) : 0;
+  };
+  const byKey = (p: { key: string }, q: { key: string }) => (p.key < q.key ? -1 : 1);
+  // Short links first: they get the straight way, and long ones go round them.
+  const ordered = [...requests].sort(SMALL.shortFirst ? (p, q) => span(p) - span(q) || byKey(p, q) : byKey);
+  for (const request of ordered) {
     const a = boxes.get(request.a);
     const b = boxes.get(request.b);
     if (!a || !b) continue;

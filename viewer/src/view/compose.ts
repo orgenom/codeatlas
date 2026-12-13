@@ -19,7 +19,7 @@ import { findTrunks, type FrameTrunk } from "./trunks";
 import { feed } from "./feeds";
 import type { ViewState } from "./state";
 import { computeVisible, nearestVisible, type Visible } from "./visible";
-import { railUsers } from "./rails";
+import { railUsers, smallRails } from "./rails";
 import { applyVisibility, hiddenEntities, type Inventory } from "./visibility";
 
 export interface FrameNode {
@@ -375,6 +375,8 @@ function sceneName(world: World, id: string, state: ViewState): string {
 
 export function compose(world: World, state: ViewState, options: ComposeOptions): Frame {
   const strategy = strategies.getOr(state.strategy, "circuit");
+  // Which things are rails on a small map is the layout's call, and everything below reads it.
+  smallRails(strategy.smallRails ?? 0);
   const cache = options.cache;
   // What is on screen changes only when something is opened or closed, so it and its signature are kept across clicks.
   const kept = cache?.seen;

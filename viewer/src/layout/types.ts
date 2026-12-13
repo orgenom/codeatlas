@@ -126,6 +126,11 @@ export interface Strategy {
    * run, so colour, size and emphasis still come from the atlas.
    */
   skin?: string;
+  /**
+   * On a small map, a thing this many others link to becomes a rail: its links
+   * are not drawn as wires (view/rails.ts). Left out, small maps have no rails.
+   */
+  smallRails?: number;
   /** Draw a lone root's enclosure too. Without it a single root is left out, as it only frames the scene. */
   frameRoot?: boolean;
   layout(input: LayoutInput): Placement;

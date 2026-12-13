@@ -10,7 +10,8 @@
 // pull things together in a layout. Picking a thing shows its own links to
 // rails again (view/edges.ts `detailEdges`).
 //
-// Small maps have no rails: a thing must be linked from RAIL_MIN others.
+// A small map has no rails by this rule (a thing must be linked from RAIL_MIN
+// others), but its layout may ask for a lower bar: see `smallRails`.
 import type { World } from "../atlas/world";
 
 /** At most this many rails, the most linked-to first. */
@@ -18,15 +19,32 @@ export const RAIL_COUNT = 30;
 /** How many different things must link to something before it can be a rail. */
 export const RAIL_MIN = 200;
 
+/** A map with fewer things than this is small: it has rails only if its layout asks for them. */
+export const SMALL_UNDER = 2000;
+let smallFrom = 0;
+
+/**
+ * On a small map, something `from` others link to is a rail too. 0: small maps
+ * have no rails. The layout in use says which (`Strategy.smallRails`), and
+ * compose passes it on before anything asks for rails.
+ */
+export function smallRails(from: number): void {
+  smallFrom = from;
+}
+
+/** The rule now in force for small maps, for caches that depend on which things are rails. */
+export const railRule = (): number => smallFrom;
+
 const cache = new WeakMap<World, { stamp: string; rails: Map<string, number> }>();
 
 /** Each rail with how many things link to it, most first. */
 export function railsOf(world: World, count = RAIL_COUNT, least = RAIL_MIN): Map<string, number> {
+  if (smallFrom > 0 && least === RAIL_MIN && world.entities.size < SMALL_UNDER) least = smallFrom;
   const stamp = `${world.relationships.length}|${world.entities.size}|${count}|${least}`;
   const kept = cache.get(world);
   if (kept?.stamp === stamp) return kept.rails;
   const users = new Map<string, number>();
-  if (world.relationships.length >= least) {
+  {
     const seen = new Set<string>();
     for (const rel of world.relationships) {
       if (rel.from === rel.to) continue;

@@ -18,14 +18,14 @@ import type { Arrangement, Item, Vec3 } from "./types";
 /** How much longer than deep a line may be before it is folded into rows. */
 const FOLD_ASPECT = 1.7;
 
-interface Edge {
+export interface Edge {
   from: number;
   to: number;
   weight: number;
 }
 
 /** Pick one direction per pair: whichever way more work passes. */
-function netEdges(items: Item[], flows: { from: string; to: string; weight: number }[]): Edge[] {
+export function netEdges(items: Item[], flows: { from: string; to: string; weight: number }[]): Edge[] {
   const index = new Map(items.map((item, i) => [item.id, i]));
   const net = new Map<string, number>();
   for (const flow of flows) {
@@ -51,7 +51,7 @@ function netEdges(items: Item[], flows: { from: string; to: string; weight: numb
  * how much more it sends than it receives. Edges that still point backwards in
  * this order are the ones that get turned around.
  */
-function lineOrder(n: number, edges: Edge[], lean: number[]): number[] {
+export function lineOrder(n: number, edges: Edge[], lean: number[]): number[] {
   const left = new Set<number>(Array.from({ length: n }, (_, i) => i));
   const out = new Array<number>(n).fill(0);
   const inn = new Array<number>(n).fill(0);

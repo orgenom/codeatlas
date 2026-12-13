@@ -1,7 +1,8 @@
 // The circuit layout: what each thing becomes, where it is mounted, and how
 // links are routed on and between boards.
 import * as THREE from "three";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { SMALL, SMALL_DEFAULT } from "../src/circuit/small";
 import { pcb } from "../src/circuit/arrange";
 import { chamfer, traceRouter } from "../src/circuit/router";
 import { isBoard } from "../src/circuit/skin";
@@ -94,6 +95,9 @@ describe("the circuit layout", () => {
 });
 
 describe("the trace router", () => {
+  // These are about the router that gives every link a path of its own. A small board uses buses unless told otherwise.
+  beforeAll(() => void (SMALL.router = "trace"));
+  afterAll(() => void (SMALL.router = SMALL_DEFAULT.router));
   const box = (id: string, x: number, z: number, y = 0.55, size: Vec3 = [1, 0.4, 1]) => ({ id, center: [x, y + size[1] / 2, z] as Vec3, size });
   const boardA = { id: "A", center: [0, 0.5, 0] as Vec3, size: [10, 1, 8] as Vec3, plate: 0.55 };
   const boardB = { id: "B", center: [16, 0.5, 0] as Vec3, size: [10, 1, 8] as Vec3, plate: 0.55 };

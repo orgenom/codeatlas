@@ -22,6 +22,7 @@ import type { Skin } from "../style/skins";
 import { railsOf } from "../view/rails";
 import { treeOf } from "../view/layoutInput";
 import { lidSize, planOf } from "./floorplan";
+import { SMALL } from "./small";
 import { bundleScale } from "../view/edges";
 import { lanesFor, TRACE } from "./trace";
 
@@ -115,6 +116,7 @@ function storiesOf(entity: EntityNode, world: World): number {
 function mountOf(entity: EntityNode): string | null {
   if (entity.raw.kind === "interface") return "in";
   if (entity.raw.kind === "external_service") return "out";
+  if (SMALL.storesBelow && (entity.raw.kind === "datastore" || entity.raw.kind === "asset_set")) return "store";
   return (entity.raw.tags ?? []).some((tag) => SERVICE_TAGS.has(tag)) ? "service" : null;
 }
 
@@ -126,8 +128,8 @@ export const circuitSkin: Skin = {
     const expanded: Look = system
       ? { shape: "chassis", requested: null, params: { color: world.theme.dark ? "#1a2029" : "#aeb7c6", opacity: 1, label, padding: 1.5, thickness: 0.12 } }
       : board
-        ? { shape: "board", requested: null, params: { color: maskFor(entity, world), opacity: 1, label, padding: 1, thickness: 0.55 } }
-        : { shape: "zone", requested: null, params: { color: world.theme.tokens.ink ?? "#ffffff", opacity: 1, label, padding: 0.5, thickness: 0.02 } };
+        ? { shape: "board", requested: null, params: { color: maskFor(entity, world), opacity: 1, label, padding: SMALL.boardPad, thickness: 0.55 } }
+        : { shape: "zone", requested: null, params: { color: world.theme.tokens.ink ?? "#ffffff", opacity: 1, label, padding: SMALL.zonePad, thickness: 0.02 } };
 
     // On a big board the spine is drawn as a backplane, and a look-alike folder in a row of slots as a card.
     if (!system && !board && entity.children.length) {
@@ -156,7 +158,7 @@ export const circuitSkin: Skin = {
     }
     // Something almost everything links to is a rail: a bus bar, with no wires drawn to it (view/rails.ts).
     const users = railsOf(world).get(entity.id);
-    if (users != null && look.shape === "block") return { shape: "rail", requested: look.requested, params: { ...look.params, users }, expanded };
+    if (users != null && look.shape === "block") return { shape: "rail", requested: look.requested, params: { ...look.params, users, ...(planOf(treeOf(world)) ? {} : { mount: "rail" }) }, expanded };
 
     const part = NODE[look.shape];
     if (!part) return { ...look, expanded };
