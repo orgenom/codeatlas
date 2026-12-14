@@ -477,6 +477,25 @@ try {
   await page.keyboard.press("[");
   await settle(800);
   check("[ closes one level", (await levelsOf()).shown < apart.shown);
+
+  // An embedded map has no bar, so the depth control stands in a corner of the frame instead.
+  {
+    const embed = await browser.newPage({ viewport: { width: 900, height: 600 } });
+    embed.on("pageerror", (e) => errors.push(String(e)));
+    await embed.goto(`${url}?embed=1`);
+    await embed.waitForFunction(() => window.codeatlas?.debug().frame(), null, { timeout: 20000 });
+    await embed.evaluate(() => window.codeatlas.debug().api.explodeTo(0));
+    await embed.waitForTimeout(800);
+    const shown = () => embed.evaluate(() => window.codeatlas.debug().frame().visible.size);
+    const before = await shown();
+    const control = embed.locator(".embed-depth");
+    check("an embedded map shows the depth control and no bar", (await control.isVisible()) && (await embed.locator(".bar").isHidden()));
+    const deeper = control.locator('[aria-label="One level more"], .segmented.depth > button:not(.is-on)').last();
+    await deeper.click();
+    await embed.waitForTimeout(800);
+    check("the embedded depth control opens the map", (await shown()) > before, JSON.stringify({ before, after: await shown() }));
+    await embed.close();
+  }
   await page.keyboard.press("?");
   await settle(300);
   check("? lists the controls", (await page.locator(".keys dt").count()) > 10);

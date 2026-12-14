@@ -2083,3 +2083,22 @@ kbd.menu-key {
 .embed-full:focus-visible {
   opacity: 1;
 }
+/* The depth control, which lives in the bar, stands in the top-left corner instead (ui/depth.ts). */
+.embed-depth {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  padding: 3px;
+  font-size: 12px;
+  opacity: 0.85;
+}
+.embed-depth:hover,
+.embed-depth:focus-within {
+  opacity: 1;
+}
+.embed-depth[hidden] {
+  display: none;
+}
