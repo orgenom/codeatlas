@@ -446,10 +446,24 @@ def _ecosystems(result: dict[str, Any], view: View) -> list[str]:
 
 @section("languages", "Languages (files, lines, role)", rows=False)
 def _languages(result: dict[str, Any], view: View) -> list[str]:
-    return ["## Languages (files, lines, role)"] + [
+    out = ["## Languages (files, lines, role)"] + [
         f"  {x['language']:<16} {x['files']:>5} {x['loc']:>8}  {x['role']}"
         for x in result["languages"]
     ]
+    unclaimed = result.get("unclaimed") or []
+    if unclaimed:
+        files = sum(x["files"] for x in unclaimed)
+        lines = sum(x["loc"] for x in unclaimed)
+        out += [
+            f"  No pack names these ({files} files, {lines} lines). They count in the totals,",
+            "  not above, and no pack finds their units, entries or references: read them",
+            "  yourself. A pack can name them (docs/extending.md, An ecosystem pack).",
+        ]
+        shown = unclaimed[: view.limit]
+        out += [f"  {x['ending']:<16} {x['files']:>5} {x['loc']:>8}" for x in shown]
+        if len(unclaimed) > len(shown):
+            out.append(f"  ... {len(unclaimed) - len(shown)} more endings (--format json)")
+    return out
 
 
 def _unit_line(u: Row) -> str:

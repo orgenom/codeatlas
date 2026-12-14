@@ -296,6 +296,13 @@ def _tree(loc: dict[str, int], files: list[str], depth: int) -> list[dict[str, A
     return [{"path": p, "files": count[p], "loc": lines[p]} for p in sorted(count)]
 
 
+def _ending(path: str) -> str:
+    """``.ex`` for ``lib/a.ex``; the whole name for a file with no ending (``Procfile``)."""
+    name = path.rpartition("/")[2]
+    stem, dot, ext = name.lstrip(".").rpartition(".")
+    return f".{ext.lower()}" if dot and stem else name
+
+
 def survey_source(
     source_id: str,
     root: Path,
@@ -315,12 +322,17 @@ def survey_source(
     findings, packs = run(files)
     by_language: dict[str, list[int]] = defaultdict(lambda: [0, 0])
     roles: dict[str, str] = {}
+    #: Text files no present pack names a language for, by ending (or name, with none).
+    unclaimed: dict[str, list[int]] = defaultdict(lambda: [0, 0])
     for path in files.files:
         language = language_of(path, packs)
         if language:
             by_language[language][0] += 1
             by_language[language][1] += loc.get(path, 0)
             roles[language] = role_of(path, packs) or "code"
+        elif loc.get(path, 0):
+            unclaimed[_ending(path)][0] += 1
+            unclaimed[_ending(path)][1] += loc[path]
     references = scan_references(files, packs, findings.references)
     code = [p for p in files.files if role_of(p, packs) == "code"]
     guidance = _rank_guidance(findings.guidance, loc)
@@ -349,6 +361,10 @@ def survey_source(
                 "code": roles[name] == "code",
             }
             for name, (n, lines) in sorted(by_language.items(), key=lambda kv: -kv[1][1])
+        ],
+        "unclaimed": [
+            {"ending": ending, "files": n, "loc": lines}
+            for ending, (n, lines) in sorted(unclaimed.items(), key=lambda kv: -kv[1][1])
         ],
         "tree": _tree(loc, files.files, depth),
         "largest_files": [

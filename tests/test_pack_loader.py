@@ -306,3 +306,12 @@ def test_generic_resolvers_need_no_python(tmp_path: Path, add_pack) -> None:
     assert ("lib/web/a.ex", "lib/core/c.ex") in refs  # from the root
     line, _basis, count = refs[("lib/web/a.ex", "lib/core/b.ex")][2:5]
     assert (line, count) == (1, 2)  # line 1 by `relative`, line 3 by `dotted`
+
+
+def test_the_survey_lists_text_no_pack_names(tmp_path: Path) -> None:
+    src = _write(
+        tmp_path / "s", {"lib/a.ex": "defmodule A do\nend\n", "lib/b.ex": "x\n", "a.py": "x = 1\n"}
+    )
+    result = survey_source("s", src)
+    assert {"ending": ".ex", "files": 2, "loc": 3} in result["unclaimed"]
+    assert all(row["ending"] != ".py" for row in result["unclaimed"])

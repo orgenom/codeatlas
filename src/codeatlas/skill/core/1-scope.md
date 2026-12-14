@@ -29,6 +29,8 @@ Goal: a work folder, a survey of each codebase, and agreement with yourself on w
 
    `--section` takes the name the summary prints (`units`, `dependencies`, `runtime`, `entry_points`, `literals`, `tables`, `tree`, `guidance`, `ignored`). `--under` and `--kind` narrow any list, and `--full` prints every row of what is left. Never conclude that something is absent from a summarised list: print that part of it first. Phases 2 and 4 come back here for the folders they map.
 
+   If the Languages list ends with "No pack names these", the survey knows nothing about that code: no units, entry points or references come from it. Read those files yourself in phases 2 to 4, and do not take an empty list for an absent thing there.
+
    The file list is what git tracks, plus new files git does not ignore. Read the "Left out" section once: if it names something that is source (a committed folder of binaries the code loads, a generated folder that is checked in), add a glob for it to the source's `include`.
 
 3. Read the "Read first" files with {{tools.read}}, all of them, in the order listed. Each has a role: an `overview` says what the thing is, a `map` names the parts (use its names), `rules` are house rules that become `rule` notes in phase 5, a `decision` explains why something is the way it is. Then the manifests and deployment files the survey names. These tell you what the authors think the parts are.
