@@ -98,7 +98,10 @@ try {
   await settle();
 
   // Evidence opens in the editor through the server, which refuses unknown editors cleanly.
-  // Sources sit folded under each note; open the first that has a file.
+  // Sources sit folded under each note; open the first that has a file. The pointer goes over the panel
+  // first, as a reader's does: the tiny atlas's live sim ticks, and live data rebuilds the panel unless the
+  // pointer is over it (refreshPanel in ui/panel.ts), so a click that starts off the panel can lose its button.
+  await page.locator(".panel").hover({ position: { x: 40, y: 40 } });
   await page.evaluate(() => {
     const d = [...document.querySelectorAll(".panel details.sources")].find((x) => x.querySelector(".ref button"));
     if (d) d.open = true;
