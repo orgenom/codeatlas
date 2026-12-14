@@ -208,9 +208,17 @@ export function flow(items: Item[], ctx: ArrangeContext, knobs: Small = SMALL): 
         settle(lane, new Map(members.map((i) => [i, start.get(i)! - cursor / 2])));
       }
     });
+    // Parts that stand level with each other can walk off together, sweep after sweep, and leave a
+    // part with nobody far behind at the middle: so after each sweep they are brought back round it.
+    const tied = Array.from({ length: n }, (_, i) => near[i]!.length > 0);
+    const anyTied = tied.some(Boolean);
     // An odd count, so the last sweep runs left to right and each part ends level with what feeds it.
     for (let sweep = 0; sweep < 25; sweep++) {
       for (const lane of sweep % 2 === 0 ? lanes : [...lanes].reverse()) settle(lane, new Map(lane.members.map((i) => [i, want(i)])));
+      if (!anyTied) continue;
+      let [sum, count] = [0, 0];
+      for (let i = 0; i < n; i++) if (tied[i]) [sum, count] = [sum + z[i]!, count + 1];
+      for (let i = 0; i < n; i++) if (tied[i]) z[i]! -= sum / count;
     }
 
     // Columns along x. A channel is as wide as the traces that turn in it need.
