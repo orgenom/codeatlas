@@ -111,6 +111,26 @@ describe("the factory's opened part", () => {
     expect(tray.kind === "box" && tray.center[1]).toBeGreaterThan(part.center[1] + part.size[1] / 2);
   });
 
+  it("prints a plain part's words and lights on its notice board, not under it", () => {
+    // A part nobody measured gets a notice board under what the atlas says. Prints write no depth, so words
+    // a hair under the board's face were torn or hidden on real GPUs (Opinonion's student model, from afar).
+    const id = PARTS.cited ?? leaves.find((e) => !world.files.get(e.id)?.length)!.id;
+    const { extras } = opened(id, { ...XCARD_PICKED, plain: "board" });
+    const board = extras.filter((e) => e.kind === "box" && /:board(:edge:\d+)?$/.test(e.key));
+    expect(board.length).toBe(5);
+    const top = Math.max(...board.map((e) => (e.kind === "box" ? e.center[1] + e.size[1] / 2 : 0)));
+    const face = board.find((e) => e.key.endsWith(":board"))!;
+    if (face.kind !== "box") throw new Error("the board is a box");
+    const [x, , z] = face.center;
+    const [w, , d] = face.size;
+    const over = (p: [number, number, number]) => Math.abs(p[0] - x) <= w / 2 && Math.abs(p[2] - z) <= d / 2;
+    const words = extras.filter((e) => e.kind === "print" && over(e.at));
+    expect(words.length).toBeGreaterThan(0);
+    for (const e of words) if (e.kind === "print") expect(e.at[1], e.key).toBeGreaterThan(top);
+    const signs = extras.filter((e) => e.kind === "box" && /:note:\d+/.test(e.key) && !/:rim:/.test(e.key) && over(e.center));
+    for (const e of signs) if (e.kind === "box") expect(e.center[1] - e.size[1] / 2, e.key).toBeGreaterThanOrEqual(top - 1e-6);
+  });
+
   it("shows a container's children as their map parts, or as crates", () => {
     const id = PARTS.container;
     const kids = world.entities.get(id)!.children;
