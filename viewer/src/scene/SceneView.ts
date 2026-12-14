@@ -348,6 +348,9 @@ const INFERRED_OPACITY = 0.4;
 const v3 = (v: Vec3) => new THREE.Vector3(v[0], v[1], v[2]);
 /** How long a double-click fly-in keeps following the shape of what opened. */
 const DIVE_FOLLOW_SECONDS = 3;
+/** Where the opening reveal's camera starts (flyIn): nearly straight down, this many times further out than the fit, turned this far (radians). */
+const FLY_IN = { pitch: (86 * Math.PI) / 180, reach: 2.4, turn: (30 * Math.PI) / 180 };
+const sub3 = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 /** Where a drawn thing will stand and how big it will be, to notice when that changes. */
 const shapeKey = (record: { target: THREE.Vector3; size: ArrayLike<number> }) =>
   [record.target.x, record.target.y, record.target.z, record.size[0], record.size[1], record.size[2]].map((v) => (v ?? 0).toFixed(2)).join(",");
@@ -516,6 +519,8 @@ export class SceneView {
   /** What bars and panels cover at the screen's edges, in pixels. The app reads them from the page. */
   covers: () => Covers = () => NO_COVERS;
   private cameraMove: { flight: Flight; started: number } | null = null;
+  /** Where the opening reveal's camera lands (flyIn), kept up to date while the map opens under it. */
+  private flyInGoal: { position: Vec3; target: Vec3 } | null = null;
   /** The board top's height, or null until worked out again for a new frame (see floorHeight). */
   private floorAt: number | null = null;
   /** The box around every part's and zone's resting place. See `straightOn`. */
@@ -692,6 +697,7 @@ export class SceneView {
       onGrab: () => {
         // The reader took the camera: stop moving it for them.
         this.cameraMove = null;
+        this.flyInGoal = null;
         this.chase = null;
         this.followDirection = null;
         this.establishing = false;
@@ -942,6 +948,11 @@ export class SceneView {
       this.pins.set(record.pin, enclosure.name, enclosure.label, enclosure.glass, enclosure.selected);
     }
     if (this.enclosures.size > seenEnclosures.size) for (const key of [...this.enclosures.keys()]) if (!seenEnclosures.has(key)) this.removeEnclosure(key);
+    // The opening reveal's camera lands on the map as it now stands (flyIn).
+    if (this.flyInGoal) {
+      const box = this.sceneBox();
+      if (!box.isEmpty()) this.flyInGoal = this.fitView(box);
+    }
 
     // Edges.
     const seenEdges = new Set<string>();
@@ -1793,6 +1804,8 @@ export class SceneView {
    */
   private moveCamera(position: THREE.Vector3, target: THREE.Vector3, animate: boolean, travel?: "straight" | "arc"): void {
     this.invalidate();
+    // Any other trip ends the opening reveal's (flyIn).
+    this.flyInGoal = null;
     if (!animate || !this.motion) {
       this.controls.setView(position, target);
       this.cameraMove = null;
@@ -1906,13 +1919,25 @@ export class SceneView {
    * asks for (scene/framing.ts).
    */
   fit(animate = true, onlyIfSpills = false): void {
+    const box = this.sceneBox();
+    if (box.isEmpty()) return;
+    if (onlyIfSpills && !this.cameraMove && this.boxOnScreen(box)) return;
+    const view = this.fitView(box);
+    this.moveCamera(v3(view.position), v3(view.target), animate);
+  }
+
+  /** Where everything drawn will stand once it has eased into place. */
+  private sceneBox(): THREE.Box3 {
     const box = new THREE.Box3();
     const grow = (target: THREE.Vector3, size: Vec3) =>
       box.expandByPoint(target.clone().sub(v3(size).multiplyScalar(0.5))).expandByPoint(target.clone().add(v3(size).multiplyScalar(0.5)));
     for (const record of this.nodes.values()) grow(record.target, record.size);
     for (const record of this.enclosures.values()) grow(record.target, record.size);
-    if (box.isEmpty()) return;
-    if (onlyIfSpills && !this.cameraMove && this.boxOnScreen(box)) return;
+    return box;
+  }
+
+  /** The view Fit takes the camera to, for a box that is not empty. */
+  private fitView(box: THREE.Box3): { position: Vec3; target: Vec3 } {
     const lo = box.min.toArray() as Vec3;
     const hi = box.max.toArray() as Vec3;
     // A floating scene has no floor to square up to: it keeps the layout's own direction.
@@ -1929,7 +1954,59 @@ export class SceneView {
       covers,
       margin: style.margin,
     });
-    this.moveCamera(v3(view.position), v3(view.target), animate);
+    return { position: view.position, target: view.target };
+  }
+
+  /**
+   * The opening reveal's camera (view/reveal.ts): from straight above the map, further out and turned
+   * a little, down into the view Fit gives, over `seconds`. Where it lands is worked out again each
+   * time the scene changes on the way, so a map that grows as it opens is still framed at the end.
+   * The reader's first drag or zoom stops it (`onGrab`), as it stops any other flight.
+   */
+  flyIn(seconds: number): void {
+    const box = this.sceneBox();
+    if (box.isEmpty() || !this.motion) {
+      this.fit(false);
+      return;
+    }
+    this.flyInGoal = this.fitView(box);
+    const goal = () => this.flyInGoal ?? this.fitView(this.sceneBox());
+    const end = goal();
+    const look = sub3(end.position, end.target);
+    const reach = Math.hypot(...look);
+    const yaw = Math.atan2(look[0], look[2]);
+    const from = { yaw: yaw + FLY_IN.turn, pitch: FLY_IN.pitch, reach: reach * FLY_IN.reach };
+    const ease = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+    const flight: Flight = {
+      seconds,
+      at: (k) => {
+        const to = goal();
+        const d = sub3(to.position, to.target);
+        const r1 = Math.hypot(...d);
+        const y1 = Math.atan2(d[0], d[2]);
+        const p1 = Math.asin(Math.min(1, Math.max(-1, d[1] / Math.max(1e-6, r1))));
+        const s = ease(Math.min(1, Math.max(0, k)));
+        // The turn takes the short way round, whatever side the fit looks from.
+        const turn = ((((y1 - from.yaw) % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;
+        const a = from.yaw + turn * s;
+        const p = from.pitch + (p1 - from.pitch) * s;
+        const r = from.reach * Math.pow(r1 / from.reach, s);
+        const target = to.target;
+        const position: Vec3 = [target[0] + r * Math.cos(p) * Math.sin(a), target[1] + r * Math.sin(p), target[2] + r * Math.cos(p) * Math.cos(a)];
+        if (k >= 1) this.flyInGoal = null;
+        return { position, target };
+      },
+    };
+    const first = flight.at(0);
+    this.controls.setView(v3(first.position), v3(first.target));
+    this.cameraMove = { flight, started: this.clock.getElapsedTime() };
+    this.invalidate();
+  }
+
+  /** Stop the camera where it is: the reader took over. */
+  stopFlight(): void {
+    this.cameraMove = null;
+    this.flyInGoal = null;
   }
 
   /** Whether every corner of a box is on screen, clear of bars and panels. */
