@@ -298,6 +298,10 @@ export type Via = string | null;
  */
 export type Caption = string;
 /**
+ * Why the journey comes here next: the reason for this hop, shown while playback travels to the step ('to ask the daemon to start recording'). Budget: 120.
+ */
+export type Why = string | null;
+/**
  * When this step happens, if not always.
  */
 export type Condition = string | null;
@@ -489,7 +493,7 @@ export type Relationship1 = string | null;
 /**
  * Why the rule allows it. Budget: 240 characters.
  */
-export type Why = string;
+export type Why1 = string;
 /**
  * Where the exception is stated or shown.
  */
@@ -1201,6 +1205,7 @@ export interface Step {
   at: At;
   via?: Via;
   caption: Caption;
+  why?: Why;
   condition?: Condition;
   carries?: Carries;
   /**
@@ -1465,7 +1470,7 @@ export interface Allowance {
    * ...to something matching this.
    */
   to?: Selector2 | null;
-  why: Why;
+  why: Why1;
   evidence?: Evidence4;
   /**
    * This interface was referenced by `Allowance`'s JSON-Schema definition
@@ -1580,7 +1585,7 @@ export interface HomeHealth {
   files: Files;
   follow: Follow;
   outliers?: Outliers;
-  why?: Why1;
+  why?: Why2;
   /**
    * This interface was referenced by `HomeHealth`'s JSON-Schema definition
    * via the `patternProperty` "^x-".
@@ -1590,7 +1595,7 @@ export interface HomeHealth {
 /**
  * For each outlier: folder, name, format or size.
  */
-export interface Why1 {
+export interface Why2 {
   [k: string]: string;
 }
 /**

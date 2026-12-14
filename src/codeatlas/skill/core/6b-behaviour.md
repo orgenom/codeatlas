@@ -57,6 +57,10 @@ Then tie flows to it. A step that moves the thing names the state it leaves behi
 
 `carries` on a step names the data that moves, as a noun phrase of at most 40 characters: "the signed token", "OrderCreated event", "a page of results". Use it where the payload is the point. Leave it off steps where nothing notable moves.
 
+## Why a step goes where it goes
+
+`why` on a step says why the journey comes here next, in one sentence of at most 120 characters. Playback shows it while the camera travels to the step, so the reader learns the reason before they arrive. The caption says what happens here; the why says what the step before needs from this place: "to ask the daemon to start recording", "because only praxis-api holds the Riot key", "the token must be checked before anything is stored". Write it from the code you read, as the purpose of the call, not its mechanics (`via` already says it is a call). Give every step after the first a why; leave the first step without one, since the trigger says why the flow starts.
+
 ## Forks
 
 A flow is one straight path. When the code can go another way after a step, write the other way as its own flow that forks from the first:

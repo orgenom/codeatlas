@@ -145,6 +145,16 @@ try {
   check("a shared link restores the flow and step", restored?.step === 2, hash);
   await page.evaluate(() => window.codeatlas.debug().api.stopFlow());
 
+  // While a story travels to the next place, a card over the map says why (story/reason.ts).
+  await page.evaluate(() => window.codeatlas.debug().api.startFlow("add-todo"));
+  await settle();
+  for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowRight");
+  await settle(300);
+  const why = await page.locator(".story-why").evaluate((el) => ({ text: el.textContent, on: el.classList.contains("is-on") }));
+  check("a step's why shows over the map as the story goes there", why.on && why.text.includes("Only the store talks to the database."), JSON.stringify(why));
+  check("the dock says the why above the caption", (await page.locator(".stories .story-why-line").innerText()).includes("Only the store"));
+  await page.evaluate(() => window.codeatlas.debug().api.stopFlow());
+
   // Dragging saves to the sidecar file, and the layout honours it after a reload.
   await page.goto(url);
   await ready();
