@@ -404,7 +404,8 @@ trigger_kind = "lifecycle"      # person, request, timer, event, lifecycle, pipe
 [[references]]                  # one file using another
 suffixes = [".go"]
 pattern = '^\s*(?:import\s+)?"([^"]+)"'
-resolve = "go-import"           # a function in detect.py turns the match into paths
+resolve = "go-import"           # a function in detect.py turns the match into paths, or a
+                                # built-in one: relative, root, relative-or-root, dotted
 basis = "path"                  # or "name" when it is matched by a declared name
 kind = "import"                 # optional: import, include, mount, loads, ...
                                 # a group named `label` is kept as the reference's label
@@ -450,6 +451,7 @@ def go_import(index: RefIndex, origin: str, target: str) -> str | list[str] | No
 `guide.md` beside them is the field guide: what the stack's files mean, where it starts and what its links look like. The survey names it only when the pack is present, and `codeatlas guide <name>` prints it.
 
 Code two packs share goes in a module under `ecosystems/shared/`, which is not a pack because it has no `pack.toml`.
+The built-in resolvers need no Python. `relative` reads the capture as a path from the citing file's folder, `root` from the source root, `relative-or-root` tries both, and `dotted` reads `app.models.user` as `app/models/user` from the root or any folder above the citing file. Each tries the path as written, then with the citing file's extension, then as a folder's `index` or `__init__` file. A `resolve` that names no resolver stops the packs from loading, with the closest names.
 Paths and lines have one module there, `shared/paths.py`: `join` and `resolve` (a path written in a file, seen from the source root), `folder_of` and `parent` (the two spellings of the root, `.` and `""`), `under`, `relative_to`, `nearest`, `child`, `join_parts`, `line_of`, `key_line`, `match_line` and `read_json`. Use them rather than a copy of your own.
 A pack's `detect.py` imports from `shared/` and never from another pack, and a shared module imports no pack; a test checks both.
 

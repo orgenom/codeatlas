@@ -373,6 +373,7 @@ class Ecosystem:
 
 
 def _builtin_packs() -> None:
+    importlib.import_module(f"{__name__}.shared.generic")  # resolvers any pack.toml may name
     here = Path(__file__).parent
     for folder in sorted(p for p in here.iterdir() if (p / "pack.toml").is_file()):
         _load_package(f"{__name__}.{folder.name}")

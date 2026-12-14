@@ -279,3 +279,30 @@ def test_the_loader_names_an_unknown_resolver_with_a_close_match() -> None:
     )
     with pytest.raises(eco.PackError, match="Did you mean 'go-import'"):
         eco.check_packs({"t_loader_typo": bad})
+
+
+def test_generic_resolvers_need_no_python(tmp_path: Path, add_pack) -> None:
+    add_pack(
+        "t_generic",
+        'markers = ["*.ex"]\n'
+        "[[references]]\nsuffixes = ['.ex']\npattern = 'require_file\\(\"([^\"]+)\"'\n"
+        'resolve = "relative"\n'
+        "[[references]]\nsuffixes = ['.ex']\npattern = 'load_root\\(\"([^\"]+)\"'\n"
+        'resolve = "root"\n'
+        "[[references]]\nsuffixes = ['.ex']\npattern = 'use_mod\\(([\\w.]+)\\)'\n"
+        'resolve = "dotted"\n',
+    )
+    src = _write(
+        tmp_path / "s",
+        {
+            "lib/web/a.ex": 'require_file("../core/b")\nload_root("lib/core/c.ex")\n'
+            "use_mod(core.b)\nuse_mod(nowhere.x)\n",
+            "lib/core/b.ex": "\n",
+            "lib/core/c.ex": "\n",
+        },
+    )
+    refs = _refs(survey_source("s", src))
+    assert ("lib/web/a.ex", "lib/core/b.ex") in refs  # relative, with the extension added
+    assert ("lib/web/a.ex", "lib/core/c.ex") in refs  # from the root
+    line, _basis, count = refs[("lib/web/a.ex", "lib/core/b.ex")][2:5]
+    assert (line, count) == (1, 2)  # line 1 by `relative`, line 3 by `dotted`
