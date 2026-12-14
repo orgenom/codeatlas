@@ -44,6 +44,10 @@
 .stories-open .panel {
   bottom: calc(var(--dock-h) + 20px);
 }
+/* While the page draws the story (story/host.ts), the dock is out of the frame, so the panel keeps its place. */
+:root.stories-on-page .stories-open .panel {
+  bottom: calc(var(--bar-h) + 12px);
+}
 .stories-head {
   display: flex;
   align-items: center;
@@ -391,7 +395,7 @@
   font-size: 12.5px;
 }
 @media (max-width: 900px) {
-  .stories-open .panel {
+  :root:not(.stories-on-page) .stories-open .panel {
     display: none;
   }
 }
