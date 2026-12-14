@@ -965,6 +965,8 @@ export class App {
       frame: () => this.frame,
       api: this.api,
       loading: loading.times,
+      /** Every registered layout, in Settings order: the scripts that try each one (smoke, lag) read this. */
+      layouts: () => strategies.entries().map(([name, s]) => ({ name, label: s.label, mode: s.mode })),
       /** What Esc would put away, in order (ui/escape.ts). */
       escapes: () => openOverlays(),
       /** Look choices a layout keeps in one object (knobs.ts), by name: change in place, then `retune()`. */

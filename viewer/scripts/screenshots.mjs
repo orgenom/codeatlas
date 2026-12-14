@@ -61,13 +61,14 @@ try {
     }
   });
   await shot("05-flow", 3000);
-  await act(() => {
-    const d = window.codeatlas.debug();
-    d.api.stopFlow();
-    d.store.set({ strategy: "factory" });
-  });
-  await shot("06-factory", 2600);
-  await act(() => window.codeatlas.debug().store.set({ strategy: "factory", theme: "light", labels: "more" }));
+  await act(() => window.codeatlas.debug().api.stopFlow());
+  // One shot per registered layout, named for it (06-circuit, 06-factory); then back to the one the atlas opened in.
+  const first = await page.evaluate(() => window.codeatlas.debug().store.state.strategy);
+  for (const { name } of await page.evaluate(() => window.codeatlas.debug().layouts())) {
+    await act((s) => window.codeatlas.debug().store.set({ strategy: s }), name);
+    await shot(`06-${name}`, 2600);
+  }
+  await act((s) => window.codeatlas.debug().store.set({ strategy: s, theme: "light", labels: "more" }), first);
   await shot("07-light", 2600);
   // From straight above, the line and its belts read like a floor plan.
   await act(() => {

@@ -8,6 +8,7 @@ import { loadAtlas } from "../src/atlas/load";
 import { World } from "../src/atlas/world";
 import "../src/layout/strategies";
 import { routers } from "../src/layout/routing";
+import { strategies } from "../src/layout/types";
 import { gridStats } from "../src/layout/grid";
 import { shapes } from "../src/shapes";
 import { themes } from "../src/style/themes";
@@ -26,7 +27,7 @@ const args = process.argv.slice(2);
 const budget = args.includes("--budget");
 const sizes = args.filter((a) => /^\d+$/.test(a)).map(Number);
 const only = args.filter((a) => /^[a-z]+$/.test(a));
-const layouts = only.length ? only : ["factory", "circuit"];
+const layouts = only.length ? only : strategies.entries().filter(([, s]) => s.mode === "ground").map(([name]) => name);
 
 // Count time spent inside the router, separately from the rest of compose.
 let routeMs = 0;

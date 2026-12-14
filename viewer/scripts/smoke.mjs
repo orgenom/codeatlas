@@ -300,8 +300,8 @@ try {
   check("nothing is drawn while nothing changes", drawn === 0, `${drawn} frames in a second`);
   await page.evaluate((show) => window.codeatlas.debug().store.set({ motion: true, show: new Set(show) }), showBefore);
 
-  // Switching layout keeps everything on screen.
-  for (const [strategy, mode] of [["circuit", "ground"], ["factory", "ground"]]) {
+  // Switching to each registered layout keeps everything on screen.
+  for (const { name: strategy, mode } of await page.evaluate(() => window.codeatlas.debug().layouts())) {
     await page.evaluate((s) => window.codeatlas.debug().store.set({ strategy: s }), strategy);
     await settle(900);
     check(`the ${strategy} layout renders`, (await page.evaluate(() => window.codeatlas.debug().frame().mode)) === mode);
