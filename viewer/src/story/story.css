@@ -881,3 +881,9 @@ button.story-at:hover {
 .story-title-card span {
   font-size: 11.5px;
 }
+
+/* An embed whose page draws the story (story/host.ts): the map plays it, the dock stays out of the frame. */
+.stories-on-page .stories,
+.stories-on-page .stories-tab {
+  display: none !important;
+}

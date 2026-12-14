@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { siteAddress } from "../src/host";
-import { fullAddress, isEmbedded } from "../src/ui/embed";
+import { fullAddress, isEmbedded, showsFullLink } from "../src/ui/embed";
 import { decodeView } from "../src/view/url";
 
 describe("embed mode", () => {
@@ -16,6 +16,12 @@ describe("embed mode", () => {
     expect(fullAddress("https://x.test/v/index.html?embed=1&site=../a/site.json#flow=a%400")).toBe(
       "https://x.test/v/index.html?site=..%2Fa%2Fsite.json#flow=a%400",
     );
+  });
+
+  it("leaves out its own full-screen link for full=0, where the page has one", () => {
+    expect(showsFullLink("https://x.test/v/index.html?embed=1")).toBe(true);
+    expect(showsFullLink("https://x.test/v/index.html?embed=1&full=0")).toBe(false);
+    expect(fullAddress("https://x.test/v/index.html?embed=1&full=0&site=a.json")).toBe("https://x.test/v/index.html?site=a.json");
   });
 
   it("starts a flow playing only when the link names one", () => {

@@ -477,6 +477,65 @@ try {
   await page.keyboard.press("[");
   await settle(800);
   check("[ closes one level", (await levelsOf()).shown < apart.shown);
+
+  // An embedded map has no bar, so the depth control stands in a corner of the frame instead.
+  {
+    const embed = await browser.newPage({ viewport: { width: 900, height: 600 } });
+    embed.on("pageerror", (e) => errors.push(String(e)));
+    await embed.goto(`${url}?embed=1`);
+    await embed.waitForFunction(() => window.codeatlas?.debug().frame(), null, { timeout: 20000 });
+    await embed.evaluate(() => window.codeatlas.debug().api.explodeTo(0));
+    await embed.waitForTimeout(800);
+    const shown = () => embed.evaluate(() => window.codeatlas.debug().frame().visible.size);
+    const before = await shown();
+    const control = embed.locator(".embed-depth");
+    check("an embedded map shows the depth control and no bar", (await control.isVisible()) && (await embed.locator(".bar").isHidden()));
+    const deeper = control.locator('[aria-label="One level more"], .segmented.depth > button:not(.is-on)').last();
+    await deeper.click();
+    await embed.waitForTimeout(800);
+    check("the embedded depth control opens the map", (await shown()) > before, JSON.stringify({ before, after: await shown() }));
+    const switcher = embed.locator(".embed-layout");
+    const other = switcher.locator("button:not(.is-on)").first();
+    const target = await embed.evaluate(() => window.codeatlas.debug().layouts().map((l) => l.name).find((n) => n !== window.codeatlas.debug().store.state.strategy));
+    check("an embedded map shows the layout switch", (await switcher.isVisible()) && (await switcher.locator("button").count()) >= 2);
+    await other.click();
+    await embed.waitForTimeout(800);
+    const now = await embed.evaluate(() => ({ strategy: window.codeatlas.debug().store.state.strategy, on: document.querySelector(".embed-layout .is-on")?.textContent }));
+    check("the embedded layout switch changes the layout", now.strategy === target && !!now.on, JSON.stringify({ target, now }));
+    await embed.setViewportSize({ width: 380, height: 420 });
+    await embed.waitForTimeout(300);
+    const boxes = { depth: await control.boundingBox(), layout: await switcher.boundingBox() };
+    check("in a narrow frame the layout switch sits under the depth control", !!boxes.depth && !!boxes.layout && boxes.layout.y >= boxes.depth.y + boxes.depth.height, JSON.stringify(boxes));
+    await embed.close();
+  }
+
+  // `stories=page`: the page around the frame lists the stories, starts one and follows its chapters (story/host.ts).
+  {
+    const host = await browser.newPage({ viewport: { width: 1000, height: 640 } });
+    host.on("pageerror", (e) => errors.push(String(e)));
+    await host.setContent(`<iframe id="map" style="width:960px;height:560px;border:0" src="${url}?embed=1&stories=page"></iframe>`);
+    await host.evaluate(() => {
+      window.got = [];
+      addEventListener("message", (e) => e.data?.source === "codeatlas" && window.got.push(e.data));
+    });
+    await host.waitForFunction(() => window.got.some((m) => m.type === "stories"), null, { timeout: 30000 });
+    const listed = await host.evaluate(() => window.got.find((m) => m.type === "stories").stories.map((s) => s.id));
+    check("an embed with stories=page lists its stories to the page", listed.includes("todo/week-of-todos"), JSON.stringify(listed));
+    const send = (message) => host.evaluate((m) => document.getElementById("map").contentWindow.postMessage({ target: "codeatlas", ...m }, "*"), message);
+    await send({ type: "open", story: "todo/week-of-todos", chapter: 1 });
+    await host.waitForTimeout(1500);
+    const reading = await host.evaluate(() => window.got.filter((m) => m.type === "story").at(-1));
+    check("the page opens a story at a chapter and hears where it is", reading?.story?.id === "todo/week-of-todos" && reading.chapter === 1 && reading.chapters.length > 1 && !!reading.caption, JSON.stringify(reading));
+    const dockShown = await host.frameLocator("#map").locator(".stories").isVisible();
+    check("the frame leaves the story dock to the page", !dockShown);
+    await send({ type: "play" });
+    await host.waitForTimeout(500);
+    check("play reaches the map", (await host.evaluate(() => window.got.filter((m) => m.type === "story").at(-1)?.playing)) === true);
+    await send({ type: "close" });
+    await host.waitForTimeout(500);
+    check("closing tells the page", (await host.evaluate(() => window.got.filter((m) => m.type === "story").at(-1)?.story)) === null);
+    await host.close();
+  }
   await page.keyboard.press("?");
   await settle(300);
   check("? lists the controls", (await page.locator(".keys dt").count()) > 10);

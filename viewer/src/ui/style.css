@@ -2083,3 +2083,54 @@ kbd.menu-key {
 .embed-full:focus-visible {
   opacity: 1;
 }
+/* The depth control, which lives in the bar, stands in the top-left corner instead (ui/depth.ts). */
+.embed-depth {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  padding: 3px;
+  font-size: 12px;
+  opacity: 0.85;
+}
+.embed-depth:hover,
+.embed-depth:focus-within {
+  opacity: 1;
+}
+.embed-depth[hidden] {
+  display: none;
+}
+/* The layout switch, which lives in the settings tray, stands in the top-right corner (ui/layoutSwitch.ts),
+   under the full-screen link when the frame shows one. */
+.embed-layout {
+  position: fixed;
+  top: 10px;
+  right: 10px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  padding: 3px;
+  font-size: 12px;
+  opacity: 0.85;
+}
+.embed:has(.embed-full) .embed-layout {
+  top: 46px;
+}
+.embed-layout:hover,
+.embed-layout:focus-within {
+  opacity: 1;
+}
+.embed-layout[hidden] {
+  display: none;
+}
+/* A narrow frame has no room for both on one row: the switch goes under the depth control. */
+@media (max-width: 520px) {
+  .embed-layout,
+  .embed:has(.embed-full) .embed-layout {
+    top: 58px;
+    right: auto;
+    left: 10px;
+  }
+}

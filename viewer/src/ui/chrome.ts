@@ -13,7 +13,7 @@ import { OUTLINE_ROW, outlineRows, outlineWindow, type OutlineRow } from "./outl
 import { facet, facetNames, format, type Legend } from "../view/facets";
 import { filterSentence, unknownKeys } from "../view/filter";
 import { layers } from "../view/layers";
-import { levelNames, levels, openLevel } from "../view/visible";
+import { levels, openLevel } from "../view/visible";
 import { storyDock } from "../story/dock";
 import { fillShow, hiddenCount } from "./show";
 import { refKey, type DataRef } from "../scene/dataref";
@@ -21,6 +21,9 @@ import { readCovers } from "./covers";
 import { channelGlyphs, familyOf, isTileValue, noticesOf, splitLabel, TILES } from "./cardLook";
 import { cameras } from "../scene/cameras";
 import { onEscape } from "./escape";
+import { depthControl } from "./depth";
+import { layoutSwitch } from "./layoutSwitch";
+import { isEmbedded } from "./embed";
 
 export interface Chrome {
   root: HTMLElement;
@@ -95,8 +98,15 @@ export function createChrome(host: HTMLElement): Chrome {
   const menu = h("div", { class: "menu surface", role: "menu" });
   // The way into the details panel while something is picked and the panel is shut: a tab on the edge it slides out from.
   const detailsTab = h("button", { class: "details-tab surface", title: "Details (D)" }, "‹ Details");
+  // An embedded map has no bar, so its depth control stands in a corner of the frame (ui/embed.ts).
+  const embedDepth = h("div", { class: "embed-depth surface", role: "toolbar", "aria-label": "Depth" });
+  // ...and its layout switch in the other corner (ui/layoutSwitch.ts).
+  const embedLayout = h("div", { class: "embed-layout surface", role: "toolbar", "aria-label": "Layout" });
+  const embedded = isEmbedded();
+  embedDepth.hidden = true;
+  embedLayout.hidden = true;
   for (const el of [tray, strip, panel, outline, card, toast, welcome, menu, detailsTab]) el.hidden = true;
-  const root = h("div", { class: "chrome" }, crumb, chips, strip, panel, outline, tray, bar, legendDock, detailsTab, card, tagLine, toast, welcome, menu);
+  const root = h("div", { class: "chrome" }, crumb, chips, strip, panel, outline, tray, bar, embedDepth, embedLayout, legendDock, detailsTab, card, tagLine, toast, welcome, menu);
   /** What the card and the menu were brought up for, and what opened the panel from a card. */
   let cardKey: string | null = null;
   let menuKey: string | null = null;
@@ -475,8 +485,14 @@ export function createChrome(host: HTMLElement): Chrome {
     const { errors, warnings } = tally(api.problems);
     const go = api.canGo();
     const total = levels(world);
-    const level = openLevel(world, state.open);
-    const levelText = level === 0 ? "closed" : level === total ? "all parts" : `${level} of ${total}`;
+    if (embedded) {
+      const control = depthControl(api);
+      embedDepth.replaceChildren(...(control ? [control] : []));
+      embedDepth.hidden = !control;
+      const layouts = layoutSwitch(api);
+      embedLayout.replaceChildren(...(layouts ? [layouts] : []));
+      embedLayout.hidden = !layouts;
+    }
     const colour = state.colorBy !== "atlas" ? facet(world, state.colorBy)?.label : null;
     const off = hiddenCount(state);
     const hasStories = root.classList.contains("has-stories");
@@ -495,7 +511,6 @@ export function createChrome(host: HTMLElement): Chrome {
     if (findInput.parentElement !== bar) bar.append(findInput);
     // The bar in four groups by job (UI study round 13, pick 7B): Go, Depth, Look, Read; then Fit, settings, help.
     const label = (text: string) => h("span", { class: "bar-label bar-group-label", "aria-hidden": "true" }, text);
-    const named = levelNames(world);
     findInput.before(
       label("Go"),
       h("button", { class: "ghost nav", title: "Back to the previous view (Alt+Left)", "aria-label": "Back", disabled: !go.back, onclick: () => api.back() }, "‹"),
@@ -509,24 +524,7 @@ export function createChrome(host: HTMLElement): Chrome {
     add(bar,
       sep(),
       total > 0 && label("Depth"),
-      // Up to five levels, each named by what it shows with how many: "Areas 4 · Parts 24 · Inside 59" (pick 9B).
-      // Deeper systems keep the stepper, saying the current level's name.
-      total > 0 && total < 5 &&
-        h(
-          "div",
-          { class: "segmented depth", role: "group", "aria-label": "Depth", title: "How far the system is opened ([ and ]). Links stay attached." },
-          named.map((n, i) =>
-            h("button", { class: `ghost${i === level ? " is-on" : ""}`, "aria-pressed": String(i === level), title: `${n.label}: ${n.count.toLocaleString("en")} shown ([ and ])`, onclick: () => api.explodeTo(i) }, n.label, h("small", {}, String(n.count))),
-          ),
-        ),
-      total >= 5 &&
-        h(
-          "div",
-          { class: "stepper", role: "group", "aria-label": "Depth", title: "Open the system one level at a time ([ and ]). Links stay attached." },
-          h("button", { class: "ghost", "aria-label": "One level less", disabled: level === 0, onclick: () => api.explodeTo(level - 1) }, "−"),
-          h("span", { class: "stepper-value", title: levelText }, `${named[level]?.label ?? levelText} ${named[level]?.count ?? ""}`),
-          h("button", { class: "ghost", "aria-label": "One level more", disabled: level >= total, onclick: () => api.explodeTo(level + 1) }, "+"),
-        ),
+      depthControl(api),
       sep(),
       label("Look"),
       trayButton(api, "look", () => fillLook(api), [h("i", { class: "swatch", "aria-hidden": "true" }), colour ? `Colour: ${colour}` : "Colour"], {

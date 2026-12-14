@@ -1,0 +1,101 @@
+// The page around an embedded map draws the story itself: `?embed=1&stories=page`.
+//
+// A portfolio page can list an atlas's stories in its own style, beside the frame, and
+// play one on the map. The map plays it exactly as the full viewer does (the camera,
+// the marker, the spotlight, the pace); only the Stories dock is left out, and the page
+// is told where the reader is instead. Messages go both ways with `postMessage`:
+//
+//   frame to page, `{ source: "codeatlas", ... }`:
+//     type "stories"  once the map is up: `stories`, each `{ id, name, summary, actor }`
+//     type "story"    after every change: a `Reading` (story/dock.ts) spread in, or `story: null`
+//   page to frame, `{ target: "codeatlas", ... }`:
+//     type "open"     `story` (an id), optional `chapter` (from 0) and `play` (true starts it playing)
+//     type "play" | "pause" | "next" | "back" | "close"
+//     type "chapter"  `chapter` (from 0; -1 is the whole route)
+//
+// Only messages from the page that holds the frame are read. What is sent out is what
+// the atlas already shows anyone who opens it: names, summaries and captions.
+import type { Api } from "../ui/api";
+import { isEmbedded } from "../ui/embed";
+import { storyDock } from "./dock";
+import { storiesOf } from "./model";
+
+/** Whether this embed was asked to leave the story to the page: `stories=page`. */
+export function storiesOnPage(href: string = location.href): boolean {
+  return isEmbedded(href) && new URL(href).searchParams.get("stories") === "page";
+}
+
+/** What the page may ask, checked: anything else is ignored. */
+export type Command =
+  | { type: "open"; story: string; chapter?: number; play?: boolean }
+  | { type: "play" | "pause" | "next" | "back" | "close" }
+  | { type: "chapter"; chapter: number };
+
+/** Read a message from the page as a command, or null when it is not one of ours or not well formed. */
+export function commandOf(data: unknown): Command | null {
+  if (!data || typeof data !== "object") return null;
+  const m = data as Record<string, unknown>;
+  if (m.target !== "codeatlas" || typeof m.type !== "string") return null;
+  const whole = (n: unknown) => typeof n === "number" && Number.isInteger(n);
+  switch (m.type) {
+    case "open":
+      if (typeof m.story !== "string" || !m.story) return null;
+      return { type: "open", story: m.story, ...(whole(m.chapter) ? { chapter: m.chapter as number } : {}), ...(m.play === true ? { play: true } : {}) };
+    case "chapter":
+      return whole(m.chapter) ? { type: "chapter", chapter: m.chapter as number } : null;
+    case "play":
+    case "pause":
+    case "next":
+    case "back":
+    case "close":
+      return { type: m.type };
+    default:
+      return null;
+  }
+}
+
+let stop: (() => void) | null = null;
+
+/** Talk to the page around the frame, when the address asks for it. Call once the Stories dock is mounted. */
+export function mountStoryHost(api: Api): void {
+  stop?.();
+  stop = null;
+  const dock = storyDock();
+  if (!storiesOnPage() || !dock || window.parent === window) return;
+  document.documentElement.classList.add("stories-on-page");
+  const post = (message: Record<string, unknown>) => window.parent.postMessage({ source: "codeatlas", ...message }, "*");
+  const stories = storiesOf(api.world).filter((s) => !s.guide);
+  post({ type: "stories", stories: stories.map((s) => ({ id: s.id, name: s.name, summary: s.summary, actor: s.actor })) });
+  let last = "";
+  const tell = () => {
+    const reading = dock.reading();
+    const message = reading ? { type: "story", ...reading } : { type: "story", story: null };
+    const text = JSON.stringify(message);
+    if (text === last) return;
+    last = text;
+    post(message);
+  };
+  const quiet = dock.onChange(tell);
+  const onMessage = (event: MessageEvent) => {
+    if (event.source !== window.parent) return;
+    const command = commandOf(event.data);
+    if (!command) return;
+    if (command.type === "open") {
+      if (!stories.some((s) => s.id === command.story)) return;
+      dock.open(command.story);
+      if (command.chapter != null) dock.chapter(command.chapter);
+      if (command.play) dock.play();
+    } else if (command.type === "chapter") dock.chapter(command.chapter);
+    else if (command.type === "play") dock.play();
+    else if (command.type === "pause") dock.pause();
+    else if (command.type === "next") dock.step(1);
+    else if (command.type === "back") dock.step(-1);
+    else dock.close();
+    tell();
+  };
+  window.addEventListener("message", onMessage);
+  stop = () => {
+    quiet();
+    window.removeEventListener("message", onMessage);
+  };
+}
