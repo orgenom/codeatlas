@@ -74,6 +74,11 @@ class Loading {
     line.textContent = seconds >= 3 ? `${note}${note ? " · " : ""}${seconds} s` : note;
   }
 
+  /** Match the map's theme once it is known: light for a light theme, dark (as the page opens) otherwise. */
+  tone(dark: boolean): void {
+    this.element().classList.toggle("loading-light", !dark);
+  }
+
   /** The map is up: fade the bar out. */
   done(): void {
     this.times.push({ label: "done", at: Math.round(performance.now()) });
@@ -100,8 +105,11 @@ export const loading = new Loading();
 export async function fetchTextWithProgress(url: string, onProgress: (received: number, total: number | null) => void): Promise<string> {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`${url}: ${response.status} ${response.statusText}`);
+  // Content-Length counts the bytes sent. A compressed response (gzip, br) is read here decompressed, so
+  // its length is no total for what arrives ("367 kB of 121 kB"): then only what has arrived is said.
   const length = Number(response.headers.get("content-length"));
-  const total = Number.isFinite(length) && length > 0 ? length : null;
+  const encoding = (response.headers.get("content-encoding") ?? "identity").trim().toLowerCase();
+  const sent = Number.isFinite(length) && length > 0 && encoding === "identity" ? length : null;
   if (!response.body) return response.text();
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
@@ -112,7 +120,8 @@ export async function fetchTextWithProgress(url: string, onProgress: (received: 
     if (done) break;
     received += value.byteLength;
     pieces.push(decoder.decode(value, { stream: true }));
-    onProgress(received, total);
+    // A proxy can drop Content-Encoding and keep the compressed length: a total already passed is no total.
+    onProgress(received, sent != null && received <= sent ? sent : null);
   }
   pieces.push(decoder.decode());
   return pieces.join("");

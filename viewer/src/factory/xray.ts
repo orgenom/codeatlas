@@ -117,6 +117,8 @@ export function factoryDress(x: XCard): Dress {
               const t = 0.04;
               const bars: [number, number, number, number][] = [[r.x + r.w / 2, z0 + t / 2, r.w, t], [r.x + r.w / 2, z0 + d - t / 2, r.w, t], [r.x + t / 2, z0 + d / 2, t, d], [r.x + r.w - t / 2, z0 + d / 2, t, d]];
               bars.forEach(([bx, bz, w, dd], n) => push({ kind: "box", key: key(`board:edge:${n}`), ref: own, center: [bx, surface + 0.022, bz], size: [w, 0.006, dd], color: SAFETY, opacity: 1 }));
+              // The words go on the board, over its frame (0.025 up), not on the floor under it.
+              return 0.025;
             }
           : undefined,
     },

@@ -159,8 +159,13 @@ export interface Dress {
   laneEnd(card: Card, k: string, x: number, z: number, y: number, ref: DataRef): void;
   /** How routes turn: at 45 degrees (copper) or square (paint). */
   bends: 45 | 90;
-  /** For a part nobody measured: draw the part itself, and anything behind its words (a notice board). */
-  plain: { showPart: boolean; backing?(card: Card, r: Rect, height: number): void };
+  /**
+   * For a part nobody measured: draw the part itself, and anything behind its words (a notice board).
+   * `backing` returns how high its top stands over the card's surface: the words, rows and lights are
+   * printed on that top, never under it (prints are drawn without writing depth, so a print a hair below
+   * a solid top is hidden or torn, more so from far away).
+   */
+  plain: { showPart: boolean; backing?(card: Card, r: Rect, height: number): number };
   /** What each kind of spot is called in the key: links, notes, files, parts. */
   keyWords: Record<"links" | "notes" | "files" | "parts", string>;
 }
@@ -383,27 +388,28 @@ export function liftedCard(ctx: LayerContext, id: string, floors: Floor[], dress
     // Nothing measured, or nothing inside: the part itself, as on the map, and what the atlas says of it under it.
     const r = inset(whole, 0.16);
     const tall = dress.plain.showPart ? Math.min(1.3, r.d * 0.45) : 0;
-    dress.plain.backing?.(card, r, tall);
+    // What the words stand on: the card's surface, or the top of the dress's backing.
+    const on = surface + (dress.plain.backing?.(card, r, tall) ?? 0);
     if (dress.plain.showPart) card.drawPart("self", own, id, { x: r.x + 0.15, z: r.z + 0.1, w: r.w - 0.3, d: tall - 0.1 }, Math.min(0.6, tall));
     let at = r.z + tall + 0.25;
     citedShown.forEach((floor, i) => {
       if (floor.kind !== "file") return;
       const ref: DataRef = { type: "file", id, index: -1 - floor.index };
       const lines = floor.file.loc > 1 ? ` · ${floor.file.loc.toLocaleString("en")} lines` : "";
-      push({ kind: "print", key: key(`file:${i}:name`), ref, at: [r.x + 0.06, surface + 0.006, at], text: `${floor.file.path}${lines}`, height: 0.15, width: r.w - 0.12, color: SILK, opacity: 0.9, mono: true });
-      row(`file:${i}`, ref, r.x, r.x + r.w, at, 0.22, surface + 0.003, 0.1);
+      push({ kind: "print", key: key(`file:${i}:name`), ref, at: [r.x + 0.06, on + 0.006, at], text: `${floor.file.path}${lines}`, height: 0.15, width: r.w - 0.12, color: SILK, opacity: 0.9, mono: true });
+      row(`file:${i}`, ref, r.x, r.x + r.w, at, 0.22, on + 0.003, 0.1);
       spots.add("files");
       at += 0.24;
     });
     if (floors.length > citedShown.length) {
-      push({ kind: "print", key: key("file:more"), ref: own, at: [r.x + 0.06, surface + 0.006, at], text: `and ${floors.length - citedShown.length} more cited`, height: 0.12, width: r.w - 0.12, color: faint, opacity: 0.85, mono: true });
+      push({ kind: "print", key: key("file:more"), ref: own, at: [r.x + 0.06, on + 0.006, at], text: `and ${floors.length - citedShown.length} more cited`, height: 0.12, width: r.w - 0.12, color: faint, opacity: 0.85, mono: true });
       at += 0.24;
     }
-    if (citedShown.length) push({ kind: "print", key: key("file:said"), ref: own, at: [r.x + 0.06, surface + 0.006, at - 0.06], text: "cited · not measured", height: 0.11, width: r.w - 0.12, color: faint, opacity: 0.85, mono: true });
+    if (citedShown.length) push({ kind: "print", key: key("file:said"), ref: own, at: [r.x + 0.06, on + 0.006, at - 0.06], text: "cited · not measured", height: 0.11, width: r.w - 0.12, color: faint, opacity: 0.85, mono: true });
     at += citedShown.length ? 0.25 : 0;
     // What it is for, then its notes, each behind its light.
     const line = (k: string, text: string, indent: number, ref: DataRef, opacity: number) => {
-      push({ kind: "print", key: key(k), ref, at: [r.x + 0.08 + indent, surface + 0.006, at], text, height: 0.19, width: r.w - 0.16 - indent, color: SILK, opacity });
+      push({ kind: "print", key: key(k), ref, at: [r.x + 0.08 + indent, on + 0.006, at], text, height: 0.19, width: r.w - 0.16 - indent, color: SILK, opacity });
       at += LINE;
     };
     about.forEach((text, n) => line(`about:${n}`, text, 0, own, 0.92));
@@ -411,7 +417,7 @@ export function liftedCard(ctx: LayerContext, id: string, floors: Floor[], dress
     said.forEach((lines, n) => {
       if (at + lines.length * LINE > r.z + r.d + 0.1) return;
       written.add(n);
-      led(n, r.x + 0.14, surface, at);
+      led(n, r.x + 0.14, on, at);
       lines.forEach((text, k) => line(`note:${n}:${k}`, text, 0.22, { type: "entity", id, part: "pip", index: n }, 0.85));
     });
   } else if (symbolMode) {

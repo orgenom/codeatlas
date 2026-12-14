@@ -193,6 +193,7 @@ export class App {
     if (typeof saved.stats === "boolean") preferences.stats = saved.stats;
 
     const state = initialState(preferences);
+    loading.tone(themes.getOr(state.theme, "dark").dark !== false);
     const count = (n: number, one: string) => `${n.toLocaleString("en")} ${one}${n === 1 ? "" : "s"}`;
     const size = `${count(atlas.entities.length, "part")}, ${count(atlas.relationships?.length ?? 0, "link")}`;
     await loading.step("Building the model", 0.4, size);
