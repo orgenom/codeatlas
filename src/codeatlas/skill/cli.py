@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from .profile import ProfileError, install, load_profile, profiles
 
+if TYPE_CHECKING:
+    from ..commands import CliContext
 
-def register(sub: Any) -> None:
+
+def register(sub: Any, ctx: CliContext) -> None:
     def cmd_skill(args: argparse.Namespace) -> int:
         if args.action == "list":
             for name, profile in sorted(profiles().items()):

@@ -6,7 +6,7 @@ import argparse
 import json
 import sys
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from .apply import apply_answers
 from .cost import PriceTable, measure, plan_cost, spent
@@ -16,6 +16,9 @@ from .rank import git_churn
 from .runners import runners
 from .skeleton import Skeleton
 from .store import Store, Usage, parse_answer
+
+if TYPE_CHECKING:
+    from ...commands import CliContext
 
 CONFIG = "config.json"
 
@@ -200,7 +203,7 @@ def cmd_report(args: argparse.Namespace) -> int:
     return 0
 
 
-def register(sub: Any) -> None:
+def register(sub: Any, ctx: CliContext) -> None:
     """Add ``lazy`` and its sub-commands to the ``codeatlas`` parser."""
     lazy = sub.add_parser(
         "lazy", help="Explore a huge codebase on a token budget, one folder at a time."

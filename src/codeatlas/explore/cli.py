@@ -6,12 +6,10 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from ..ownership import Owners
-from ..vocab import Registry
 from .assemble import AssembleError, assemble
 from .check import run_check
 from .cite import CiteError, find_lines
@@ -27,14 +25,10 @@ from .surveytext import View, sections, select
 from .surveytext import render as render_survey
 from .workspace import Workspace
 
-Roots = Callable[[list[str]], dict[str, Path]]
+if TYPE_CHECKING:
+    from ..commands import CliContext
+
 SOURCES_FRAGMENT = "00-sources.json"
-
-
-def _all_roots(args: argparse.Namespace, parse: Roots) -> dict[str, Path]:
-    roots = dict(Workspace.load(args.work).roots) if getattr(args, "work", None) else {}
-    roots.update(parse(args.root))
-    return roots
 
 
 def _survey_json(result: dict[str, Any], args: argparse.Namespace) -> dict[str, Any]:
@@ -93,11 +87,11 @@ def _source_entry(source_id: str, result: dict[str, Any]) -> dict[str, Any]:
     return {**entry, "ignore": [], "depth": "package"}
 
 
-def register(sub: Any, parse_roots: Roots, registry_for: Callable[[Any], Registry]) -> None:
+def register(sub: Any, ctx: CliContext) -> None:
     """Add the exploration commands to the ``codeatlas`` parser."""
 
     def cmd_init(args: argparse.Namespace) -> int:
-        roots = parse_roots(args.root)
+        roots = ctx.roots(args.root)
         if not roots:
             raise SystemExit("Pass at least one --root <source-id>=<folder>.")
         if args.from_ and args.previous:
@@ -202,7 +196,7 @@ def register(sub: Any, parse_roots: Roots, registry_for: Callable[[Any], Registr
 
     def cmd_survey(args: argparse.Namespace) -> int:
         work = Workspace.load(args.workdir) if args.workdir else None
-        roots = {**(work.roots if work else {}), **parse_roots(args.root)}
+        roots = {**(work.roots if work else {}), **ctx.roots(args.root)}
         if args.source:
             roots = {k: v for k, v in roots.items() if k in args.source}
         if not roots:
@@ -283,8 +277,8 @@ def register(sub: Any, parse_roots: Roots, registry_for: Callable[[Any], Registr
             work = Workspace.load(args.work)
             surveys = {sid: s for sid in work.roots if (s := work.read_survey(sid))}
             proposed = work.proposed_files()
-        result = run_check(args.file, roots=_all_roots(args, parse_roots),
-                           registry=registry_for(args), thresholds=thresholds,
+        result = run_check(args.file, roots=ctx.work_roots(args),
+                           registry=ctx.registry(args), thresholds=thresholds,
                            surveys=surveys, proposed=proposed)  # fmt: skip
         if args.format == "json":
             print(json.dumps(result.to_dict(), indent=2))
@@ -337,7 +331,7 @@ def register(sub: Any, parse_roots: Roots, registry_for: Callable[[Any], Registr
         return 0 if report.ok and not problems else 1
 
     def cmd_cite(args: argparse.Namespace) -> int:
-        found = _all_roots(args, parse_roots)
+        found = ctx.work_roots(args)
         if args.source not in found:
             raise SystemExit(f"No folder for source '{args.source}'. Pass --work or --root.")
         file = found[args.source] / args.path
@@ -475,7 +469,7 @@ def register(sub: Any, parse_roots: Roots, registry_for: Callable[[Any], Registr
     g.add_argument("name", nargs="?")
     g.set_defaults(func=cmd_guide)
 
-    register_lazy(sub)
+    register_lazy(sub, ctx)
 
     c = sub.add_parser("check", help="Say whether an atlas is finished: validation plus the gates.")
     c.add_argument("file", type=Path)
@@ -484,8 +478,6 @@ def register(sub: Any, parse_roots: Roots, registry_for: Callable[[Any], Registr
     c.add_argument("--min-evidence", type=float, default=Thresholds.min_evidence)
     c.add_argument("--format", choices=("text", "json"), default="text")
     c.add_argument("--verbose", "-v", action="store_true", help="Also list info-level findings.")
-    c.add_argument(
-        "--pack", action="append", metavar="DIR", help="Load an extra vocabulary pack folder."
-    )
+    ctx.add_pack(c)
     roots(c)
     c.set_defaults(func=cmd_check)

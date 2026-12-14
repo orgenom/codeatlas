@@ -18,6 +18,7 @@ Everything CodeAtlas looks up by name is a registry, on both sides, and each can
 | `codeatlas.survey.sections` | sections of the survey's text (`@section`) | |
 | `codeatlas.team.sections` | tables read from `team.toml` (`@section`) | [team.md](team.md) |
 | `codeatlas.lazy.digesters`, `.signals`, `.runners`, `.facts` | the lazy pipeline's file digests, ranking signals, model runners and build-system facts | [lazy.md](lazy.md) |
+| `codeatlas.commands` | subcommands of `codeatlas`: `register(sub, ctx)` | [A command](#a-command) |
 
 An entry point names a module that registers its parts with the decorator as it is imported (`mine = "my_package.checks"`), or, for a registry of named things, the thing itself under the entry point's name (`plantuml = "my_package:plantuml"` in `codeatlas.exporters`). A plugin that fails to load is reported by `codeatlas plugins` and exits it with 1.
 
@@ -522,6 +523,27 @@ def owners(ctx: GateContext) -> GateResult:
 ```
 
 Expose the module through `codeatlas.gates`. `codeatlas check` then refuses to say an atlas is done until it passes. A gate that has something worth a look but nothing that blocks returns `passed=True` with `warnings=[...]`; `check` prints it as `WARN`. The built-in `health` gate works this way for dependency loops.
+
+## A command
+
+Every group of `codeatlas` subcommands is added the same way, built-ins included: a function `register(sub, ctx)` that adds its parsers to `sub` (argparse's subparsers). `ctx` is a `codeatlas.commands.CliContext`, which reads and adds the options commands share, so `--root`, `--work` and `--pack` mean the same thing in yours:
+
+```python
+# my_package/cli.py
+def register(sub, ctx):
+    p = sub.add_parser("owners", help="List the packages with no owner.")
+    p.add_argument("file")
+    ctx.add_roots(p)  # --root ID=PATH, --work WORKDIR
+    ctx.add_pack(p)   # --pack DIR
+    p.set_defaults(func=lambda args: run(args.file, ctx.work_roots(args), ctx.registry(args)))
+```
+
+```toml
+[project.entry-points."codeatlas.commands"]
+owners = "my_package.cli:register"
+```
+
+`func` gets the parsed arguments and returns the exit code. Plugin groups come after the built-in ones in `codeatlas --help`, and one that fails to load is left out and named by `codeatlas plugins` instead of breaking the command line.
 
 ## Changing the format itself
 

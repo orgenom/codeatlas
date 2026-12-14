@@ -12,6 +12,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from ..commands import CONTEXT, CliContext
+
 
 def _load(path: Path) -> dict[str, Any]:
     try:
@@ -44,9 +46,7 @@ def _home_files(doc: dict[str, Any], roots: dict[str, Path]) -> dict[str, list[s
 
 
 def _roots(args: argparse.Namespace) -> dict[str, Path]:
-    from ..cli import _work_roots
-
-    return _work_roots(args)
+    return CONTEXT.work_roots(args)
 
 
 def cmd_team(args: argparse.Namespace) -> int:
@@ -204,8 +204,6 @@ def cmd_publish(args: argparse.Namespace) -> int:
         raise SystemExit(
             "publish needs an atlas file and --out <folder>, or --one-file (or --ci github)."
         )
-    from ..cli import _registry
-
     done = publish(
         PublishOptions(
             atlas=Path(args.file),
@@ -216,7 +214,7 @@ def cmd_publish(args: argparse.Namespace) -> int:
             title=args.title,
             one_file=args.one_file,
         ),
-        _registry(args),
+        CONTEXT.registry(args),
     )
     for line in done.problems:
         print(f"problem: {line}")
@@ -235,10 +233,8 @@ def cmd_publish(args: argparse.Namespace) -> int:
     return 0
 
 
-def register(sub: argparse._SubParsersAction) -> None:  # pyright: ignore[reportPrivateUsage]
-    def roots(p: argparse.ArgumentParser) -> None:
-        p.add_argument("--root", action="append", default=[], metavar="ID=PATH")
-        p.add_argument("--work", metavar="WORKDIR", help="Take local roots from a work folder.")
+def register(sub: Any, ctx: CliContext) -> None:
+    roots = ctx.add_roots
 
     tm = sub.add_parser(
         "team",
@@ -300,7 +296,5 @@ def register(sub: argparse._SubParsersAction) -> None:  # pyright: ignore[report
         choices=("github", "cloudflare"),
         help="Print a CI workflow that keeps the site fresh.",
     )
-    pu.add_argument(
-        "--pack", action="append", metavar="DIR", help="Load an extra vocabulary pack folder."
-    )
+    ctx.add_pack(pu)
     pu.set_defaults(func=cmd_publish)

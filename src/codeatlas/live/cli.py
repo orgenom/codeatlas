@@ -16,9 +16,12 @@ import sys
 import time
 import urllib.request
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from .config import ConfigError
+
+if TYPE_CHECKING:
+    from ..commands import CliContext
 
 
 def _hub(args: argparse.Namespace) -> Any:
@@ -261,7 +264,7 @@ def cmd_adapters(args: argparse.Namespace) -> int:
     return 0
 
 
-def register(sub: Any) -> None:
+def register(sub: Any, ctx: CliContext) -> None:
     live = sub.add_parser(
         "live", help="Live data on the map: demo traffic, checks, snapshots, runtime hints."
     )

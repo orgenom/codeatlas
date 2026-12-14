@@ -29,6 +29,7 @@ MODULES = (
     "codeatlas.skill.profile",
     "codeatlas.team.knowledge",
     "codeatlas.textexport",
+    "codeatlas.commands",
 )
 
 #: Registries with no entry point group of their own, and why.

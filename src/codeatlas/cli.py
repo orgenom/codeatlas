@@ -9,42 +9,20 @@ import sys
 from collections.abc import Sequence
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 from . import ATLAS_VERSION, __version__
+from .commands import CONTEXT, CliContext, add_commands
 from .coverage import measure, percent_text
 from .model import Atlas
 from .schema_export import DOCUMENTS, default_path, render_schema
 from .validate import Options, validate_file
 from .validate.overlay import is_overlay, validate_overlay_file
-from .vocab import PackError, Registry, load_registry
 
-
-def _roots(pairs: Sequence[str]) -> dict[str, Path]:
-    roots: dict[str, Path] = {}
-    for pair in pairs:
-        ident, sep, path = pair.partition("=")
-        if not sep:
-            raise SystemExit(f"--root expects <source-id>=<path>, got '{pair}'")
-        roots[ident] = Path(path).expanduser()
-    return roots
-
-
-def _work_roots(args: argparse.Namespace) -> dict[str, Path]:
-    """Roots from a work folder, overridden by any ``--root`` given directly."""
-    roots: dict[str, Path] = {}
-    if getattr(args, "work", None):
-        from .explore.workspace import Workspace
-
-        roots.update(Workspace.load(args.work).roots)
-    roots.update(_roots(args.root))
-    return roots
-
-
-def _registry(args: argparse.Namespace) -> Registry:
-    try:
-        return load_registry(args.pack or [])
-    except PackError as exc:
-        raise SystemExit(f"Could not load pack: {exc}") from exc
+# The shared option readers, under the names the commands below use.
+_roots = CONTEXT.roots
+_work_roots = CONTEXT.work_roots
+_registry = CONTEXT.registry
 
 
 def cmd_validate(args: argparse.Namespace) -> int:
@@ -350,12 +328,13 @@ def build_parser() -> argparse.ArgumentParser:
         "every command. Same as naming it in CODEATLAS_ECOSYSTEMS.",
     )  # fmt: skip
     sub = parser.add_subparsers(dest="command", required=True)
+    add_commands(sub)
+    return parser
 
-    def packs(p: argparse.ArgumentParser) -> None:
-        p.add_argument(
-            "--pack", action="append", metavar="DIR",
-            help="Load an extra vocabulary pack folder (kinds, aspects, shapes).",
-        )  # fmt: skip
+
+def register_core(sub: Any, ctx: CliContext) -> None:
+    """The commands on an atlas file itself: validate, view, health, schema and the rest."""
+    packs = ctx.add_pack
 
     v = sub.add_parser(
         "validate", help="Check atlas and overlay files against the schema and vocabulary."
@@ -537,10 +516,8 @@ def build_parser() -> argparse.ArgumentParser:
     pl.add_argument("--format", choices=("text", "json"), default="text")
     pl.set_defaults(func=cmd_plugins)
 
-    from .team.cli import register as register_team
 
-    register_team(sub)
-
+def register_export(sub: Any, ctx: CliContext) -> None:
     from .textexport import exporters
 
     ex = sub.add_parser(
@@ -553,19 +530,6 @@ def build_parser() -> argparse.ArgumentParser:
     ex.add_argument("--entity", help="Entity id, for mermaid-lifecycle.")
     ex.add_argument("--out")
     ex.set_defaults(func=cmd_export)
-
-    from .evaluate.cli import register as register_eval
-    from .explore.cli import register as register_explore
-    from .explore.ecosystem_cli import register as register_ecosystem
-    from .live.cli import register as register_live
-    from .skill.cli import register as register_skill
-
-    register_explore(sub, _roots, _registry)
-    register_live(sub)
-    register_skill(sub)
-    register_ecosystem(sub)
-    register_eval(sub, _roots, _registry)
-    return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:

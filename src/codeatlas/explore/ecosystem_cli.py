@@ -5,9 +5,12 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from .ecosystems import PackError, ecosystems
+
+if TYPE_CHECKING:
+    from ..commands import CliContext
 
 
 def _new(args: argparse.Namespace) -> int:
@@ -60,7 +63,7 @@ def _list(args: argparse.Namespace) -> int:
     return 0
 
 
-def register(sub: Any) -> None:
+def register(sub: Any, ctx: CliContext) -> None:
     eco = sub.add_parser(
         "ecosystem",
         help="Write an ecosystem pack: what a stack's files mean to the survey.",

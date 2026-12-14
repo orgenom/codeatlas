@@ -104,3 +104,39 @@ def test_plugins_report_lists_the_built_ins() -> None:
     assert "claude" in rows["skill profile"]["entries"]
     assert "python" in rows["ecosystem pack"]["entries"]
     assert rows["check"]["entries"]
+
+
+def test_command_groups_keep_their_order_and_a_plugin_can_add_one() -> None:
+    from codeatlas.cli import build_parser, main
+    from codeatlas.commands import COMMANDS, CliContext
+
+    assert COMMANDS.names()[:8] == [
+        "core", "team", "export", "explore", "live", "skill", "ecosystem", "eval"
+    ]  # fmt: skip
+    seen: list[dict[str, object]] = []
+
+    def register(sub: object, ctx: CliContext) -> None:
+        p = sub.add_parser("probe")  # type: ignore[attr-defined]
+        p.add_argument("file")
+        ctx.add_roots(p)
+        ctx.add_pack(p)
+
+        def run(args: object) -> int:
+            seen.append({"file": args.file, "roots": ctx.work_roots(args)})  # type: ignore[attr-defined]
+            return 7
+
+        p.set_defaults(func=run)
+
+    with COMMANDS.isolated():
+        COMMANDS.register("probe", register)
+        assert "probe" in build_parser().format_help()
+        assert main(["probe", "a.json", "--root", "app=src"]) == 7
+    assert seen == [{"file": "a.json", "roots": {"app": Path("src")}}]
+    assert "probe" not in build_parser().format_help()
+
+
+def test_context_rejects_a_root_without_an_id() -> None:
+    from codeatlas.commands import CONTEXT
+
+    with pytest.raises(SystemExit, match="--root expects"):
+        CONTEXT.roots(["src"])
