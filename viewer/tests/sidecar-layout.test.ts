@@ -11,8 +11,8 @@ describe("the layout a sidecar asks for", () => {
     expect(savedLayout({ strategy: "factory", layouts: LAYOUTS_VERSION })).toBe("factory");
   });
 
-  it("keeps any other layout, old or new", () => {
-    expect(savedLayout({ strategy: "constellation" })).toBe("constellation");
+  it("keeps any other layout, old or new (a plugin's too; the app drops one it does not have)", () => {
+    expect(savedLayout({ strategy: "blueprint" })).toBe("blueprint");
     expect(savedLayout({ strategy: "circuit", layouts: LAYOUTS_VERSION })).toBe("circuit");
   });
 

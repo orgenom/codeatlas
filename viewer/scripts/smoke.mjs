@@ -288,7 +288,7 @@ try {
   await page.evaluate((show) => window.codeatlas.debug().store.set({ motion: true, show: new Set(show) }), showBefore);
 
   // Switching layout keeps everything on screen.
-  for (const [strategy, mode] of [["districts", "ground"], ["constellation", "space"], ["circuit", "ground"], ["factory", "ground"]]) {
+  for (const [strategy, mode] of [["circuit", "ground"], ["factory", "ground"]]) {
     await page.evaluate((s) => window.codeatlas.debug().store.set({ strategy: s }), strategy);
     await settle(900);
     check(`the ${strategy} layout renders`, (await page.evaluate(() => window.codeatlas.debug().frame().mode)) === mode);
@@ -354,8 +354,8 @@ try {
   const pipCard = await page.locator(".card").innerText().catch(() => "");
   check("clicking a note's pip shows the note with its sources", pipCard.length > 20 && /source/i.test(pipCard), pipCard.replace(/\n/g, " / ").slice(0, 120));
 
-  // Opening up a part (round 14): the neighbours go to glass and Esc steps back a layer at a time. (The tiny
-  // atlas asks for the factory layout, whose X-ray has no tray: the circuit's key and tab are unit-tested.)
+  // Opening up a part (round 14): the neighbours go to glass and Esc steps back a layer at a time. (The card's
+  // key and tabs are unit-tested for both layouts.)
   const opened = await page.evaluate((id) => {
     const d = window.codeatlas.debug();
     d.api.xray(id);
@@ -372,6 +372,9 @@ try {
   const after = await page.evaluate(() => window.codeatlas.debug().store.state.xray);
   check("Esc puts away the card first, then the opened part", stillOpen !== null && after === null, JSON.stringify({ stillOpen, after }));
 
+  // Opening a part can move the camera: let it ease back, then look again before aiming at a crate.
+  await settle(1500);
+  found = { ...found, ...(await sweep()) };
   await page.mouse.click(found["edge.crate"].x, found["edge.crate"].y);
   await settle();
   const played = await page.evaluate(() => window.codeatlas.debug().store.state.flow);

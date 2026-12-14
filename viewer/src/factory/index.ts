@@ -18,6 +18,7 @@ import { overhead, roller } from "./belt";
 import { bay, building, yard } from "./floors";
 import { layoutFactory } from "./footprint";
 import { FACTORY } from "./knobs";
+import { XCARD } from "./xray";
 import { arm, bin, board, container, gatehouse, sorter, totes, worker } from "./items";
 import { cabinet, clock, crate, dock, machine, main, racks, shed, tanks, truck } from "./parts";
 import { factorySkin } from "./skin";
@@ -50,6 +51,8 @@ shapes
 
 skins.register("factory", factorySkin);
 knobs.register("factory", FACTORY);
+// How a part opens up (factory/xray.ts): its own knobs, so the x-ray tuner page can change them alone.
+knobs.register("factory-xray", XCARD);
 
 /** What `FACTORY.route = "aisles"` asks of the conveyor router: stay out of other halls, gather, turn less. */
 export const AISLES = { turn: 7, shared: 1.1, bundle: 0.85, foreign: 0.9 };
@@ -76,3 +79,4 @@ strategies.register("factory", {
 });
 
 export { FACTORY, PICKED, SUGGESTED, TODAY } from "./knobs";
+export { XCARD, XCARD_PICKED, XCARD_SUGGESTED, XCARD_TODAY } from "./xray";

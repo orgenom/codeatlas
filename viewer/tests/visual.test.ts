@@ -201,7 +201,7 @@ describe("a chip with its lid off", () => {
     expect(share({ x: 0, z: 0, w: 1, d: 1 }, [])).toEqual([]);
   });
 
-  it("opens above the part on a board, where the factory stacks floors, with the same refs", () => {
+  it("opens above the part on a board, and the factory on its own lifted floor, with the same refs", () => {
     const world = tinyWorld();
     const id = [...world.entities.values()].find((e) => !e.children.length && (world.files.get(e.id)?.length ?? 0) > 1)?.id ?? [...world.entities.values()].find((e) => !e.children.length && (e.raw.source?.length ?? 0) > 0)!.id;
     const open = openToLevel(world, 9);
@@ -210,7 +210,7 @@ describe("a chip with its lid off", () => {
     const floor = at("factory").extras.filter((e) => e.key.startsWith(`xray:${id}:`));
     expect(board.some((e) => e.key === `xray:${id}:tray`)).toBe(true);
     expect(board.some((e) => e.key === `xray:${id}:lid`)).toBe(true);
-    expect(floor.some((e) => e.key === `xray:${id}:tray`)).toBe(false);
+    expect(floor.some((e) => e.key === `xray:${id}:tray`)).toBe(true);
     // The same files answer in both.
     const files = (list: typeof board) => [...new Set(list.filter((e) => e.kind === "box" && e.ref.type === "file").map((e) => e.ref.index))].sort();
     expect(files(board)).toEqual(files(floor));

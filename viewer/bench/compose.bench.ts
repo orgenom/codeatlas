@@ -26,7 +26,7 @@ const args = process.argv.slice(2);
 const budget = args.includes("--budget");
 const sizes = args.filter((a) => /^\d+$/.test(a)).map(Number);
 const only = args.filter((a) => /^[a-z]+$/.test(a));
-const layouts = only.length ? only : ["factory", "circuit", "constellation", "districts"];
+const layouts = only.length ? only : ["factory", "circuit"];
 
 // Count time spent inside the router, separately from the rest of compose.
 let routeMs = 0;

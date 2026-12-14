@@ -532,7 +532,7 @@ export const scenarios = [
       const mid = await free(ctx);
       const turning = (what) => ctx.measure("Looks", `turn with ${what}`, "move", () => drag(ctx, "right", mid, { x: mid.x + 300, y: mid.y + 30 }));
       const set = (patch) => ctx.d((d, patch) => (d.store.set(patch), d.store.flush()), patch);
-      for (const strategy of await ctx.d(() => [...document.querySelectorAll("select option")].map((o) => o.value).filter((v) => ["factory", "circuit", "city", "layers", "constellation", "floor"].includes(v)))) {
+      for (const strategy of await ctx.d(() => [...document.querySelectorAll("select option")].map((o) => o.value).filter((v) => ["factory", "circuit"].includes(v)))) {
         await ctx.measure("Looks", `layout: ${strategy}`, "press", () => set({ strategy }), { settle: 600, cap: 60000 });
         await turning(`layout ${strategy}`);
       }

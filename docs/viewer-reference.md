@@ -11,9 +11,7 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | Name | Label | Default | Mode | Routing | Skin | What it does |
 |---|---|---|---|---|---|---|
 | `factory` | Factory |  | ground | `conveyor` | `factory` | A production line. Work enters on the left and moves right, station to station, on belts. |
-| `constellation` | Constellation |  | space | `stream` | `sky` | A night sky. The repository is a spiral galaxy, each area a star cluster in its own nebula, each part a star or a body for its kind, and links run as star streams. |
 | `circuit` | Circuit | yes | ground | `trace` | `circuit` | Electronics. Each repository is a circuit board, packages are zones on it, modules are chips, and links are traces. A link that leaves a board becomes a cable. |
-| `districts` | Districts |  | ground | `direct` |  | A ground plane, like a city. Containers are plates and code stands on them. |
 
 ## Camera schemes
 
@@ -41,7 +39,6 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | Name | Used by | Restyles |
 |---|---|---|
 | `factory` | `factory` | entities, links |
-| `sky` | `constellation` | entities, links |
 | `circuit` | `circuit` | entities, links, groups |
 
 ## Layers
@@ -137,7 +134,7 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 
 | Name | Label | View state | Default | Choices |
 |---|---|---|---|---|
-| `layout` | Layout | `strategy` | `circuit` | `factory`, `constellation`, `circuit`, `districts` |
+| `layout` | Layout | `strategy` | `circuit` | `factory`, `circuit` |
 | `camera` | Camera | `camera` | `map` | `map`, `free`, `orbit` |
 | `theme` | Theme | `theme` | `dark` | `dark`, `light` |
 | `labels` | Name pins | `labels` | `few` | `off`, `few`, `more` |
@@ -226,19 +223,6 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | `bay` | enclosure | no, drawn by a skin |  |
 | `roller` | connector | no, drawn by a skin |  |
 | `overhead` | connector | no, drawn by a skin |  |
-| `star` | node | no, drawn by a skin |  |
-| `planet` | node | no, drawn by a skin |  |
-| `portal` | node | no, drawn by a skin |  |
-| `fargalaxy` | node | no, drawn by a skin |  |
-| `station` | node | no, drawn by a skin |  |
-| `nova` | node | no, drawn by a skin |  |
-| `blackhole` | node | no, drawn by a skin |  |
-| `moon` | node | no, drawn by a skin |  |
-| `cluster` | node | no, drawn by a skin |  |
-| `beacon-star` | node | no, drawn by a skin |  |
-| `nebula` | enclosure | no, drawn by a skin |  |
-| `galaxy` | enclosure | no, drawn by a skin |  |
-| `starstream` | connector | no, drawn by a skin |  |
 | `chip` | node | no, drawn by a skin |  |
 | `smd` | node | no, drawn by a skin |  |
 | `memory` | node | no, drawn by a skin |  |
@@ -311,7 +295,7 @@ The smaller registries a shape, layout or plugin draws on.
 
 | Registry | Where | Entries |
 |---|---|---|
-| Routers (how links are routed) | `src/layout/routing.ts` | `direct` (`districts`), `conveyor` (`factory`), `stream` (`constellation`), `trace` (`circuit`) |
+| Routers (how links are routed) | `src/layout/routing.ts` | `direct`, `conveyor` (`factory`), `trace` (`circuit`) |
 | Scales (metric to param) | `src/style/scales.ts` | `linear`, `sqrt`, `log`, `categorical` |
 | Surfaces (materials) | `src/shapes/surfaces.ts` | `solid`, `striped`, `wireframe`, `hologram`, `glass` |
 | Animations | `src/shapes/animations.ts` | `none`, `pulse`, `spin`, `bob` |

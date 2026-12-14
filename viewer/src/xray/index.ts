@@ -49,7 +49,8 @@ function compose(ctx: LayerContext): { extras: FrameExtra[] } {
   const floors = floorsOf(world, id).slice(0, MAX_FLOORS);
   // A layout's own style also draws a thing with nothing inside: it may still have something to say about it.
   const style = xrayStyles.get(state.strategy);
-  if (style) return { extras: style(ctx, id, floors) };
+  const drawn = style?.(ctx, id, floors);
+  if (drawn) return { extras: drawn };
   if (!floors.length) return { extras: [] };
   const token = (name: string) => tokens[name] ?? "#888888";
   const calm = mixHex(token("muted"), token("surface"), 0.35);

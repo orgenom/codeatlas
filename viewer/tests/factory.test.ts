@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { line } from "../src/layout/line";
 import { routers, type RouteBox } from "../src/layout/routing";
 import "../src/layout/strategies";
-import type { ArrangeContext, Directed, Item, Vec3 } from "../src/layout/types";
+import { grid } from "../src/layout/arrangements";
+import { runLayout } from "../src/layout/engine";
+import { strategies, type ArrangeContext, type Directed, type Item, type Vec3 } from "../src/layout/types";
 import { computeFlows } from "../src/view/affinity";
 import { compose } from "../src/view/compose";
 import { initialState } from "../src/view/state";
@@ -154,8 +156,17 @@ describe("the conveyor router", () => {
 
   it("draws links direct in a layout without a router", () => {
     const world = tinyWorld();
-    // The constellation has its own router now (star streams, tests/constellation.test.ts); districts has none.
-    const frame = compose(world, initialState({ open: defaultOpen(world), strategy: "districts" }), { seed: 7, pinned: new Map() });
+    // Both built-in layouts route their links, so a plugin's plain layout stands in.
+    if (!strategies.has("plain-test")) {
+      strategies.register("plain-test", {
+        label: "Plain",
+        description: "A grid on the ground, no router.",
+        mode: "ground",
+        viewFrom: [0.6, 0.8, 1],
+        layout: (input) => runLayout(input, { mode: "ground", arrangements: { grid }, fallback: "grid", rootArrangement: "grid", gap: 0.6 }),
+      });
+    }
+    const frame = compose(world, initialState({ open: defaultOpen(world), strategy: "plain-test" }), { seed: 7, pinned: new Map() });
     expect(frame.routing).toBe("direct");
     expect(frame.edges.every((e) => e.path === null)).toBe(true);
   });

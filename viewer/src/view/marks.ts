@@ -59,7 +59,7 @@ export const ASPECT_TOKENS: Record<string, string> = {
 
 /**
  * Link shapes that carry no belt furniture (ports, hatches, crates): a
- * circuit's trace ends on its own legs, a constellation's star stream is light.
+ * circuit's trace ends on its own legs.
  * A layout plugin adds its own link shape here.
  */
 export const BARE_BELTS = new Set<string>(["trace"]);

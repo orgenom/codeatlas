@@ -250,7 +250,7 @@ viewer.skins.register("blueprint", {
   edge: (look, bundle, world) => look,
   group: (look, group, world) => look,
 });
-viewer.strategies.register("blueprint", { ...viewer.strategies.get("districts"), label: "Blueprint", skin: "blueprint" });
+viewer.strategies.register("blueprint", { ...viewer.strategies.get("circuit"), label: "Blueprint", skin: "blueprint" });
 ```
 
 The circuit layout (`viewer/src/circuit/skin.ts`) is the full example.

@@ -158,7 +158,7 @@ def test_server_only_serves_json_from_the_atlas_folder(served) -> None:
 
 def test_layout_needs_the_token_and_round_trips(served) -> None:
     call, app = served
-    sidecar = {"layout_version": 1, "positions": {"constellation": {"todo/db": [1, 2, 3]}}}
+    sidecar = {"layout_version": 1, "positions": {"factory": {"todo/db": [1, 2, 3]}}}
     assert call("/api/layout", "PUT", sidecar)[0] == 403
     assert call("/api/layout", "PUT", sidecar, "wrong")[0] == 403
     assert not app.sidecar.exists()

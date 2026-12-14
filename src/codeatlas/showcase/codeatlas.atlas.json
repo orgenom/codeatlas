@@ -2019,7 +2019,7 @@
       "kind": "package",
       "name": "Layout",
       "parent": "codeatlas/viewer",
-      "summary": "A 3D box for each visible thing and a route for each link: factory, circuit, constellation and districts layouts.",
+      "summary": "A 3D box for each visible thing and a route for each link: circuit and factory layouts.",
       "tech": [
         "typescript"
       ],

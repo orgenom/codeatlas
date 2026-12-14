@@ -102,8 +102,9 @@ export function floorFor(floors: Floor[], refs: readonly SourceRef[]): number {
 /**
  * Another way to draw a thing pulled apart, for a layout whose idiom is not a stack of floors (the
  * circuit takes a chip's lid off). Registered under the layout's name; the stack is drawn when the
- * layout in use has none. Keys must start `xray:<id>:` and the pieces be boxes, so the camera frames them.
+ * layout in use has none, or when its style returns null. Keys must start `xray:<id>:` and the pieces be boxes, so the
+ * camera frames them.
  */
-export type XrayStyle = (ctx: LayerContext, id: string, floors: Floor[]) => FrameExtra[];
+export type XrayStyle = (ctx: LayerContext, id: string, floors: Floor[]) => FrameExtra[] | null;
 export const xrayStyles = new Registry<XrayStyle>("x-ray style");
 

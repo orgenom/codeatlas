@@ -511,8 +511,8 @@ export class SceneView {
   /**
    * A new kind of material (a layout's first visit, say) needs a program the
    * card compiles the first time it is drawn, and that draw waits for it: on
-   * a first switch to the constellation, nine programs were most of a 448 ms
-   * stand-still. Where the browser can compile in the background
+   * a first switch to a since-removed sky layout, nine programs were most of a
+   * 448 ms stand-still. Where the browser can compile in the background
    * (KHR_parallel_shader_compile), new programs are compiled that way while
    * the last frame stays on screen, and the frame is drawn when they are ready.
    */
@@ -2689,13 +2689,11 @@ export class SceneView {
    * Give every name a place of its own (see pinSlots): one that overlaps a
    * more important name moves aside, and is hidden only when it has nowhere
    * to go. Selected pins win, then shape names, then enclosure names. Runs a
-   * few times a second. A layout that names its areas before its parts (the
-   * constellation's star chart) puts `areas-first` on the pin layer.
+   * few times a second.
    */
   private declutterPins(): void {
-    const areas = this.labels.domElement.classList.contains("areas-first");
     const rank = (el: HTMLElement) =>
-      el.classList.contains("is-selected") || el.classList.contains("pin-start") ? 0 : el.classList.contains("pin-enclosure") === areas ? 1 : 2;
+      el.classList.contains("is-selected") || el.classList.contains("pin-start") ? 0 : el.classList.contains("pin-enclosure") ? 2 : 1;
     const pins = this.pins.visible().filter((pin) => pin.element?.isConnected && pin.element.style.display !== "none");
     const names = pins.map((pin) => {
       const el = pin.element!;

@@ -8,7 +8,6 @@ import { health } from "./view/health";
 import { loading, megabytes } from "./ui/loading";
 import { parseAtlas, type Problem } from "./atlas/load";
 import { mountLive } from "./live";
-import { mountSky } from "./constellation/sky";
 import { mountStories } from "./story/dock";
 import { mountStructures } from "./structures";
 import { loadOverlay } from "./atlas/overlay";
@@ -275,8 +274,6 @@ export class App {
     mountTeam(this.chrome.root, this.api, state.role != null);
     // Live data, from `codeatlas view --live` or a snapshot beside the atlas. Its numbers change without the view changing.
     void mountLive(this.chrome.root, this.api, this.scene, file, () => this.onChange(new Set(["live" as keyof ViewState])));
-    // The constellation layout's sky (Milky Way, and the clock its stars pulse by). Shown only while that layout is on.
-    mountSky(this.scene, () => this.store?.state.strategy === "constellation");
   }
 
   /** Drop anything in a shared link that this atlas does not have. */
@@ -351,6 +348,9 @@ export class App {
     });
   }
 
+  /** Set while `debug().retune()` redraws: the camera stays put. */
+  private retuning = false;
+
   private onChange(changed: ReadonlySet<keyof ViewState> | null): void {
     const { world, store, scene, api } = this;
     if (!world || !store || !scene || !api) return;
@@ -385,7 +385,8 @@ export class App {
     refreshPanel(this.chrome.panel, api);
 
     if (!changed) this.remember();
-    if (changed?.has("strategy")) scene.fit();
+    // A new layout is framed; the same layout retuned in place (a tuner page) keeps the camera where it is.
+    if (changed?.has("strategy") && !this.retuning) scene.fit();
     // Isolating a part frames what is left.
     if (changed?.has("isolate") && this.frame?.nodes.length) scene.frameThings(this.frame.nodes.map((n) => n.id));
     if (changed?.has("trace") && state.trace && this.frame) scene.frameThings(this.frame.nodes.filter((n) => !n.glass).map((n) => n.id));
@@ -960,12 +961,23 @@ export class App {
       escapes: () => openOverlays(),
       /** Look choices a layout keeps in one object (knobs.ts), by name: change in place, then `retune()`. */
       knobs: (name: string) => knobs.get(name),
-      /** After a layout's knobs changed in place (a tuner page): forget every look, layout and route, and draw again. */
-      retune: () => {
+      /**
+       * After a layout's knobs changed in place (a tuner page): forget every look, layout and route, and draw again.
+       * `light` keeps the layout and routes and only draws again: enough for knobs that change no look or place on
+       * the map (how a part opens, say), and many times quicker on a big map. The camera stays where it is.
+       */
+      retune: (light = false) => {
         if (!this.world || !this.store) return;
-        this.world.revision++;
-        this.cache = { version: this.cache.version + 1 };
-        this.onChange(new Set<keyof ViewState>(["open", "strategy"]));
+        if (!light) {
+          this.world.revision++;
+          this.cache = { version: this.cache.version + 1 };
+        }
+        this.retuning = true;
+        try {
+          this.onChange(new Set<keyof ViewState>(["open", "strategy"]));
+        } finally {
+          this.retuning = false;
+        }
       },
     };
   }

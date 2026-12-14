@@ -153,7 +153,7 @@ export interface Strategy {
 
 /** What `Strategy.fit` sees: each drawn thing's box and look, and each link's route. */
 export interface Fitting {
-  /** A strategy may also name more of them (`label`), as the sky does with its brightest stars. */
+  /** A strategy may also name more of them (`label`), or read whether a thing is see-through and how it looks. */
   nodes: { id: string; center: Vec3; size: Vec3; label?: boolean; glass?: boolean; look?: { params: Record<string, string | number | boolean> } }[];
   enclosures: { id: string; type: string; center: Vec3; size: Vec3; look: { shape: string; requested: string | null; params: Record<string, string | number | boolean> } }[];
   edges: { path: Vec3[] | null }[];

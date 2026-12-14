@@ -64,9 +64,9 @@ try {
   await act(() => {
     const d = window.codeatlas.debug();
     d.api.stopFlow();
-    d.store.set({ strategy: "constellation" });
+    d.store.set({ strategy: "factory" });
   });
-  await shot("06-constellation", 2600);
+  await shot("06-factory", 2600);
   await act(() => window.codeatlas.debug().store.set({ strategy: "factory", theme: "light", labels: "more" }));
   await shot("07-light", 2600);
   // From straight above, the line and its belts read like a floor plan.

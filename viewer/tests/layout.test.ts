@@ -68,7 +68,7 @@ describe.each(strategies.names())("layout strategy %s", (name) => {
   });
 
   it("honours a pinned position exactly, and keeps honouring it", () => {
-    const pin: Vec3 = [3, name === "districts" ? 0 : 1, -2];
+    const pin: Vec3 = [3, 1, -2];
     const placement = strategy.layout(inputFor(new Map([["todo/db", pin]])).input);
     const placed = placement.get("todo/db")!;
     expect(placed.local[0]).toBeCloseTo(3);
@@ -83,10 +83,10 @@ describe.each(strategies.names())("layout strategy %s", (name) => {
 describe("sidecar", () => {
   it("round-trips pins per strategy and drops malformed input", () => {
     const sidecar = emptySidecar();
-    setPin(sidecar, "constellation", "a", [1.23456, 2, 3]);
+    setPin(sidecar, "circuit", "a", [1.23456, 2, 3]);
     const read = readSidecar(JSON.parse(JSON.stringify(sidecar)));
-    expect(pinsFor(read, "constellation").get("a")).toEqual([1.235, 2, 3]);
-    expect(pinsFor(read, "districts").size).toBe(0);
+    expect(pinsFor(read, "circuit").get("a")).toEqual([1.235, 2, 3]);
+    expect(pinsFor(read, "factory").size).toBe(0);
     expect(readSidecar({ positions: { x: { a: "nope", b: [1, 2] } } }).positions.x).toEqual({});
     expect(readSidecar("junk").positions).toEqual({});
   });
