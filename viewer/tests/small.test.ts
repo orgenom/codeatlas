@@ -88,6 +88,24 @@ describe("placement by signal flow", () => {
     }
   });
 
+  it("keeps a part with nobody to stand level with beside the rest, however far they walk", () => {
+    // A zone of a real map (an api's app package) once came out three times as deep as its parts:
+    // its linked parts walked off together over the sweeps, and p4, whose one link went to a rail,
+    // stayed behind on its own.
+    const sizes: [number, number, number][] = [[1.5, 0.3, 1.1], [1.42, 0.68, 1.42], [1.33, 0.51, 1.33], [1.43, 0.7, 1.43], [1.57, 1.03, 1.57], [6.97, 0.88, 5.69], [1.58, 1.05, 1.58], [14.17, 1.24, 10.94]];
+    const items = sizes.map((size, i) => item(`p${i}`, undefined, size));
+    const pairs: [string, string, number, number][] = [["p5", "p7", 24, 32], ["p0", "p3", 1, 1], ["p3", "p6", 1, 1], ["p2", "p7", 5, 5], ["p2", "p1", 1, 1], ["p0", "p2", 1, 1], ["p0", "p5", 9, 23]];
+    const c: ArrangeContext = {
+      ...ctx([], [], [["p7", 23], ["p4", -1], ["p0", -17], ["p5", -13], ["p3", -1], ["p2", -2]]),
+      links: pairs.map(([a, b, weight]) => ({ a, b, weight })),
+      flows: pairs.map(([from, to, , weight]) => ({ from, to, weight })),
+    };
+    const at = flow(items, c, SMALL_DEFAULT);
+    const depth = (list: number[]) => Math.max(...list.map((i) => at[i]![2] + sizes[i]![2] / 2)) - Math.min(...list.map((i) => at[i]![2] - sizes[i]![2] / 2));
+    const linked = [0, 1, 2, 3, 5, 6, 7];
+    expect(depth([...linked, 4])).toBeLessThan(depth(linked) * 1.25);
+  });
+
   it("is the same every time", () => {
     const items = Array.from({ length: 9 }, (_, i) => item(`p${i}`));
     const c = ctx([["p0", "p3"], ["p3", "p5"], ["p1", "p5"], ["p5", "p8"], ["p8", "p0"]]);
