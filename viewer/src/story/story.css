@@ -887,3 +887,16 @@ button.story-at:hover {
 .stories-on-page .stories-tab {
   display: none !important;
 }
+/* The name card in an embed (ui/embedLook.ts EMBED.name): "flip" is placed by dock.ts placeName;
+   "top" runs along the frame's top; "off" leaves it out. */
+.embed-name-top .story-spot-name {
+  left: 50% !important;
+  top: 8px !important;
+  transform: translateX(-50%);
+  max-width: calc(100% - 16px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.embed-name-off .story-spot-name {
+  display: none;
+}

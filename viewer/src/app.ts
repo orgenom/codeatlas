@@ -10,6 +10,7 @@ import { parseAtlas, type Problem } from "./atlas/load";
 import { mountLive } from "./live";
 import { mountStories, storyDock } from "./story/dock";
 import { mountStoryHost } from "./story/host";
+import { mountEmbedLook } from "./ui/embedLook";
 import { mountStructures } from "./structures";
 import { loadOverlay } from "./atlas/overlay";
 import { World } from "./atlas/world";
@@ -272,6 +273,8 @@ export class App {
     mountStories(this.chrome.root, this.api);
     // `?embed=1&stories=page`: the page around the frame lists and follows the stories itself (story/host.ts).
     mountStoryHost(this.api);
+    // A small embedded frame: the "Tap to explore" cover, the two-finger note, Details to full screen (ui/embedLook.ts).
+    mountEmbedLook(this.chrome.root, this.api);
     mountStructures(this.chrome.root, this.api);
     // Team knowledge: a published site's freshness, and the reader's role (from the link, the last visit, or asked once).
     mountTeam(this.chrome.root, this.api, state.role != null);

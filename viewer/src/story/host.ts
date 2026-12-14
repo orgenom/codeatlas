@@ -13,12 +13,21 @@
 //     type "play" | "pause" | "next" | "back" | "close"
 //     type "chapter"  `chapter` (from 0; -1 is the whole route)
 //
+// With the embed's corner controls left to the page (ui/embedLook.ts, EMBED.corner "page") the page can
+// draw the depth control and the layout switch too:
+//   frame to page   type "view"     after every change: `levels` (each `{ label, count }`), `level`,
+//                                   `layouts` (each `{ name, label }`), `layout`
+//   page to frame   type "depth"    `level` (from 0)
+//                   type "layout"   `layout` (a name from "view")
+//
 // Only messages from the page that holds the frame are read. What is sent out is what
 // the atlas already shows anyone who opens it: names, summaries and captions.
 import type { Api } from "../ui/api";
 import { isEmbedded } from "../ui/embed";
 import { storyDock } from "./dock";
 import { storiesOf } from "./model";
+import { strategies } from "../layout/types";
+import { levelNames, levels, openLevel } from "../view/visible";
 
 /** Whether this embed was asked to leave the story to the page: `stories=page`. */
 export function storiesOnPage(href: string = location.href): boolean {
@@ -29,7 +38,9 @@ export function storiesOnPage(href: string = location.href): boolean {
 export type Command =
   | { type: "open"; story: string; chapter?: number; play?: boolean }
   | { type: "play" | "pause" | "next" | "back" | "close" }
-  | { type: "chapter"; chapter: number };
+  | { type: "chapter"; chapter: number }
+  | { type: "depth"; level: number }
+  | { type: "layout"; layout: string };
 
 /** Read a message from the page as a command, or null when it is not one of ours or not well formed. */
 export function commandOf(data: unknown): Command | null {
@@ -43,6 +54,10 @@ export function commandOf(data: unknown): Command | null {
       return { type: "open", story: m.story, ...(whole(m.chapter) ? { chapter: m.chapter as number } : {}), ...(m.play === true ? { play: true } : {}) };
     case "chapter":
       return whole(m.chapter) ? { type: "chapter", chapter: m.chapter as number } : null;
+    case "depth":
+      return whole(m.level) ? { type: "depth", level: m.level as number } : null;
+    case "layout":
+      return typeof m.layout === "string" && m.layout ? { type: "layout", layout: m.layout } : null;
     case "play":
     case "pause":
     case "next":
@@ -76,6 +91,25 @@ export function mountStoryHost(api: Api): void {
     post(message);
   };
   const quiet = dock.onChange(tell);
+  // How far the map is opened and its layout, for a page that draws those controls itself.
+  let lastView = "";
+  const tellView = () => {
+    const view = {
+      type: "view",
+      levels: levelNames(api.world).slice(0, levels(api.world) + 1),
+      level: openLevel(api.world, api.store.state.open),
+      layouts: strategies.entries().map(([name, s]) => ({ name, label: s.label })),
+      layout: api.store.state.strategy,
+    };
+    const text = JSON.stringify(view);
+    if (text === lastView) return;
+    lastView = text;
+    post(view);
+  };
+  tellView();
+  const quietView = api.store.subscribe((_, changed) => {
+    if (changed.has("open") || changed.has("strategy")) tellView();
+  });
   const onMessage = (event: MessageEvent) => {
     if (event.source !== window.parent) return;
     const command = commandOf(event.data);
@@ -85,6 +119,12 @@ export function mountStoryHost(api: Api): void {
       dock.open(command.story);
       if (command.chapter != null) dock.chapter(command.chapter);
       if (command.play) dock.play();
+    } else if (command.type === "depth") {
+      api.explodeTo(Math.max(0, Math.min(levels(api.world), command.level)));
+      return;
+    } else if (command.type === "layout") {
+      if (strategies.has(command.layout)) api.store.set({ strategy: command.layout });
+      return;
     } else if (command.type === "chapter") dock.chapter(command.chapter);
     else if (command.type === "play") dock.play();
     else if (command.type === "pause") dock.pause();
@@ -96,6 +136,7 @@ export function mountStoryHost(api: Api): void {
   window.addEventListener("message", onMessage);
   stop = () => {
     quiet();
+    quietView();
     window.removeEventListener("message", onMessage);
   };
 }

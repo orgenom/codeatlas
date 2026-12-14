@@ -55,6 +55,7 @@ import {
 import { hasPeople, peopleOf } from "./people";
 import "./figures";
 import { pace, READ_EVEN_SECONDS, SPEEDS, TRAVEL_SECONDS } from "./pace";
+import { EMBED } from "../ui/embedLook";
 import { MOTION, TITLE_SECONDS, TRACE_SECONDS } from "./motion";
 import "./story.css";
 
@@ -816,7 +817,36 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
       overlay.style.setProperty("--x", `${Math.round(spot.x)}px`);
       overlay.style.setProperty("--y", `${Math.round(spot.y)}px`);
       overlay.style.setProperty("--r", `${Math.round(Math.min(64, Math.max(18, spot.r)))}px`);
+      placeName(spot.x, spot.y, Math.min(64, Math.max(18, spot.r)));
     }
+  }
+  /**
+   * Where the name card goes (EMBED.name). `today` leaves it to the style sheet: right of the ring. `flip` puts it
+   * right of the ring when it fits, else left, else under, always inside the frame. `top` and `off` are the style sheet's.
+   */
+  function placeName(x: number, y: number, r: number): void {
+    if (EMBED.name !== "flip") {
+      name.style.left = name.style.top = "";
+      return;
+    }
+    const w = name.offsetWidth;
+    const h = name.offsetHeight;
+    const gap = r * 1.3 + 8;
+    const edge = 8;
+    const width = overlay.clientWidth || innerWidth;
+    const height = overlay.clientHeight || innerHeight;
+    let left = x + gap;
+    let top = y - 14;
+    if (left + w > width - edge) {
+      left = x - gap - w;
+      if (left < edge) {
+        left = x - w / 2;
+        top = y + gap;
+        if (top + h > height - edge) top = y - gap - h;
+      }
+    }
+    name.style.left = `${Math.round(Math.max(edge, Math.min(width - w - edge, left)))}px`;
+    name.style.top = `${Math.round(Math.max(edge, Math.min(height - h - edge, top)))}px`;
   }
   function startOverlay(): void {
     if (!raf && typeof requestAnimationFrame !== "undefined") raf = requestAnimationFrame(paintOverlay);
@@ -833,6 +863,8 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
   // -- drawing -------------------------------------------------------------------------
 
   function render(): void {
+    // The page around an embed may fold its corner controls away while a story plays (ui/embedLook.ts).
+    root.classList.toggle("story-playing", playing);
     const counts = `${stories.length ? `${stories.length} ${stories.length === 1 ? "story" : "stories"} · ` : ""}${world.flows.length} flows`;
     tab.textContent = `▸ Stories · ${counts}`;
     tab.hidden = !panel.hidden || world.flows.length === 0;
