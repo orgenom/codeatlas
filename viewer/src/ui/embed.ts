@@ -1,7 +1,8 @@
 // Embed mode: `?embed=1` shows the map alone, for a frame on another page such as a
 // portfolio. The toolbar, the breadcrumb and the minimap are left out; dragging, zooming,
 // clicking a part to read it and a playing flow's caption strip stay. One link in the corner
-// opens the same view full screen in a new tab.
+// opens the same view full screen in a new tab, unless `full=0` says the page around the frame
+// has its own.
 //
 // The page around the frame steers it by changing the frame's hash (`#flow=<id>@0&play=1`,
 // `#sel=entity:<id>`, ...): the app follows hash changes it did not make itself.
@@ -13,10 +14,17 @@ export function isEmbedded(href: string = location.href): boolean {
   return value !== null && value !== "0" && value !== "false";
 }
 
+/** Whether the frame shows its own full-screen link: yes, unless `full=0` (the page has one). */
+export function showsFullLink(href: string = location.href): boolean {
+  const value = new URL(href).searchParams.get("full");
+  return value !== "0" && value !== "false";
+}
+
 /** The same address without embed mode, keeping the view in its hash. */
 export function fullAddress(href: string): string {
   const url = new URL(href);
   url.searchParams.delete("embed");
+  url.searchParams.delete("full");
   return url.href;
 }
 
@@ -24,6 +32,7 @@ export function fullAddress(href: string): string {
 export function mountEmbed(root: HTMLElement = document.body): void {
   if (!isEmbedded()) return;
   document.documentElement.classList.add("embed");
+  if (!showsFullLink()) return;
   const link = h("a", { class: "embed-full surface", href: fullAddress(location.href), title: "Open this view full screen in a new tab" }, "Full screen ↗") as HTMLAnchorElement;
   link.target = "_blank";
   link.rel = "noopener";
