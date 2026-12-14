@@ -19,6 +19,8 @@ from ...survey import Dependency, EntryPoint, Findings, Literal, SourceFiles, Un
 from .. import resolver
 from ..shared.js_paths import resolve_relative
 from ..shared.jsonc import read_jsonc
+from ..shared.paths import line_of as _line_of
+from ..shared.paths import parent as _folder
 
 KINDS = {"application": "angular-application", "library": "angular-library"}
 _PAIRS = {"(": ")", "[": "]", "{": "}"}
@@ -50,10 +52,6 @@ def _base(path: str) -> str:
     return path.rsplit("/", 1)[-1].lower()
 
 
-def _folder(path: str) -> str:
-    return path.rpartition("/")[0]
-
-
 def _join(*parts: str) -> str:
     """Path parts as one path from the source root, with ``./`` and empty parts dropped."""
     out: list[str] = []
@@ -64,10 +62,6 @@ def _join(*parts: str) -> str:
 
 def _dict(value: Any) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
-
-
-def _line_of(lines: list[str], needle: str) -> int | None:
-    return next((i for i, text in enumerate(lines, 1) if needle in text), None)
 
 
 # --- angular.json -------------------------------------------------------------------

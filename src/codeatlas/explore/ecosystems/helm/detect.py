@@ -29,6 +29,7 @@ from ..shared.k8s_manifests import (
     tail,
     templated,
 )
+from ..shared.paths import relative_to as _under
 
 _HELMFILE = re.compile(r"^helmfile(?:\.[\w-]+)?\.ya?ml(?:\.gotmpl)?$")
 _VALUES = re.compile(r"^values(?:[-._]([\w-]+))?\.ya?ml$")
@@ -53,13 +54,6 @@ def chart_roots(files: SourceFiles) -> list[str]:
 def chart_of(roots: list[str], path: str) -> str | None:
     """The chart a file belongs to: the nearest folder above it with a ``Chart.yaml``."""
     return next((r for r in roots if not r or path.startswith(r + "/")), None)
-
-
-def _under(folder: str, path: str) -> str | None:
-    """``path`` relative to ``folder``, or None when it is not inside."""
-    if not folder:
-        return path
-    return path[len(folder) + 1 :] if path.startswith(folder + "/") else None
 
 
 # -- values ------------------------------------------------------------------------------

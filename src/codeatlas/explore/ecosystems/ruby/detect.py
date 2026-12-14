@@ -14,6 +14,7 @@ from .. import resolver
 from ..shared.gemfile import (
     gemfile_gems,
 )
+from ..shared.paths import folder_of, join
 
 _RUBY_VERSION = re.compile(r"""^\s*ruby\s+["']([^"']+)["']""")
 _SPEC_NAME = re.compile(r"""^\s*\w+\.name\s*=\s*["']([\w.-]+)["']""")
@@ -29,10 +30,6 @@ _NAMESPACE = re.compile(r"""^(\s*)namespace\s*\(?\s*:?["']?(\w+)""")
 _TASK = re.compile(r"""^(\s*)(?:Rake::)?task\s*\(?\s*:?["']?(\w+)""")
 #: Folders `require "x"` is looked up in: what bundler, rspec and minitest put on the load path.
 LOAD_ROOTS = ("lib", "spec", "test")
-
-
-def folder_of(path: str) -> str:
-    return path.rpartition("/")[0] or "."
 
 
 def _named(files: SourceFiles, folder: str) -> str:
@@ -87,16 +84,7 @@ def _gems(files: SourceFiles) -> tuple[list[Unit], list[Dependency]]:
 
 
 def _join(folder: str, relative: str) -> str:
-    parts: list[str] = []
-    for part in f"{folder}/{relative}".split("/"):
-        if part in ("", "."):
-            continue
-        if part == "..":
-            if parts:
-                parts.pop()
-            continue
-        parts.append(part)
-    return "/".join(parts) or "."
+    return join(folder, relative)
 
 
 def _ruby_version(files: SourceFiles, folder: str, lines: list[str]) -> str | None:

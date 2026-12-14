@@ -18,6 +18,7 @@ from ...refs import RefIndex
 from ...survey import Dependency, Findings, SourceFiles, Unit
 from .. import resolver
 from ..shared.js_paths import resolve_relative
+from ..shared.paths import key_line as _line_of
 from ..shared.tsconfig import alias_target
 
 #: A file directly in a member folder that only something deployed or run has.
@@ -197,10 +198,6 @@ def app_proof(package: Package, beside: set[str]) -> list[str]:
     if isinstance(start, str) and _START.match(start.strip()):
         proof.append(f"scripts.start: {start.strip()}")
     return proof
-
-
-def _line_of(lines: list[str], key: str) -> int | None:
-    return next((i for i, text in enumerate(lines, 1) if f'"{key}"' in text), None)
 
 
 def _links(files: SourceFiles, package: Package, names: set[str]) -> list[Dependency]:

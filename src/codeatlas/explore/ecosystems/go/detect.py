@@ -14,6 +14,8 @@ from ....paths import covers
 from ...refs import RefIndex
 from ...survey import Dependency, EntryPoint, Findings, SourceFiles, Unit
 from .. import resolver, unit_of
+from ..shared.paths import folder_of as _folder
+from ..shared.paths import join
 
 _PACKAGE = re.compile(r"^package\s+(\w+)")
 _MAIN = re.compile(r"^func\s+main\(\s*\)")
@@ -74,19 +76,9 @@ def directives(lines: list[str]) -> Iterator[tuple[str, list[str], int]]:
             yield verb, rest.split(), number
 
 
-def _folder(path: str) -> str:
-    return path.rpartition("/")[0] or "."
-
-
 def _join(folder: str, relative: str) -> str:
     """A path written in a manifest, seen from the manifest's folder. ``.`` is the root."""
-    parts: list[str] = []
-    for part in f"{folder}/{relative}".replace("\\", "/").split("/"):
-        if part == ".." and parts:
-            parts.pop()
-        elif part not in ("", ".", ".."):
-            parts.append(part)
-    return "/".join(parts) or "."
+    return join(folder, relative)
 
 
 def _unquote(word: str) -> str:

@@ -28,6 +28,7 @@ from typing import Any
 
 from ..ownership import STAND_INS, Owners
 from .ecosystems import Ecosystem, PackError, resolvers, scoped
+from .ecosystems.shared.paths import join
 from .lexical import Span, blank, commented_out, scan, syntax_of
 from .survey import Reference, SourceFiles
 
@@ -75,17 +76,8 @@ class RefIndex:
         return path in self.all
 
     def join(self, folder: str, relative: str) -> str:
-        """``relative`` seen from ``folder``, with ``.`` and ``..`` worked out."""
-        parts: list[str] = []
-        for part in f"{folder}/{relative}".replace("\\", "/").split("/"):
-            if part in ("", "."):
-                continue
-            if part == "..":
-                if parts:
-                    parts.pop()
-                continue
-            parts.append(part)
-        return "/".join(parts)
+        """``relative`` seen from ``folder``, ``.`` and ``..`` worked out. ``""`` is the root."""
+        return join(folder, relative, root="")
 
 
 def scan_references(

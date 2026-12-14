@@ -9,6 +9,8 @@ from typing import Any
 from ...refs import RefIndex
 from ...survey import Findings, Runtime, SourceFiles, Unit
 from .. import resolver
+from ..shared.paths import parent as _folder
+from ..shared.paths import under as _under
 
 _RUN = re.compile(r"\bwails\.Run\(")
 _STRUCT = re.compile(r"^type\s+(\w+)\s+struct\b")
@@ -19,14 +21,6 @@ _KEYS = {
     "frontend:build": "frontend_build", "frontend:dev:watcher": "frontend_dev",
     "frontend:dev:serverUrl": "dev_url", "wailsjsdir": "bindings_dir",
 }  # fmt: skip
-
-
-def _folder(path: str) -> str:
-    return path.rpartition("/")[0]
-
-
-def _under(folder: str, path: str) -> bool:
-    return not folder or path.startswith(folder + "/")
 
 
 def _app(files: SourceFiles, conf: str) -> Findings:

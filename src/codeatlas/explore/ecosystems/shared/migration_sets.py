@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 
 from ...survey import EntryPoint, Findings, SourceFiles, Unit
+from .paths import join as _join
 
 _NUMBER = re.compile(r"[A-Za-z]?(\d+)")
 #: Scripts that a JavaScript migration tool runs in file-name order.
@@ -82,13 +83,4 @@ def under(files: SourceFiles, folder: str, suffixes: tuple[str, ...]) -> list[st
 
 def join(folder: str, relative: str) -> str:
     """``relative`` seen from ``folder``, with ``.`` and ``..`` worked out. ``.`` is the root."""
-    parts: list[str] = []
-    for part in f"{folder}/{relative}".replace("\\", "/").split("/"):
-        if part in ("", "."):
-            continue
-        if part == "..":
-            if parts:
-                parts.pop()
-            continue
-        parts.append(part)
-    return "/".join(parts) or "."
+    return _join(folder, relative)

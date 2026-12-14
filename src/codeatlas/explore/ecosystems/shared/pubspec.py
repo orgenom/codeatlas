@@ -12,6 +12,7 @@ import re
 from dataclasses import dataclass, field
 
 from ...survey import SourceFiles
+from .paths import folder_of, join
 
 #: The path segment that stands for "one entry of a list".
 ITEM = "-"
@@ -79,21 +80,9 @@ def yaml_items(lines: list[str]) -> list[Item]:
     return out
 
 
-def folder_of(path: str) -> str:
-    """The folder of a file, with ``.`` for the source root (as units write it)."""
-    return path.rpartition("/")[0] or "."
-
-
 def join_path(folder: str, relative: str) -> str:
     """``relative`` seen from ``folder``, with ``.`` and ``..`` worked out. ``.`` is the root."""
-    parts: list[str] = []
-    for part in f"{'' if folder == '.' else folder}/{relative}".replace("\\", "/").split("/"):
-        if part == "..":
-            if parts:
-                parts.pop()
-        elif part not in ("", "."):
-            parts.append(part)
-    return "/".join(parts) or "."
+    return join(folder, relative)
 
 
 @dataclass

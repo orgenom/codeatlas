@@ -12,6 +12,8 @@ from typing import Any
 
 from ...refs import RefIndex
 from ...survey import SourceFiles
+from .paths import join as _join
+from .paths import key_line as _key_line
 
 
 @dataclass
@@ -31,18 +33,13 @@ class Composer:
         return value if isinstance(value, dict) else {}
 
 
+#: The line naming a JSON key (re-exported for the PHP packs).
+line_of = _key_line
+
+
 def join(folder: str, relative: str) -> str:
     """``relative`` seen from ``folder``. The source root is the empty string."""
-    parts: list[str] = []
-    for part in f"{folder}/{relative}".replace("\\", "/").split("/"):
-        if part in ("", "."):
-            continue
-        if part == "..":
-            if parts:
-                parts.pop()
-            continue
-        parts.append(part)
-    return "/".join(parts)
+    return _join(folder, relative, root="")
 
 
 def _psr4(data: dict[str, Any], folder: str) -> list[tuple[str, str]]:
@@ -79,10 +76,6 @@ def composers(files: SourceFiles) -> list[Composer]:
 def requiring(files: SourceFiles, package: str) -> list[Composer]:
     """The Composer packages that list ``package`` under ``require``. For framework packs."""
     return [c for c in composers(files) if package in c.require]
-
-
-def line_of(lines: list[str], key: str) -> int | None:
-    return next((i for i, text in enumerate(lines, 1) if f'"{key}"' in text), None)
 
 
 def _map(index: RefIndex) -> list[tuple[str, str]]:

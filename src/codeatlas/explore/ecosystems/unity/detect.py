@@ -9,7 +9,6 @@ the build scene list. Line patterns live in ``pack.toml``.
 
 from __future__ import annotations
 
-import json
 import re
 from dataclasses import dataclass, field
 from typing import Any
@@ -17,6 +16,9 @@ from typing import Any
 from ...refs import RefIndex
 from ...survey import Dependency, EntryPoint, Findings, SourceFiles, Unit
 from .. import resolver
+from ..shared.paths import join_parts as _under
+from ..shared.paths import line_of as _line_of
+from ..shared.paths import read_json as _json
 
 _META_GUID = re.compile(r"^guid:\s*([0-9a-f]{32})\b")
 _VERSION = re.compile(r"^m_EditorVersion:\s*(\S+)")
@@ -82,10 +84,6 @@ def project_roots(files: SourceFiles) -> list[str]:
     )
 
 
-def _under(root: str, relative: str) -> str:
-    return "/".join(part for part in (root, relative) if part)
-
-
 def _project_of(path: str, roots: list[str]) -> str | None:
     """The nearest project folder above a file. None when the file is in no project."""
     best: str | None = None
@@ -96,21 +94,8 @@ def _project_of(path: str, roots: list[str]) -> str | None:
     return best if best is not None or len(roots) != 1 else roots[0]
 
 
-def _json(files: SourceFiles, path: str) -> dict[str, Any]:
-    """A JSON file as a table. Unity writes some with a byte-order mark."""
-    try:
-        data = json.loads((files.text(path) or "").lstrip("﻿"))
-    except ValueError:
-        return {}
-    return data if isinstance(data, dict) else {}
-
-
 def _strings(value: Any) -> list[str]:
     return [v for v in value if isinstance(v, str)] if isinstance(value, list) else []
-
-
-def _line_of(lines: list[str], needle: str) -> int | None:
-    return next((n for n, line in enumerate(lines, start=1) if needle in line), None)
 
 
 def build_scenes(lines: list[str]) -> list[BuildScene]:

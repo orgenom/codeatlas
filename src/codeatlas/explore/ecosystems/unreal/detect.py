@@ -13,7 +13,6 @@ Line patterns live in ``pack.toml``.
 
 from __future__ import annotations
 
-import json
 import re
 from dataclasses import dataclass, field
 from typing import Any
@@ -21,6 +20,10 @@ from typing import Any
 from ...refs import RefIndex
 from ...survey import Dependency, EntryPoint, Findings, SourceFiles, Unit
 from .. import resolver
+from ..shared.paths import join_parts as _under
+from ..shared.paths import line_of as _line_of
+from ..shared.paths import parent as _folder
+from ..shared.paths import read_json as _json
 
 _TECH = ["cpp", "unreal"]
 _HEADERS = (".h", ".hpp", ".inl")
@@ -107,33 +110,12 @@ def _tables_in(value: Any) -> list[dict[str, Any]]:
     return [v for v in value if isinstance(v, dict)] if isinstance(value, list) else []
 
 
-def _json(files: SourceFiles, path: str) -> dict[str, Any]:
-    """A descriptor as a table. Some tools write them with a byte-order mark."""
-    try:
-        data = json.loads((files.text(path) or "").lstrip("﻿"))
-    except ValueError:
-        return {}
-    return data if isinstance(data, dict) else {}
-
-
-def _folder(path: str) -> str:
-    return path.rpartition("/")[0]
-
-
 def _stem(path: str, suffix: str) -> str:
     return path.rsplit("/", 1)[-1][: -len(suffix)]
 
 
-def _under(folder: str, relative: str) -> str:
-    return "/".join(part for part in (folder, relative) if part)
-
-
 def _inside(path: str, folder: str) -> bool:
     return not folder or path.startswith(folder + "/")
-
-
-def _line_of(lines: list[str], needle: str) -> int | None:
-    return next((n for n, line in enumerate(lines, start=1) if needle in line), None)
 
 
 def descriptors(files: SourceFiles) -> list[Descriptor]:

@@ -13,6 +13,7 @@ from typing import Any
 from ...refs import RefIndex
 from ...survey import EntryPoint, Findings, SourceFiles
 from ..shared.js_paths import resolve_relative
+from ..shared.paths import key_line as _line_of
 
 SUFFIXES = (".js", ".mjs", ".cjs", ".ts", ".mts", ".cts")
 #: ``#!/usr/bin/env node``, also with ``-S``, and the runners that stand in for node.
@@ -42,10 +43,6 @@ def _source_of(index: RefIndex, manifest: str, written: str) -> str | None:
         if isinstance(hit, str) and hit != manifest:
             return hit
     return None
-
-
-def _line_of(lines: list[str], key: str) -> int | None:
-    return next((i for i, text in enumerate(lines, 1) if f'"{key}"' in text), None)
 
 
 def detect(files: SourceFiles) -> Findings:

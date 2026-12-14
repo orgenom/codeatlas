@@ -12,6 +12,7 @@ from collections.abc import Iterable
 from typing import Any
 
 from ...survey import EntryPoint, Literal, SourceFiles
+from .paths import join_parts as join
 
 SECTIONS = ("dependencies", "devDependencies", "peerDependencies", "optionalDependencies")
 #: Declarations, tests and mocks: not the program.
@@ -29,10 +30,6 @@ def folder(path: str) -> str:
 def under(root: str, path: str) -> bool:
     """Whether ``path`` is inside ``root``. ``""`` is the source root."""
     return not root or path.startswith(root + "/")
-
-
-def join(*parts: str) -> str:
-    return "/".join(p for p in parts if p)
 
 
 def nearest(path: str, folders: Iterable[str]) -> str | None:

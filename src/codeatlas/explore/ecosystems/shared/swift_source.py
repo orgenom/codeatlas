@@ -9,6 +9,7 @@ from typing import Any
 
 from ...refs import RefIndex
 from ...survey import SourceFiles
+from .paths import join as _join
 
 _SKIP = re.compile(r'"(?:\\.|[^"\\\n])*"|//[^\n]*|/\*.*?\*/', re.S)
 
@@ -83,14 +84,7 @@ def line_of(text: str, offset: int) -> int:
 
 def join(folder: str, relative: str) -> str:
     """A path written in a manifest, seen from the manifest's folder. ``.`` is the root."""
-    parts: list[str] = [p for p in folder.split("/") if p not in ("", ".")]
-    for part in relative.replace("\\", "/").split("/"):
-        if part == "..":
-            if parts:
-                parts.pop()
-        elif part not in ("", "."):
-            parts.append(part)
-    return "/".join(parts) or "."
+    return _join(folder, relative)
 
 
 def module_name(target: str) -> str:

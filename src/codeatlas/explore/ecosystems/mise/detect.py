@@ -13,6 +13,7 @@ from typing import Any
 
 from ...survey import Dependency, EntryPoint, Findings, Literal, SourceFiles
 from ..shared import script_paths  # noqa: F401  (registers the `script-path` resolver)
+from ..shared.paths import match_line as _line_of
 
 #: How many task names an entry candidate spells out.
 NAMED = 8
@@ -24,11 +25,6 @@ def _version(spec: Any) -> str:
     if isinstance(spec, list):
         spec = ", ".join(str(v) for v in spec)
     return str(spec)
-
-
-def _line_of(lines: list[str], pattern: str) -> int | None:
-    rx = re.compile(pattern)
-    return next((n for n, line in enumerate(lines, start=1) if rx.match(line)), None)
 
 
 def detect(files: SourceFiles) -> Findings:

@@ -16,6 +16,10 @@ from collections import Counter
 from typing import Any
 
 from ...survey import EntryPoint, Findings, Literal, SourceFiles, Unit
+from ..shared.paths import join_parts as _join
+from ..shared.paths import nearest as _nearest
+from ..shared.paths import parent as _folder
+from ..shared.paths import under as _under
 
 CODE = (".tsx", ".ts", ".jsx", ".js", ".mjs")
 PAGE = CODE + (".mdx", ".md")
@@ -33,24 +37,6 @@ _OUTPUT = re.compile(r"""\boutput\s*:\s*['"](standalone|export)['"]""")
 _DIRECTIVE = re.compile(r"""^\s*['"]use (client|server)['"]""")
 _GROUP = re.compile(r"\([^.)][^)]*\)")  # (marketing): organises files, adds no URL segment
 _INTERCEPT = re.compile(r"\(\.{1,3}\)")  # (.)photo: shows another route in place
-
-
-def _folder(path: str) -> str:
-    return path.rpartition("/")[0]
-
-
-def _under(folder: str, path: str) -> bool:
-    return not folder or path.startswith(folder + "/")
-
-
-def _join(*parts: str) -> str:
-    return "/".join(p for p in parts if p)
-
-
-def _nearest(path: str, folders: list[str]) -> str | None:
-    """The deepest of ``folders`` that contains ``path``."""
-    inside = [f for f in folders if _under(f, path)]
-    return max(inside, key=len) if inside else None
 
 
 def app_roots(paths: list[str]) -> list[tuple[str, str]]:

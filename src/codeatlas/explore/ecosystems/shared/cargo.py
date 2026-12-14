@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from ...survey import SourceFiles
+from .paths import join
 
 _SECTIONS = ("dependencies", "dev-dependencies", "build-dependencies")
 
@@ -72,13 +73,7 @@ def table_of(data: dict[str, Any], key: str) -> dict[str, Any]:
 
 def join_path(folder: str, relative: str) -> str:
     """``relative`` seen from ``folder``, with ``.`` and ``..`` worked out."""
-    parts: list[str] = []
-    for part in f"{folder}/{relative}".replace("\\", "/").split("/"):
-        if part == ".." and parts:
-            parts.pop()
-        elif part not in ("", ".", ".."):
-            parts.append(part)
-    return "/".join(parts)
+    return join(folder, relative, root="")
 
 
 def _targets(crate: Crate, have: set[str]) -> None:

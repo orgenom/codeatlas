@@ -10,6 +10,7 @@ from typing import Any
 
 from ...survey import Dependency, EntryPoint, Findings, Literal, SourceFiles
 from ..shared.jsonc import read_jsonc
+from ..shared.paths import key_line as _line_of
 
 #: How many task names an entry candidate spells out.
 NAMED = 8
@@ -54,10 +55,6 @@ def package_links(data: dict[str, Any]) -> list[tuple[str, str, str]]:
                 seen.add(pair)
                 out.append((package, other, needed))
     return out
-
-
-def _line_of(lines: list[str], key: str) -> int | None:
-    return next((i for i, text in enumerate(lines, 1) if f'"{key}"' in text), None)
 
 
 def detect(files: SourceFiles) -> Findings:

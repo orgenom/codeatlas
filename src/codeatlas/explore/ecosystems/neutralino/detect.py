@@ -8,10 +8,8 @@ from typing import Any
 from ...refs import RefIndex
 from ...survey import Findings, Literal, Runtime, SourceFiles, Unit
 from .. import resolver
-
-
-def _folder(path: str) -> str:
-    return path.rpartition("/")[0]
+from ..shared.paths import line_of as _line_of
+from ..shared.paths import parent as _folder
 
 
 def _config(text: str | None) -> dict[str, Any]:
@@ -20,10 +18,6 @@ def _config(text: str | None) -> dict[str, Any]:
     except json.JSONDecodeError:
         return {}
     return data if isinstance(data, dict) else {}
-
-
-def _line_of(lines: list[str], word: str) -> int | None:
-    return next((n for n, text in enumerate(lines, 1) if word in text), None)
 
 
 def _app(files: SourceFiles, conf: str) -> Findings:

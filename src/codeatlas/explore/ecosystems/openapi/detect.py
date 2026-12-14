@@ -8,7 +8,6 @@ unit per generated output). Who *implements* it is not in any file.
 
 from __future__ import annotations
 
-import json
 import re
 import tomllib
 from dataclasses import dataclass, field
@@ -16,6 +15,7 @@ from typing import Any
 
 from ...survey import Dependency, EntryPoint, Findings, Literal, SourceFiles, Unit
 from ..shared.contract_files import ITEM, Item, folder_of, head, join_path, local_path, read_items
+from ..shared.paths import read_json as _json
 
 METHODS = ("get", "put", "post", "delete", "options", "head", "patch", "trace")
 _DOC_SUFFIXES = (".json", ".yaml", ".yml")
@@ -121,14 +121,6 @@ def _document(files: SourceFiles, path: str, family: str) -> Findings:
 
 
 # -- generator configs -------------------------------------------------------------------
-
-
-def _json(files: SourceFiles, path: str) -> dict[str, Any]:
-    try:
-        data = json.loads(files.text(path) or "")
-    except ValueError:
-        return {}
-    return data if isinstance(data, dict) else {}
 
 
 def _line_of(files: SourceFiles, path: str, needle: str) -> int:

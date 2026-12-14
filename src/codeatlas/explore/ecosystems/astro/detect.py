@@ -17,6 +17,10 @@ from typing import Any
 from ...refs import RefIndex
 from ...survey import EntryPoint, Findings, Literal, Runtime, SourceFiles, Unit
 from .. import resolver
+from ..shared.paths import join_parts as _join
+from ..shared.paths import nearest as _nearest
+from ..shared.paths import parent as _folder
+from ..shared.paths import under as _under
 
 CODE = (".ts", ".js", ".mjs", ".mts", ".cjs")
 #: What Astro turns into a page. Any other file under ``pages`` is not a route.
@@ -33,27 +37,9 @@ _COLLECTIONS = re.compile(r"\bexport\s+const\s+collections\s*=\s*\{")
 _KEY = re.compile(r"""\s*['"]?([\w$-]+)['"]?\s*(?::|$)""")
 
 
-def _folder(path: str) -> str:
-    return path.rpartition("/")[0]
-
-
-def _under(folder: str, path: str) -> bool:
-    return not folder or path.startswith(folder + "/")
-
-
-def _join(*parts: str) -> str:
-    return "/".join(p for p in parts if p)
-
-
 def site_roots(paths: list[str]) -> list[tuple[str, str]]:
     """``(folder, config file)`` for every ``astro.config.*``. ``""`` is the source root."""
     return sorted((_folder(p), p) for p in paths if _CONFIG.fullmatch(p.rsplit("/", 1)[-1].lower()))
-
-
-def _nearest(path: str, folders: list[str]) -> str | None:
-    """The deepest of ``folders`` that contains ``path``."""
-    inside = [f for f in folders if _under(f, path)]
-    return max(inside, key=len) if inside else None
 
 
 def route_of(relative: str) -> str | None:

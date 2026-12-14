@@ -450,6 +450,7 @@ def go_import(index: RefIndex, origin: str, target: str) -> str | list[str] | No
 `guide.md` beside them is the field guide: what the stack's files mean, where it starts and what its links look like. The survey names it only when the pack is present, and `codeatlas guide <name>` prints it.
 
 Code two packs share goes in a module under `ecosystems/shared/`, which is not a pack because it has no `pack.toml`.
+Paths and lines have one module there, `shared/paths.py`: `join` and `resolve` (a path written in a file, seen from the source root), `folder_of` and `parent` (the two spellings of the root, `.` and `""`), `under`, `relative_to`, `nearest`, `child`, `join_parts`, `line_of`, `key_line`, `match_line` and `read_json`. Use them rather than a copy of your own.
 A pack's `detect.py` imports from `shared/` and never from another pack, and a shared module imports no pack; a test checks both.
 
 How the survey puts the findings together:

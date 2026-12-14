@@ -15,6 +15,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from ...survey import SourceFiles
+from .paths import folder_of as folder_of
+from .paths import join
 
 #: The segment that stands for "one item of a list" in an item's path.
 ITEM = "-"
@@ -151,27 +153,13 @@ def head(files: SourceFiles, path: str, size: int = 4096) -> str:
     return (files.text(path) or "")[:size]
 
 
-def folder_of(path: str) -> str:
-    """The folder of a file, with ``.`` for the source root (as units write it)."""
-    return path.rpartition("/")[0] or "."
-
-
 def is_url(value: str) -> bool:
     return bool(_URL.match(value))
 
 
 def join_path(folder: str, relative: str) -> str:
     """``relative`` seen from ``folder``, with ``.`` and ``..`` worked out."""
-    parts: list[str] = []
-    for part in f"{'' if folder == '.' else folder}/{relative}".replace("\\", "/").split("/"):
-        if part in ("", "."):
-            continue
-        if part == "..":
-            if parts:
-                parts.pop()
-            continue
-        parts.append(part)
-    return "/".join(parts)
+    return join(folder, relative, root="")
 
 
 def local_path(files: SourceFiles, folder: str, written: str) -> str:

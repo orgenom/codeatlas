@@ -6,6 +6,7 @@ import re
 from dataclasses import dataclass, field
 
 from ...survey import Runtime
+from .paths import join
 
 _NAME = re.compile(r"^(?:docker-compose|compose)(?:\.[\w.-]+)?\.ya?ml$")
 
@@ -138,16 +139,7 @@ def store_of(image: str) -> tuple[str, str] | None:
 
 def join_path(folder: str, relative: str) -> str:
     """``relative`` seen from ``folder``. ``""`` is the source root."""
-    parts: list[str] = []
-    for part in f"{folder}/{relative}".replace("\\", "/").split("/"):
-        if part in ("", "."):
-            continue
-        if part == "..":
-            if parts:
-                parts.pop()
-            continue
-        parts.append(part)
-    return "/".join(parts)
+    return join(folder, relative, root="")
 
 
 @dataclass

@@ -15,6 +15,7 @@ from typing import Any
 from ...refs import RefIndex
 from ...survey import Findings, Literal, Runtime, SourceFiles, Unit
 from .. import resolver
+from ..shared.paths import child as _under
 from ..shared.pubspec import ITEM, Pubspec, pubspecs
 
 #: Folders `flutter create` writes, one native host project per platform.
@@ -26,10 +27,6 @@ _FLAVORS = re.compile(r"\bproductFlavors\b")
 #: `dev {` (Groovy), `create("dev") {` / `register("dev") {` / `"dev" {` (Kotlin script).
 _FLAVOR = re.compile(r"""^\s*(?:(?:create|register|maybeCreate)\(\s*)?["']?(\w+)["']?\s*\)?\s*\{""")
 _PROJECT_ID = re.compile(r"""\bprojectId:\s*['"]([^'"]+)['"]""")
-
-
-def _under(folder: str, name: str) -> str:
-    return name if folder == "." else f"{folder}/{name}"
 
 
 def uses_flutter(spec: Pubspec) -> bool:

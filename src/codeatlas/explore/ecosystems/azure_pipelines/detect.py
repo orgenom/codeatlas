@@ -12,6 +12,7 @@ import re
 from ...refs import RefIndex
 from ...survey import EntryPoint, Findings, Literal, Runtime, SourceFiles
 from .. import resolver
+from ..shared.paths import join
 
 _NAME = re.compile(r"^azure-pipelines(?:[.-][\w.-]+)?\.ya?ml$")
 _FOLDERS = (".azure-pipelines/", ".azuredevops/")
@@ -36,16 +37,7 @@ def is_pipeline(path: str) -> bool:
 
 
 def _join(folder: str, relative: str) -> str:
-    parts: list[str] = []
-    for part in f"{folder}/{relative}".replace("\\", "/").split("/"):
-        if part in ("", "."):
-            continue
-        if part == "..":
-            if parts:
-                parts.pop()
-            continue
-        parts.append(part)
-    return "/".join(parts)
+    return join(folder, relative, root="")
 
 
 def template_path(origin: str, written: str) -> str | None:

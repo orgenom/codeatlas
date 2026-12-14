@@ -17,6 +17,10 @@ from ...refs import RefIndex
 from ...survey import EntryPoint, Findings, SourceFiles, Unit
 from .. import resolver
 from ..shared.js_paths import resolve_relative
+from ..shared.paths import join_parts as _join
+from ..shared.paths import nearest as _nearest
+from ..shared.paths import parent as _folder
+from ..shared.paths import under as _under
 from ..shared.tsconfig import alias_target
 
 #: Plugins that say which UI library the app is written in.
@@ -36,24 +40,6 @@ _ALIAS = re.compile(
     r"""(?:^|[{,\s])['"]?([@~#$][\w/-]*|\w[\w-]*)['"]?\s*:\s*(?:['"]|[\w.]+\([^'"\n]*['"])(\.{0,2}/?[\w./-]+)['"]"""
 )
 _ALIAS_OPEN = re.compile(r"\balias\s*:\s*\{?")
-
-
-def _folder(path: str) -> str:
-    return path.rpartition("/")[0]
-
-
-def _under(folder: str, path: str) -> bool:
-    return not folder or path.startswith(folder + "/")
-
-
-def _join(*parts: str) -> str:
-    return "/".join(p for p in parts if p)
-
-
-def _nearest(path: str, folders: list[str]) -> str | None:
-    """The deepest of ``folders`` that contains ``path``."""
-    inside = [f for f in folders if _under(f, path)]
-    return max(inside, key=len) if inside else None
 
 
 def vite_roots(paths: list[str]) -> list[tuple[str, str]]:

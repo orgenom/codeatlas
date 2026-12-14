@@ -13,6 +13,7 @@ from typing import Any
 
 from ...survey import Dependency, EntryPoint, Findings, SourceFiles, Unit
 from ..shared.jsonc import read_jsonc
+from ..shared.paths import key_line as _line_of
 
 KINDS = {"application": "nx-application", "library": "nx-library"}
 #: How many target names the entry candidate spells out.
@@ -88,10 +89,6 @@ def _unit(project: Project) -> Unit | None:
     return Unit(
         kind, project.name, project.folder or ".", project.manifest, tech, detail, refines=True
     )
-
-
-def _line_of(lines: list[str], key: str) -> int | None:
-    return next((i for i, text in enumerate(lines, 1) if f'"{key}"' in text), None)
 
 
 def _needs(project: Project, names: set[str]) -> list[tuple[str, str]]:

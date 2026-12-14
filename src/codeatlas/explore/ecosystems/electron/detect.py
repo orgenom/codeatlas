@@ -21,6 +21,9 @@ from ...refs import RefIndex
 from ...survey import Findings, Runtime, SourceFiles, Unit
 from .. import resolver
 from ..shared.js_paths import resolve_relative as _node_relative
+from ..shared.paths import join_parts as _join
+from ..shared.paths import parent as _folder
+from ..shared.paths import under as _under
 
 CODE = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts", ".vue", ".svelte")
 _NOT_PROGRAM = re.compile(r"\.d\.[cm]?ts$|\.(?:test|spec)\.\w+$|(?:^|/)__(?:tests|mocks)__/")
@@ -63,18 +66,6 @@ def resolve_relative(index: RefIndex, origin: str, target: str) -> str | None:
     """The node pack's rules for ``./x`` (an extension, an index file), as one path."""
     hit = _node_relative(index, origin, target)
     return hit if isinstance(hit, str) else None
-
-
-def _folder(path: str) -> str:
-    return path.rpartition("/")[0]
-
-
-def _join(*parts: str) -> str:
-    return "/".join(p for p in parts if p)
-
-
-def _under(folder: str, path: str) -> bool:
-    return not folder or path.startswith(folder + "/")
 
 
 def _line(lines: list[str], pattern: re.Pattern[str]) -> int | None:

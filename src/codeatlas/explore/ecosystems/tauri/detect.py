@@ -20,6 +20,10 @@ from typing import Any
 from ...refs import RefIndex
 from ...survey import EntryPoint, Findings, Literal, Runtime, SourceFiles, Unit
 from .. import resolver
+from ..shared.paths import join_parts as _join
+from ..shared.paths import line_of as _line_of
+from ..shared.paths import parent as _folder
+from ..shared.paths import under as _under
 
 CONFIGS = ("tauri.conf.json", "tauri.conf.json5", "tauri.toml")
 JS = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".vue", ".svelte", ".astro")
@@ -40,18 +44,6 @@ _EVENT = re.compile(rf"(?<![\w$])(emit|listen|once)(?:<[^<>()]*>)?\(\s*{_Q}([^'\
 _EVENT_TO = re.compile(rf"(?<![\w$])(emitTo)\(\s*[^,]+,\s*{_Q}([^'\"`$]+){_Q}")
 _LISTEN = re.compile(r"(?<![\w$])(?:listen|once)(?:<[^<>()]*>)?\(")
 _PORT = re.compile(r"^https?://[^/:]+:(\d+)")
-
-
-def _folder(path: str) -> str:
-    return path.rpartition("/")[0]
-
-
-def _join(*parts: str) -> str:
-    return "/".join(p for p in parts if p)
-
-
-def _under(folder: str, path: str) -> bool:
-    return not folder or path.startswith(folder + "/")
 
 
 def _camel(value: Any) -> Any:
@@ -80,10 +72,6 @@ def _table(data: Any, *keys: str) -> dict[str, Any]:
     for key in keys:
         data = data.get(key) if isinstance(data, dict) else None
     return data if isinstance(data, dict) else {}
-
-
-def _line_of(lines: list[str], word: str) -> int | None:
-    return next((n for n, text in enumerate(lines, 1) if word in text), None)
 
 
 def _strings(value: Any) -> list[str]:

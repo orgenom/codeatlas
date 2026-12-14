@@ -14,6 +14,7 @@ from collections.abc import Callable
 
 from ...refs import RefIndex
 from .. import resolver
+from .paths import resolve
 
 SCRIPT_EXT = "sh|bash|zsh|ps1|psm1|bat|cmd|py|rb|pl|js|mjs|cjs|ts"
 #: A variable or command substitution in front of a path: ``$ROOT/``, ``${DIR}/``,
@@ -50,17 +51,7 @@ def find_script(exists: Callable[[str], bool], origin: str, written: str) -> str
 
 def join(folder: str, relative: str) -> str | None:
     """``relative`` from ``folder``. None when it climbs out of the source."""
-    parts = [p for p in folder.split("/") if p]
-    for part in relative.replace("\\", "/").split("/"):
-        if part in ("", "."):
-            continue
-        if part == "..":
-            if not parts:
-                return None
-            parts.pop()
-        else:
-            parts.append(part)
-    return "/".join(parts)
+    return resolve(folder, relative, root="", strict=True)
 
 
 def scripts_named(lines: list[str], exists: Callable[[str], bool], origin: str) -> list[str]:

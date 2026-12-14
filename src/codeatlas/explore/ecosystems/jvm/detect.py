@@ -25,6 +25,7 @@ from ..shared.gradle import (
     read_settings,
     source_sets,
 )
+from ..shared.paths import folder_of as _folder
 
 # -- Maven --------------------------------------------------------------------------------
 
@@ -95,10 +96,6 @@ def read_pom(text: str) -> Pom | None:
     except expat.ExpatError:
         return None
     return pom
-
-
-def _folder(path: str) -> str:
-    return path.rpartition("/")[0] or "."
 
 
 def _leaf(folder: str, files: SourceFiles) -> str:

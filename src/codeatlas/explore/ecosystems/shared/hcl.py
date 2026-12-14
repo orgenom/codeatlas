@@ -21,6 +21,9 @@ import re
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 
+from .paths import join as _join
+from .paths import parent as _parent
+
 #: A quoted string with no template in it: the only kind of value taken as a fact.
 _PLAIN = re.compile(r'"((?:[^"\\$%]|[$%](?!\{))*)"')
 _BARE = re.compile(r"[\w.-]+")
@@ -304,19 +307,10 @@ def parse(text: str, as_json: bool = False) -> Block:
     return reader.body(0, len(text))
 
 
-def folder_of(path: str) -> str:
-    return path.rpartition("/")[0]
+#: The folder of a file, ``""`` at the source root (re-exported for the Terraform packs).
+folder_of = _parent
 
 
 def join(folder: str, relative: str) -> str:
     """``relative`` seen from ``folder``. ``""`` is the source root."""
-    parts: list[str] = []
-    for part in f"{folder}/{relative}".replace("\\", "/").split("/"):
-        if part in ("", "."):
-            continue
-        if part == "..":
-            if parts:
-                parts.pop()
-            continue
-        parts.append(part)
-    return "/".join(parts)
+    return _join(folder, relative, root="")

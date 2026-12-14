@@ -24,20 +24,14 @@ from ...refs import RefIndex
 from ...survey import EntryPoint, Findings, Literal, Runtime, SourceFiles, Table, Unit
 from .. import resolver, unit_of
 from ..shared.gradle import Catalog, pick_build_file, read_catalog, read_settings, source_sets
+from ..shared.paths import child as _under
+from ..shared.paths import folder_of as _folder
 
 _BUILDS = ("build.gradle", "build.gradle.kts")
 _SETTINGS = ("settings.gradle", "settings.gradle.kts")
 _MANIFEST = "androidmanifest.xml"
 _JVM = (".kt", ".java")
 _QUOTED = re.compile(r"""['"]([^'"\n]+)['"]""")
-
-
-def _folder(path: str) -> str:
-    return path.rpartition("/")[0] or "."
-
-
-def _under(folder: str, relative: str) -> str:
-    return relative if folder == "." else f"{folder}/{relative}"
 
 
 def _detail(**values: Any) -> dict[str, Any]:
