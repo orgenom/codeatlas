@@ -502,6 +502,10 @@ try {
     await embed.waitForTimeout(800);
     const now = await embed.evaluate(() => ({ strategy: window.codeatlas.debug().store.state.strategy, on: document.querySelector(".embed-layout .is-on")?.textContent }));
     check("the embedded layout switch changes the layout", now.strategy === target && !!now.on, JSON.stringify({ target, now }));
+    await embed.setViewportSize({ width: 380, height: 420 });
+    await embed.waitForTimeout(300);
+    const boxes = { depth: await control.boundingBox(), layout: await switcher.boundingBox() };
+    check("in a narrow frame the layout switch sits under the depth control", !!boxes.depth && !!boxes.layout && boxes.layout.y >= boxes.depth.y + boxes.depth.height, JSON.stringify(boxes));
     await embed.close();
   }
 
