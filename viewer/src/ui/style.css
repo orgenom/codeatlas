@@ -1254,6 +1254,17 @@ svg.bowtie {
     width: auto;
     left: 12px;
   }
+  /* The panel runs the frame's width here, so its tab sits on the panel's top edge, not across it. (:root outranks the wide frame's rule further down.) */
+  :root .has-panel .details-tab {
+    top: auto;
+    right: 24px;
+    bottom: calc(42% + var(--bar-h) + 12px);
+    padding: 5px 12px;
+    writing-mode: horizontal-tb;
+    border-radius: 8px 8px 0 0;
+    border-right: 1px solid var(--panel-border);
+    border-bottom: none;
+  }
   .strip {
     max-width: calc(100% - 24px);
     min-width: 0;

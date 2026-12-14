@@ -457,7 +457,7 @@ export class App {
       else this.sceneNow(scene, this.frame);
     }
     this.chrome.update(api, changed);
-    refreshPanel(this.chrome.panel, api);
+    refreshPanel(this.chrome.panel, api, changed?.size === 1 && changed.has("live" as keyof ViewState));
 
     if (!changed) this.remember();
     // A new layout is framed; the same layout retuned in place (a tuner page) keeps the camera where it is.

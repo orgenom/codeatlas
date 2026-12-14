@@ -130,7 +130,11 @@ export function mountStoryHost(api: Api): void {
     else if (command.type === "pause") dock.pause();
     else if (command.type === "next") dock.step(1);
     else if (command.type === "back") dock.step(-1);
-    else dock.close();
+    else {
+      // Back to all stories: the map is framed whole again, as before the story, not left where it ended.
+      dock.close();
+      api.fit();
+    }
     tell();
   };
   window.addEventListener("message", onMessage);

@@ -702,7 +702,10 @@ export const tabRequest = {
  * framed around it. Its contents are built once the map has been drawn (see later.ts): building
  * them was the dearest part of most clicks, and the map is what the click was on.
  */
-export function refreshPanel(root: HTMLElement, api: Api): void {
+export function refreshPanel(root: HTMLElement, api: Api, liveOnly = false): void {
+  // Live data alone does not rebuild the panel under the reader's pointer or keyboard focus: a button
+  // rebuilt twice a second is gone before it can be clicked. The first tick after they leave catches up.
+  if (liveOnly && !root.hidden && (root.matches(":hover") || root.contains(document.activeElement))) return;
   const target = panelTarget(api);
   root.hidden = !target || !api.store.state.panel;
   if (root.hidden || !target) return notLater(PANEL_JOB);

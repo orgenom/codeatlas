@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { avenues, emptyRoute, findStop, flowsIn, layout, loneStory, reachOrder, routeTo, sequence, storiesOf, walk } from "../src/story/model";
-import { tinyWorld } from "./helpers";
+import { World } from "../src/atlas/world";
+import { loadAtlas } from "../src/atlas/load";
+import { ctx, readJson, tinyWorld } from "./helpers";
 
 const world = tinyWorld();
 const story = storiesOf(world)[0]!;
@@ -251,6 +253,27 @@ describe("chapters (round 10)", () => {
   it("keeps the lanes to a handful", async () => {
     const { blueprint, MAX_LANES } = await import("../src/story/model");
     const board = blueprint(world, story, sequence(story, emptyRoute(), true));
+    expect(board.lanes.length).toBeLessThanOrEqual(MAX_LANES + 2);
+  });
+
+  it("puts every area past the handful in one Elsewhere lane", async () => {
+    // A story through more areas than there are lanes once recursed for ever (the Observability atlas).
+    const { blueprint, MAX_LANES } = await import("../src/story/model");
+    type Raw = { entities: object[]; relationships: object[]; flows: object[]; stories: object[] };
+    const raw = readJson("examples/tiny/tiny.atlas.json") as Raw;
+    const areas = Array.from({ length: MAX_LANES + 3 }, (_, i) => `todo/server/area${i}`);
+    for (const id of areas) raw.entities.push({ id, kind: "package", name: id.slice(12), parent: "todo/server" });
+    for (let i = 1; i < areas.length; i++) raw.relationships.push({ id: `hop${i}`, from: areas[i - 1], to: areas[i], kind: "calls" });
+    raw.flows.push({ id: "wide", name: "A flow through every area", trigger: "Something happens.", steps: areas.map((at, i) => ({ at, caption: at, ...(i ? { via: `hop${i}` } : {}) })) });
+    raw.stories.push({ id: "wide-story", name: "Everywhere", actor: "a reader", beats: [{ kind: "flow", flow: "wide" }] });
+    const loaded = loadAtlas(raw);
+    expect(loaded.problems).toEqual([]);
+    const doc = loaded.atlas!;
+    const wide = new World(ctx);
+    wide.addDoc(doc);
+    const told = storiesOf(wide).find((s) => s.id === "wide-story")!;
+    const board = blueprint(wide, told, sequence(told, emptyRoute(), true));
+    expect(board.lanes.filter((l) => l.key === "elsewhere")).toHaveLength(1);
     expect(board.lanes.length).toBeLessThanOrEqual(MAX_LANES + 2);
   });
 });

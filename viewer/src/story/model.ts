@@ -648,6 +648,8 @@ export interface Blueprint {
 }
 /** Lanes past this many are one lane, "Elsewhere". */
 export const MAX_LANES = 7;
+/** The one lane past MAX_LANES: every further area shares it, so it is never refused itself. */
+const ELSEWHERE_LANE = "elsewhere";
 
 /**
  * A story as chapters, laid out like a service blueprint: one lane for the person,
@@ -662,7 +664,7 @@ export function blueprint(world: World, story: Story, stops: Stop[]): Blueprint 
   const laneIndex = new Map<string, number>();
   const lane = (key: string, label: string, entity: string | null): number => {
     if (!laneIndex.has(key)) {
-      if (lanes.length >= MAX_LANES && key !== ACTOR_LANE && key !== OUTSIDE_LANE) return lane("elsewhere", "Elsewhere", null);
+      if (lanes.length >= MAX_LANES && key !== ACTOR_LANE && key !== OUTSIDE_LANE && key !== ELSEWHERE_LANE) return lane(ELSEWHERE_LANE, "Elsewhere", null);
       laneIndex.set(key, lanes.push({ key, label, entity }) - 1);
     }
     return laneIndex.get(key)!;
