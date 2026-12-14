@@ -494,6 +494,14 @@ try {
     await deeper.click();
     await embed.waitForTimeout(800);
     check("the embedded depth control opens the map", (await shown()) > before, JSON.stringify({ before, after: await shown() }));
+    const switcher = embed.locator(".embed-layout");
+    const other = switcher.locator("button:not(.is-on)").first();
+    const target = await embed.evaluate(() => window.codeatlas.debug().layouts().map((l) => l.name).find((n) => n !== window.codeatlas.debug().store.state.strategy));
+    check("an embedded map shows the layout switch", (await switcher.isVisible()) && (await switcher.locator("button").count()) >= 2);
+    await other.click();
+    await embed.waitForTimeout(800);
+    const now = await embed.evaluate(() => ({ strategy: window.codeatlas.debug().store.state.strategy, on: document.querySelector(".embed-layout .is-on")?.textContent }));
+    check("the embedded layout switch changes the layout", now.strategy === target && !!now.on, JSON.stringify({ target, now }));
     await embed.close();
   }
   await page.keyboard.press("?");

@@ -36,7 +36,7 @@ Two address options are for putting a published map on another site:
 
 | Option | Does |
 |---|---|
-| `?embed=1` | The map alone, for a frame on another page: no bottom bar, breadcrumb or overview map. Dragging, zooming, cards, the details panel and a flow's strip stay. The depth control (− and + or the level buttons, as in the bar) stands in the top-left corner, and a **Full screen ↗** link in the top-right opens the same view in a new tab (`&full=0` leaves it out, for a page that has its own). |
+| `?embed=1` | The map alone, for a frame on another page: no bottom bar, breadcrumb or overview map. Dragging, zooming, cards, the details panel and a flow's strip stay. The depth control (− and + or the level buttons, as in the bar) stands in the top-left corner, and the layout switch (Circuit, Factory, and any layout a plugin adds) in the top-right. A **Full screen ↗** link above the switch opens the same view in a new tab (`&full=0` leaves it out, for a page that has its own). |
 | `?site=<address>` | Reads `site.json` from that address (same origin only) instead of beside `index.html`, with the atlas, vocabulary and layout it names read relative to it. One copy of the viewer can then open many published atlases, each folder holding only its `site.json`, `vocab.json` and `atlas/`. |
 
 The page around a frame can point it somewhere by changing the frame's hash: `#flow=<id>@0&play=1` opens a flow and plays it, `#sel=entity:<id>` selects a part. The viewer follows any hash change it did not make itself.

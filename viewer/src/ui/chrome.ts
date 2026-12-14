@@ -22,6 +22,7 @@ import { channelGlyphs, familyOf, isTileValue, noticesOf, splitLabel, TILES } fr
 import { cameras } from "../scene/cameras";
 import { onEscape } from "./escape";
 import { depthControl } from "./depth";
+import { layoutSwitch } from "./layoutSwitch";
 import { isEmbedded } from "./embed";
 
 export interface Chrome {
@@ -99,10 +100,13 @@ export function createChrome(host: HTMLElement): Chrome {
   const detailsTab = h("button", { class: "details-tab surface", title: "Details (D)" }, "‹ Details");
   // An embedded map has no bar, so its depth control stands in a corner of the frame (ui/embed.ts).
   const embedDepth = h("div", { class: "embed-depth surface", role: "toolbar", "aria-label": "Depth" });
+  // ...and its layout switch in the other corner (ui/layoutSwitch.ts).
+  const embedLayout = h("div", { class: "embed-layout surface", role: "toolbar", "aria-label": "Layout" });
   const embedded = isEmbedded();
   embedDepth.hidden = true;
+  embedLayout.hidden = true;
   for (const el of [tray, strip, panel, outline, card, toast, welcome, menu, detailsTab]) el.hidden = true;
-  const root = h("div", { class: "chrome" }, crumb, chips, strip, panel, outline, tray, bar, embedDepth, legendDock, detailsTab, card, tagLine, toast, welcome, menu);
+  const root = h("div", { class: "chrome" }, crumb, chips, strip, panel, outline, tray, bar, embedDepth, embedLayout, legendDock, detailsTab, card, tagLine, toast, welcome, menu);
   /** What the card and the menu were brought up for, and what opened the panel from a card. */
   let cardKey: string | null = null;
   let menuKey: string | null = null;
@@ -485,6 +489,9 @@ export function createChrome(host: HTMLElement): Chrome {
       const control = depthControl(api);
       embedDepth.replaceChildren(...(control ? [control] : []));
       embedDepth.hidden = !control;
+      const layouts = layoutSwitch(api);
+      embedLayout.replaceChildren(...(layouts ? [layouts] : []));
+      embedLayout.hidden = !layouts;
     }
     const colour = state.colorBy !== "atlas" ? facet(world, state.colorBy)?.label : null;
     const off = hiddenCount(state);

@@ -2102,3 +2102,26 @@ kbd.menu-key {
 .embed-depth[hidden] {
   display: none;
 }
+/* The layout switch, which lives in the settings tray, stands in the top-right corner (ui/layoutSwitch.ts),
+   under the full-screen link when the frame shows one. */
+.embed-layout {
+  position: fixed;
+  top: 10px;
+  right: 10px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  padding: 3px;
+  font-size: 12px;
+  opacity: 0.85;
+}
+.embed:has(.embed-full) .embed-layout {
+  top: 46px;
+}
+.embed-layout:hover,
+.embed-layout:focus-within {
+  opacity: 1;
+}
+.embed-layout[hidden] {
+  display: none;
+}
