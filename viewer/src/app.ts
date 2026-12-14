@@ -16,7 +16,7 @@ import { dropped, overlayName, type AtlasFile, type Host, type OverlayFile } fro
 import "./xray";
 import { mountTeam } from "./team";
 import "./layout/strategies";
-import { clearPins, emptySidecar, pinCount, pinsFor, readSidecar, setPin, type Sidecar } from "./layout/sidecar";
+import { clearPins, emptySidecar, LAYOUTS_VERSION, pinCount, pinsFor, readSidecar, savedLayout, setPin, type Sidecar } from "./layout/sidecar";
 import { strategies } from "./layout/types";
 import { cameras } from "./scene/cameras";
 import { SceneView, type Pick as Ref } from "./scene/SceneView";
@@ -167,7 +167,9 @@ export class App {
     if (strategies.has(atlas.layout?.strategy)) preferences.strategy = atlas.layout!.strategy!;
     if (themes.has(atlas.theme?.name)) preferences.theme = atlas.theme!.name!;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) preferences.motion = false;
-    if (typeof saved.strategy === "string" && strategies.has(saved.strategy)) preferences.strategy = saved.strategy;
+    // A "factory" saved before circuit became the default (no `layouts: 2`) was the old default, not a choice.
+    const layout = savedLayout(this.sidecar.view);
+    if (layout && strategies.has(layout)) preferences.strategy = layout;
     if (typeof saved.theme === "string" && themes.has(saved.theme)) preferences.theme = saved.theme;
     if (saved.labels === "off" || saved.labels === "few" || saved.labels === "more") preferences.labels = saved.labels;
     if (saved.edges === "all" || saved.edges === "focus") preferences.edges = saved.edges;
@@ -424,7 +426,7 @@ export class App {
 
   private saveSidecar(): void {
     const state = this.store!.state;
-    this.sidecar.view = { ...Object.fromEntries(PREFERENCES.map((k) => [k, state[k]])), hide: [...state.hide], cameras: CAMERAS_VERSION };
+    this.sidecar.view = { ...Object.fromEntries(PREFERENCES.map((k) => [k, state[k]])), hide: [...state.hide], cameras: CAMERAS_VERSION, layouts: LAYOUTS_VERSION };
     window.clearTimeout(this.saveTimer);
     this.saveTimer = window.setTimeout(() => {
       this.host.saveSidecar(this.files[0]!, this.sidecar).catch((error) => this.chrome.toast(String(error)));

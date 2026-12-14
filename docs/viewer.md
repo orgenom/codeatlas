@@ -337,6 +337,7 @@ The scene is drawn only when something changes. A still scene costs nothing, and
 
 `<name>.layout.json`, next to the atlas. It holds positions you dragged (per layout, keyed by entity id) and your settings. Nothing else.
 Delete it at any time to go back to the computed layout. It is gitignored.
+A sidecar saved before circuit became the default holds `factory` as its layout whether or not anyone picked it, because every save wrote all the settings; that value is read as the old default and the map opens in circuit. A layout picked since is saved with `layouts: 2` and kept.
 
 ## The shape gallery
 

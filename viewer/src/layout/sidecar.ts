@@ -35,6 +35,21 @@ export function readSidecar(value: unknown): Sidecar {
   return out;
 }
 
+/**
+ * Marks a saved layout as chosen since circuit became the default. Every save wrote
+ * the layout along with the other settings, so a sidecar from before carries the old
+ * default, "factory", whether or not anyone picked it.
+ */
+export const LAYOUTS_VERSION = 2;
+
+/** The layout a sidecar's view asks for, or null where it holds none worth keeping. */
+export function savedLayout(view: Record<string, unknown> | undefined): string | null {
+  const strategy = view?.strategy;
+  if (typeof strategy !== "string") return null;
+  if (strategy === "factory" && view?.layouts !== LAYOUTS_VERSION) return null;
+  return strategy;
+}
+
 /** Pins for one strategy. Ids the atlas no longer has are ignored by the caller's lookup. */
 export function pinsFor(sidecar: Sidecar, strategy: string): Map<string, Vec3> {
   return new Map(Object.entries(sidecar.positions[strategy] ?? {}));
