@@ -113,6 +113,8 @@ export function filterSentence(query: string, nameOf: (id: string) => string): s
       if (key === "aspect") return `parts with ${value} notes`;
       return `${key.replace(/_/g, " ")} ${value}`;
     }
+    // An open story lends `storyN>=1` (story/dock.ts): its footprint, said as one.
+    if (/^story\d+$/.test(key) && op === ">=" && value === "1") return `what story ${key.slice(5)} reaches`;
     const says = { ">": "over", "<": "under", ">=": "at least", "<=": "at most" }[op] ?? op;
     return `${key.replace(/_/g, " ")} ${says} ${value}`;
   });

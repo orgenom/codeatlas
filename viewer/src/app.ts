@@ -9,6 +9,7 @@ import { loading, megabytes } from "./ui/loading";
 import { parseAtlas, type Problem } from "./atlas/load";
 import { mountLive } from "./live";
 import { mountStories } from "./story/dock";
+import { mountStoryHost } from "./story/host";
 import { mountStructures } from "./structures";
 import { loadOverlay } from "./atlas/overlay";
 import { World } from "./atlas/world";
@@ -269,6 +270,8 @@ export class App {
     mountGraphicsNotice(this.chrome.root, this.scene.graphics(), (message) => this.chrome.toast(message));
     // Stories and flows are stepped through in one dock. It drives `state.flow`, so it mounts once the scene is up.
     mountStories(this.chrome.root, this.api);
+    // `?embed=1&stories=page`: the page around the frame lists and follows the stories itself (story/host.ts).
+    mountStoryHost(this.api);
     mountStructures(this.chrome.root, this.api);
     // Team knowledge: a published site's freshness, and the reader's role (from the link, the last visit, or asked once).
     mountTeam(this.chrome.root, this.api, state.role != null);

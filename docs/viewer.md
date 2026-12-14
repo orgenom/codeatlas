@@ -37,6 +37,7 @@ Two address options are for putting a published map on another site:
 | Option | Does |
 |---|---|
 | `?embed=1` | The map alone, for a frame on another page: no bottom bar, breadcrumb or overview map. Dragging, zooming, cards, the details panel and a flow's strip stay. The depth control (− and + or the level buttons, as in the bar) stands in the top-left corner, and the layout switch (Circuit, Factory, and any layout a plugin adds) in the top-right. A **Full screen ↗** link above the switch opens the same view in a new tab (`&full=0` leaves it out, for a page that has its own). |
+| `?embed=1&stories=page` | The page around the frame draws the stories itself, beside the frame, and the map plays them as the full viewer does. The Stories dock stays out of the frame. The frame tells the page its stories and where the reader is, and takes play, pause, next, back, a chapter and close from it, with `postMessage` (see [Stories on the page](#stories-on-the-page)). |
 | `?site=<address>` | Reads `site.json` from that address (same origin only) instead of beside `index.html`, with the atlas, vocabulary and layout it names read relative to it. One copy of the viewer can then open many published atlases, each folder holding only its `site.json`, `vocab.json` and `atlas/`. |
 
 The page around a frame can point it somewhere by changing the frame's hash: `#flow=<id>@0&play=1` opens a flow and plays it, `#sel=entity:<id>` selects a part. The viewer follows any hash change it did not make itself.
@@ -190,6 +191,18 @@ The scene follows each step in three beats. First a wide shot from higher up hol
 While a flow is being read it is the only thing that moves. The step travels as a comet along its link, in the link's colour, flashes where it lands and leaves one light on the roof while you read it. Trains, pulses, live calls and the parts' own animations hold still until the flow is closed, and the flow being read has no train of its own.
 
 Starting a flow anywhere else (a crate on a belt, a walker, the right-click menu, the panel) opens it in the dock: inside the open story when the flow is part of it, otherwise by itself.
+
+### Stories on the page
+
+An embed opened with `?embed=1&stories=page` leaves the Stories dock out and lets the page around the frame list and follow the stories in its own style (story/host.ts). The map plays a story exactly as here: the camera, the marker, the spotlight, the numbered pins and the pace. The two talk with `postMessage`; the frame only reads messages from the page that holds it, and sends only what the atlas shows anyone who opens it.
+
+| From | Message | Means |
+|---|---|---|
+| Frame | `{source: "codeatlas", type: "stories", stories}` | Sent once the map is up. Each story is `{id, name, summary, actor}`. |
+| Frame | `{source: "codeatlas", type: "story", story, chapters, chapter, stop, stops, caption, playing, seconds}` | Sent after every change. `chapter` is -1 on the whole route; each chapter is `{label, kind, pass}`. `story: null` when it closes. |
+| Page | `{target: "codeatlas", type: "open", story, chapter?, play?}` | Open a story, optionally at a chapter (from 0), optionally playing. |
+| Page | `{target: "codeatlas", type: "play" \| "pause" \| "next" \| "back" \| "close"}` | What the dock's buttons do. |
+| Page | `{target: "codeatlas", type: "chapter", chapter}` | Ride one chapter; -1 goes back to the whole route. |
 
 The order, the chapters and the blueprint are pure functions in `viewer/src/story/model.ts` (`sequence` with `fold`, `blueprint`, `componentOf`, `playSeconds`), and the dock is `viewer/src/story/dock.ts`. A story's place is not yet saved in the address bar.
 

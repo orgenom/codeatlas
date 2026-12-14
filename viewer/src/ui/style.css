@@ -2125,3 +2125,12 @@ kbd.menu-key {
 .embed-layout[hidden] {
   display: none;
 }
+/* A narrow frame has no room for both on one row: the switch goes under the depth control. */
+@media (max-width: 520px) {
+  .embed-layout,
+  .embed:has(.embed-full) .embed-layout {
+    top: 58px;
+    right: auto;
+    left: 10px;
+  }
+}

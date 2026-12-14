@@ -81,11 +81,39 @@ const tip = (text: string) => svg("title", {}, text);
 const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
 const minutes = (seconds: number) => `about ${Math.max(1, Math.round(seconds / 60))} min`;
 
+/** Where the reader is in the open story, for a page that draws the story itself (story/host.ts). */
+export interface Reading {
+  story: { id: string; name: string; summary: string | null; actor: string | null };
+  /** The chapters in order. `pass` names a later pass of a loop ("per product · pass 2 of 3"). */
+  chapters: { label: string; kind: Part["kind"]; pass: string | null }[];
+  /** The chapter being read, or -1 on the overview, before anything has happened. */
+  chapter: number;
+  /** Which key stop of the chapter, counted from 0, and how many it has. */
+  stop: number;
+  stops: number;
+  /** What happens at this stop, in one sentence; on the overview, the story's summary. */
+  caption: string;
+  playing: boolean;
+  /** About how long the whole story plays, in seconds, at the current speed. */
+  seconds: number;
+}
+
 export interface StoryDock {
   /** Show the dock. With an id, open that story (or `flow:<id>` for a lone flow). */
   open(id?: string): void;
   close(): void;
   destroy(): void;
+  /** Where the reader is, or null when no story is open. */
+  reading(): Reading | null;
+  /** Call `listener` after every redraw: a step, a chapter, play or pause, a story opened or closed. Returns the way to stop. */
+  onChange(listener: () => void): () => void;
+  /** Play chapter after chapter from where the reader is (or the first), and pause. */
+  play(): void;
+  pause(): void;
+  /** The next or the previous chapter, as Right and Left do. */
+  step(direction: 1 | -1): void;
+  /** Ride one chapter, counted from 0; -1 is the whole route. */
+  chapter(index: number): void;
   /** For tests and screenshots. */
   debug(): { story: Story | null; cursor: number; stops: Stop[]; board: Blueprint | null; part: number; opened: boolean; detail: boolean };
 }
@@ -165,6 +193,9 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
   let panelBefore: boolean | null = null;
   /** True while this file is writing view state, so its own writes are not read back as the reader's. */
   let syncing = false;
+  /** Told after every redraw (story/host.ts). */
+  const listeners = new Set<() => void>();
+  const notify = () => listeners.forEach((listener) => listener());
 
   const tab = h("button", { class: "stories-tab surface", title: "Step through what happens: stories, and every single flow", onclick: () => dock.open() });
   const head = h("header", { class: "stories-head" });
@@ -202,7 +233,8 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     render();
   }
   // The scene frames what happens in the part of the screen this dock leaves free.
-  const report = () => api.inset?.(panel.hidden ? 0 : Math.max(0, root.getBoundingClientRect().bottom - panel.getBoundingClientRect().top));
+  // A dock the page has hidden (an embed whose page draws the story, story/host.ts) leaves the whole scene free.
+  const report = () => api.inset?.(panel.hidden || !panel.getClientRects().length ? 0 : Math.max(0, root.getBoundingClientRect().bottom - panel.getBoundingClientRect().top));
   const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => (report(), story && !panel.hidden && !folded && renderBoard()));
   watch?.observe(panel);
 
@@ -344,6 +376,7 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     const next = riding.part + 1;
     timer = window.setTimeout(() => ride(next), held * 1000);
     renderFoot();
+    notify();
   }
 
   /**
@@ -628,7 +661,7 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     const counts = `${stories.length ? `${stories.length} ${stories.length === 1 ? "story" : "stories"} · ` : ""}${world.flows.length} flows`;
     tab.textContent = `▸ Stories · ${counts}`;
     tab.hidden = !panel.hidden || world.flows.length === 0;
-    if (panel.hidden) return;
+    if (panel.hidden) return notify();
     panel.classList.toggle("is-opened", opened);
     renderHead();
     clear(body);
@@ -637,6 +670,7 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     renderFoot();
     renderSpotName();
     placeStations();
+    notify();
   }
 
   function renderHead(): void {
@@ -1142,11 +1176,47 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
       dropSpace();
       dropEscape();
       unsubscribe();
+      listeners.clear();
       panel.remove();
       tab.remove();
       overlay.remove();
       root.classList.remove("has-stories", "stories-open");
       if (mounted === dock) mounted = null;
+    },
+    reading() {
+      if (!story || !board) return null;
+      const p = overview() ? -1 : partIndex();
+      const now = board.parts[p];
+      const at = stop();
+      return {
+        story: { id: story.id, name: story.name, summary: story.summary, actor: story.actor },
+        chapters: board.parts.map((part) => ({ label: part.label, kind: part.kind, pass: part.pass ? `${part.pass.label} · pass ${part.pass.pass} of ${part.pass.of}` : null })),
+        chapter: p,
+        stop: now ? Math.max(0, now.keys.indexOf(cursor)) : 0,
+        stops: now?.keys.length ?? 0,
+        caption: p < 0 || !at ? (story.summary ?? story.name) : sentenceOf(at) || now!.label,
+        playing,
+        seconds: playSeconds(board) / pace.speed,
+      };
+    },
+    onChange(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    play() {
+      if (!playing) togglePlay();
+    },
+    pause() {
+      if (playing) togglePlay();
+    },
+    step(direction) {
+      if (direction > 0) next();
+      else prev();
+    },
+    chapter(index) {
+      halt();
+      ride(index);
+      render();
     },
     debug: () => ({ story, cursor, stops, board, part: partIndex(), opened, detail }),
   };

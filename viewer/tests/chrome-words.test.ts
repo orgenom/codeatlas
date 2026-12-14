@@ -23,4 +23,8 @@ describe("the filter chip", () => {
   it("joins terms and says comparisons in words", () => {
     expect(filterSentence("kind:library churn>10", names)).toBe("Showing only libraries and churn over 10");
   });
+  it("says an open story's footprint as the story", () => {
+    expect(filterSentence("story2>=1", names)).toBe("Showing only what story 2 reaches");
+    expect(filterSentence("story2>=3", names)).toBe("Showing only story2 at least 3");
+  });
 });

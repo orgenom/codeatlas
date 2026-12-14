@@ -809,3 +809,9 @@ button.story-at:hover {
 .story-stage {
   grid-template-columns: 150px 1fr;
 }
+
+/* An embed whose page draws the story (story/host.ts): the map plays it, the dock stays out of the frame. */
+.stories-on-page .stories,
+.stories-on-page .stories-tab {
+  display: none !important;
+}
