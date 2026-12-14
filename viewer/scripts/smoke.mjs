@@ -155,6 +155,22 @@ try {
   check("the dock says the why above the caption", (await page.locator(".stories .story-why-line").innerText()).includes("Only the store"));
   await page.evaluate(() => window.codeatlas.debug().api.stopFlow());
 
+  // At a decision, playback stops and a card over the map asks which way; picking one plays on down it (story/fork.ts).
+  const fork = await page.evaluate(() => {
+    const d = window.codeatlas.debug().stories();
+    d.open("todo/week-of-todos");
+    const at = d.reading().chapters.findIndex((c) => c.kind === "choice");
+    d.chapter(at - 1);
+    d.play();
+    return at;
+  });
+  await page.waitForFunction(() => window.codeatlas.debug().stories().reading()?.fork?.waiting === true, null, { timeout: 20000 }).catch(() => {});
+  check("playback stops at a decision and asks on the map", await page.locator(".story-fork").isVisible(), String(fork));
+  await page.locator(".story-fork-way").nth(1).click();
+  const picked = await page.evaluate(() => window.codeatlas.debug().stories().reading());
+  check("picking a way plays on down it", picked.playing && picked.chapter > fork, JSON.stringify({ chapter: picked.chapter, playing: picked.playing }));
+  await page.evaluate(() => window.codeatlas.debug().stories().close());
+
   // Dragging saves to the sidecar file, and the layout honours it after a reload.
   await page.goto(url);
   await ready();
@@ -554,6 +570,13 @@ try {
     await send({ type: "play" });
     await host.waitForTimeout(500);
     check("play reaches the map", (await host.evaluate(() => window.got.filter((m) => m.type === "story").at(-1)?.playing)) === true);
+    // At a decision the frame asks on the map itself and tells the page the ways, so the page can say so.
+    const choiceAt = reading.chapters.findIndex((c) => c.kind === "choice");
+    await send({ type: "chapter", chapter: choiceAt - 1 });
+    await send({ type: "play" });
+    await host.waitForFunction(() => window.got.filter((m) => m.type === "story").at(-1)?.fork?.waiting === true, null, { timeout: 20000 }).catch(() => {});
+    const asked = await host.evaluate(() => window.got.filter((m) => m.type === "story").at(-1)?.fork);
+    check("an embed asks which way on the map and tells the page", asked?.ways?.length === 2 && (await host.frameLocator("#map").locator(".story-fork").isVisible()), JSON.stringify(asked));
     await send({ type: "close" });
     await host.waitForTimeout(500);
     check("closing tells the page", (await host.evaluate(() => window.got.filter((m) => m.type === "story").at(-1)?.story)) === null);

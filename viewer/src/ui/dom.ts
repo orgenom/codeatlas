@@ -34,6 +34,11 @@ interface Props {
   oninput?: (event: Event) => void;
   onchange?: (event: Event) => void;
   onkeydown?: (event: KeyboardEvent) => void;
+  onpointerdown?: (event: PointerEvent) => void;
+  onpointerenter?: (event: PointerEvent) => void;
+  onpointerleave?: (event: PointerEvent) => void;
+  onfocus?: (event: FocusEvent) => void;
+  onblur?: (event: FocusEvent) => void;
 }
 
 function append(parent: Node, child: Child): void {

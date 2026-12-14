@@ -277,3 +277,36 @@ describe("chapters (round 10)", () => {
     expect(board.lanes.length).toBeLessThanOrEqual(MAX_LANES + 2);
   });
 });
+
+describe("branch points", () => {
+  it("says what each way out of a decision leads to, and where its stops are", async () => {
+    const { waysOf } = await import("../src/story/branches");
+    const choice = [...walk(story.beats)].find((b) => b.kind === "choice")!;
+    if (choice.kind !== "choice") throw new Error("no choice");
+    const route = emptyRoute();
+    route.passes.set("1", 1);
+    const ways = waysOf(world, story, route, choice);
+    expect(ways.map((w) => w.when)).toEqual(["the to-do has a due date", "otherwise"]);
+    // The first way has a chapter of its own; the second has none, so the story goes straight on.
+    expect(ways[0]!.chapters).toBe(1);
+    expect(ways[0]!.what).toBe("The reminder arrives by e-mail.");
+    expect(ways[0]!.stops[ways[0]!.first]!.beat.path.startsWith(`${choice.path}.0.`)).toBe(true);
+    expect(ways[1]!.chapters).toBe(0);
+    expect(ways[1]!.first).toBe(-1);
+    // Working the ways out leaves the reader's own route as it was.
+    expect(route.choices.size).toBe(0);
+  });
+
+  it("finds a step that does not always happen, and the run under the same condition", async () => {
+    const { conditionAhead, conditionOf, conditionRun } = await import("../src/story/branches");
+    const stops = sequence(story, emptyRoute(), true);
+    const first = conditionAhead(stops, -1, stops.length - 1);
+    expect(first).toBeGreaterThan(0);
+    expect(conditionOf(stops[first])).toBe("Only if the to-do has a due date.");
+    // The mailer and the mail provider both need the due date: one question covers both.
+    const end = conditionRun(stops, first);
+    expect(end).toBe(first + 1);
+    expect(conditionAhead(stops, end, stops.length - 1)).not.toBe(first + 1);
+    expect(conditionAhead(stops, first, first)).toBe(-1);
+  });
+});
