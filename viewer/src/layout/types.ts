@@ -113,6 +113,13 @@ export interface ArrangeContext {
 /** Places the children of one container. Returns one centre per item, in the same order. */
 export type Arrangement = (items: Item[], ctx: ArrangeContext) => Vec3[];
 
+/**
+ * Arrangements by name, for a strategy to pick up: the built-ins (cloud, grid, ring, row, rows, stack, the
+ * factory's line, the circuit's pcb) and any a plugin adds. A strategy still says which it uses for which
+ * container (`runLayout`'s `arrangements`); this is where it finds them.
+ */
+export const arrangements = new Registry<Arrangement>("arrangement");
+
 export interface Strategy {
   label: string;
   description: string;

@@ -54,7 +54,8 @@ function madeOf(entity: EntityNode): string | null {
   return pieces.length ? pieces.join(" · ") : null;
 }
 
-function holds(entity: EntityNode, world: World): string | null {
+/** `12 parts`: how many parts are inside, however deep. */
+export function holds(entity: EntityNode, world: World): string | null {
   const parts = world.descendants(entity.id).filter((id) => !world.entities.get(id)!.children.length).length;
   return parts ? `${parts} ${parts === 1 ? "part" : "parts"}` : null;
 }

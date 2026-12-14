@@ -17,6 +17,7 @@
 // Like the core connectors, every piece is a stretched copy of a shared unit
 // shape, so moving a link writes matrices and builds no geometry.
 import * as THREE from "three";
+import { aim, pointAlong } from "../shapes/polyline";
 import { mixHex } from "../style/themes";
 import { keep } from "../shapes/connectorKit";
 import { flag, num, str, type ConnectorShape } from "../shapes/types";
@@ -47,21 +48,12 @@ const shared = <T extends THREE.BufferGeometry>(geometry: T): T => {
 const FLAT = shared(new THREE.BoxGeometry(1, 1, 1));
 const ROUND = shared(new THREE.CylinderGeometry(1, 1, 1, 8, 1, true).rotateX(Math.PI / 2));
 
-const UP = new THREE.Vector3(0, 1, 0);
-const SIDE = new THREE.Vector3(1, 0, 0);
-const ORIGIN = new THREE.Vector3();
-const basis = new THREE.Matrix4();
 const matrix = new THREE.Matrix4();
 const quaternion = new THREE.Quaternion();
 const middle = new THREE.Vector3();
 const direction = new THREE.Vector3();
 const stretch = new THREE.Vector3();
 
-/** Turn so that +z points along `dir`, staying upright where that is possible. */
-function aim(dir: THREE.Vector3, out: THREE.Quaternion): THREE.Quaternion {
-  basis.lookAt(dir, ORIGIN, Math.abs(dir.y) > 0.98 ? SIDE : UP);
-  return out.setFromRotationMatrix(basis);
-}
 
 /** How many relationships a bundle scale stands for. The inverse of `bundleScale` in view/edges.ts. */
 export function lanesFor(bundle: number): number {
@@ -319,14 +311,7 @@ export const trace: ConnectorShape = {
       object,
       setPath,
       setEnds: (from, to) => setPath([from.clone(), to.clone()]),
-      pointAt(t, target) {
-        const total = along[along.length - 1]!;
-        const want = Math.min(1, Math.max(0, t)) * total;
-        let i = 1;
-        while (i < along.length - 1 && along[i]! < want) i++;
-        const span = along[i]! - along[i - 1]!;
-        return target.lerpVectors(points[i - 1]!, points[i]!, span > 1e-9 ? (want - along[i - 1]!) / span : 0);
-      },
+      pointAt: (t, target) => pointAlong(points, along, t, target),
     };
   },
 };

@@ -1,7 +1,7 @@
 // Arrangements: how the children of one container sit. Each returns a centre
 // per item. The ones the atlas can name are `grid`, `ring`, `row`, `layers`
 // and `free`. Strategies map those names to the functions here.
-import { sub, type Arrangement, type Item, type Vec3 } from "./types";
+import { arrangements, sub, type Arrangement, type Item, type Vec3 } from "./types";
 
 /** Radius of the sphere that fully contains an item's box. */
 const radius = (item: Item) => Math.hypot(...item.size) / 2;
@@ -154,3 +154,5 @@ export const grid: Arrangement = (items, ctx) => {
   }
   return out;
 };
+
+for (const [name, arrangement] of Object.entries({ cloud, grid, ring, row, rows, stack })) arrangements.register(name, arrangement);

@@ -8,6 +8,7 @@
 // factory floor. Dashes are copies too, one per dash, never a THREE.Line, so
 // they batch like everything else.
 import * as THREE from "three";
+import { aim, pointAlong, segmentAt, sideways } from "./polyline";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { mixHex } from "../style/themes";
 import { num, str, type Connector, type ConnectorContext, type Params } from "./types";
@@ -45,7 +46,6 @@ export interface Crossing {
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
-const SIDE = new THREE.Vector3(1, 0, 0);
 
 const shared = <T extends THREE.BufferGeometry>(geometry: T): T => {
   geometry.userData.shared = true; // `dispose` leaves shared geometry alone.
@@ -89,27 +89,12 @@ const RAILS = shared(mergeGeometries([open(RAIL).translate(-0.5 + RAIL / 2, 0, 0
 const PAINT = shared(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2));
 
 const matrix = new THREE.Matrix4();
-const basis = new THREE.Matrix4();
 const quaternion = new THREE.Quaternion();
 const middle = new THREE.Vector3();
 const direction = new THREE.Vector3();
 const across = new THREE.Vector3();
 const stretch = new THREE.Vector3();
-const ORIGIN = new THREE.Vector3();
 
-/** Turn so that +z points along `dir`, staying upright where that is possible. */
-function aim(dir: THREE.Vector3, out: THREE.Quaternion): THREE.Quaternion {
-  // lookAt aims -z at the target, so look the other way.
-  basis.lookAt(dir, ORIGIN, Math.abs(dir.y) > 0.98 ? SIDE : UP);
-  return out.setFromRotationMatrix(basis);
-}
-
-/** Sideways from a direction, level with the floor where that is possible. */
-function sideways(dir: THREE.Vector3, out: THREE.Vector3): THREE.Vector3 {
-  out.crossVectors(dir, UP);
-  if (out.lengthSq() < 1e-8) out.crossVectors(dir, SIDE);
-  return out.normalize();
-}
 
 /**
  * One run of copies of a unit shape laid along the path: the belt itself, a
@@ -268,7 +253,7 @@ export function buildPath(params: Params, ctx: ConnectorContext, spec: PathSpec)
       let n = 0;
       for (const c of list) {
         const t = closest(c.at);
-        const i = Math.max(1, Math.min(points.length - 1, segmentAt(t)));
+        const i = Math.max(1, Math.min(points.length - 1, segmentAt(along, t)));
         direction.subVectors(points[i]!, points[i - 1]!).normalize();
         aim(direction, quaternion);
         sideways(direction, across);
@@ -300,19 +285,7 @@ export function buildPath(params: Params, ctx: ConnectorContext, spec: PathSpec)
     }
     return at;
   };
-  const segmentAt = (distance: number): number => {
-    let i = 1;
-    while (i < along.length - 1 && along[i]! < distance) i++;
-    return i;
-  };
-
-  const pointAt = (t: number, target: THREE.Vector3): THREE.Vector3 => {
-    const total = along[along.length - 1]!;
-    const want = Math.min(1, Math.max(0, t)) * total;
-    const i = segmentAt(want);
-    const span = along[i]! - along[i - 1]!;
-    return target.lerpVectors(points[i - 1]!, points[i]!, span > 1e-9 ? (want - along[i - 1]!) / span : 0);
-  };
+  const pointAt = (t: number, target: THREE.Vector3): THREE.Vector3 => pointAlong(points, along, t, target);
 
   const setPath = (next: THREE.Vector3[]) => {
     if (next.length < 2) return;

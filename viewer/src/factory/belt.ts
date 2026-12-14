@@ -15,6 +15,7 @@
 // Every piece is a copy of a shared unit shape stretched into place, as in
 // shapes/connectorKit.ts, so moving a belt writes matrices and nothing else.
 import * as THREE from "three";
+import { aim, pointAlong, sideways } from "../shapes/polyline";
 import { keep } from "../shapes/connectorKit";
 import { flag, num, str, type Connector, type ConnectorContext, type ConnectorShape, type Params } from "../shapes/types";
 import { mixHex } from "../style/themes";
@@ -22,10 +23,6 @@ import { STEEL, STEEL_DARK } from "./kit";
 
 export const BELT = { width: 0.12, lift: 0.85, arrowEvery: 1.6, tag: 0.35 };
 
-const UP = new THREE.Vector3(0, 1, 0);
-const SIDE = new THREE.Vector3(1, 0, 0);
-const ORIGIN = new THREE.Vector3();
-const basis = new THREE.Matrix4();
 const quaternion = new THREE.Quaternion();
 const direction = new THREE.Vector3();
 const across = new THREE.Vector3();
@@ -48,15 +45,6 @@ const unitChevron = () =>
     return new THREE.ShapeGeometry(shape).rotateX(Math.PI / 2);
   });
 
-function aim(dir: THREE.Vector3, out: THREE.Quaternion): THREE.Quaternion {
-  basis.lookAt(dir, ORIGIN, Math.abs(dir.y) > 0.98 ? SIDE : UP);
-  return out.setFromRotationMatrix(basis);
-}
-function sideways(dir: THREE.Vector3, out: THREE.Vector3): THREE.Vector3 {
-  out.crossVectors(dir, UP);
-  if (out.lengthSq() < 1e-8) out.crossVectors(dir, SIDE);
-  return out.normalize();
-}
 
 interface Strip {
   geometry: THREE.BufferGeometry;
@@ -230,24 +218,13 @@ export function buildBelt(p: Params, ctx: ConnectorContext, overhead: boolean): 
     }
   };
 
-  const segmentAt = (distance: number): number => {
-    let i = 1;
-    while (i < along.length - 1 && along[i]! < distance) i++;
-    return i;
-  };
   return {
     object,
     setPath,
     setEnds(from, to) {
       setPath([from.clone(), to.clone()]);
     },
-    pointAt(t, target) {
-      const total = along[along.length - 1]!;
-      const want = Math.min(1, Math.max(0, t)) * total;
-      const i = segmentAt(want);
-      const span = along[i]! - along[i - 1]!;
-      return target.lerpVectors(points[i - 1]!, points[i]!, span > 1e-9 ? (want - along[i - 1]!) / span : 0);
-    },
+    pointAt: (t, target) => pointAlong(points, along, t, target),
   };
 }
 

@@ -6,8 +6,8 @@
 // face there is all a part needs. Bays and buildings have no such face, so
 // this layer stencils their names on the floor, in the front-left corner the
 // layout keeps clear.
-import { FACES } from "../circuit/marking";
-import type { EntityNode, World } from "../atlas/world";
+import { FACES, holds } from "../circuit/marking";
+import type { EntityNode } from "../atlas/world";
 import type { Params } from "../shapes/types";
 import { mixHex } from "../style/themes";
 import { layers, type FrameExtra, type LayerContext } from "../view/layers";
@@ -21,10 +21,6 @@ function madeOf(entity: EntityNode): string | null {
   const loc = (entity.raw.metrics as Record<string, number> | undefined)?.loc;
   const pieces = [tech ? (TECH[tech.toLowerCase()] ?? tech.slice(0, 4).toUpperCase()) : null, loc ? short(loc) : null].filter(Boolean);
   return pieces.length ? pieces.join(" · ") : null;
-}
-function holds(entity: EntityNode, world: World): string | null {
-  const parts = world.descendants(entity.id).filter((id) => !world.entities.get(id)!.children.length).length;
-  return parts ? `${parts} ${parts === 1 ? "part" : "parts"}` : null;
 }
 
 /** No face, so no print, unless the skin chose painted names (it then hides the pin). */

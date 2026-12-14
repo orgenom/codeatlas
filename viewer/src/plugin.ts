@@ -20,7 +20,7 @@
 // version it was written for; a viewer older than that refuses it by name
 // instead of failing halfway through `register`.
 import * as THREE from "three";
-import { strategies } from "./layout/types";
+import { arrangements, strategies } from "./layout/types";
 import { cloud, grid, ring, row, rows, stack } from "./layout/arrangements";
 import { runLayout } from "./layout/engine";
 import { line } from "./layout/line";
@@ -119,6 +119,8 @@ export const viewer = {
    * Layer "popup", "tray" or "dock"; one press closes the topmost open one. Returns a function that takes it off.
    */
   onEscape,
+  /** Version 2. Arrangements by name (how one container's children sit), for a strategy of your own to use or add to. */
+  arrangements,
   /** Helpers the built-in shapes and layouts are made from. */
   kit: { ...kit, buildPath, straight, bowed, num, str, flag, h },
   layout: { runLayout, arrangements: { cloud, grid, line, ring, row, rows, stack } },

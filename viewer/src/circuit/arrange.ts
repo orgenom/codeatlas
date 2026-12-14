@@ -14,7 +14,7 @@
 //
 // A look asks for one of these with its `mount` param. The circuit skin sets
 // it, and marks boards with `board` so they are spaced for cables.
-import { bounds, type Arrangement, type Item, type Vec3 } from "../layout/types";
+import { arrangements, bounds, type Arrangement, type Item, type Vec3 } from "../layout/types";
 import "./chassis";
 import { PLACERS, SMALL, spread } from "./small";
 
@@ -101,3 +101,5 @@ export const pcb: Arrangement = (items, ctx) => {
   }
   return out;
 };
+
+arrangements.register("pcb", pcb);

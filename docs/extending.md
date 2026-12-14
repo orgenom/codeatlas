@@ -139,7 +139,7 @@ viewer.strategies.register("shelf", {
   layout: (input) =>
     viewer.layout.runLayout(input, {
       mode: "space",
-      arrangements: { row: viewer.layout.arrangements.row },
+      arrangements: { row: viewer.arrangements.get("row") },
       fallback: "row",
       rootArrangement: "row",
       gap: 0.6,
@@ -150,7 +150,7 @@ viewer.strategies.register("shelf", {
 A strategy takes the visible tree, affinities, a seed and pinned positions, and returns a 3D box per entity. `runLayout` is the shared engine: you supply arrangements (how one container's children sit) and it handles nesting, pins and sizes. A strategy may also ignore it and place everything itself.
 It appears in Settings as soon as it is registered, and an atlas can ask for it with `layout.strategy`.
 
-An arrangement is a function `(items, ctx) => centres`. Besides `ctx.links` (which siblings belong together) it gets `ctx.flows` (which way work passes between them) and `ctx.bias` (whether an item takes work in from outside its container or hands it out). The factory's `line` arrangement is built on those, and yours can be too.
+An arrangement is a function `(items, ctx) => centres`. Besides `ctx.links` (which siblings belong together) it gets `ctx.flows` (which way work passes between them) and `ctx.bias` (whether an item takes work in from outside its container or hands it out). The factory's `line` arrangement is built on those, and yours can be too. `viewer.arrangements` holds every arrangement by name (`cloud`, `grid`, `ring`, `row`, `rows`, `stack`, the factory's `line` and the circuit's `pcb`); register yours there with `viewer.arrangements.register(name, fn)` and other strategies can use it. `viewer.layout.arrangements` is the older list of the first six and the factory's `line`.
 
 Two optional fields on a strategy change how the scene is drawn around the boxes:
 
@@ -317,7 +317,6 @@ New surface, animation and scale names also need to be allowed by the vocabulary
 
 What a plugin cannot reach yet:
 
-- **Arrangements** are plain functions, not a registry. `viewer.layout.arrangements` hands out the built-in ones for a strategy of your own to use, but a plugin cannot add one by name for other strategies to pick up.
 - **The filter's text keys** (`name`, `id`, `tag`, `tech`, `aspect`, `group`, `in`) are a fixed table in `src/view/filter.ts`. A facet adds a key, but only one that compares a single value.
 - **What a layer can draw** is the fixed set of primitives: tubes, boxes and figures as extras, small boxes as marks, and belt colours. New geometry needs a shape (on an entity) or a change to `src/scene/extrasLayer.ts`.
 - **The exemptions** from "nothing drawn is inert" (selection, hover, flow highlight, backdrop) are deliberately closed.

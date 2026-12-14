@@ -13,7 +13,7 @@
 //
 // Nothing is random, so the same atlas always gives the same line.
 import { grid } from "./arrangements";
-import type { Arrangement, Item, Vec3 } from "./types";
+import { arrangements, type Arrangement, type Item, type Vec3 } from "./types";
 
 /** How much longer than deep a line may be before it is folded into rows. */
 const FOLD_ASPECT = 1.7;
@@ -282,3 +282,5 @@ export const line: Arrangement = (items, ctx) => {
   });
   return out;
 };
+
+arrangements.register("line", line);
