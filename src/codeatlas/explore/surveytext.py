@@ -450,7 +450,8 @@ def _languages(result: dict[str, Any], view: View) -> list[str]:
         f"  {x['language']:<16} {x['files']:>5} {x['loc']:>8}  {x['role']}"
         for x in result["languages"]
     ]
-    unclaimed = result.get("unclaimed") or []
+    # A lone lock file or dotfile is not a stack nobody knows: name endings with some weight.
+    unclaimed = [x for x in result.get("unclaimed") or [] if x["files"] >= 3 or x["loc"] >= 100]
     if unclaimed:
         files = sum(x["files"] for x in unclaimed)
         lines = sum(x["loc"] for x in unclaimed)

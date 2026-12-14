@@ -300,5 +300,7 @@ def register(sub: argparse._SubParsersAction) -> None:  # pyright: ignore[report
         choices=("github", "cloudflare"),
         help="Print a CI workflow that keeps the site fresh.",
     )
-    pu.add_argument("--pack", action="append", metavar="DIR", help="Load an extra pack folder.")
+    pu.add_argument(
+        "--pack", action="append", metavar="DIR", help="Load an extra vocabulary pack folder."
+    )
     pu.set_defaults(func=cmd_publish)

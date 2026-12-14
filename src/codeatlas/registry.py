@@ -60,12 +60,14 @@ class Registry(Generic[T]):
         group: str | None = None,
         builtins: Callable[[], object] | None = None,
         on_entry_point: Callable[[Registry[T], metadata.EntryPoint], None] | None = None,
+        after: Callable[[], object] | None = None,
         tolerant: bool = False,
     ) -> None:
         """
         ``what`` names one entry in messages ("gate", "live adapter"). ``group`` is the entry
         point group plugins use. ``builtins`` imports the modules that register the built-in
         parts, when they are not imported already by the time anything is looked up.
+        ``after`` runs once the entry points are read, for parts added last (a local folder).
         ``tolerant``: a plugin that fails to load is recorded in :attr:`failed` instead of
         stopping everything, so one broken package cannot take the built-ins with it.
         """
@@ -74,6 +76,7 @@ class Registry(Generic[T]):
         self._entries: dict[str, T] = {}
         self._builtins = builtins
         self._on_entry_point = on_entry_point
+        self._after = after
         self._tolerant = tolerant
         self._loaded = group is None and builtins is None
         self._loading = False
@@ -174,6 +177,8 @@ class Registry(Generic[T]):
                             raise
                         why = f"{type(exc).__name__}: {exc}"
                         self.failed.append((f"{ep.name} = {ep.value}", why))
+            if self._after is not None:
+                self._after()
             self._loaded = True
         finally:
             self._loading = False

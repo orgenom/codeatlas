@@ -484,6 +484,8 @@ def register(sub: Any, parse_roots: Roots, registry_for: Callable[[Any], Registr
     c.add_argument("--min-evidence", type=float, default=Thresholds.min_evidence)
     c.add_argument("--format", choices=("text", "json"), default="text")
     c.add_argument("--verbose", "-v", action="store_true", help="Also list info-level findings.")
-    c.add_argument("--pack", action="append", metavar="DIR", help="Load an extra pack folder.")
+    c.add_argument(
+        "--pack", action="append", metavar="DIR", help="Load an extra vocabulary pack folder."
+    )
     roots(c)
     c.set_defaults(func=cmd_check)

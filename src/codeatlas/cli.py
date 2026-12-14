@@ -344,10 +344,18 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--version", action="version", version=f"codeatlas {__version__} (atlas {ATLAS_VERSION})"
     )
+    parser.add_argument(
+        "--ecosystem", action="append", default=[], metavar="DIR",
+        help="Load an ecosystem pack folder (or a folder of them) that is not installed, for "
+        "every command. Same as naming it in CODEATLAS_ECOSYSTEMS.",
+    )  # fmt: skip
     sub = parser.add_subparsers(dest="command", required=True)
 
     def packs(p: argparse.ArgumentParser) -> None:
-        p.add_argument("--pack", action="append", metavar="DIR", help="Load an extra pack folder.")
+        p.add_argument(
+            "--pack", action="append", metavar="DIR",
+            help="Load an extra vocabulary pack folder (kinds, aspects, shapes).",
+        )  # fmt: skip
 
     v = sub.add_parser(
         "validate", help="Check atlas and overlay files against the schema and vocabulary."
@@ -548,18 +556,26 @@ def build_parser() -> argparse.ArgumentParser:
 
     from .evaluate.cli import register as register_eval
     from .explore.cli import register as register_explore
+    from .explore.ecosystem_cli import register as register_ecosystem
     from .live.cli import register as register_live
     from .skill.cli import register as register_skill
 
     register_explore(sub, _roots, _registry)
     register_live(sub)
     register_skill(sub)
+    register_ecosystem(sub)
     register_eval(sub, _roots, _registry)
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.ecosystem:
+        from .explore.ecosystems.authoring import ENV
+
+        os.environ[ENV] = os.pathsep.join([*args.ecosystem, os.environ.get(ENV, "")]).strip(
+            os.pathsep
+        )
     return int(args.func(args))
 
 

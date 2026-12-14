@@ -51,5 +51,7 @@ def register(sub: Any, parse_roots: Roots, registry_for: Callable[[Any], Registr
     e.add_argument("--format", choices=("text", "json"), default="text")
     e.add_argument("--verbose", "-v", action="store_true", help="Also list what matched.")
     e.add_argument("--min-score", type=float, help="Exit 1 if the score is below this (0 to 1).")
-    e.add_argument("--pack", action="append", metavar="DIR", help="Load an extra pack folder.")
+    e.add_argument(
+        "--pack", action="append", metavar="DIR", help="Load an extra vocabulary pack folder."
+    )
     e.set_defaults(func=cmd_eval)

@@ -379,6 +379,13 @@ def _builtin_packs() -> None:
         _load_package(f"{__name__}.{folder.name}")
 
 
+def _local_packs() -> None:
+    """Packs being written, named in CODEATLAS_ECOSYSTEMS or ``codeatlas --ecosystem``."""
+    from .authoring import load_local
+
+    load_local()
+
+
 def _pack_entry(registry: Registry[Ecosystem], ep: metadata.EntryPoint) -> None:
     """An entry point names an importable package whose folder holds a ``pack.toml``."""
     _load_package(ep.value.partition(":")[0])
@@ -391,6 +398,7 @@ ECOSYSTEMS: Registry[Ecosystem] = Registry(
     group="codeatlas.ecosystems",
     builtins=_builtin_packs,
     on_entry_point=_pack_entry,
+    after=_local_packs,
 )
 #: Functions that turn a ``[[references]]`` capture into paths, by the name a row's ``resolve``
 #: gives. Registered by the packs' ``detect.py`` with ``@resolver``.
@@ -728,10 +736,15 @@ def _file_entries(files: SourceFiles, rule: EntryRule) -> Iterator[EntryPoint]:
 
 def run(files: SourceFiles) -> tuple[Findings, list[Ecosystem]]:
     """Everything the present packs find in a source, and which packs those were."""
+    here = present(files.files, files.text)
+    return run_packs(files, here), here
+
+
+def run_packs(files: SourceFiles, here: list[Ecosystem]) -> Findings:
+    """Everything the packs ``here`` find in a source, whether or not their markers are there."""
     from ..survey import Findings, Literal, Unit
 
     found = Findings()
-    here = present(files.files, files.text)
     made = generated_files(files, here)
 
     def authored(paths: list[str]) -> list[str]:
@@ -785,7 +798,7 @@ def run(files: SourceFiles) -> tuple[Findings, list[Ecosystem]]:
     found.entry_points.sort(key=lambda e: (e.path, e.line or 0))
     found.literals = _once(found.literals, lambda x: (x.kind, x.value, x.path, x.line))
     found.tables = _once(found.tables, lambda t: (t.name, t.path, t.line))
-    return found, here
+    return found
 
 
 def _one_surface(entries: list[EntryPoint]) -> list[EntryPoint]:

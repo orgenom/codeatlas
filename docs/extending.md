@@ -364,7 +364,20 @@ The instructions themselves are in `src/codeatlas/skill/core/`. Kind, aspect and
 
 ### An ecosystem pack
 
-One folder per stack in `src/codeatlas/explore/ecosystems/`. `pack.toml` holds what can be said as a table and `detect.py` holds what needs code. Both are optional past the name.
+Not to be confused with a vocabulary pack ([Packs](#packs), `--pack`): an ecosystem pack tells the survey what a stack's files mean, a vocabulary pack adds kinds and shapes to the format.
+
+Start one anywhere, without installing anything:
+
+```
+codeatlas ecosystem new elixir --dir packs            # pack.toml and guide.md to fill in (--detect: detect.py too)
+codeatlas ecosystem check packs/elixir                # the loader's errors and the conventions below
+codeatlas ecosystem try packs/elixir ~/code/chat      # what this pack alone finds in a source
+codeatlas --ecosystem packs survey work               # every command, with the pack loaded
+```
+
+`--ecosystem DIR` (or `CODEATLAS_ECOSYSTEMS`, folders separated as in `PATH`) names a pack folder or a folder of packs; they load after the built-in and installed ones, and one with a built-in pack's name replaces it. Only folders a person names are loaded, never one inside a source being mapped, since `detect.py` runs. A `detect.py` outside CodeAtlas imports shared code absolutely (`from codeatlas.explore.ecosystems.shared.paths import join`). `codeatlas ecosystem list` shows every loaded pack. When the survey of a codebase ends its Languages list with "No pack names these", that is where a pack is missing.
+
+The built-in packs are one folder per stack in `src/codeatlas/explore/ecosystems/`. `pack.toml` holds what can be said as a table and `detect.py` holds what needs code. Both are optional past the name.
 
 ```toml
 name = "go"
