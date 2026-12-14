@@ -19,6 +19,7 @@
 // was happening at that date, not just how big things were.
 import type { Api } from "../ui/api";
 import { h } from "../ui/dom";
+import { onEscape } from "../ui/escape";
 import { facet } from "../view/facets";
 import { layers } from "../view/layers";
 import { fmtAgo } from "../live/model";
@@ -368,6 +369,8 @@ export function mountTime(root: HTMLElement, api: Api): () => void {
     else if (event.key === ".") step(1);
   };
   window.addEventListener("keydown", keys);
+  // Esc hides the timeline the way its × does: the map stays at the date shown (escape.ts).
+  const dropEscape = onEscape({ name: "timeline", layer: "dock", el: strip, isOpen: () => !strip.hidden, close: () => close.click() });
   const stopStore = api.store.subscribe((_, changed) => {
     if (changed.has("show")) render();
     else if (changed.has("time") || changed.has("colorBy")) {
@@ -382,6 +385,7 @@ export function mountTime(root: HTMLElement, api: Api): () => void {
     stopWatch?.();
     stopStore();
     window.removeEventListener("keydown", keys);
+    dropEscape();
     rerender = null;
     strip.remove();
   };

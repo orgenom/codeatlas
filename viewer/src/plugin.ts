@@ -37,6 +37,7 @@ import { themes } from "./style/themes";
 import { clocks } from "./time/clock";
 import { barTrays, findAnswers } from "./ui/answers";
 import { describer, describers, extendCard } from "./ui/describe";
+import { onEscape } from "./ui/escape";
 import { glanceFlags, glanceTiles } from "./ui/glance";
 import { panelActions, panelPlaces, panelSections } from "./ui/panel";
 import { xrayStyles } from "./xray/styles";
@@ -109,6 +110,11 @@ export const viewer = {
   barTrays,
   /** Version 2. Add rows to a card a describer already shows, without replacing it. */
   extendCard,
+  /**
+   * Version 2. Let Esc close an overlay a plugin adds: `onEscape({ name, layer, el, isOpen, close })`.
+   * Layer "popup", "tray" or "dock"; one press closes the topmost open one. Returns a function that takes it off.
+   */
+  onEscape,
   /** Helpers the built-in shapes and layouts are made from. */
   kit: { ...kit, buildPath, straight, bowed, num, str, flag, h },
   layout: { runLayout, arrangements: { cloud, grid, line, ring, row, rows, stack } },

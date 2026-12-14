@@ -19,6 +19,7 @@ import { fillShow, hiddenCount } from "./show";
 import { refKey, type DataRef } from "../scene/dataref";
 import { readCovers } from "./covers";
 import { cameras } from "../scene/cameras";
+import { onEscape } from "./escape";
 
 export interface Chrome {
   root: HTMLElement;
@@ -101,12 +102,9 @@ export function createChrome(host: HTMLElement): Chrome {
     if (!card.contains(event.target as Node)) card.hidden = true;
     tagLine.hidden = true;
   }, true);
-  // Esc steps back one layer (pick 9B): a menu or card first, and nothing else on that press.
-  window.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || (menu.hidden && card.hidden)) return;
-    menu.hidden = card.hidden = true;
-    event.stopImmediatePropagation();
-  }, true);
+  // Esc steps back one layer (pick 9B): a menu or card first, and nothing else on that press (escape.ts).
+  onEscape({ name: "menu", layer: "popup", el: menu, isOpen: () => !menu.hidden, close: () => (menu.hidden = true) });
+  onEscape({ name: "card", layer: "popup", el: card, isOpen: () => !card.hidden, close: () => ((card.hidden = true), (tagLine.hidden = true)) });
   /**
    * The menu's rows: a heading where the group changes, the shortcut on the right, and a folded list
    * ("Play a flow ▸ 10") opening in place with a way back. Right and Left open and close it from the keys.
@@ -826,7 +824,7 @@ export function createChrome(host: HTMLElement): Chrome {
     ["x", "X-ray the selected station into its files and symbols"],
     [", and .", "Step the open timeline back and forward"],
     ["Alt ← and →", "Back and forward"],
-    ["Esc", "Step back one layer: the card or menu, the details panel, an opened part, the selection, then the flow, the trace and the filter"],
+    ["Esc", "Put away what is on top, one per press: a card or menu, a tray, then Stories, details, outline, matrix or timeline (last opened first), then an opened part, the selection, the flow, the trace and the filter"],
   ];
   /** The keys grouped by task (pick 18B/C): what is near the pointer, reading, finding, moving. */
   const KEY_GROUPS: [string, string[]][] = [
@@ -1141,16 +1139,17 @@ export function createChrome(host: HTMLElement): Chrome {
   host.addEventListener("pointerdown", (event) => {
     if (!tray.hidden && !root.contains(event.target as Node)) closeTray();
   });
-  window.addEventListener(
-    "keydown",
-    (event) => {
-      if (event.key !== "Escape" || tray.hidden) return;
-      event.stopPropagation();
-      closeTray();
-      if (document.activeElement === findInput) findInput.blur();
-    },
-    true,
-  );
+  // Esc closes a tray before the panels beside the map (escape.ts); in the Find box it leaves the box too.
+  onEscape({ name: "tray", layer: "tray", el: tray, isOpen: () => !tray.hidden, close: closeTray });
+  // The details panel and the outline are docks: Esc puts away whichever was opened last, Stories included.
+  onEscape({
+    name: "details",
+    layer: "dock",
+    el: panel,
+    isOpen: () => !panel.hidden && !!lastApi?.store.state.panel,
+    close: () => lastApi?.store.set({ panel: false }),
+  });
+  onEscape({ name: "outline", layer: "dock", el: outline, isOpen: () => !outline.hidden, close: () => lastApi?.store.set({ outline: false }) });
   // The Stories dock opens and closes on its own too. Keep the bar's switch in step.
   new MutationObserver(() => {
     if (lastApi) renderBar(lastApi);

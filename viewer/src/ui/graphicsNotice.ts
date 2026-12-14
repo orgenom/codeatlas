@@ -3,6 +3,7 @@
 // open only when asked for, so the line stays a line.
 import type { Graphics } from "../scene/graphics";
 import { h } from "./dom";
+import { onEscape } from "./escape";
 import { GUIDES, guideFor, type BrowserGuide } from "./graphicsGuide";
 
 /** Remembered for the visit, so putting it away once is enough until the browser is opened again. */
@@ -140,5 +141,17 @@ export function mountGraphicsNotice(root: HTMLElement, graphics: Graphics, say: 
     body,
   );
   root.append(notice);
+  // The steps fold away on Esc like a tray (escape.ts); the warning itself stays until its × is pressed.
+  const drop = onEscape({
+    name: "graphics steps",
+    layer: "tray",
+    el: body,
+    isOpen: () => notice.isConnected && !body.hidden,
+    close: () => {
+      body.hidden = true;
+      how.setAttribute("aria-expanded", "false");
+    },
+  });
+  new MutationObserver(() => !notice.isConnected && drop()).observe(root, { childList: true });
   return notice;
 }

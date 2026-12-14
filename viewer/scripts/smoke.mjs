@@ -549,6 +549,23 @@ try {
   check("a recipe opens in the Stories dock as steps to take", /Add an icon/.test(foot), foot.slice(0, 160));
   await page.screenshot({ path: resolve(repo, "viewer/shots/team-recipe.png") }).catch(() => {});
 
+  // Esc puts away what is on top, one per press (ui/escape.ts): a tray over the dock first, then Stories itself.
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.locator('.bar [data-tray="help"]').dispatchEvent("click");
+  await settle(300);
+  const stacked = await page.evaluate(() => window.codeatlas.debug().escapes());
+  await page.keyboard.press("Escape");
+  await settle(300);
+  const afterTray = { tray: await page.locator(".tray").isVisible(), stories: await page.locator(".stories").isVisible() };
+  await page.keyboard.press("Escape");
+  await settle(300);
+  const afterDock = { stories: await page.locator(".stories").isVisible(), flow: await page.evaluate(() => window.codeatlas.debug().store.state.flow) };
+  check(
+    "Esc closes a tray first, then the Stories dock",
+    stacked[0] === "tray" && stacked.includes("stories") && !afterTray.tray && afterTray.stories && !afterDock.stories && afterDock.flow === null,
+    JSON.stringify({ stacked, afterTray, afterDock }),
+  );
+
   await page.evaluate(() => window.codeatlas.open({ text: '{"atlas_version":"0.1.0","meta":{"title":"x"},"entities":[{"id":"a","kind":"module","nam":"a"}]}', url: null, name: "broken.atlas.json" }));
   await settle();
   check("an invalid atlas shows its problems", (await page.locator(".welcome .problems li").count()) > 0);

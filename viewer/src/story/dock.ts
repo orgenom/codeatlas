@@ -16,6 +16,7 @@
 // the small amount of state the reader changes: where they are, which branch
 // of each choice they took, and how many times round each loop they go.
 import { onSpaceTap } from "../ui/spaceTap";
+import { onEscape } from "../ui/escape";
 import type { World } from "../atlas/world";
 import type { Api } from "../ui/api";
 import { add, clear, h } from "../ui/dom";
@@ -504,6 +505,8 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
   window.addEventListener("keydown", onKey, true);
   // Space plays and pauses on a tap, so Space held while scrolling can slide the board (see spaceTap).
   const dropSpace = onSpaceTap({ active: () => !!story && !panel.hidden, run: () => togglePlay() });
+  // Esc closes the dock, story and all, the way its tab opened it (escape.ts: after menus and trays).
+  const dropEscape = onEscape({ name: "stories", layer: "dock", el: panel, isOpen: () => !panel.hidden, close: () => dock.close() });
 
   // -- the map: routes, spotlight, stations ------------------------------------------------
 
@@ -1137,6 +1140,7 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
       api.inset?.(0);
       window.removeEventListener("keydown", onKey, true);
       dropSpace();
+      dropEscape();
       unsubscribe();
       panel.remove();
       tab.remove();

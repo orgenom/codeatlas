@@ -6,6 +6,7 @@
 // the written relationships with links to rails left out: `folderMatrix`.
 import type { Api } from "../ui/api";
 import { h } from "../ui/dom";
+import { onEscape } from "../ui/escape";
 import { beltFindings, DEPENDENCY_KINDS } from "../view/health";
 import type { Bundle } from "../view/edges";
 import type { World } from "../atlas/world";
@@ -196,6 +197,9 @@ export function mountMatrix(root: HTMLElement, api: Api): () => void {
     api.store.set({ show });
   }
 
+  // A dock beside the map: Esc hides it, after menus and trays (escape.ts).
+  const dropEscape = onEscape({ name: "matrix", layer: "dock", el, isOpen: () => !el.hidden, close: () => toggle(false) });
+
   let signature = "";
   let withRails = false;
   const title = el.querySelector("h3")!;
@@ -332,6 +336,7 @@ export function mountMatrix(root: HTMLElement, api: Api): () => void {
   queued = requestAnimationFrame(render);
   return () => {
     off();
+    dropEscape();
     cancelAnimationFrame(queued);
     el.remove();
   };

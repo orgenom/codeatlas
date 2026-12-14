@@ -2,6 +2,7 @@
 // selected. Click or drag on it to move the camera there.
 import type { Api } from "../ui/api";
 import { h } from "../ui/dom";
+import { onEscape } from "../ui/escape";
 import type { Frame } from "../view/compose";
 
 const SIZE = 168;
@@ -75,7 +76,8 @@ export function mountMinimap(root: HTMLElement, api: Api): () => void {
     el.title = "The whole floor from above. Click to open it large.";
     delete el.dataset.jumped;
   };
-  window.addEventListener("keydown", (event) => event.key === "Escape" && fold());
+  // Opened large by a click, so the next Esc folds it (escape.ts).
+  const dropEscape = onEscape({ name: "mini-map", layer: "popup", el, isOpen: () => !el.hidden && el.classList.contains("is-big"), close: fold });
   window.addEventListener("pointerdown", (event) => !el.contains(event.target as Node) && fold(), true);
 
   // Two layers, because they change at different times: the floor (every part, tens of thousands on a
@@ -187,6 +189,7 @@ export function mountMinimap(root: HTMLElement, api: Api): () => void {
   raf = requestAnimationFrame(draw);
   return () => {
     cancelAnimationFrame(raf);
+    dropEscape();
     el.remove();
   };
 }

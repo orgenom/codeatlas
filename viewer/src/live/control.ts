@@ -3,6 +3,7 @@
 // could not be placed, with a rule for each to fill in.
 import type { Api } from "../ui/api";
 import { h } from "../ui/dom";
+import { onEscape } from "../ui/escape";
 import { fmtAgo, fmtRate, linear, logScale, merge, WINDOW_LABELS, type Scale, type SourceStatus } from "./model";
 import { live } from "./store";
 import { openTimeline } from "../time";
@@ -31,6 +32,8 @@ export function mountControl(root: HTMLElement, api: Api): () => void {
   const bar = h("div", { class: "live-bar surface", role: "toolbar", "aria-label": "Live data", "data-cover": "top" });
   const tray = h("div", { class: "live-tray surface" });
   tray.hidden = true;
+  // Opened from the Live bar: Esc closes it like its × (escape.ts).
+  const dropEscape = onEscape({ name: "live", layer: "tray", el: tray, isOpen: () => !tray.hidden, close: () => (tray.hidden = true) });
   root.append(bar, tray);
   const label = h("span", { class: "hint live-at" });
   /** Folded to one pill by default (UI study round 13, pick 15C); a click opens the full controls. */
@@ -304,6 +307,7 @@ export function mountControl(root: HTMLElement, api: Api): () => void {
   return () => {
     stop();
     window.clearInterval(timer);
+    dropEscape();
     bar.remove();
     tray.remove();
   };

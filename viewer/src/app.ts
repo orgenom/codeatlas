@@ -3,6 +3,7 @@
 // frame, and the scene and UI draw it.
 import { knobs } from "./knobs";
 import { onSpaceTap } from "./ui/spaceTap";
+import { openOverlays } from "./ui/escape";
 import { health } from "./view/health";
 import { loading, megabytes } from "./ui/loading";
 import { parseAtlas, type Problem } from "./atlas/load";
@@ -884,7 +885,8 @@ export class App {
         // D opens and closes the details of what is picked, the way the tab on the right edge does.
         store.set({ panel: !state.panel });
       } else if (event.key === "Escape") {
-        // One layer per press (pick 9B): the card and menu went first (chrome.ts), then the panel, then the opened part.
+        // One layer per press (pick 9B). Menus, cards, trays and docks (Stories, details, outline, matrix,
+        // timeline) are put away first, in ui/escape.ts; a press reaches here only when none is open.
         this.unlight();
         if (state.panel && state.selection) store.set({ panel: false });
         else if (state.xray) api.xray(null);
@@ -918,6 +920,8 @@ export class App {
         api.setStep(state.flow.step - 1);
       }
     });
+    // Whatever Esc put away, a link lit beside its card goes too.
+    window.addEventListener("keyup", (event) => event.key === "Escape" && this.unlight());
     // A Space tap plays and pauses a flow; Space held while scrolling slides the board instead.
     onSpaceTap({
       active: () => !!this.store?.state.flow,
@@ -942,6 +946,8 @@ export class App {
       frame: () => this.frame,
       api: this.api,
       loading: loading.times,
+      /** What Esc would put away, in order (ui/escape.ts). */
+      escapes: () => openOverlays(),
       /** Look choices a layout keeps in one object (knobs.ts), by name: change in place, then `retune()`. */
       knobs: (name: string) => knobs.get(name),
       /** After a layout's knobs changed in place (a tuner page): forget every look, layout and route, and draw again. */
