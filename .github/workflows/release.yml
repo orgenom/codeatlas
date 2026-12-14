@@ -130,3 +130,18 @@ jobs:
               --notes-file "$RUNNER_TEMP/notes.md" \
               "${prerelease[@]}"
           fi
+
+      # Asks PersonalSite to republish its atlases with this release (see its atlas-refresh workflow).
+      # Skipped until the PERSONALSITE_DISPATCH_TOKEN secret exists: a fine-grained token for
+      # orgenom/PersonalSite with "Contents: read and write", which repository dispatches require.
+      - name: Tell PersonalSite about the release
+        env:
+          GH_TOKEN: ${{ secrets.PERSONALSITE_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "No PERSONALSITE_DISPATCH_TOKEN secret; not asking PersonalSite to refresh."
+            exit 0
+          fi
+          gh api repos/orgenom/PersonalSite/dispatches \
+            -f event_type=codeatlas-release \
+            -f "client_payload[tag]=$TAG"

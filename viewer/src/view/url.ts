@@ -65,5 +65,7 @@ export function decodeView(hash: string): Partial<ViewState> {
   if (params.get("role")) out.role = params.get("role")!;
   if (params.has("hide")) out.hide = new Set(unlist(params.get("hide")));
   if (params.get("iso")) out.isolate = params.get("iso")!;
+  // `play=1` starts the named flow playing. Only links write it; the app never does.
+  if (out.flow && params.get("play") === "1") out.playing = true;
   return out;
 }

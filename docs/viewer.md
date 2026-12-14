@@ -32,6 +32,15 @@ Without the server, `viewer/dist` is a plain static site. Host it anywhere, then
 To include child atlases when dropping, drop the parent and children together.
 In that mode dragged positions are kept in the browser and can be downloaded from Settings.
 
+Two address options are for putting a published map on another site:
+
+| Option | Does |
+|---|---|
+| `?embed=1` | The map alone, for a frame on another page: no bottom bar, breadcrumb or overview map. Dragging, zooming, cards, the details panel and a flow's strip stay, and a **Full screen ↗** link opens the same view in a new tab. |
+| `?site=<address>` | Reads `site.json` from that address (same origin only) instead of beside `index.html`, with the atlas, vocabulary and layout it names read relative to it. One copy of the viewer can then open many published atlases, each folder holding only its `site.json`, `vocab.json` and `atlas/`. |
+
+The page around a frame can point it somewhere by changing the frame's hash: `#flow=<id>@0&play=1` opens a flow and plays it, `#sel=entity:<id>` selects a part. The viewer follows any hash change it did not make itself.
+
 A `<name>.runtime.json` snapshot beside the atlas (or dropped with it) shows the live layer as it was, with no server.
 
 The server only listens on localhost. It serves JSON files from the atlas's folder, writes only the sidecar file, and opens only files inside a `--root` you passed.

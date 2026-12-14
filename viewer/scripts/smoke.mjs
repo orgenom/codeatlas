@@ -198,6 +198,16 @@ try {
       return { p: c.position.toArray(), q: c.quaternion.toArray() };
     });
   const differs = (a, b) => a.some((v, i) => Math.abs(v - b[i]) > 1e-4);
+  /** Waits until the camera has not moved for 200 ms, at most `limit` ms. */
+  const still = async (limit = 5000) => {
+    let last = await pose();
+    for (let waited = 0; waited < limit; waited += 200) {
+      await settle(200);
+      const next = await pose();
+      if (!differs(last.p, next.p) && !differs(last.q, next.q)) return;
+      last = next;
+    }
+  };
   const under = (x, y) => page.evaluate(([x, y]) => window.codeatlas.debug().scene.pointUnder(x, y)?.toArray() ?? null, [x, y]);
   const near = (a, b, d) => a && b && Math.hypot(a[0] - b[0], a[2] - b[2]) < d;
   const box = await page.locator("canvas").first().boundingBox();
@@ -228,13 +238,16 @@ try {
   await settle(500);
   now = await pose();
   check("the wheel zooms", differs(was.p, now.p) && !differs(was.q, now.q));
-  was = now;
+  // The zoom eases out over frames, and each frame's step is capped, so on a slow machine it can still be
+  // moving after a fixed wait: wait for the camera to stand still, or W would see the zoom change its height.
+  await still();
+  was = await pose();
   await page.keyboard.down("w");
   await settle(300);
   await page.keyboard.up("w");
   await settle(100);
   now = await pose();
-  check("W travels over the board at the same height", differs(was.p, now.p) && Math.abs(was.p[1] - now.p[1]) < 1e-3);
+  check("W travels over the board at the same height", differs(was.p, now.p) && Math.abs(was.p[1] - now.p[1]) < 1e-3, JSON.stringify({ was: was.p, now: now.p }));
   await settle(800);
   const rest = await pose();
   await settle(400);
