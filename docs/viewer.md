@@ -202,7 +202,7 @@ An embed opened with `?embed=1&stories=page` leaves the Stories dock out and let
 | From | Message | Means |
 |---|---|---|
 | Frame | `{source: "codeatlas", type: "stories", stories}` | Sent once the map is up. Each story is `{id, name, summary, actor}`. |
-| Frame | `{source: "codeatlas", type: "story", story, chapters, chapter, stop, stops, caption, reason, playing, seconds}` | Sent after every change. `chapter` is -1 on the whole route; each chapter is `{label, kind, pass}`. `reason` is why the story came to this stop, `{to, from, text, written}`, or null. `story: null` when it closes. |
+| Frame | `{source: "codeatlas", type: "story", story, chapters, chapter, stop, stops, caption, reason, fork, ask, playing, seconds}` | Sent after every change. `chapter` is -1 on the whole route; each chapter is `{label, kind, pass}`. `reason` is why the story came to this stop, `{to, from, text, written}`, or null. `fork`, at a decision, is `{ways, taken, waiting}`: each way `{when, what, why, chapters}`, the way taken, and whether playback stopped there for the reader to pick on the map. `ask`, while playback waits before a step that does not always happen, is `{to, why, when}`. Both are null otherwise. `story: null` when it closes. |
 | Page | `{target: "codeatlas", type: "open", story, chapter?, play?}` | Open a story, optionally at a chapter (from 0), optionally playing. |
 | Page | `{target: "codeatlas", type: "play" \| "pause" \| "next" \| "back" \| "close"}` | What the dock's buttons do. |
 | Page | `{target: "codeatlas", type: "chapter", chapter}` | Ride one chapter; -1 goes back to the whole route. |
