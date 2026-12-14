@@ -17,6 +17,7 @@ Exit status: 0 when every step passed, 1 otherwise.
 from __future__ import annotations
 
 import argparse
+import io
 import os
 import shutil
 import subprocess
@@ -107,6 +108,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--fail-fast", action="store_true", help="Stop at the first failure.")
     parser.add_argument("-v", "--verbose", action="store_true", help="Show every step's output.")
     args = parser.parse_args(argv)
+    # A failing step's output (vitest prints ✓) must reach the log even on a
+    # Windows console whose code page cannot spell it.
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(errors="replace")
 
     todo = steps(args.smoke)
     if not (VIEWER / "node_modules").is_dir():
