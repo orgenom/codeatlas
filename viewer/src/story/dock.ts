@@ -53,6 +53,7 @@ import {
 import { hasPeople, peopleOf } from "./people";
 import "./figures";
 import { pace, SPEEDS } from "./pace";
+import { reasonOf, readingSeconds, type Reason } from "./reason";
 import "./story.css";
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -93,6 +94,8 @@ export interface Reading {
   stops: number;
   /** What happens at this stop, in one sentence; on the overview, the story's summary. */
   caption: string;
+  /** Why the story came here (story/reason.ts): shown over the map while it travels. */
+  reason: Reason | null;
   playing: boolean;
   /** About how long the whole story plays, in seconds, at the current speed. */
   seconds: number;
@@ -193,6 +196,11 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
   let panelBefore: boolean | null = null;
   /** True while this file is writing view state, so its own writes are not read back as the reader's. */
   let syncing = false;
+  /** Why the story came to the stop it is on, and when the marker last came to rest there (ms), for the card over the map. */
+  let reason: Reason | null = null;
+  let restedAt: number | null = null;
+  /** Seconds the why card wants: read at the current pace, plus a moment to look up. */
+  const whyHold = (): number => (reason ? (readingSeconds(reason.text) + 0.5) / pace.speed : 0);
   /** Told after every redraw (story/host.ts). */
   const listeners = new Set<() => void>();
   const notify = () => listeners.forEach((listener) => listener());
@@ -206,7 +214,9 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
   panel.hidden = true;
   // Over the map, under everything else: the spotlight on where it happens now, and the stations of the overview.
   const name = h("div", { class: "story-spot-name" });
-  const overlay = h("div", { class: "story-overlay", "aria-hidden": "true" }, h("div", { class: "story-spot" }), h("div", { class: "story-ring" }), name);
+  // While the story travels to the next place, why it goes there (story/reason.ts).
+  const why = h("div", { class: "story-why" });
+  const overlay = h("div", { class: "story-overlay", "aria-hidden": "true" }, h("div", { class: "story-spot" }), h("div", { class: "story-ring" }), name, why);
   overlay.hidden = true;
   root.prepend(overlay);
   root.append(tab, panel);
@@ -282,6 +292,7 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
   /** Make the scene show where the cursor is. The side panel stays shut: the dock says what is happening. */
   function show(): void {
     const at = stop();
+    setReason(at && !overview() ? reasonOf(world, at) : null);
     if (at?.beat.kind === "flow") {
       write({ flow: { id: at.beat.flow.id, step: at.step }, selection: null, playing: false, panel: false });
     } else if (at?.again) {
@@ -356,7 +367,7 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     const p = board.parts[riding.part]!;
     const arrival = api.arrival?.() ?? 0;
     if (riding.key < p.keys.length - 1) {
-      const wait = Math.max(1.1 / pace.speed, arrival + 0.9 / pace.speed);
+      const wait = Math.max(1.1 / pace.speed, arrival + 0.9 / pace.speed, whyHold());
       timer = window.setTimeout(() => {
         if (!riding) return;
         riding.key++;
@@ -372,7 +383,7 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     }
     // A decision is held longer: play carries on down the avenue already picked, and the reader gets time to pick another.
     const slow = p.kind === "choice" ? 1.6 : 1;
-    held = Math.max(p.keys.length === 1 ? pace.hold() * slow : pace.read() * slow, arrival + pace.read() * slow);
+    held = Math.max(p.keys.length === 1 ? pace.hold() * slow : pace.read() * slow, arrival + pace.read() * slow, whyHold());
     const next = riding.part + 1;
     timer = window.setTimeout(() => ride(next), held * 1000);
     renderFoot();
@@ -637,6 +648,11 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     const resting = (api.arrival?.() ?? 0) < 0.05;
     const spot = target && resting ? api.screenOf?.(target) : null;
     overlay.classList.toggle("is-lit", Boolean(spot));
+    // The why shows while the marker travels, and stays long enough to read once it has arrived.
+    if (!resting) restedAt = null;
+    else if (restedAt == null) restedAt = performance.now();
+    const reading = restedAt == null || performance.now() - restedAt < whyHold() * 1000;
+    why.classList.toggle("is-on", Boolean(reason) && reading);
     if (spot) {
       overlay.style.setProperty("--x", `${Math.round(spot.x)}px`);
       overlay.style.setProperty("--y", `${Math.round(spot.y)}px`);
@@ -989,6 +1005,17 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
   }
 
   /** The name card beside the spotlight: the real place, and the part of the code it is in. */
+  /** Say why the story is heading where it goes now. The card shows from the next frame on (paintOverlay). */
+  function setReason(next: Reason | null): void {
+    reason = next;
+    restedAt = null;
+    clear(why);
+    why.classList.remove("is-on");
+    if (!next) return;
+    why.classList.toggle("is-said", !next.written);
+    add(why, h("strong", {}, `→ ${next.to}`), h("span", {}, next.text));
+  }
+
   function renderSpotName(): void {
     const at = stop();
     const place = at && !overview() ? placeOf(at) : null;
@@ -1074,6 +1101,7 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
         loops,
         step?.raw.condition && h("span", { class: "chip only-when", title: "This step does not always happen" }, step.raw.condition),
       ),
+      reason?.written && h("p", { class: "story-why-line", title: "Why the story comes here" }, `→ ${reason.text}`),
       h(
         "p",
         { class: "story-caption" },
@@ -1146,6 +1174,7 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     cursor = -1;
     opened = false;
     trail.length = 0;
+    setReason(null);
     stopOverlay();
     write({ flow: null, playing: false, ...(panelBefore != null ? { panel: panelBefore } : {}) });
     panelBefore = null;
@@ -1195,6 +1224,7 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
         stop: now ? Math.max(0, now.keys.indexOf(cursor)) : 0,
         stops: now?.keys.length ?? 0,
         caption: p < 0 || !at ? (story.summary ?? story.name) : sentenceOf(at) || now!.label,
+        reason,
         playing,
         seconds: playSeconds(board) / pace.speed,
       };

@@ -815,3 +815,58 @@ button.story-at:hover {
 .stories-on-page .stories-tab {
   display: none !important;
 }
+
+/* Why the story goes where it goes next (story/reason.ts): over the map while it travels, then long enough to read. */
+.story-why {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translate(-50%, -6px);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: min(440px, calc(100vw - 32px));
+  padding: 7px 14px 8px;
+  border-radius: 10px;
+  background: var(--panel);
+  border: 1px solid var(--warn);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.35);
+  font-size: 13px;
+  line-height: 1.35;
+  pointer-events: none !important;
+  opacity: 0;
+  transition:
+    opacity 0.35s ease,
+    transform 0.35s ease;
+}
+.story-why.is-on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.story-why:empty {
+  display: none;
+}
+.story-why strong {
+  color: var(--warn);
+  font-size: 12px;
+}
+/* Said from the link rather than written by the atlas: quieter. */
+.story-why.is-said span {
+  color: var(--muted);
+}
+/* An embed keeps its corners for the depth and layout controls: the card goes under them when the frame is narrow. */
+@media (max-width: 900px) {
+  .embed .story-why {
+    top: 58px;
+  }
+}
+@media (max-width: 520px) {
+  .embed .story-why {
+    top: 104px;
+  }
+}
+.story-why-line {
+  margin: 0 0 2px;
+  color: var(--warn);
+  font-size: 12.5px;
+}

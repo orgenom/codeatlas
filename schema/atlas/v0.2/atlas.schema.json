@@ -3351,6 +3351,19 @@
           "title": "Caption",
           "type": "string"
         },
+        "why": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Why the journey comes here next: the reason for this hop, shown while playback travels to the step ('to ask the daemon to start recording'). Budget: 120.",
+          "title": "Why"
+        },
         "condition": {
           "anyOf": [
             {

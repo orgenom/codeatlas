@@ -1587,6 +1587,7 @@
           "at": "todo/server/api",
           "via": "http-api",
           "caption": "The route decodes the body.",
+          "why": "The HTTP layer only parses the request; the route knows what a to-do needs.",
           "evidence": [
             {
               "source": "tinytodo",
@@ -1602,6 +1603,7 @@
           "at": "todo/server/service/add",
           "via": "api-service",
           "caption": "The service checks the title.",
+          "why": "Validation belongs to the service, so every caller gets the same rules.",
           "state": {
             "of": "todo/server/service",
             "to": "received"
@@ -1620,12 +1622,14 @@
         {
           "at": "todo/server/store",
           "via": "service-store",
-          "caption": "The store builds the insert."
+          "caption": "The store builds the insert.",
+          "why": "Only the store talks to the database."
         },
         {
           "at": "todo/db/todo",
           "via": "store-writes",
           "caption": "The row is written and committed.",
+          "why": "The new to-do has to outlive the request.",
           "carries": "one new row",
           "state": {
             "of": "todo/server/service",
@@ -1646,12 +1650,14 @@
           "at": "todo/server/mailer",
           "via": "service-mailer",
           "caption": "A reminder is rendered.",
+          "why": "A to-do with a due date gets a reminder.",
           "condition": "Only if the to-do has a due date."
         },
         {
           "at": "todo/mail",
           "via": "mailer-mail",
           "caption": "The provider takes the e-mail.",
+          "why": "The mailer hands the e-mail to the provider that sends it.",
           "state": {
             "of": "todo/server/service",
             "to": "reminded"

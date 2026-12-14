@@ -138,6 +138,7 @@ Write each relationship once, at the most precise level known. A viewer draws it
 | `steps` | Required, in order. |
 
 A step has `at` (the entity it happens in), optionally `via` (the id of the relationship it arrives by, which must touch `at` or something containing it), a `caption` of up to 120 characters, and optionally `condition`, `notes` and `evidence`.
+A step after the first may say `why` the journey comes here next, in up to 120 characters; playback shows it while it travels to the step, before the caption.
 A step may also say what moves, `carries` (a noun phrase of up to 40 characters), and the state it leaves something in, `state: { "to": <state id>, "of": <entity id> }`. `of` defaults to the step's own entity or the nearest ancestor with a lifecycle.
 
 Steps are a straight line. Write a branch as a second flow that says where it leaves the first:

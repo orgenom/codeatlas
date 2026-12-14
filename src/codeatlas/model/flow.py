@@ -38,6 +38,11 @@ class Step(AtlasModel):
     caption: NonEmptyStr = Field(
         description="The one line shown during playback. Budget: 120 characters."
     )
+    why: str | None = Field(
+        default=None,
+        description="Why the journey comes here next: the reason for this hop, shown while "
+        "playback travels to the step ('to ask the daemon to start recording'). Budget: 120.",
+    )
     condition: str | None = Field(
         default=None, description="When this step happens, if not always."
     )

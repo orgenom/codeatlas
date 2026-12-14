@@ -95,7 +95,7 @@ The kinds are in Phase 6: Groups.
 
 `id`, `name`, `trigger`, `steps` are required. Also `summary`, `tags`.
 
-A step: `at` (entity id, required), `caption` (required, 120 characters), `via` (relationship id), `condition`, `notes`, `evidence`, `carries` (what moves, 40 characters), `state` (`{ "to": <state id>, "of": <entity id> }`).
+A step: `at` (entity id, required), `caption` (required, 120 characters), `via` (relationship id), `condition`, `notes`, `evidence`, `carries` (what moves, 40 characters), `why` (why the journey comes here next, 120 characters), `state` (`{ "to": <state id>, "of": <entity id> }`).
 
 A flow may also have `forks` (`flow`, `after`, `when`) and `rejoins` (`flow`, `at`). An entity may have a `lifecycle` (`of`, `states`, `transitions`), and a fragment may hold `constraints`. Phase 6b explains all of these.
 
