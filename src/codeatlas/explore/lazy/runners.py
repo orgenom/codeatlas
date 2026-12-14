@@ -23,6 +23,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
+from ...registry import Registry
 from .packet import Packet
 from .store import Usage, parse_answer
 
@@ -36,19 +37,17 @@ class Result:
 
 
 Runner = Callable[[list[Packet], str, dict[str, Any]], list[Result]]
-_RUNNERS: dict[str, Runner] = {}
+#: Who reads the packets: a model API, or a hand-off to the agent.
+#: Plugins: ``codeatlas.lazy.runners``.
+RUNNERS: Registry[Runner] = Registry("lazy runner", group="codeatlas.lazy.runners")
 
 
 def runner(name: str) -> Callable[[Runner], Runner]:
-    def register(fn: Runner) -> Runner:
-        _RUNNERS[name] = fn
-        return fn
-
-    return register
+    return RUNNERS.register(name)
 
 
 def runners() -> dict[str, Runner]:
-    return dict(_RUNNERS)
+    return RUNNERS.as_dict()
 
 
 @runner("handoff")

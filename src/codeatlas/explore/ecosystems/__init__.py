@@ -36,6 +36,7 @@ from types import ModuleType
 from typing import TYPE_CHECKING, Any
 
 from ...paths import glob_to_regex
+from ...registry import Registry, UnknownName
 
 if TYPE_CHECKING:
     from ..refs import RefIndex
@@ -371,14 +372,32 @@ class Ecosystem:
         return bool(self.generated) and _matches(self.generated, path)
 
 
-_ecosystems: dict[str, Ecosystem] = {}
-_resolvers: dict[str, Resolver] = {}
-_loaded = False
+def _builtin_packs() -> None:
+    here = Path(__file__).parent
+    for folder in sorted(p for p in here.iterdir() if (p / "pack.toml").is_file()):
+        _load_package(f"{__name__}.{folder.name}")
+
+
+def _pack_entry(registry: Registry[Ecosystem], ep: metadata.EntryPoint) -> None:
+    """An entry point names an importable package whose folder holds a ``pack.toml``."""
+    _load_package(ep.value.partition(":")[0])
+
+
+#: Every ecosystem pack, by name. Plugins: ``codeatlas.ecosystems`` (and the older
+#: ``codeatlas.detectors``, whose modules register with ``@detector``).
+ECOSYSTEMS: Registry[Ecosystem] = Registry(
+    "ecosystem pack",
+    group="codeatlas.ecosystems",
+    builtins=_builtin_packs,
+    on_entry_point=_pack_entry,
+)
+#: Functions that turn a ``[[references]]`` capture into paths, by the name a row's ``resolve``
+#: gives. Registered by the packs' ``detect.py`` with ``@resolver``.
+RESOLVERS: Registry[Resolver] = Registry("resolver")
 
 
 def register(pack: Ecosystem) -> Ecosystem:
-    _ecosystems[pack.name] = pack
-    return pack
+    return ECOSYSTEMS.register(pack.name, pack)
 
 
 def detector(name: str) -> Callable[[Detector], Detector]:
@@ -394,16 +413,12 @@ def detector(name: str) -> Callable[[Detector], Detector]:
 def resolver(name: str) -> Callable[[Resolver], Resolver]:
     """Name a function that turns captured text into a path, for ``[[references]]`` rows."""
 
-    def wrap(fn: Resolver) -> Resolver:
-        _resolvers[name] = fn
-        return fn
-
-    return wrap
+    return RESOLVERS.register(name)
 
 
 def resolvers() -> dict[str, Resolver]:
     ecosystems()
-    return dict(_resolvers)
+    return RESOLVERS.as_dict()
 
 
 def _strs(value: Any, where: str) -> list[str]:
@@ -541,23 +556,30 @@ def _load_package(package: str) -> None:
 
 def ecosystems() -> dict[str, Ecosystem]:
     """Every registered pack, by name. Built-in ones load on first use."""
-    global _loaded
-    if not _loaded:
-        _loaded = True
-        here = Path(__file__).parent
-        for folder in sorted(p for p in here.iterdir() if (p / "pack.toml").is_file()):
-            _load_package(f"{__name__}.{folder.name}")
-        for ep in metadata.entry_points(group="codeatlas.ecosystems"):
-            _load_package(ep.value.partition(":")[0])
+    global _checked
+    if not _checked:
+        _checked = True
         for ep in metadata.entry_points(group="codeatlas.detectors"):
             ep.load()
-        for pack in _ecosystems.values():
-            missing = [r for r in pack.requires if r not in _ecosystems]
-            if missing:
-                raise PackError(
-                    f"Pack '{pack.name}' requires '{missing[0]}', which is not installed."
-                )
-    return dict(_ecosystems)
+        check_packs(ECOSYSTEMS.as_dict())
+    return ECOSYSTEMS.as_dict()
+
+
+_checked = False
+
+
+def check_packs(packs: dict[str, Ecosystem]) -> None:
+    """Raise :class:`PackError` for a pack that needs another one, or a resolver, not there."""
+    for pack in packs.values():
+        missing = [r for r in pack.requires if r not in packs]
+        if missing:
+            raise PackError(f"Pack '{pack.name}' requires '{missing[0]}', which is not installed.")
+        for i, rule in enumerate(pack.references):
+            # A misspelt resolver would quietly find nothing: say so when the packs load.
+            try:
+                RESOLVERS.get(rule.resolve)
+            except UnknownName as exc:
+                raise PackError(f"Pack '{pack.name}', references[{i}]: {exc}") from None
 
 
 def present(files: list[str], read: Reader | None = None) -> list[Ecosystem]:

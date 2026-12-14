@@ -17,40 +17,43 @@ from __future__ import annotations
 
 from importlib import metadata
 
+from ...registry import Registry, UnknownName
 from .base import Adapter, AdapterError, Emit
 
-_BUILTIN = {
-    "otlp": ("codeatlas.live.adapters.otlp", "OtlpReceiver"),
-    "tail": ("codeatlas.live.adapters.tail", "LogTail"),
-    "sim": ("codeatlas.live.adapters.demo", "Demo"),
-    "demo": ("codeatlas.live.adapters.demo", "Demo"),
-    "tempo": ("codeatlas.live.adapters.tempo", "Tempo"),
-    "prometheus": ("codeatlas.live.adapters.prometheus", "Prometheus"),
-    "loki": ("codeatlas.live.adapters.loki", "Loki"),
-    "sentry": ("codeatlas.live.adapters.sentry", "Sentry"),
-    "grafana": ("codeatlas.live.adapters.grafana", "Grafana"),
-}
+
+def _lazy_entry(registry: Registry[type[Adapter]], ep: metadata.EntryPoint) -> None:
+    """An installed adapter is imported when the live file names it, like a built-in one."""
+    registry.register_lazy(ep.name, ep.value)
+
+
+#: Every adapter by the name a live file uses. Each is imported only when it is used.
+ADAPTERS: Registry[type[Adapter]] = Registry(
+    "live adapter", group="codeatlas.live", on_entry_point=_lazy_entry, tolerant=True
+)
+for _name, _target in {
+    "otlp": "codeatlas.live.adapters.otlp:OtlpReceiver",
+    "tail": "codeatlas.live.adapters.tail:LogTail",
+    "sim": "codeatlas.live.adapters.demo:Demo",
+    "demo": "codeatlas.live.adapters.demo:Demo",
+    "tempo": "codeatlas.live.adapters.tempo:Tempo",
+    "prometheus": "codeatlas.live.adapters.prometheus:Prometheus",
+    "loki": "codeatlas.live.adapters.loki:Loki",
+    "sentry": "codeatlas.live.adapters.sentry:Sentry",
+    "grafana": "codeatlas.live.adapters.grafana:Grafana",
+}.items():
+    ADAPTERS.register_lazy(_name, _target)
 
 
 def names() -> list[str]:
-    found = set(_BUILTIN)
-    try:
-        found.update(ep.name for ep in metadata.entry_points(group="codeatlas.live"))
-    except Exception:  # noqa: BLE001 - a broken plugin must not stop the built-ins
-        pass
-    return sorted(found)
+    return sorted(ADAPTERS.names())
 
 
 def adapter_class(name: str) -> type[Adapter]:
-    if name in _BUILTIN:
-        import importlib
-
-        module, attr = _BUILTIN[name]
-        return getattr(importlib.import_module(module), attr)
-    for ep in metadata.entry_points(group="codeatlas.live"):
-        if ep.name == name:
-            return ep.load()
-    raise AdapterError(f"no live adapter called '{name}'. Known: {', '.join(names())}")
+    try:
+        return ADAPTERS.get(name)
+    except UnknownName:
+        known = ", ".join(names())
+        raise AdapterError(f"no live adapter called '{name}'. Known: {known}") from None
 
 
-__all__ = ["Adapter", "AdapterError", "Emit", "adapter_class", "names"]
+__all__ = ["ADAPTERS", "Adapter", "AdapterError", "Emit", "adapter_class", "names"]

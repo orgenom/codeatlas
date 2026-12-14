@@ -19,6 +19,8 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
+from ..registry import Registry
+
 Row = dict[str, Any]
 
 
@@ -61,21 +63,23 @@ class Section:
     rows: bool = True
 
 
-_sections: dict[str, Section] = {}
+#: The survey's text sections, printed in the order they are registered.
+#: Plugins: ``codeatlas.survey.sections``.
+SECTIONS: Registry[Section] = Registry("survey section", group="codeatlas.survey.sections")
 
 
 def section(name: str, title: str, *, rows: bool = True) -> Callable[[Render], Render]:
     """Register a section. Sections print in the order they are registered."""
 
     def register(fn: Render) -> Render:
-        _sections[name] = Section(name, title, fn, rows)
+        SECTIONS.register(name, Section(name, title, fn, rows))
         return fn
 
     return register
 
 
 def sections() -> dict[str, Section]:
-    return dict(_sections)
+    return SECTIONS.as_dict()
 
 
 # ------------------------------------------------------------------ where a path sits
@@ -352,7 +356,7 @@ def render(result: dict[str, Any], view: View) -> str:
         shown = [f"under {view.under}"] if view.under else []
         shown += [f"kind {', '.join(view.kinds)}"] if view.kinds else []
         out.append(f"showing only rows {' and '.join(shown)}")
-    for name, sec in _sections.items():
+    for name, sec in SECTIONS.items():
         if view.sections and name not in view.sections:
             continue
         if view.filtered and not view.sections and not sec.rows:

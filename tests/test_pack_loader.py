@@ -27,8 +27,6 @@ def add_pack(
 ) -> Iterator[Callable[[str, str], Ecosystem]]:
     """Register a pack from a pack.toml text for one test only."""
     eco.ecosystems()
-    monkeypatch.setattr(eco, "_ecosystems", dict(eco._ecosystems))
-    monkeypatch.setattr(eco, "_resolvers", dict(eco._resolvers))
 
     def add(name: str, toml: str) -> Ecosystem:
         folder = tmp_path / "packs" / name
@@ -36,14 +34,16 @@ def add_pack(
         (folder / "pack.toml").write_text(f'name = "{name}"\n{toml}', encoding="utf-8")
         return eco.register(load_pack(folder))
 
-    yield add
+    with eco.ECOSYSTEMS.isolated(), eco.RESOLVERS.isolated():
+        yield add
 
 
 @pytest.fixture
 def same_folder(monkeypatch: pytest.MonkeyPatch) -> None:
     """A resolver for tests: the captured name, in the citing file's folder."""
     eco.ecosystems()
-    monkeypatch.setattr(eco, "_resolvers", dict(eco._resolvers))
+    saved = eco.RESOLVERS.as_dict()
+    monkeypatch.setattr(eco.RESOLVERS, "_entries", saved)
 
     @eco.resolver("test-same-folder")
     def _resolve(index: RefIndex, origin: str, target: str) -> str | None:
@@ -258,3 +258,24 @@ def test_literals_from_two_packs_on_one_line_are_said_once(tmp_path: Path, add_p
     assert [(x["kind"], x["value"]) for x in survey_source("s", src)["literals"]] == [
         ("env", "PORT")
     ]
+
+
+def test_a_misspelt_resolver_is_an_error_not_a_quiet_nothing(tmp_path: Path, add_pack) -> None:
+    add_pack(
+        "t_typo",
+        'markers = ["*.x"]\n[[references]]\nsuffixes = [".x"]\npattern = \'use "(\\w+)"\'\n'
+        'resolve = "test-same-foldr"\n',
+    )
+    src = _write(tmp_path / "s", {"a.x": 'use "b"\n', "b.x": "\n"})
+    with pytest.raises(eco.PackError, match="no resolver called 'test-same-foldr'"):
+        survey_source("s", src)
+
+
+def test_the_loader_names_an_unknown_resolver_with_a_close_match() -> None:
+    eco.ecosystems()
+    bad = eco.Ecosystem(
+        "t_loader_typo",
+        references=[eco.ReferenceRule(pattern="x", resolve="go-imprt", suffixes=(".go",))],
+    )
+    with pytest.raises(eco.PackError, match="Did you mean 'go-import'"):
+        eco.check_packs({"t_loader_typo": bad})

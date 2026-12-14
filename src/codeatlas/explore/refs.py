@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from ..ownership import STAND_INS, Owners
-from .ecosystems import Ecosystem, resolvers, scoped
+from .ecosystems import Ecosystem, PackError, resolvers, scoped
 from .lexical import Span, blank, commented_out, scan, syntax_of
 from .survey import Reference, SourceFiles
 
@@ -142,7 +142,8 @@ def scan_references(
         for rule in pack.references:
             resolve = known.get(rule.resolve)
             if resolve is None:
-                continue
+                # The loader checks this for every installed pack; one added later is checked here.
+                raise PackError(f"Pack '{pack.name}': no resolver called '{rule.resolve}'.")
             pattern = re.compile(rule.pattern)
             label_at = pattern.groupindex.get("label")
             for path in scoped(files, rule):

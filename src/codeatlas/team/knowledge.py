@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any
 
 from ..paths import covers, normalise
+from ..registry import Registry
 from . import adr, homes, tours
 from .teamfile import TeamFile, is_proposed
 
@@ -105,15 +106,12 @@ class Loaded:
 
 
 Section = Callable[[Loaded], None]
-SECTIONS: dict[str, Section] = {}
+#: What `team.toml` is read into, one table kind each. Plugins: ``codeatlas.team.sections``.
+SECTIONS: Registry[Section] = Registry("team section", group="codeatlas.team.sections")
 
 
 def section(name: str) -> Callable[[Section], Section]:
-    def add(fn: Section) -> Section:
-        SECTIONS[name] = fn
-        return fn
-
-    return add
+    return SECTIONS.register(name)
 
 
 def run_sections(ctx: Loaded) -> None:

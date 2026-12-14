@@ -36,6 +36,7 @@ from importlib import metadata
 from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 
+from ..registry import Registry
 from .render import CoreInstructions, load_core, render_template, vocabulary_values
 
 PROFILES_DIR = Path(__file__).parent / "profiles"
@@ -63,15 +64,12 @@ class Profile(Protocol):
 
 
 Layout = Callable[["FolderProfile", CoreInstructions, dict[str, Any]], list[RenderedFile]]
-_layouts: dict[str, Layout] = {}
+#: Ways a profile's files are laid out. Plugins: ``codeatlas.skill.layouts``.
+LAYOUTS: Registry[Layout] = Registry("skill layout", group="codeatlas.skill.layouts")
 
 
 def layout(name: str) -> Callable[[Layout], Layout]:
-    def register(fn: Layout) -> Layout:
-        _layouts[name] = fn
-        return fn
-
-    return register
+    return LAYOUTS.register(name)
 
 
 @dataclass
@@ -130,12 +128,12 @@ class FolderProfile:
         }
 
     def render(self, core: CoreInstructions, *, cli: str = "codeatlas") -> list[RenderedFile]:
-        if self.layout not in _layouts:
+        if self.layout not in LAYOUTS:
             raise ProfileError(
                 f"Profile '{self.name}' asks for layout '{self.layout}'. "
-                f"Known layouts: {', '.join(sorted(_layouts))}."
+                f"Known layouts: {', '.join(sorted(LAYOUTS))}."
             )
-        return _layouts[self.layout](self, core, self.values(cli))
+        return LAYOUTS.get(self.layout)(self, core, self.values(cli))
 
 
 @layout("skill-folder")
@@ -174,18 +172,32 @@ def single_file(
     ]
 
 
-def profiles() -> dict[str, Profile]:
-    """Every known profile by name: the built-in ones, then installed ones."""
-    found: dict[str, Profile] = {}
+def _builtin_profiles() -> None:
     for folder in sorted(p for p in PROFILES_DIR.iterdir() if (p / "profile.toml").is_file()):
         loaded = FolderProfile.load(folder)
-        found[loaded.name] = loaded
-    for ep in metadata.entry_points(group="codeatlas.profiles"):
-        item = ep.load()
-        item = item() if callable(item) and not isinstance(item, Profile) else item
-        loaded_item = FolderProfile.load(Path(item)) if isinstance(item, (str, Path)) else item
-        found[loaded_item.name] = loaded_item
-    return found
+        PROFILES.register(loaded.name, loaded)
+
+
+def _profile_entry(registry: Registry[Profile], ep: metadata.EntryPoint) -> None:
+    """An entry point names a profile folder's path, or a profile object (or a maker of one)."""
+    item: Any = ep.load()
+    item = item() if callable(item) and not isinstance(item, Profile) else item
+    loaded: Profile = FolderProfile.load(Path(item)) if isinstance(item, (str, Path)) else item
+    registry.register(loaded.name, loaded)
+
+
+#: Agent hosts the skill can be packaged for. Plugins: ``codeatlas.profiles``.
+PROFILES: Registry[Profile] = Registry(
+    "skill profile",
+    group="codeatlas.profiles",
+    builtins=_builtin_profiles,
+    on_entry_point=_profile_entry,
+)
+
+
+def profiles() -> dict[str, Profile]:
+    """Every known profile by name: the built-in ones, then installed ones."""
+    return PROFILES.as_dict()
 
 
 def load_profile(name_or_folder: str) -> Profile:

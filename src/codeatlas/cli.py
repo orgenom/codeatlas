@@ -286,9 +286,9 @@ def cmd_history(args: argparse.Namespace) -> int:
 
 
 def cmd_export(args: argparse.Namespace) -> int:
-    from .textexport import EXPORTERS, ExportOptions
+    from .textexport import ExportOptions, exporters
 
-    text = EXPORTERS[args.format](
+    text = exporters.get(args.format)(
         _load(args.file), ExportOptions(depth=args.depth, flow=args.flow, entity=args.entity)
     )
     if args.out:
@@ -331,6 +331,12 @@ def cmd_demo(args: argparse.Namespace) -> int:
         live=not args.no_live,
         viewer_dir=Path(args.viewer_dir) if args.viewer_dir else None,
     )
+
+
+def cmd_plugins(args: argparse.Namespace) -> int:
+    from .plugins import main
+
+    return main(full=args.full, as_json=args.format == "json")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -516,17 +522,24 @@ def build_parser() -> argparse.ArgumentParser:
     )
     hi.set_defaults(func=cmd_history)
 
+    pl = sub.add_parser(
+        "plugins", help="List every registry, the entry point group adding to it, and its entries."
+    )
+    pl.add_argument("--full", action="store_true", help="Every entry, not the first twelve.")
+    pl.add_argument("--format", choices=("text", "json"), default="text")
+    pl.set_defaults(func=cmd_plugins)
+
     from .team.cli import register as register_team
 
     register_team(sub)
 
-    from .textexport import EXPORTERS
+    from .textexport import exporters
 
     ex = sub.add_parser(
         "export", help="Write a text diagram (Mermaid or Structurizr) from an atlas."
     )
     ex.add_argument("file", type=Path)
-    ex.add_argument("--format", choices=sorted(EXPORTERS), default="mermaid")
+    ex.add_argument("--format", choices=sorted(exporters), default="mermaid")
     ex.add_argument("--depth", type=int, default=2, help="Levels below the roots to draw.")
     ex.add_argument("--flow", help="Flow id, for mermaid-flow.")
     ex.add_argument("--entity", help="Entity id, for mermaid-lifecycle.")

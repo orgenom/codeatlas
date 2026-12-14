@@ -18,6 +18,7 @@ from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from ...registry import Registry
 from .interface import Digest
 from .skeleton import Skeleton, parent_of
 
@@ -33,14 +34,15 @@ class Context:
 
 
 Signal = Callable[[Skeleton, list[str], Context], dict[str, float]]
-_SIGNALS: dict[str, tuple[float, Signal]] = {}
+#: Ranking signals with their default weights. Plugins: ``codeatlas.lazy.signals``.
+SIGNALS: Registry[tuple[float, Signal]] = Registry("ranking signal", group="codeatlas.lazy.signals")
 
 
 def signal(name: str, weight: float) -> Callable[[Signal], Signal]:
     """Register a ranking signal. ``weight`` is its share of the score before normalising."""
 
     def register(fn: Signal) -> Signal:
-        _SIGNALS[name] = (weight, fn)
+        SIGNALS.register(name, (weight, fn))
         return fn
 
     return register
@@ -48,7 +50,7 @@ def signal(name: str, weight: float) -> Callable[[Signal], Signal]:
 
 def signals() -> dict[str, float]:
     """Registered signal names and their default weights."""
-    return {name: weight for name, (weight, _) in _SIGNALS.items()}
+    return {name: weight for name, (weight, _) in SIGNALS.items()}
 
 
 @signal("fan_in", 0.45)
@@ -96,7 +98,7 @@ def rank(
 ) -> list[Ranked]:
     """Folders from most to least important. A signal that is zero everywhere is left out."""
     chosen = {**signals(), **(weights or {})}
-    raw = {name: fn(sk, folders, ctx) for name, (_, fn) in _SIGNALS.items() if chosen.get(name)}
+    raw = {name: fn(sk, folders, ctx) for name, (_, fn) in SIGNALS.items() if chosen.get(name)}
     live = {name: values for name, values in raw.items() if any(values.values())}
     total = sum(chosen[name] for name in live) or 1.0
     standing = {name: _standing(values) for name, values in live.items()}

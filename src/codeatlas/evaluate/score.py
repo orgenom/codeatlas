@@ -14,13 +14,13 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
-from importlib import metadata
 from typing import Any
 
 from ..coverage import percent_text, shown
 from ..explore.check import CheckResult
 from ..model import Atlas, Entity, Relationship
 from ..paths import covers, normalise
+from ..registry import Registry
 from .expect import Expectations, Thing
 
 #: Kinds that hold everything below them, so they are never "at" a path.
@@ -144,27 +144,17 @@ def _rel_label(rel: Relationship) -> str:
 # ------------------------------------------------------------------ registry
 
 Scorer = Callable[[EvalContext], Category | None]
-_categories: dict[str, Scorer] = {}
-_loaded = False
+#: What `codeatlas eval` scores. Plugins: ``codeatlas.eval``.
+CATEGORIES: Registry[Scorer] = Registry("eval category", group="codeatlas.eval")
 
 
 def category(name: str) -> Callable[[Scorer], Scorer]:
     """Register a scoring category. A scorer returns None when it has nothing to score."""
-
-    def register(fn: Scorer) -> Scorer:
-        _categories[name] = fn
-        return fn
-
-    return register
+    return CATEGORIES.register(name)
 
 
 def categories() -> dict[str, Scorer]:
-    global _loaded
-    if not _loaded:
-        _loaded = True
-        for ep in metadata.entry_points(group="codeatlas.eval"):
-            ep.load()
-    return dict(_categories)
+    return CATEGORIES.as_dict()
 
 
 # ------------------------------------------------------------------ categories

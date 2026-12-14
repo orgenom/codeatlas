@@ -13,13 +13,13 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
-from importlib import metadata
 from pathlib import Path
 from typing import Any
 
 from ..coverage import SourceCoverage, percent_text
 from ..model import Atlas, Note, Relationship
 from ..model.story import walk
+from ..registry import Registry
 from ..validate import Report
 
 
@@ -58,25 +58,16 @@ class GateResult:
 
 
 Gate = Callable[[GateContext], GateResult]
-_gates: dict[str, Gate] = {}
-_loaded = False
+#: What `codeatlas check` requires before it calls an atlas finished. Plugins: ``codeatlas.gates``.
+GATES: Registry[Gate] = Registry("gate", group="codeatlas.gates")
 
 
 def gate(name: str) -> Callable[[Gate], Gate]:
-    def register(fn: Gate) -> Gate:
-        _gates[name] = fn
-        return fn
-
-    return register
+    return GATES.register(name)
 
 
 def gates() -> dict[str, Gate]:
-    global _loaded
-    if not _loaded:
-        _loaded = True
-        for ep in metadata.entry_points(group="codeatlas.gates"):
-            ep.load()
-    return dict(_gates)
+    return GATES.as_dict()
 
 
 def _by_code(ctx: GateContext, *codes: str) -> list[str]:

@@ -1,6 +1,25 @@
 # Extending CodeAtlas
 
-Three things can be added without touching the core: vocabulary, through packs, rules, through checks, and what the viewer can draw, through plugins.
+Everything CodeAtlas looks up by name is a registry, on both sides, and each can be added to without touching the core.
+
+- **Python** (the CLI, the skill's tools, live data): an installed package adds parts through an entry point group. `codeatlas plugins` lists every registry, its group and what is in it. A registry is a `codeatlas.registry.Registry`; the core registers its own parts into the same object, so a plugin adds one exactly the way the core does, and can replace one.
+- **The viewer**: a plugin is one JavaScript module that adds to the viewer's registries ([The viewer](#the-viewer)).
+
+| Entry point group | Adds | Section |
+|---|---|---|
+| `codeatlas.packs` | vocabulary: kinds, aspects, shapes | [Packs](#packs) |
+| `codeatlas.checks` | validator checks | [Checks](#checks) |
+| `codeatlas.ecosystems` | ecosystem packs (what a stack means to the survey) | [An ecosystem pack](#an-ecosystem-pack) |
+| `codeatlas.gates` | what `check` requires before an atlas is finished | [A gate](#a-gate) |
+| `codeatlas.profiles`, `codeatlas.skill.layouts` | agent hosts the skill is packaged for, and how | [A profile](#a-profile-for-another-agent-host) |
+| `codeatlas.live` | live adapters (an `Adapter` class, imported when a live file names it) | [Live adapters](#live-adapters) |
+| `codeatlas.exporters` | `codeatlas export --format` text diagrams: `fn(atlas, options) -> str` | |
+| `codeatlas.eval` | `codeatlas eval` scoring categories (`@category`) | [skill-eval.md](skill-eval.md) |
+| `codeatlas.survey.sections` | sections of the survey's text (`@section`) | |
+| `codeatlas.team.sections` | tables read from `team.toml` (`@section`) | [team.md](team.md) |
+| `codeatlas.lazy.digesters`, `.signals`, `.runners`, `.facts` | the lazy pipeline's file digests, ranking signals, model runners and build-system facts | [lazy.md](lazy.md) |
+
+An entry point names a module that registers its parts with the decorator as it is imported (`mine = "my_package.checks"`), or, for a registry of named things, the thing itself under the entry point's name (`plantuml = "my_package:plantuml"` in `codeatlas.exporters`). A plugin that fails to load is reported by `codeatlas plugins` and exits it with 1.
 
 ## Packs
 

@@ -11,6 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from .model import Atlas
+from .registry import Registry
 
 
 @dataclass
@@ -222,9 +223,17 @@ def _chain(entity_id: str, parents: dict[str, str | None]) -> set[str]:
     return out
 
 
-EXPORTERS: dict[str, Callable[[Atlas, ExportOptions], str]] = {
-    "mermaid": mermaid_structure,
-    "mermaid-flow": mermaid_flow,
-    "mermaid-lifecycle": mermaid_lifecycle,
-    "structurizr": structurizr,
-}
+Exporter = Callable[[Atlas, ExportOptions], str]
+#: Text diagram formats for `codeatlas export --format`. Plugins: ``codeatlas.exporters``.
+exporters: Registry[Exporter] = Registry("exporter", group="codeatlas.exporters")
+exporters.register("mermaid", mermaid_structure)
+exporters.register("mermaid-flow", mermaid_flow)
+exporters.register("mermaid-lifecycle", mermaid_lifecycle)
+exporters.register("structurizr", structurizr)
+
+
+def __getattr__(name: str) -> object:
+    """``EXPORTERS`` as before: a plain dict of every exporter, plugins included."""
+    if name == "EXPORTERS":
+        return exporters.as_dict()
+    raise AttributeError(name)

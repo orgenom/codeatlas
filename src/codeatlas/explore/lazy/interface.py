@@ -16,6 +16,8 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from ...registry import Registry
+
 #: Most members of a type or rows of a table that are kept before "+N more".
 MEMBER_CAP = 10
 CLASS_CAP = 30
@@ -41,7 +43,9 @@ class Digest:
 
 
 Digester = Callable[[str, str], Digest]
-_DIGESTERS: dict[str, Digester] = {}
+#: How a file is cut to its digest, by lower-case name or ending.
+#: Plugins: ``codeatlas.lazy.digesters``.
+DIGESTERS: Registry[Digester] = Registry("digester", group="codeatlas.lazy.digesters")
 
 
 def digester(*suffixes: str) -> Callable[[Digester], Digester]:
@@ -49,7 +53,7 @@ def digester(*suffixes: str) -> Callable[[Digester], Digester]:
 
     def register(fn: Digester) -> Digester:
         for suffix in suffixes:
-            _DIGESTERS[suffix.lower()] = fn
+            DIGESTERS.register(suffix.lower(), fn)
         return fn
 
     return register
@@ -58,7 +62,7 @@ def digester(*suffixes: str) -> Callable[[Digester], Digester]:
 def digest(path: str, text: str) -> Digest:
     """The digest of one file, by the digester of its name or ending, or the plain one."""
     name = path.rpartition("/")[2].lower()
-    fn = _DIGESTERS.get(name) or _DIGESTERS.get("." + name.rpartition(".")[2]) or plain
+    fn = DIGESTERS.find(name) or DIGESTERS.find("." + name.rpartition(".")[2]) or plain
     result = fn(path, text)
     result.lines = text.count("\n") + 1
     result.chars = len(text)

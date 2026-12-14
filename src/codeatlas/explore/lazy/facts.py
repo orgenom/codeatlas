@@ -18,8 +18,11 @@ from collections.abc import Callable
 from functools import lru_cache
 from pathlib import Path
 
+from ...registry import Registry
+
 Provider = Callable[[Path, str], list[str]]
-_PROVIDERS: dict[str, Provider] = {}
+#: Facts for a folder that a build system knows. Plugins: ``codeatlas.lazy.facts``.
+PROVIDERS: Registry[Provider] = Registry("facts provider", group="codeatlas.lazy.facts")
 #: Longest list a provider prints before "+N more".
 ROWS = 12
 
@@ -27,21 +30,17 @@ ROWS = 12
 def facts(name: str) -> Callable[[Provider], Provider]:
     """Register a facts provider under a name. A later one of the same name replaces it."""
 
-    def register(fn: Provider) -> Provider:
-        _PROVIDERS[name] = fn
-        return fn
-
-    return register
+    return PROVIDERS.register(name)
 
 
 def providers() -> dict[str, Provider]:
-    return dict(_PROVIDERS)
+    return PROVIDERS.as_dict()
 
 
 def folder_facts(root: Path, folder: str, only: tuple[str, ...] = ()) -> dict[str, list[str]]:
     """Every provider's lines for one folder, by provider name. Empty ones are left out."""
     found: dict[str, list[str]] = {}
-    for name, fn in _PROVIDERS.items():
+    for name, fn in PROVIDERS.items():
         if only and name not in only:
             continue
         if lines := fn(root, folder):
