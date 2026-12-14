@@ -227,6 +227,14 @@ try {
       return { p: c.position.toArray(), q: c.quaternion.toArray() };
     });
   const differs = (a, b) => a.some((v, i) => Math.abs(v - b[i]) > 1e-4);
+  /**
+   * Waits until `fn` (run in the page with `arg`) is true, at most `limit` ms, and says whether it came true.
+   * The checks after a click or a key wait on what that input should bring, not on a fixed time: a slow
+   * runner (one CI smoke step took 833 s against the usual 41) outran every fixed wait in a row.
+   */
+  const until = (fn, arg, limit = 10000) => page.waitForFunction(fn, arg, { timeout: limit, polling: 50 }).then(() => true, () => false);
+  /** Waits for the one `.card` to show (with `text`, if given) or to go, at most 10 s. */
+  const cardIs = (state, text) => page.locator(".card", text ? { hasText: text } : {}).waitFor({ state, timeout: 10000 }).catch(() => {});
   /** Waits until the camera has not moved for 200 ms, at most `limit` ms. */
   const still = async (limit = 5000) => {
     let last = await pose();
@@ -374,7 +382,8 @@ try {
   // Small marks only draw when the camera is near enough to read them, so come closer first.
   await page.mouse.move(700, 450);
   for (let i = 0; i < 3; i++) await page.mouse.wheel(0, -120);
-  await settle(1500); // the zoom eases in and the marks fade up after it
+  await still(); // the zoom eases in
+  await settle(600); // and the marks fade up after it
   let found = await sweep();
   const kinds = Object.keys(found);
   check("stations, belts, floors, notes, crates and ports all answer to the pointer", ["entity.body", "edge", "entity.floor", "entity.pip", "edge.crate", "edge.port"].every((k) => kinds.includes(k)), kinds.join(" "));
@@ -383,16 +392,18 @@ try {
   await settle(300);
   check("hovering alone brings up no card", await page.locator(".card").isHidden());
   await page.mouse.click(found["entity.body"].x, found["entity.body"].y);
-  await settle(300);
+  await page.locator(".card dl dt").first().waitFor({ timeout: 10000 }).catch(() => {});
   check("the card after a click says what the shape's channels stand for", (await page.locator(".card dl dt").count()) > 0, await page.locator(".card").innerText().catch(() => ""));
   // Esc steps back one layer at a time (opening-up pick 9B): the card, then the selection.
   await page.keyboard.press("Escape");
+  await cardIs("hidden");
   await page.keyboard.press("Escape");
+  await until(() => window.codeatlas.debug().store.state.selection === null);
   // Selecting opened the panel, which can move the picture: look again before aiming at a pip.
-  await settle(600);
+  await still();
   found = { ...found, ...(await sweep()) };
   await page.mouse.click(found["entity.pip"].x, found["entity.pip"].y);
-  await settle(300);
+  await cardIs("visible", /source/i);
   const pipCard = await page.locator(".card").innerText().catch(() => "");
   check("clicking a note's pip shows the note with its sources", pipCard.length > 20 && /source/i.test(pipCard), pipCard.replace(/\n/g, " / ").slice(0, 120));
 
@@ -406,19 +417,24 @@ try {
     return { focus: f.focus, glass: f.nodes.filter((n) => n.id !== id && !n.glass).length };
   }, found["entity.pip"].ref.id);
   check("an opened part leaves its neighbours as glass", opened.focus === "xray" && opened.glass === 0, JSON.stringify(opened));
-  await settle(600);
+  await still();
   await page.keyboard.press("Escape"); // the note's card
+  await cardIs("hidden");
   const stillOpen = await page.evaluate(() => window.codeatlas.debug().store.state.xray);
   await page.keyboard.press("Escape"); // the opened part
-  await settle(300);
+  await until(() => window.codeatlas.debug().store.state.xray === null);
   const after = await page.evaluate(() => window.codeatlas.debug().store.state.xray);
   check("Esc puts away the card first, then the opened part", stillOpen !== null && after === null, JSON.stringify({ stillOpen, after }));
 
   // Opening a part can move the camera: let it ease back, then look again before aiming at a crate.
-  await settle(1500);
-  found = { ...found, ...(await sweep()) };
-  await page.mouse.click(found["edge.crate"].x, found["edge.crate"].y);
-  await settle();
+  // A crate is a small mark that fades up near the camera, so a busy runner can see it before it is clickable:
+  // look again and aim again, up to three times.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await still();
+    found = { ...found, ...(await sweep()) };
+    await page.mouse.click(found["edge.crate"].x, found["edge.crate"].y);
+    if (await until(() => window.codeatlas.debug().store.state.flow !== null, undefined, 4000)) break;
+  }
   const played = await page.evaluate(() => window.codeatlas.debug().store.state.flow);
   check("clicking a crate plays its flow from that step", played?.id === found["edge.crate"].ref.flow && played.step === found["edge.crate"].ref.index, JSON.stringify(played));
   check("the flow marker stands for the step", (await page.evaluate(() => window.codeatlas.debug().scene.audit().length)) === 0);
