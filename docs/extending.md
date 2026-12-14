@@ -269,6 +269,33 @@ viewer.lookFeeds.register("queue-depth", (look, entity, world, state) => {
 
 The live layer's feed (`viewer/src/live/layer.ts`) is the full example.
 
+### A panel section
+
+```js
+viewer.panelSections.register("made-with", (target, api) => {
+  if (target.type !== "entity") return null;            // nothing to say about links, groups, steps
+  const tech = target.entity.raw.tech ?? [];
+  if (!tech.length) return null;
+  const section = document.createElement("section");
+  section.className = "panel-section";
+  section.innerHTML = "<h3>Made with</h3><p></p>";
+  section.querySelector("p").textContent = tech.join(", ");
+  return section;
+});
+viewer.panelPlaces.set("made-with", "work");             // the Work on it tab; Overview by default
+```
+
+A section is called each time the details panel shows something, and returns an element or `null` when it has nothing to say. `target` says what is shown:
+
+| `target.type` | Also holds |
+|---|---|
+| `entity` | `entity`: `id`, `parent`, `children`, and `raw`, the atlas entry |
+| `edge` | `bundle`, the drawn link, and `rels`, the atlas relationships in it |
+| `group` | `group` |
+| `step` | `flow` and `step` (null before the first), with its `index` |
+
+`api` is the same one the rest of the viewer uses: `api.world` for the whole atlas, `api.reveal(id)` to go to another part. An entity's sections are split into tabs by `viewer.panelPlaces` (`top`, `overview`, `connections`, `work`, `numbers`); links, groups and steps have one list. `viewer.panelActions` adds a button to the panel's header the same way.
+
 ### API versions
 
 `viewer.apiVersion` is 2. Version 1 had shapes, surfaces, animations, scales, layouts, routers, cameras, themes, panel sections and settings. Version 2 added skins, layers (and `mount`), facets, describers, clocks, look feeds (`lookFeeds`), Find answers (`findAnswers`), bar trays (`barTrays`), `extendCard` and `viewer.view` (`facet`, `format`, `health`, `nearestVisible`, `describer`: the questions the core's own layers ask). Nothing was taken away, so a version 1 plugin runs unchanged.
@@ -283,7 +310,7 @@ For a plugin written in TypeScript, `viewer/src/plugin.ts` also exports the type
 | `viewer.animations` | `(object, t) => void`, called each frame | The `animation` param |
 | `viewer.scales` | `{ position(value, min, max) }` or `{ categorical: true }` | A binding's `scale` |
 | `viewer.themes` | Values for the theme tokens and the UI colours | Settings, and `theme.name` in an atlas |
-| `viewer.panelSections` | `(target, api) => HTMLElement or null` | The detail panel |
+| `viewer.panelSections` | `(target, api) => HTMLElement or null` ([A panel section](#a-panel-section)) | The detail panel |
 | `viewer.settings` | A label, a view state key and its choices | Settings |
 
 New surface, animation and scale names also need to be allowed by the vocabulary, so declare them in your pack's params.
@@ -305,11 +332,12 @@ A live adapter reads one monitoring stack and turns what it reads into `Event`s 
 from codeatlas.live.adapters.base import Adapter
 from codeatlas.live.events import Event
 
+
 class Honeycomb(Adapter):
     name = "honeycomb"
     signals = frozenset({"span"})
-    mode = "poll"          # or "push": override run(emit, stop) instead
-    interval = 15.0        # seconds between polls; the live file can override it
+    mode = "poll"  # or "push": override run(emit, stop) instead
+    interval = 15.0  # seconds between polls; the live file can override it
 
     def configure(self) -> None:
         self.url, self.headers = self.connection("https://api.honeycomb.io")
@@ -452,11 +480,15 @@ from codeatlas.explore.ecosystems import resolver
 from codeatlas.explore.refs import RefIndex
 from codeatlas.explore.survey import Findings, SourceFiles
 
-def detect(files: SourceFiles) -> Findings: ...          # units, entries, dependencies, references, tables
-def global_names(files: SourceFiles) -> dict[str, str]: ...   # name -> path, beyond [[declarations]]
+
+def detect(files: SourceFiles) -> Findings: ...  # units, entries, dependencies, references, tables
+def global_names(files: SourceFiles) -> dict[str, str]: ...  # name -> path, beyond [[declarations]]
+
+
 # A Reference of kind "signal" (a line connecting to a signal, toward the file declaring it) or
 # "signal-emit" (the line raising it, toward a listener), with the name as label, becomes a
 # candidate `notifies` link in `codeatlas refs`. The godot pack's detect.py shows how.
+
 
 @resolver("go-import")
 def go_import(index: RefIndex, origin: str, target: str) -> str | list[str] | None: ...
@@ -516,10 +548,13 @@ A third party ships a package whose folder holds a `pack.toml` and exposes it th
 ```python
 from codeatlas.explore.gates import GateContext, GateResult, gate
 
+
 @gate("owners")
 def owners(ctx: GateContext) -> GateResult:
     missing = [e.id for e in ctx.atlas.entities if e.kind == "package" and "owner" not in e.attrs]
-    return GateResult("owners", not missing, f"{len(missing)} packages have no owner.", missing[:12])
+    return GateResult(
+        "owners", not missing, f"{len(missing)} packages have no owner.", missing[:12]
+    )
 ```
 
 Expose the module through `codeatlas.gates`. `codeatlas check` then refuses to say an atlas is done until it passes. A gate that has something worth a look but nothing that blocks returns `passed=True` with `warnings=[...]`; `check` prints it as `WARN`. The built-in `health` gate works this way for dependency loops.
@@ -534,7 +569,7 @@ def register(sub, ctx):
     p = sub.add_parser("owners", help="List the packages with no owner.")
     p.add_argument("file")
     ctx.add_roots(p)  # --root ID=PATH, --work WORKDIR
-    ctx.add_pack(p)   # --pack DIR
+    ctx.add_pack(p)  # --pack DIR
     p.set_defaults(func=lambda args: run(args.file, ctx.work_roots(args), ctx.registry(args)))
 ```
 
