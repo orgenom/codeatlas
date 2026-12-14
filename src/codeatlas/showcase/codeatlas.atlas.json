@@ -14917,13 +14917,15 @@
               ],
               "x-quote": "profile = load_profile(args.profile)"
             }
-          ]
+          ],
+          "why": "Each agent host is different, so a renderer fills the instructions for this one."
         },
         {
           "at": "codeatlas/py/skill/instructions",
           "via": "codeatlas/skill-reads-instructions",
           "caption": "The procedure, the phase files and the reference are read and their templates filled.",
-          "carries": "phase templates"
+          "carries": "phase templates",
+          "why": "The renderer's templates are the phase instructions."
         },
         {
           "at": "codeatlas/contracts/installed-skill",
@@ -14940,7 +14942,8 @@
               ],
               "x-quote": "path.write_text(item.text, encoding=\"utf-8\")"
             }
-          ]
+          ],
+          "why": "The filled templates are written where the agent looks for skills."
         }
       ]
     },
@@ -14972,13 +14975,15 @@
               ],
               "x-quote": "def cmd_init(args: argparse.Namespace) -> int:"
             }
-          ]
+          ],
+          "why": "init is one of the exploration commands."
         },
         {
           "at": "codeatlas/work/workspace",
           "via": "codeatlas/commands-write-workspace",
           "caption": "workspace.json keeps the local folders; it is never shared.",
-          "carries": "local roots"
+          "carries": "local roots",
+          "why": "The local folders have to be remembered for every later command."
         },
         {
           "at": "codeatlas/py/explore/survey",
@@ -14994,12 +14999,14 @@
               ],
               "x-quote": "result = survey_source(source_id, root, ignore=before.get(\"ignore\"),"
             }
-          ]
+          ],
+          "why": "With the folders known, the survey can list their files."
         },
         {
           "at": "codeatlas/outside/git",
           "via": "codeatlas/survey-reads-git",
-          "caption": "The revision, branch and remote are read straight from .git, without the git program."
+          "caption": "The revision, branch and remote are read straight from .git, without the git program.",
+          "why": "The survey stamps the revision, read straight from .git."
         },
         {
           "at": "codeatlas/py/explore/ecosystems",
@@ -15015,19 +15022,22 @@
               ],
               "x-quote": "from .ecosystems import run"
             }
-          ]
+          ],
+          "why": "Packs know each ecosystem's layout better than a file list does."
         },
         {
           "at": "codeatlas/work/survey",
           "via": "codeatlas/commands-write-survey",
           "caption": "The survey is written to survey/<id>.json for every later command.",
-          "carries": "the survey"
+          "carries": "the survey",
+          "why": "Every later command reads the survey, so it's saved."
         },
         {
           "at": "codeatlas/work/fragments",
           "via": "codeatlas/commands-write-sources",
           "caption": "A first 00-sources.json fragment names the source; the agent sets ignores and depth.",
-          "carries": "sources fragment"
+          "carries": "sources fragment",
+          "why": "The atlas is built from fragments, and the first one names the source."
         }
       ]
     },
@@ -15048,13 +15058,15 @@
         {
           "at": "codeatlas/py/explore/commands",
           "via": "codeatlas/py/cli-uses-codeatlas/py/explore/commands",
-          "caption": "The fragments so far are merged, so references land on today's entities."
+          "caption": "The fragments so far are merged, so references land on today's entities.",
+          "why": "refs is one of the exploration commands."
         },
         {
           "at": "codeatlas/work/survey",
           "via": "codeatlas/refs-read-survey",
           "caption": "Every file-to-file reference the survey recorded is loaded.",
-          "carries": "file references"
+          "carries": "file references",
+          "why": "Candidate links come from what the survey recorded."
         },
         {
           "at": "codeatlas/py/explore/refs",
@@ -15070,7 +15082,8 @@
               ],
               "x-quote": "candidates, orphans = fold(refs, doc, source_id)"
             }
-          ]
+          ],
+          "why": "Raw file references have to be lifted to entities."
         },
         {
           "at": "codeatlas/py/explore/ecosystems",
@@ -15086,13 +15099,15 @@
               ],
               "x-quote": "from .ecosystems import Ecosystem, resolvers, scoped"
             }
-          ]
+          ],
+          "why": "Some references are module names that only a pack can turn into files."
         },
         {
           "at": "codeatlas/outside/agent",
           "via": "codeatlas/agent-runs-cli",
           "caption": "Candidates print with a weight and a basis; the agent keeps, drops or re-kinds each.",
-          "carries": "candidate links"
+          "carries": "candidate links",
+          "why": "Only the agent can judge which candidates are real links."
         }
       ]
     },
@@ -15113,7 +15128,8 @@
         {
           "at": "codeatlas/py/explore/commands",
           "via": "codeatlas/py/cli-uses-codeatlas/py/explore/commands",
-          "caption": "The assemble command loads the work folder and hands it on."
+          "caption": "The assemble command loads the work folder and hands it on.",
+          "why": "assemble is one of the exploration commands."
         },
         {
           "at": "codeatlas/py/explore/assemble",
@@ -15129,13 +15145,15 @@
               ],
               "x-quote": "doc = assemble(work, model=args.model, profile=args.profile,"
             }
-          ]
+          ],
+          "why": "The assembler does the merging."
         },
         {
           "at": "codeatlas/work/fragments",
           "via": "codeatlas/assemble-reads-fragments",
           "caption": "Fragments merge by id in file-name order; two different values for one field stop it.",
-          "carries": "fragments"
+          "carries": "fragments",
+          "why": "The atlas is made of the fragments the agent wrote."
         },
         {
           "at": "codeatlas/py/explore/cite",
@@ -15151,7 +15169,8 @@
               ],
               "x-quote": "from .cite import resolve_quotes"
             }
-          ]
+          ],
+          "why": "Fragments quote code; the line numbers are worked out here."
         },
         {
           "at": "codeatlas/py/team",
@@ -15167,19 +15186,22 @@
               ],
               "x-quote": "from ..team import apply as apply_team"
             }
-          ]
+          ],
+          "why": "Owners come from the team's own files, not from the agent."
         },
         {
           "at": "codeatlas/work/survey",
           "via": "codeatlas/assemble-reads-survey",
           "caption": "Line counts come from the survey, never from the agent.",
-          "carries": "line counts"
+          "carries": "line counts",
+          "why": "Line counts must be measured, so they come from the survey."
         },
         {
           "at": "codeatlas/contracts/atlas",
           "via": "codeatlas/assemble-writes-atlas",
           "caption": "The atlas is written, the default stylesheet first so the agent's own styles win.",
-          "carries": "the atlas"
+          "carries": "the atlas",
+          "why": "Everything is merged, so the atlas file can be written."
         },
         {
           "at": "codeatlas/py/explore/check",
@@ -15195,7 +15217,8 @@
               ],
               "x-quote": "result.gates = [fn(ctx) for fn in gates().values()]"
             }
-          ]
+          ],
+          "why": "A written atlas still has to pass check."
         },
         {
           "at": "codeatlas/py/validate",
@@ -15211,7 +15234,8 @@
               ],
               "x-quote": "report = validate_file(file, registry=registry, options=options)"
             }
-          ]
+          ],
+          "why": "check starts with the validator's passes."
         },
         {
           "at": "codeatlas/py/health",
@@ -15227,7 +15251,8 @@
               ],
               "x-quote": "from ..health import check"
             }
-          ]
+          ],
+          "why": "A valid atlas can still be unhealthy, so the health gate runs too."
         }
       ]
     },
@@ -15279,7 +15304,8 @@
               ],
               "x-quote": "`check` prints one line per gate. Work on the first one that says `OPEN`, fix the **fragments**"
             }
-          ]
+          ],
+          "why": "The atlas is generated, so the fix belongs in a fragment."
         }
       ]
     },
@@ -15312,13 +15338,15 @@
               ],
               "x-quote": "overlay = build_metrics(atlas, measure_sources(atlas, roots), now=now)"
             }
-          ]
+          ],
+          "why": "Metrics are measured per entity's files."
         },
         {
           "at": "codeatlas/beside/overlays",
           "via": "codeatlas/metrics-writes-overlay",
           "caption": "<name>.metrics.overlay.json is written beside the atlas.",
-          "carries": "metrics overlay"
+          "carries": "metrics overlay",
+          "why": "The numbers go in an overlay, beside the atlas, not in it."
         },
         {
           "at": "codeatlas/py/history",
@@ -15334,18 +15362,21 @@
               ],
               "x-quote": "# Today's line counts let the timeline work sizes out backwards."
             }
-          ]
+          ],
+          "why": "History needs today's line counts, which the metrics overlay has."
         },
         {
           "at": "codeatlas/outside/git",
           "via": "codeatlas/history-calls-git",
-          "caption": "git log says which files each commit touched; --counts-only leaves author names out."
+          "caption": "git log says which files each commit touched; --counts-only leaves author names out.",
+          "why": "Which files changed together is git's history."
         },
         {
           "at": "codeatlas/beside/overlays",
           "via": "codeatlas/history-writes-overlay",
           "caption": "<name>.overlay.json holds churn, a dated timeline and things that change together.",
-          "carries": "history overlay"
+          "carries": "history overlay",
+          "why": "History gets its own overlay."
         }
       ]
     },
@@ -15367,7 +15398,8 @@
         {
           "at": "codeatlas/py/live/commands",
           "via": "codeatlas/py/cli-uses-codeatlas/py/live/commands",
-          "caption": "The live commands take the roots from the work folder."
+          "caption": "The live commands take the roots from the work folder.",
+          "why": "hints is one of the live commands."
         },
         {
           "at": "codeatlas/py/live/hints",
@@ -15383,18 +15415,21 @@
               ],
               "x-quote": "resolver = Resolver(atlas)"
             }
-          ]
+          ],
+          "why": "Runtime names are in the code: loggers, routes, spans."
         },
         {
           "at": "codeatlas/py/live/resolve",
           "via": "codeatlas/py/live/hints-uses-codeatlas/py/live/resolve",
-          "caption": "Each file is placed by path with the same resolver live data will use."
+          "caption": "Each file is placed by path with the same resolver live data will use.",
+          "why": "Each name has to land on an entity, as live data will."
         },
         {
           "at": "codeatlas/work/fragments",
           "via": "codeatlas/hints-write-fragment",
           "caption": "The hints are written as a fragment, to be assembled with the rest.",
-          "carries": "runtime hints"
+          "carries": "runtime hints",
+          "why": "Hints join the atlas the way everything does: as a fragment."
         }
       ]
     },
@@ -15426,22 +15461,26 @@
               ],
               "x-quote": "self.token = secrets.token_urlsafe(24)"
             }
-          ]
+          ],
+          "why": "view runs a small local server."
         },
         {
           "at": "codeatlas/contracts/viewer-dist",
           "via": "codeatlas/view-server-serves-dist",
-          "caption": "The built viewer is found: --viewer-dir, the packaged copy, or viewer/dist in a checkout."
+          "caption": "The built viewer is found: --viewer-dir, the packaged copy, or viewer/dist in a checkout.",
+          "why": "The server serves the built viewer."
         },
         {
           "at": "codeatlas/contracts/atlas",
           "via": "codeatlas/view-server-reads-atlas",
-          "caption": "The atlas is validated by the Python validator; its findings travel to the page."
+          "caption": "The atlas is validated by the Python validator; its findings travel to the page.",
+          "why": "The viewer needs the atlas, checked first."
         },
         {
           "at": "codeatlas/viewer/page",
           "via": "codeatlas/view-server-opens-page",
-          "caption": "The browser opens the page on 127.0.0.1 unless --no-open."
+          "caption": "The browser opens the page on 127.0.0.1 unless --no-open.",
+          "why": "Everything is ready, so the browser opens the page."
         }
       ]
     },
@@ -15462,7 +15501,8 @@
         {
           "at": "codeatlas/viewer/shell/main",
           "via": "codeatlas/viewer/page-uses-codeatlas/viewer/shell/main",
-          "caption": "Start-up asks where it is running before anything else."
+          "caption": "Start-up asks where it is running before anything else.",
+          "why": "The page first has to learn where it runs."
         },
         {
           "at": "codeatlas/viewer/shell/host",
@@ -15478,24 +15518,28 @@
               ],
               "x-quote": "export async function detectHost(): Promise<Host> {"
             }
-          ]
+          ],
+          "why": "The host decides that by asking for api/config."
         },
         {
           "at": "codeatlas/py/http-api",
           "via": "codeatlas/host-calls-http-api",
           "caption": "/api/config names the atlas, the vocabulary, the token, the roots and the overlay files.",
-          "carries": "config and token"
+          "carries": "config and token",
+          "why": "api/config is the local server's."
         },
         {
           "at": "codeatlas/py/view-server",
           "via": "codeatlas/http-api-serves",
-          "caption": "The server answers from the atlas folder, and only JSON files from it."
+          "caption": "The server answers from the atlas folder, and only JSON files from it.",
+          "why": "The server answers from the atlas's folder."
         },
         {
           "at": "codeatlas/beside/overlays",
           "via": "codeatlas/view-server-lists-overlays",
           "caption": "Overlay files beside the atlas are listed by kind, history first.",
-          "carries": "overlay kinds"
+          "carries": "overlay kinds",
+          "why": "Overlays beside the atlas are listed so the page can load them."
         },
         {
           "at": "codeatlas/viewer/shell/app",
@@ -15511,28 +15555,33 @@
               ],
               "x-quote": "const files: OverlayFile[] = this.host.overlays"
             }
-          ]
+          ],
+          "why": "The app fetches the atlas and overlays it was told about."
         },
         {
           "at": "codeatlas/viewer/atlas/load",
           "via": "codeatlas/viewer/shell/app-uses-codeatlas/viewer/atlas/load",
-          "caption": "The atlas is checked against the schema; a dangling reference is repaired and reported."
+          "caption": "The atlas is checked against the schema; a dangling reference is repaired and reported.",
+          "why": "Nothing is drawn before the atlas is checked."
         },
         {
           "at": "codeatlas/viewer/atlas/world/world",
           "via": "codeatlas/app-builds-world",
-          "caption": "A world of merged lookups is built; child atlases will join it under their entity."
+          "caption": "A world of merged lookups is built; child atlases will join it under their entity.",
+          "why": "The checked atlas becomes the world every view reads."
         },
         {
           "at": "codeatlas/viewer/atlas/overlay",
           "via": "codeatlas/viewer/atlas/world-uses-codeatlas/viewer/atlas/overlay",
           "caption": "Each overlay is checked; one that does not fit is left out and the problems say why.",
+          "why": "Overlays are checked before they join the world.",
           "condition": "Only when overlay files sit beside the atlas."
         },
         {
           "at": "codeatlas/viewer/scene/sceneview",
           "via": "codeatlas/app-builds-sceneview",
-          "caption": "The scene is created and the first frame drawn; belts follow when routed."
+          "caption": "The scene is created and the first frame drawn; belts follow when routed.",
+          "why": "The world is ready, so the scene draws it."
         }
       ]
     },
@@ -15573,7 +15622,8 @@
           "at": "codeatlas/browser-storage",
           "via": "codeatlas/host-writes-storage",
           "caption": "Dragged positions are saved in localStorage under the atlas's name.",
-          "carries": "sidecar"
+          "carries": "sidecar",
+          "why": "No server to save to, so positions stay in the browser."
         }
       ]
     },
@@ -15606,12 +15656,14 @@
               ],
               "x-quote": "store.set({ open, tierCap: null, ...(closed ? { selection: { type: \"entity\", id: closed } } : {}) });"
             }
-          ]
+          ],
+          "why": "What is open lives in view state."
         },
         {
           "at": "codeatlas/viewer/shell/app",
           "via": "codeatlas/state-notifies-app",
-          "caption": "The store tells the app which keys changed."
+          "caption": "The store tells the app which keys changed.",
+          "why": "The app redraws when view state changes."
         },
         {
           "at": "codeatlas/viewer/view/compose",
@@ -15627,23 +15679,27 @@
               ],
               "x-quote": "private composeFrame(world: World, state: ViewState): Frame {"
             }
-          ]
+          ],
+          "why": "The composer works out what the new level shows."
         },
         {
           "at": "codeatlas/viewer/style",
           "via": "codeatlas/viewer/view/compose-uses-codeatlas/viewer/style",
-          "caption": "Every visible thing gets a look: a shape that has a builder and plain params."
+          "caption": "Every visible thing gets a look: a shape that has a builder and plain params.",
+          "why": "Each visible thing needs a look before it can be placed."
         },
         {
           "at": "codeatlas/viewer/layout/engine",
           "via": "codeatlas/viewer/view/compose-uses-codeatlas/viewer/layout",
-          "caption": "The factory layout measures the tree bottom up and places it top down."
+          "caption": "The factory layout measures the tree bottom up and places it top down.",
+          "why": "Looks have sizes now, so the layout can place them."
         },
         {
           "at": "codeatlas/viewer/layout/worker",
           "via": "codeatlas/app-sends-routes-to-worker",
           "caption": "Belt routing goes to the worker so the page keeps drawing.",
           "carries": "route requests",
+          "why": "Big scenes route belts off the main thread.",
           "condition": "Only for scenes with 300 links or more; smaller ones are routed on the page.",
           "evidence": [
             {
@@ -15660,13 +15716,15 @@
         {
           "at": "codeatlas/viewer/layout/routing",
           "via": "codeatlas/viewer/layout/worker-uses-codeatlas/viewer/layout/routing",
-          "caption": "Grid routers find each belt's path around every station, in lanes of its own."
+          "caption": "Grid routers find each belt's path around every station, in lanes of its own.",
+          "why": "The worker hands the routing to the grid routers."
         },
         {
           "at": "codeatlas/viewer/shell/app",
           "via": "codeatlas/worker-notifies-app",
           "caption": "Routes come back; the app composes again and finds them cached.",
-          "carries": "belt routes"
+          "carries": "belt routes",
+          "why": "The routes go back to the app to compose with."
         },
         {
           "at": "codeatlas/viewer/scene/sceneview",
@@ -15682,7 +15740,8 @@
               ],
               "x-quote": "// The scene stage: the only part of the viewer that draws."
             }
-          ]
+          ],
+          "why": "The frame is final, so the scene draws the change."
         }
       ]
     },
@@ -15703,28 +15762,33 @@
         {
           "at": "codeatlas/viewer/story",
           "via": "codeatlas/viewer/ui/chrome-uses-codeatlas/viewer/story",
-          "caption": "The open story is laid out as a storyboard: lanes, loops, choices and things at once."
+          "caption": "The open story is laid out as a storyboard: lanes, loops, choices and things at once.",
+          "why": "The dock owns stories: it lays out the one that's open."
         },
         {
           "at": "codeatlas/viewer/view/state",
           "via": "codeatlas/story-sets-flow",
           "caption": "Each stop writes which flow and step is current.",
-          "carries": "flow and step"
+          "carries": "flow and step",
+          "why": "Every stop writes the current step to view state."
         },
         {
           "at": "codeatlas/viewer/shell/app",
           "via": "codeatlas/state-notifies-app",
-          "caption": "The app hears that the flow changed and composes again."
+          "caption": "The app hears that the flow changed and composes again.",
+          "why": "The app redraws when view state changes."
         },
         {
           "at": "codeatlas/viewer/view/compose",
           "via": "codeatlas/viewer/shell/app-uses-codeatlas/viewer/view/compose",
-          "caption": "The step's station is lit, and everything the story touches stays solid."
+          "caption": "The step's station is lit, and everything the story touches stays solid.",
+          "why": "The composer lights the step's station."
         },
         {
           "at": "codeatlas/viewer/structures",
           "via": "codeatlas/viewer/structures-uses-codeatlas/viewer/view/compose",
-          "caption": "The time layer stands a pillar on each station and a rung per step; lamps show states."
+          "caption": "The time layer stands a pillar on each station and a rung per step; lamps show states.",
+          "why": "The time layer adds a pillar and rungs for the story."
         },
         {
           "at": "codeatlas/viewer/scene/sceneview",
@@ -15740,7 +15804,8 @@
               ],
               "x-quote": "if (playing) timer = window.setTimeout(() => go(cursor + 1), HOLD * 1000);"
             }
-          ]
+          ],
+          "why": "The scene moves the camera to the step."
         }
       ]
     },
@@ -15761,7 +15826,8 @@
         {
           "at": "codeatlas/viewer/shell/host",
           "via": "codeatlas/panel-opens-evidence",
-          "caption": "The host sends source, path and line with the page's token."
+          "caption": "The host sends source, path and line with the page's token.",
+          "why": "Only the host can talk to the local server."
         },
         {
           "at": "codeatlas/py/http-api",
@@ -15778,7 +15844,8 @@
               ],
               "x-quote": "if urlsplit(self.path).path != \"/api/open\" or not self._authorised():"
             }
-          ]
+          ],
+          "why": "Opening a file is a local API call."
         },
         {
           "at": "codeatlas/py/view-server",
@@ -15794,12 +15861,14 @@
               ],
               "x-quote": "def inside(root: Path, relative: str) -> Path | None:"
             }
-          ]
+          ],
+          "why": "The server checks the path stays inside its root."
         },
         {
           "at": "codeatlas/outside/editor",
           "via": "codeatlas/view-server-opens-editor",
-          "caption": "The editor command starts at that line."
+          "caption": "The editor command starts at that line.",
+          "why": "The path is safe, so the editor opens it."
         }
       ]
     },
@@ -15821,12 +15890,14 @@
         {
           "at": "codeatlas/py/view-server",
           "via": "codeatlas/py/cli-uses-codeatlas/py/view-server",
-          "caption": "Each plugin file is checked to exist and given a name under /plugins/."
+          "caption": "Each plugin file is checked to exist and given a name under /plugins/.",
+          "why": "The server checks and serves each plugin file."
         },
         {
           "at": "codeatlas/examples/plugin",
           "via": "codeatlas/view-server-serves-plugins",
-          "caption": "spire.plugin.js is listed in /api/config and served as a module."
+          "caption": "spire.plugin.js is listed in /api/config and served as a module.",
+          "why": "The plugin file is served to the page as a module."
         },
         {
           "at": "codeatlas/viewer/shell/main",
@@ -15842,22 +15913,26 @@
               ],
               "x-quote": "const failures = await loadPlugins(host.plugins);"
             }
-          ]
+          ],
+          "why": "Plugins load before anything is drawn."
         },
         {
           "at": "codeatlas/viewer/shell/plugin-api",
           "via": "codeatlas/main-loads-plugins",
-          "caption": "Each module is imported and its register(viewer) called with the API."
+          "caption": "Each module is imported and its register(viewer) called with the API.",
+          "why": "Plugins only see the viewer through its plugin API."
         },
         {
           "at": "codeatlas/examples/plugin",
           "via": "codeatlas/plugin-implements-api",
-          "caption": "register() adds the neon:spire builder, a facet and the neon:glow layer."
+          "caption": "register() adds the neon:spire builder, a facet and the neon:glow layer.",
+          "why": "The plugin's register() adds its shape."
         },
         {
           "at": "codeatlas/viewer/shapes",
           "via": "codeatlas/viewer/shell/plugin-api-uses-codeatlas/viewer/shapes",
-          "caption": "The builder sits in the same registry as the core shapes, from the first frame."
+          "caption": "The builder sits in the same registry as the core shapes, from the first frame.",
+          "why": "The shape joins the registry the core shapes use."
         }
       ]
     },
@@ -15893,7 +15968,8 @@
           "caption": "The OTLP receiver takes the body; a good one sets its status back to ok.",
           "state": {
             "to": "ok"
-          }
+          },
+          "why": "Each source is an adapter, the OTLP receiver among them."
         },
         {
           "at": "codeatlas/py/live/otlp",
@@ -15909,13 +15985,15 @@
               ],
               "x-quote": "events = decode(signal, body, content_type, encoding, source=self.id)"
             }
-          ]
+          ],
+          "why": "The body has to be decoded first."
         },
         {
           "at": "codeatlas/py/live/hub",
           "via": "codeatlas/adapters-emit-to-hub",
           "caption": "The events are handed to the hub, which ingests them under its lock.",
-          "carries": "Events"
+          "carries": "Events",
+          "why": "Decoded events go to the hub."
         },
         {
           "at": "codeatlas/py/live/resolve",
@@ -15931,7 +16009,8 @@
               ],
               "x-quote": "def place(self, event: Event) -> Placement:"
             }
-          ]
+          ],
+          "why": "An event means nothing until it is on an entity."
         },
         {
           "at": "codeatlas/py/live/aggregate",
@@ -15947,7 +16026,8 @@
               ],
               "x-quote": "How a span becomes movement on the map: a span placed on B whose parent span"
             }
-          ]
+          ],
+          "why": "Placed events are summed in rolling windows."
         },
         {
           "at": "codeatlas/py/live/serve",
@@ -15964,12 +16044,14 @@
               ],
               "x-quote": "while not self.stop_event.wait(self.tick):"
             }
-          ]
+          ],
+          "why": "The sums go out as ticks twice a second."
         },
         {
           "at": "codeatlas/py/live/live-api",
           "via": "codeatlas/live-api-streams",
-          "caption": "The tick is written to the open event stream, with a full state every few ticks."
+          "caption": "The tick is written to the open event stream, with a full state every few ticks.",
+          "why": "Pages hear ticks through the live API's event stream."
         },
         {
           "at": "codeatlas/viewer/live",
@@ -15988,12 +16070,14 @@
               ],
               "x-quote": "if (this.status !== \"live\") {"
             }
-          ]
+          ],
+          "why": "The page's live layer takes the tick."
         },
         {
           "at": "codeatlas/viewer/scene/sceneview",
           "via": "codeatlas/viewer/live-uses-codeatlas/viewer/scene",
-          "caption": "Beads move along belts; meters, glow and error rings change with the traffic."
+          "caption": "Beads move along belts; meters, glow and error rings change with the traffic.",
+          "why": "The scene draws the traffic."
         }
       ]
     },
@@ -16029,7 +16113,8 @@
         {
           "at": "codeatlas/py/live/commands",
           "via": "codeatlas/py/live/commands-uses-codeatlas/py/live/hub",
-          "caption": "codeatlas live unplaced lists the names that found no box, to add as hints or rules."
+          "caption": "codeatlas live unplaced lists the names that found no box, to add as hints or rules.",
+          "why": "The live commands list unplaced names, so they can be fixed."
         }
       ]
     },
@@ -16061,7 +16146,8 @@
           "at": "codeatlas/outside/monitoring/tempo",
           "via": "codeatlas/adapters-poll-tempo",
           "caption": "A TraceQL search finds recent trace ids; each trace is then read whole.",
-          "carries": "traces"
+          "carries": "traces",
+          "why": "This adapter reads traces from Tempo."
         },
         {
           "at": "codeatlas/py/live/adapters",
@@ -16069,23 +16155,27 @@
           "caption": "Spans become Events with their service, route and parent.",
           "state": {
             "to": "ok"
-          }
+          },
+          "why": "Traces have to become the hub's Events."
         },
         {
           "at": "codeatlas/py/live/hub",
           "via": "codeatlas/adapters-emit-to-hub",
           "caption": "The events join the same ingest as OTLP.",
-          "carries": "Events"
+          "carries": "Events",
+          "why": "Polled events go into the same hub as OTLP."
         },
         {
           "at": "codeatlas/py/live/resolve",
           "via": "codeatlas/py/live/hub-uses-codeatlas/py/live/resolve",
-          "caption": "Each is placed on a box."
+          "caption": "Each is placed on a box.",
+          "why": "An event means nothing until it is on an entity."
         },
         {
           "at": "codeatlas/py/live/aggregate",
           "via": "codeatlas/py/live/hub-uses-codeatlas/py/live/aggregate",
-          "caption": "The rolling windows take the new numbers for the next tick."
+          "caption": "The rolling windows take the new numbers for the next tick.",
+          "why": "Placed events are summed in rolling windows."
         }
       ]
     },
@@ -16140,7 +16230,8 @@
         {
           "at": "codeatlas/py/view-server",
           "via": "codeatlas/py/cli-uses-codeatlas/py/view-server",
-          "caption": "The server builds a live hub before it listens."
+          "caption": "The server builds a live hub before it listens.",
+          "why": "The server builds a live hub before it listens."
         },
         {
           "at": "codeatlas/py/live/serve",
@@ -16156,7 +16247,8 @@
               ],
               "x-quote": "live.sources = [SourceConfig(\"demo\", \"demo\", {})]"
             }
-          ]
+          ],
+          "why": "--demo swaps every source for the demo."
         },
         {
           "at": "codeatlas/py/live/hub/hub",
@@ -16172,7 +16264,8 @@
               ],
               "x-quote": "thread = threading.Thread(target=self._ticker, daemon=True, name=\"live-tick\")"
             }
-          ]
+          ],
+          "why": "The hub runs the adapters."
         },
         {
           "at": "codeatlas/py/live/adapters",
@@ -16180,23 +16273,27 @@
           "caption": "The demo adapter walks the atlas's flows with made-up timings and errors.",
           "state": {
             "to": "ok"
-          }
+          },
+          "why": "The demo adapter makes up traffic along the flows."
         },
         {
           "at": "codeatlas/py/live/hub",
           "via": "codeatlas/adapters-emit-to-hub",
           "caption": "Its events are placed and summed like real ones.",
-          "carries": "Events"
+          "carries": "Events",
+          "why": "Made-up events go through the hub like real ones."
         },
         {
           "at": "codeatlas/py/live/serve",
           "via": "codeatlas/hub-publishes-ticks",
-          "caption": "Ticks go to every open page."
+          "caption": "Ticks go to every open page.",
+          "why": "Ticks go out to the pages."
         },
         {
           "at": "codeatlas/py/live/live-api",
           "via": "codeatlas/live-api-streams",
-          "caption": "The event stream carries them."
+          "caption": "The event stream carries them.",
+          "why": "Pages hear ticks through the live API's event stream."
         },
         {
           "at": "codeatlas/viewer/live",
@@ -16204,7 +16301,8 @@
           "caption": "The map moves as if the program were running.",
           "state": {
             "to": "live"
-          }
+          },
+          "why": "The page's live layer draws them."
         }
       ]
     },
@@ -16225,18 +16323,21 @@
         {
           "at": "codeatlas/py/live/commands",
           "via": "codeatlas/py/cli-uses-codeatlas/py/live/commands",
-          "caption": "The live file's sources are read for that past window."
+          "caption": "The live file's sources are read for that past window.",
+          "why": "snapshot is one of the live commands."
         },
         {
           "at": "codeatlas/py/live/hub/ingestor",
           "via": "codeatlas/snapshot-uses-ingestor",
-          "caption": "An Ingestor places and sums the window with no threads."
+          "caption": "An Ingestor places and sums the window with no threads.",
+          "why": "A snapshot needs placing and summing, without threads."
         },
         {
           "at": "codeatlas/beside/runtime",
           "via": "codeatlas/snapshot-writes-runtime",
           "caption": "<name>.runtime.json is written beside the atlas.",
-          "carries": "runtime snapshot"
+          "carries": "runtime snapshot",
+          "why": "The window is saved as a file beside the atlas."
         },
         {
           "at": "codeatlas/viewer/live",
@@ -16255,7 +16356,8 @@
               ],
               "x-quote": "this.status = \"snapshot\";"
             }
-          ]
+          ],
+          "why": "With no live server, the page reads the file."
         }
       ]
     },
@@ -16287,18 +16389,21 @@
         {
           "at": "codeatlas/py/exports",
           "via": "codeatlas/py/cli-uses-codeatlas/py/exports",
-          "caption": "The JSON Schema of each document is built."
+          "caption": "The JSON Schema of each document is built.",
+          "why": "schema export builds a schema per document."
         },
         {
           "at": "codeatlas/py/model",
           "via": "codeatlas/py/exports-uses-codeatlas/py/model",
-          "caption": "Every field comes from the pydantic models, the schema's source of truth."
+          "caption": "Every field comes from the pydantic models, the schema's source of truth.",
+          "why": "The pydantic models are the schema's source of truth."
         },
         {
           "at": "codeatlas/contracts/schema",
           "via": "codeatlas/exports-write-schema",
           "caption": "schema/<document>/v<minor>/ is rewritten; older versions stay beside it.",
-          "carries": "JSON Schema"
+          "carries": "JSON Schema",
+          "why": "The schema is written to the schema folder."
         },
         {
           "at": "codeatlas/viewer/tooling",
@@ -16314,23 +16419,27 @@
               ],
               "x-quote": "// Regenerates everything the viewer takes from the Python package, so the two"
             }
-          ]
+          ],
+          "why": "The viewer's types come from the schema."
         },
         {
           "at": "codeatlas/py/cli",
           "via": "codeatlas/gen-calls-cli",
-          "caption": "gen runs codeatlas vocab export and resolve for the vocabulary and style fixtures."
+          "caption": "gen runs codeatlas vocab export and resolve for the vocabulary and style fixtures.",
+          "why": "gen needs the vocabulary and style fixtures from the CLI too."
         },
         {
           "at": "codeatlas/viewer/atlas/generated",
           "via": "codeatlas/gen-writes-types",
           "caption": "Types, schema copies and core.vocab.json are rewritten; --check fails when stale.",
-          "carries": "generated types"
+          "carries": "generated types",
+          "why": "gen writes the types and the vocabulary for the viewer."
         },
         {
           "at": "codeatlas/viewer/atlas/load",
           "via": "codeatlas/viewer/atlas/load-uses-codeatlas/viewer/atlas/generated",
-          "caption": "The viewer checks every atlas against the copied schema."
+          "caption": "The viewer checks every atlas against the copied schema.",
+          "why": "The viewer checks atlases against the copied schema."
         }
       ]
     },
@@ -16362,32 +16471,38 @@
         {
           "at": "codeatlas/ci/check-script",
           "via": "codeatlas/ci/workflow-uses-codeatlas/ci/check-script",
-          "caption": "scripts/check.py runs each step and prints pass or FAIL with its time."
+          "caption": "scripts/check.py runs each step and prints pass or FAIL with its time.",
+          "why": "The job runs the same check script as a person would."
         },
         {
           "at": "codeatlas/tests",
           "via": "codeatlas/check-script-runs-pytest",
-          "caption": "ruff, pyright and pytest run over the Python package."
+          "caption": "ruff, pyright and pytest run over the Python package.",
+          "why": "The Python package is checked first."
         },
         {
           "at": "codeatlas/py/cli",
           "via": "codeatlas/check-script-runs-drift",
-          "caption": "The schema and vocabulary docs are exported again and compared with the committed copies."
+          "caption": "The schema and vocabulary docs are exported again and compared with the committed copies.",
+          "why": "Generated docs must match the committed copies."
         },
         {
           "at": "codeatlas/viewer/tooling",
           "via": "codeatlas/check-script-runs-gen-check",
-          "caption": "gen:check and docs:check fail if anything generated is stale."
+          "caption": "gen:check and docs:check fail if anything generated is stale.",
+          "why": "The viewer's generated files must match too."
         },
         {
           "at": "codeatlas/viewer/tests",
           "via": "codeatlas/check-script-runs-vitest",
-          "caption": "vitest runs the viewer's suites with no browser."
+          "caption": "vitest runs the viewer's suites with no browser.",
+          "why": "The viewer's unit tests come next."
         },
         {
           "at": "codeatlas/contracts/viewer-dist",
           "via": "codeatlas/build-writes-dist",
           "caption": "vite build must succeed; the smoke test then drives it in Chromium.",
+          "why": "The viewer must build, and the smoke test drives the build.",
           "condition": "The smoke test runs on the Linux, Python 3.13 job only.",
           "evidence": [
             {
@@ -16421,28 +16536,33 @@
         {
           "at": "codeatlas/py/vocab",
           "via": "codeatlas/proposals/tool-uses-codeatlas/py/vocab",
-          "caption": "Shape definitions load with the same pack loader as the core."
+          "caption": "Shape definitions load with the same pack loader as the core.",
+          "why": "Proposals load with the same loader as the core vocabulary."
         },
         {
           "at": "codeatlas/viewer/proposals",
           "via": "codeatlas/proposals-export",
           "caption": "proposals.gen.json is refreshed for the gallery.",
-          "carries": "proposals pack"
+          "carries": "proposals pack",
+          "why": "The gallery reads proposals from a generated file."
         },
         {
           "at": "codeatlas/viewer/gallery",
           "via": "codeatlas/viewer/gallery-uses-codeatlas/viewer/proposals",
-          "caption": "?proposals loads the proposals view as its own chunk."
+          "caption": "?proposals loads the proposals view as its own chunk.",
+          "why": "?proposals opens the proposals view in the gallery."
         },
         {
           "at": "codeatlas/viewer/shapes",
           "via": "codeatlas/viewer/proposals-uses-codeatlas/viewer/shapes",
-          "caption": "Today's builder and each candidate are drawn side by side, in both themes."
+          "caption": "Today's builder and each candidate are drawn side by side, in both themes.",
+          "why": "Each candidate is drawn by the shape builders."
         },
         {
           "at": "codeatlas/viewer/scene",
           "via": "codeatlas/viewer/proposals-uses-codeatlas/viewer/scene",
-          "caption": "Checks count triangles and draws, and audit that every part answers for a data reference."
+          "caption": "Checks count triangles and draws, and audit that every part answers for a data reference.",
+          "why": "Drawn tiles are measured by the scene's checks."
         }
       ]
     },
@@ -16464,17 +16584,20 @@
         {
           "at": "codeatlas/viewer/atlas/vocab",
           "via": "codeatlas/viewer/gallery-uses-codeatlas/viewer/atlas/vocab",
-          "caption": "Each shape's params and ranges come from the core vocabulary."
+          "caption": "Each shape's params and ranges come from the core vocabulary.",
+          "why": "Each shape's params come from the core vocabulary."
         },
         {
           "at": "codeatlas/viewer/style",
           "via": "codeatlas/viewer/gallery-uses-codeatlas/viewer/style",
-          "caption": "Params resolve through the same looks and themes as the map."
+          "caption": "Params resolve through the same looks and themes as the map.",
+          "why": "Params resolve through the same styles as the map."
         },
         {
           "at": "codeatlas/viewer/shapes",
           "via": "codeatlas/viewer/gallery-uses-codeatlas/viewer/shapes",
-          "caption": "Every registered shape gets a tile with live controls, floating and grounded."
+          "caption": "Every registered shape gets a tile with live controls, floating and grounded.",
+          "why": "Resolved shapes get a tile each."
         }
       ]
     },
@@ -16496,23 +16619,27 @@
         {
           "at": "codeatlas/py/evaluate",
           "via": "codeatlas/py/cli-uses-codeatlas/py/evaluate",
-          "caption": "The expectations and the atlas are loaded."
+          "caption": "The expectations and the atlas are loaded.",
+          "why": "eval is its own module."
         },
         {
           "at": "codeatlas/examples/eval",
           "via": "codeatlas/eval-reads-expectations",
           "caption": "What a good atlas of that repository must contain, per category.",
-          "carries": "expectations"
+          "carries": "expectations",
+          "why": "The expectations say what a good atlas holds."
         },
         {
           "at": "codeatlas/contracts/atlas",
           "via": "codeatlas/eval-reads-atlas",
-          "caption": "Each expected entity, link, flow and note is matched against the atlas."
+          "caption": "Each expected entity, link, flow and note is matched against the atlas.",
+          "why": "Each expectation is matched against the atlas."
         },
         {
           "at": "codeatlas/py/explore/check",
           "via": "codeatlas/py/evaluate-uses-codeatlas/py/explore/check",
           "caption": "With local roots, the gates run too, so a score never hides an open gate.",
+          "why": "With local roots, the gates run too.",
           "condition": "Only with --work or --root.",
           "evidence": [
             {
