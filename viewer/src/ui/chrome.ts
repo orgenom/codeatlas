@@ -1279,6 +1279,9 @@ export function createChrome(host: HTMLElement): Chrome {
     close: () => lastApi?.store.set({ panel: false }),
   });
   onEscape({ name: "outline", layer: "dock", el: outline, isOpen: () => !outline.hidden, close: () => lastApi?.store.set({ outline: false }) });
+  // The panel is shown or hidden after the chrome's own update (app.ts refreshPanel, and Esc closes it
+  // outside one), so the tab and the strip move with the panel itself, not with the last update.
+  new MutationObserver(() => root.classList.toggle("has-panel", !panel.hidden)).observe(panel, { attributes: true, attributeFilter: ["hidden"] });
   // The Stories dock opens and closes on its own too. Keep the bar's switch in step.
   new MutationObserver(() => {
     if (lastApi) renderBar(lastApi);

@@ -582,6 +582,17 @@ try {
     JSON.stringify({ stacked, afterTray, afterDock }),
   );
 
+  // Esc that closes the details panel takes the Details tab back to the window's edge with it.
+  await page.evaluate(() => { const d = window.codeatlas.debug(); d.store.set({ selection: { type: "entity", id: "todo/server" }, panel: true }); d.store.flush(); });
+  await settle(400);
+  await page.keyboard.press("Escape");
+  await settle(400);
+  const tabAfterEsc = await page.evaluate(() => {
+    const tab = document.querySelector(".details-tab");
+    return { panel: !document.querySelector(".panel").hidden, text: tab.textContent, gap: Math.round(innerWidth - tab.getBoundingClientRect().right) };
+  });
+  check("Esc that closes the panel puts the Details tab back on the edge", !tabAfterEsc.panel && tabAfterEsc.gap === 0 && /Details/.test(tabAfterEsc.text), JSON.stringify(tabAfterEsc));
+
   await page.evaluate(() => window.codeatlas.open({ text: '{"atlas_version":"0.1.0","meta":{"title":"x"},"entities":[{"id":"a","kind":"module","nam":"a"}]}', url: null, name: "broken.atlas.json" }));
   await settle();
   check("an invalid atlas shows its problems", (await page.locator(".welcome .problems li").count()) > 0);
