@@ -41,6 +41,7 @@ import { RouteService } from "./layout/routeService";
 import { initialState, Store, type Selection, type ViewState } from "./view/state";
 import { decodeView, encodeView } from "./view/url";
 import { defaultOpen, levels, openLevel, openToLevel, reveal } from "./view/visible";
+import { revealPlan, wantsReveal } from "./view/reveal";
 import { Vocab } from "./vocab/vocab";
 import { pace } from "./story/pace";
 import { eyeOf } from "./scene/eye";
@@ -61,6 +62,9 @@ const PLACE = ["open", "selection", "lenses", "flow", "tierCap", "colorBy", "siz
 type Place = { state: Pick<ViewState, (typeof PLACE)[number]>; pose: ReturnType<SceneView["pose"]> | null };
 const placeKey = (p: Place) =>
   JSON.stringify(PLACE.map((k) => (p.state[k] instanceof Set ? [...(p.state[k] as Set<string>)].sort() : k === "flow" ? (p.state.flow?.id ?? null) : p.state[k])));
+
+/** A link that sets any of these points somewhere, and the opening reveal leaves it alone. */
+const STEERED = ["open", "selection", "flow", "trace", "isolate", "xray"] as const;
 
 /** From this many links on, dependency health is worked out while the loading bar is still up. */
 const HEALTH_AHEAD_FROM = 20000;
@@ -94,6 +98,8 @@ export class App {
   private pressed = { x: 0, y: 0 };
   /** How much of the scene's bottom a panel covers, kept so a rebuilt scene knows too. */
   private insetBottom = 0;
+  /** The opening reveal while it runs (view/reveal.ts): `own` is set while it changes the view itself. */
+  private revealing: { own: boolean; stop: (finish: boolean) => void } | null = null;
 
   constructor(
     private readonly root: HTMLElement,
@@ -213,9 +219,15 @@ export class App {
       if (loaded.overlay) world.applyOverlay(loaded.overlay);
     }
     this.world = world;
-    this.initialOpen = defaultOpen(world);
-    state.open = new Set(this.initialOpen);
-    Object.assign(state, this.validView(decodeView(location.hash)));
+    this.revealing?.stop(false);
+    const fromLink = this.validView(decodeView(location.hash));
+    // `?reveal=1` opens on the closed system and unfolds it to the deepest level (view/reveal.ts), unless the link
+    // already points somewhere, or the reader asked for less motion. The deepest level is then the view the hash is
+    // written against, so the address stays short once the reveal is over.
+    const revealed = wantsReveal() && state.motion && !STEERED.some((k) => fromLink[k] != null) && levels(world) > 0;
+    this.initialOpen = revealed ? openToLevel(world, levels(world)) : defaultOpen(world);
+    state.open = revealed ? openToLevel(world, 0) : new Set(this.initialOpen);
+    Object.assign(state, fromLink);
     this.history = new History<Place>((a, b) => placeKey(a) === placeKey(b));
     document.title = `${(atlas.meta as { title: string }).title} · CodeAtlas`;
 
@@ -280,6 +292,62 @@ export class App {
     mountTeam(this.chrome.root, this.api, state.role != null);
     // Live data, from `codeatlas view --live` or a snapshot beside the atlas. Its numbers change without the view changing.
     void mountLive(this.chrome.root, this.api, this.scene, file, () => this.onChange(new Set(["live" as keyof ViewState])));
+    if (revealed) this.reveal();
+  }
+
+  /**
+   * The opening reveal (`?reveal=1`, view/reveal.ts): the map starts closed, opens a level at a time to the
+   * deepest one, and the camera flies in from straight above while it does. The reader's first press, scroll or
+   * key ends it at once on the deepest level, with the camera left where it is. Anything else that changes the
+   * view (a story the page around the frame starts, the depth control) ends it there and then.
+   */
+  private reveal(): void {
+    const { world, store, scene } = this;
+    if (!world || !store || !scene) return;
+    const plan = revealPlan(world);
+    if (!plan.steps.length) return;
+    const deepest = plan.steps[plan.steps.length - 1]!.level;
+    const timers: number[] = [];
+    const run = { own: false, stop: (_finish: boolean) => {} };
+    const apply = (level: number) => {
+      run.own = true;
+      try {
+        store.set({ open: openToLevel(world, level), tierCap: null });
+        store.flush();
+      } finally {
+        run.own = false;
+      }
+    };
+    const input = new AbortController();
+    const unsubscribe = store.subscribe(() => {
+      if (!run.own) run.stop(false);
+    });
+    run.stop = (finish) => {
+      if (this.revealing !== run) return;
+      this.revealing = null;
+      for (const timer of timers) window.clearTimeout(timer);
+      input.abort();
+      unsubscribe();
+      if (finish) {
+        scene.stopFlight();
+        if (openLevel(world, store.state.open) < deepest) apply(deepest);
+      }
+      this.remember();
+    };
+    // The reader takes over: whatever they reach for is there, fully open.
+    const takeOver = () => run.stop(true);
+    for (const type of ["pointerdown", "wheel", "touchstart"] as const) this.sceneHost.addEventListener(type, takeOver, { capture: true, passive: true, signal: input.signal });
+    window.addEventListener("keydown", takeOver, { capture: true, signal: input.signal });
+    this.revealing = run;
+    plan.steps.forEach((step, i) => {
+      timers.push(
+        window.setTimeout(() => {
+          apply(step.level);
+          if (i === plan.steps.length - 1) timers.push(window.setTimeout(() => run.stop(false), 400));
+        }, step.at * 1000),
+      );
+    });
+    scene.flyIn(plan.seconds + 0.4);
   }
 
   /** Drop anything in a shared link that this atlas does not have. */
@@ -380,7 +448,7 @@ export class App {
     // Anything else that changes what is open takes over: zooming gives up what it had opened.
     if (changed?.has("open") && !this.zoom.own) this.zoom.opened = new Set();
     if (has("open", "strategy")) this.zoom.pose = "";
-    if (changed && this.frame && !this.zoom.own && PLACE.some((k) => changed.has(k))) this.remember();
+    if (changed && this.frame && !this.zoom.own && !this.revealing?.own && PLACE.some((k) => changed.has(k))) this.remember();
     const quiet = new Set<keyof ViewState>(["panel", "outline", "playing", "camera", "quality", "stats"]);
     const affectsFrame = !changed || [...changed].some((k) => !quiet.has(k));
     if (affectsFrame) {
