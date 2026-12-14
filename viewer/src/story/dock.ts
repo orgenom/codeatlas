@@ -37,6 +37,7 @@ import {
   MAX_PASSES,
   placeOf,
   playSeconds,
+  BY_WIRE,
   reachOrder,
   routeTo,
   sequence,
@@ -48,11 +49,14 @@ import {
   type Part,
   type Route,
   type Stop,
+  type StopTimes,
   type Story,
 } from "./model";
 import { hasPeople, peopleOf } from "./people";
 import "./figures";
-import { pace, SPEEDS } from "./pace";
+import { pace, READ_EVEN_SECONDS, SPEEDS, TRAVEL_SECONDS } from "./pace";
+import { EMBED } from "../ui/embedLook";
+import { MOTION, TITLE_SECONDS, TRACE_SECONDS } from "./motion";
 import { reasonOf, readingSeconds, type Reason } from "./reason";
 import "./story.css";
 
@@ -119,6 +123,8 @@ export interface StoryDock {
   chapter(index: number): void;
   /** For tests and screenshots. */
   debug(): { story: Story | null; cursor: number; stops: Stop[]; board: Blueprint | null; part: number; opened: boolean; detail: boolean };
+  /** For a tuner page: stand on a stop by hand (-1 is the overview), or ride one chapter as Next does. */
+  rehearse(how: { go: number } | { ride: number; at?: number }): void;
 }
 
 let mounted: StoryDock | null = null;
@@ -201,6 +207,9 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
   let restedAt: number | null = null;
   /** Seconds the why card wants: read at the current pace, plus a moment to look up. */
   const whyHold = (): number => (reason ? (readingSeconds(reason.text) + 0.5) / pace.speed : 0);
+  /** Parts the story opened because it went inside them (MOTION.inside "open"), and the open set before it did. */
+  let openedByStory: Set<string> | null = null;
+
   /** Told after every redraw (story/host.ts). */
   const listeners = new Set<() => void>();
   const notify = () => listeners.forEach((listener) => listener());
@@ -216,7 +225,9 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
   const name = h("div", { class: "story-spot-name" });
   // While the story travels to the next place, why it goes there (story/reason.ts).
   const why = h("div", { class: "story-why" });
+  const title = h("div", { class: "story-title-card" });
   const overlay = h("div", { class: "story-overlay", "aria-hidden": "true" }, h("div", { class: "story-spot" }), h("div", { class: "story-ring" }), name, why);
+  overlay.append(title);
   overlay.hidden = true;
   root.prepend(overlay);
   root.append(tab, panel);
@@ -293,15 +304,24 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
   function show(): void {
     const at = stop();
     setReason(at && !overview() ? reasonOf(world, at) : null);
+    const still = MOTION.pause !== "today";
     if (at?.beat.kind === "flow") {
-      write({ flow: { id: at.beat.flow.id, step: at.step }, selection: null, playing: false, panel: false });
+      write({ flow: { id: at.beat.flow.id, step: at.step }, selection: null, playing: false, panel: false, ...openInside(at) });
     } else if (at?.again) {
       // A later pass of a loop: the loop's first flow, whole, as it is ridden again.
       const first = [...walk(at.beat.kind === "repeat" ? at.beat.beats : [])].find((b) => b.kind === "flow");
-      write(first?.kind === "flow" ? { flow: { id: first.flow.id, step: 0 }, selection: null, playing: false, panel: false } : { flow: null, playing: false, selection: null, panel: false });
+      if (still) api.cueStory?.({ hold: true });
+      write(first?.kind === "flow" ? { flow: { id: first.flow.id, step: 0 }, selection: null, playing: false, panel: false, ...openInside(null) } : { flow: null, playing: false, selection: null, panel: false, ...openInside(null) });
     } else {
-      write({ flow: null, playing: false, selection: null, panel: false });
-      if (at?.beat.kind === "moment" && at.beat.at && world.entities.has(at.beat.at)) {
+      write({ flow: null, playing: false, selection: null, panel: false, ...openInside(null) });
+      if (still) {
+        // The camera stays where the story left it, unless the person saying the moment is off the screen.
+        const who = at?.beat.kind === "moment" && MOTION.pause === "person" ? (at.beat.at && world.entities.has(at.beat.at) ? at.beat.at : personOf()) : null;
+        const frame = api.frame();
+        const seen = who && frame ? nearestVisible(world, frame.visible, who) : null;
+        const where = seen ? api.screenOf?.(seen) : null;
+        if (seen && (!where || where.x < 0 || where.y < 0 || where.x > window.innerWidth || where.y > window.innerHeight * 0.7)) api.frameThings?.([seen]);
+      } else if (at?.beat.kind === "moment" && at.beat.at && world.entities.has(at.beat.at)) {
         syncing = true;
         api.reveal(at.beat.at);
         syncing = false;
@@ -314,17 +334,60 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     render();
   }
 
-  /** The overview: every place the story goes, framed together. */
-  function frameStory(): void {
+  /**
+   * A step hidden inside a closed part (MOTION.inside "open"): open the parts around it while the story is
+   * in there, and close what the story opened once it has left. Returns the view patch, or nothing.
+   */
+  function openInside(at: Stop | null): { open?: Set<string> } {
+    const place = at && MOTION.inside === "open" ? placeOf(at) : null;
+    const want = new Set<string>();
+    if (place && world.entities.has(place)) {
+      const frame = api.frame();
+      const seen = frame ? nearestVisible(world, frame.visible, place) : place;
+      // Open from the closed part it shows on down to the step's own container; keep what is open already.
+      const chain = [...world.ancestors(place)].reverse();
+      const from = seen ? chain.indexOf(seen) : -1;
+      if (seen && seen !== place && from >= 0) for (const id of chain.slice(from)) want.add(id);
+      for (const id of openedByStory ?? []) if (chain.includes(id)) want.add(id);
+    }
+    const base = new Set(store.state.open);
+    for (const id of openedByStory ?? []) if (!want.has(id)) base.delete(id);
+    const added = [...want].filter((id) => !base.has(id) || openedByStory?.has(id));
+    const next = new Set([...base, ...added]);
+    openedByStory = added.length ? new Set(added) : null;
+    const same = next.size === store.state.open.size && [...next].every((id) => store.state.open.has(id));
+    return same ? {} : { open: next };
+  }
+
+  /** Where a run of stops happens, as drawn now: each place once, in order. */
+  function placesOf(from: number, to: number): string[] {
     const frame = api.frame();
-    if (!frame || !story) return;
+    if (!frame) return [];
     const ids = new Set<string>();
-    for (const s of stops) {
+    for (const s of stops.slice(Math.max(0, from), to + 1)) {
+      for (const { flow, step } of stepsOf(s)) {
+        const a = flow.steps[step - 1]?.at;
+        const b = step > 1 ? flow.steps[step - 2]?.at : null;
+        for (const p of [b, a]) {
+          const seen = p ? nearestVisible(world, frame.visible, p) : null;
+          if (seen) ids.add(seen);
+        }
+      }
       const place = placeOf(s);
       const seen = place ? nearestVisible(world, frame.visible, place) : null;
       if (seen) ids.add(seen);
     }
-    if (ids.size) api.frameThings?.([...ids]);
+    return [...ids];
+  }
+
+  /** The overview: every place the story goes, framed together. */
+  function frameStory(): void {
+    const frame = api.frame();
+    if (!frame || !story) return;
+    const ids = placesOf(0, stops.length - 1);
+    if (!ids.length) return;
+    if (MOTION.overview !== "today" && api.frameFill) api.frameFill(ids);
+    else api.frameThings?.(ids);
   }
 
   /** Stop riding and playing: anything done by hand does this, so a story never runs away from someone. */
@@ -358,20 +421,105 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     }
     riding = { part: p, key: 0 };
     cursor = board.parts[p]!.keys[0]!;
+    beginChapter(p);
     show();
     scheduleRide();
   }
+
+  /** A chapter begins: tell the scene where it goes, mark it, and draw its route in if the knobs ask. */
+  function beginChapter(p: number): void {
+    if (!board) return;
+    const part = board.parts[p]!;
+    const trace = MOTION.chapter === "trace" || MOTION.chapter === "both";
+    const delay = trace && part.kind !== "moment" && part.kind !== "choice" ? TRACE_SECONDS / pace.speed : 0;
+    api.cueStory?.({ chapter: true, places: placesOf(part.from, part.to), delay });
+    if (MOTION.chapter === "title" || MOTION.chapter === "both") showTitle(p);
+  }
+
+  /** The chapter's name over the map for a moment. */
+  let titleTimer = 0;
+  function showTitle(p: number): void {
+    if (!board) return;
+    clear(title);
+    add(title, h("span", { class: "muted" }, `Chapter ${p + 1} of ${board.parts.length}`), h("strong", {}, board.parts[p]!.label));
+    title.style.setProperty("--chapter", colorVar(p));
+    title.classList.remove("is-on");
+    void title.offsetWidth;
+    title.classList.add("is-on");
+    window.clearTimeout(titleTimer);
+    titleTimer = window.setTimeout(() => title.classList.remove("is-on"), (TITLE_SECONDS / pace.speed) * 1000);
+  }
+
+  /** The key stops a ride lands on: with MOTION.inside "fold", stops on the same closed part as the one before are one stop. */
+  function rideKeys(p: Part): number[] {
+    return foldKeys(p.keys, stops);
+  }
+  /** `keys` of the stops `list` as a ride lands on them, with the map as it is drawn now. */
+  function foldKeys(keys: number[], list: Stop[]): number[] {
+    if (MOTION.inside !== "fold") return keys;
+    const frame = api.frame();
+    if (!frame) return keys;
+    const out: number[] = [];
+    let last: string | null = null;
+    for (const k of keys) {
+      const place = placeOf(list[k]!);
+      const seen = place ? nearestVisible(world, frame.visible, place) : null;
+      const inside = Boolean(seen && place && seen !== place);
+      if (inside && seen === last && out.length) continue;
+      out.push(k);
+      last = seen;
+    }
+    return out;
+  }
+  /** How many stops a ride passes over after this one, on the same closed part (MOTION.inside "fold"). */
+  function foldedAfter(k: number): string[] {
+    if (MOTION.inside !== "fold" || !board) return [];
+    const p = board.parts[partIndex()];
+    if (!p) return [];
+    const keys = rideKeys(p);
+    const i = keys.indexOf(k);
+    if (i < 0) return [];
+    const end = keys[i + 1] ?? Infinity;
+    return p.keys.filter((x) => x > k && x < end).map((x) => {
+      const place = placeOf(stops[x]!);
+      return (place && world.entities.get(place)?.raw.name) || "";
+    });
+  }
+
+  /** How long stops take at speed 1 with the knobs as they are, for the minutes a story card shows (measured on the shopper story). */
+  function stopTimes(): StopTimes {
+    if (MOTION.beat === "today") return BY_WIRE;
+    const read = MOTION.beat === "even" ? READ_EVEN_SECONDS : 3;
+    return { single: read + 0.6, first: read + 0.4, hop: TRAVEL_SECONDS + read + 0.05 };
+  }
+  /** Seconds a story plays at speed 1, counting the stops a ride lands on (folded ones are not stops of their own). */
+  function storySeconds(b: Blueprint, list: Stop[]): number {
+    const ridden = MOTION.inside === "fold" ? { ...b, parts: b.parts.map((p) => ({ ...p, keys: foldKeys(p.keys, list) })) } : b;
+    return playSeconds(ridden, stopTimes());
+  }
+
+  /** Seconds to read a stop once the marker has arrived (MOTION.beat). `last` is the chapter's last key stop. */
+  function readFor(at: Stop | null, last: boolean): number {
+    if (MOTION.beat === "even") return READ_EVEN_SECONDS / pace.speed;
+    if (MOTION.beat === "words") {
+      const words = at ? sentenceOf(at).split(/\s+/).filter(Boolean).length : 8;
+      return Math.min(6, Math.max(2, 1.2 + words * 0.28)) / pace.speed;
+    }
+    return last ? pace.read() : 0.9 / pace.speed;
+  }
+
   function scheduleRide(): void {
     window.clearTimeout(timer);
     if (!riding || !board) return;
     const p = board.parts[riding.part]!;
+    const keys = rideKeys(p);
     const arrival = api.arrival?.() ?? 0;
-    if (riding.key < p.keys.length - 1) {
-      const wait = Math.max(1.1 / pace.speed, arrival + 0.9 / pace.speed, whyHold());
+    if (riding.key < keys.length - 1) {
+      const wait = Math.max(1.1 / pace.speed, arrival + readFor(stop(), false), whyHold());
       timer = window.setTimeout(() => {
         if (!riding) return;
         riding.key++;
-        cursor = p.keys[riding.key]!;
+        cursor = keys[riding.key]!;
         show();
         scheduleRide();
       }, wait * 1000);
@@ -383,7 +531,7 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     }
     // A decision is held longer: play carries on down the avenue already picked, and the reader gets time to pick another.
     const slow = p.kind === "choice" ? 1.6 : 1;
-    held = Math.max(p.keys.length === 1 ? pace.hold() * slow : pace.read() * slow, arrival + pace.read() * slow, whyHold());
+    held = Math.max(MOTION.beat === "today" ? Math.max(p.keys.length === 1 ? pace.hold() * slow : pace.read() * slow, arrival + pace.read() * slow) : arrival + readFor(stop(), true) * slow, whyHold());
     const next = riding.part + 1;
     timer = window.setTimeout(() => ride(next), held * 1000);
     renderFoot();
@@ -581,15 +729,22 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     if (!api.storyRoutes) return;
     if (!story || !board || panel.hidden) return api.storyRoutes([]);
     if (overview()) {
-      api.storyRoutes(board.parts.map((p, i) => ({ links: linksOf(p.from, p.to), color: colorHex(i), opacity: 0.55 })));
+      // Drawn in chapter by chapter when the knobs ask (MOTION.overview "draw"), once per opening.
+      const draw = MOTION.overview === "draw";
+      const per = Math.min(0.6, 5 / Math.max(1, board.parts.length)) / pace.speed;
+      api.storyRoutes(board.parts.map((p, i) => ({ id: draw ? `overview:${story!.id}:${i}` : undefined, links: linksOf(p.from, p.to), color: colorHex(i), opacity: 0.55, reveal: draw ? { seconds: per, after: 0.5 + i * per } : undefined })));
       return;
     }
     const p = partIndex();
     const now = board.parts[p]!;
     const before = board.parts[p - 1];
+    const trace = MOTION.chapter === "trace" || MOTION.chapter === "both";
+    // Where the chapter is going: dashed, ahead of the story (MOTION.route "ahead", or while a chapter's route is traced).
+    const ahead = MOTION.route === "ahead" || trace ? linksOf(cursor + 1, now.to).filter((l) => !linksOf(now.from, cursor).some((d) => d.key === l.key)) : [];
     api.storyRoutes([
       ...(before ? [{ links: linksOf(before.from, before.to), color: colorHex(p - 1), opacity: TRAIL_OPACITY }] : []),
-      { links: linksOf(now.from, cursor), color: colorHex(p), opacity: 0.95 },
+      ...(ahead.length ? [{ id: `ahead:${story.id}:${p}`, links: ahead, color: colorHex(p), opacity: MOTION.route === "ahead" ? 0.6 : 0.4, dashed: true, reveal: trace ? { seconds: TRACE_SECONDS / pace.speed } : undefined }] : []),
+      { id: `now:${story.id}:${p}`, links: linksOf(now.from, cursor), color: colorHex(p), opacity: 0.95, reveal: trace && cursor === now.keys[0] ? { seconds: TRACE_SECONDS / pace.speed } : undefined },
     ]);
   }
 
@@ -610,7 +765,7 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
       const el = h(
         "button",
         {
-          class: "story-station",
+          class: `story-station${MOTION.overview === "today" ? "" : " is-raised"}`,
           title: parts.map((i) => `${i + 1}. ${board!.parts[i]!.label}`).join("\n"),
           style: `--chapter:${colorVar(parts[0]!)}`,
           onclick: () => {
@@ -627,6 +782,14 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
 
   let raf = 0;
   let lastFrame: unknown = null;
+  /** The spotlight's size where it last rested: a steady spotlight keeps it while it travels. */
+  let lastSpotR = 32;
+  /** The person who lives through the open story, if the map draws them. */
+  function personOf(): string | null {
+    if (!story) return null;
+    for (const person of peopleOf(world).values()) if (person.stories.some((s) => s.id === story!.id)) return person.id;
+    return null;
+  }
   /** Keep what is drawn over the map where the map is, every frame while a story is open. */
   function paintOverlay(): void {
     raf = requestAnimationFrame(paintOverlay);
@@ -644,10 +807,23 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     }
     const here = stop();
     const place = here && !overview() ? placeOf(here) : null;
-    const target = frame?.marker?.at ?? (place && frame ? nearestVisible(world, frame.visible, place) : null);
+    // A moment said by the person (MOTION.pause "person"): the spotlight is on them, or on the moment's own place.
+    const speaker = here?.beat.kind === "moment" && MOTION.pause === "person" ? (here.beat.at && world.entities.has(here.beat.at) ? here.beat.at : personOf()) : null;
+    const target = speaker ? (frame ? nearestVisible(world, frame.visible, speaker) : speaker) : (frame?.marker?.at ?? (place && frame ? nearestVisible(world, frame.visible, place) : null));
     const resting = (api.arrival?.() ?? 0) < 0.05;
-    const spot = target && resting ? api.screenOf?.(target) : null;
+    let spot = target && (resting || speaker) ? api.screenOf?.(target) : null;
+    // A steady spotlight (MOTION.spot "steady") rides with the marker between places, at the size it had.
+    if (!spot && MOTION.spot === "steady" && target && !resting) {
+      const m = api.markerScreen?.();
+      if (m) spot = { ...m, r: lastSpotR };
+    }
+    if (spot && resting) lastSpotR = spot.r;
+    // With the spotlight off (MOTION.spot "off") the name card still shows where the story rests; only the ring and the dimming go.
     overlay.classList.toggle("is-lit", Boolean(spot));
+    overlay.classList.toggle("no-spot", MOTION.spot === "off");
+    overlay.classList.toggle("no-dim", MOTION.spot === "ring");
+    overlay.classList.toggle("no-card", MOTION.names === "pin");
+    overlay.classList.toggle("is-travelling", !resting && !speaker);
     // The why shows while the marker travels, and stays long enough to read once it has arrived.
     if (!resting) restedAt = null;
     else if (restedAt == null) restedAt = performance.now();
@@ -657,7 +833,36 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
       overlay.style.setProperty("--x", `${Math.round(spot.x)}px`);
       overlay.style.setProperty("--y", `${Math.round(spot.y)}px`);
       overlay.style.setProperty("--r", `${Math.round(Math.min(64, Math.max(18, spot.r)))}px`);
+      placeName(spot.x, spot.y, Math.min(64, Math.max(18, spot.r)));
     }
+  }
+  /**
+   * Where the name card goes (EMBED.name). `today` leaves it to the style sheet: right of the ring. `flip` puts it
+   * right of the ring when it fits, else left, else under, always inside the frame. `top` and `off` are the style sheet's.
+   */
+  function placeName(x: number, y: number, r: number): void {
+    if (EMBED.name !== "flip") {
+      name.style.left = name.style.top = "";
+      return;
+    }
+    const w = name.offsetWidth;
+    const h = name.offsetHeight;
+    const gap = r * 1.3 + 8;
+    const edge = 8;
+    const width = overlay.clientWidth || innerWidth;
+    const height = overlay.clientHeight || innerHeight;
+    let left = x + gap;
+    let top = y - 14;
+    if (left + w > width - edge) {
+      left = x - gap - w;
+      if (left < edge) {
+        left = x - w / 2;
+        top = y + gap;
+        if (top + h > height - edge) top = y - gap - h;
+      }
+    }
+    name.style.left = `${Math.round(Math.max(edge, Math.min(width - w - edge, left)))}px`;
+    name.style.top = `${Math.round(Math.max(edge, Math.min(height - h - edge, top)))}px`;
   }
   function startOverlay(): void {
     if (!raf && typeof requestAnimationFrame !== "undefined") raf = requestAnimationFrame(paintOverlay);
@@ -674,6 +879,8 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
   // -- drawing -------------------------------------------------------------------------
 
   function render(): void {
+    // The page around an embed may fold its corner controls away while a story plays (ui/embedLook.ts).
+    root.classList.toggle("story-playing", playing);
     const counts = `${stories.length ? `${stories.length} ${stories.length === 1 ? "story" : "stories"} · ` : ""}${world.flows.length} flows`;
     tab.textContent = `▸ Stories · ${counts}`;
     tab.hidden = !panel.hidden || world.flows.length === 0;
@@ -765,8 +972,9 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
   function shapeOf(s: Story): { chapters: number; seconds: number } {
     let shape = shapes.get(s.id);
     if (!shape) {
-      const b = blueprint(world, s, sequence(s, emptyRoute(), true));
-      shapes.set(s.id, (shape = { chapters: b.parts.length, seconds: playSeconds(b) }));
+      const list = sequence(s, emptyRoute(), true);
+      const b = blueprint(world, s, list);
+      shapes.set(s.id, (shape = { chapters: b.parts.length, seconds: storySeconds(b, list) }));
     }
     return shape;
   }
@@ -1018,12 +1226,24 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
 
   function renderSpotName(): void {
     const at = stop();
+    clear(name);
+    if (at?.beat.kind === "moment" && MOTION.pause === "person" && !overview()) {
+      const who = at.beat.at && world.entities.has(at.beat.at) ? at.beat.at : personOf();
+      const entity = who ? world.entities.get(who) : null;
+      if (entity) add(name, h("strong", {}, entity.raw.name), h("span", { class: "said" }, clip(at.beat.caption, 70)));
+      return;
+    }
     const place = at && !overview() ? placeOf(at) : null;
     const entity = place ? world.entities.get(place) : null;
-    clear(name);
     if (!entity) return;
     const component = componentOf(world, entity.id);
-    add(name, h("strong", {}, entity.raw.name), component !== entity.id && h("span", {}, world.entities.get(component)?.raw.name ?? ""));
+    const more = foldedAfter(cursor).filter(Boolean);
+    add(
+      name,
+      h("strong", {}, entity.raw.name),
+      component !== entity.id && h("span", {}, world.entities.get(component)?.raw.name ?? ""),
+      more.length > 0 && h("span", { class: "then", title: more.join("\n") }, `then ${clip(more.join(", "), 60)}`),
+    );
   }
 
   /** What the key stop says, in one sentence. */
@@ -1044,7 +1264,7 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     foot.hidden = !story;
     if (!story || !board) return;
     if (overview()) {
-      const seconds = playSeconds(board) / pace.speed;
+      const seconds = storySeconds(board, stops) / pace.speed;
       add(
         foot,
         h(
@@ -1249,6 +1469,18 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
       render();
     },
     debug: () => ({ story, cursor, stops, board, part: partIndex(), opened, detail }),
+    rehearse: (how) => {
+      if ("go" in how) return go(how.go);
+      if (how.at == null || !board) return ride(how.ride);
+      // Ride on from a stop in the middle of a chapter: the first key stop at or after it.
+      halt();
+      const keys = rideKeys(board.parts[how.ride]!);
+      const key = Math.max(0, keys.findIndex((k) => k >= how.at!));
+      riding = { part: how.ride, key };
+      cursor = keys[key]!;
+      show();
+      scheduleRide();
+    },
   };
   mounted = dock;
 

@@ -7,6 +7,8 @@ import type { Frame } from "../view/compose";
 import type { Selection, Store } from "../view/state";
 import type { Vocab } from "../vocab/vocab";
 import type { Action } from "./describe";
+import type { StoryRoute } from "../scene/SceneView";
+import type { StoryCue } from "../story/motion";
 
 export interface Api {
   world: World;
@@ -67,7 +69,13 @@ export interface Api {
   /** Turn the camera back to straight on where it is (Home, the compass). */
   squareUp?(): void;
   /** Draw routes made of links on the map until replaced: a story's chapter and the trail behind it. Empty clears them. */
-  storyRoutes?(routes: { links: { key: string; reversed: boolean }[]; color: string; opacity: number }[]): void;
+  storyRoutes?(routes: StoryRoute[]): void;
+  /** Tell the scene about the story stop shown next: a new chapter and its places, or hold the camera still (story/motion.ts). */
+  cueStory?(cue: StoryCue | null): void;
+  /** Frame these things to fill the part of the view nothing covers. */
+  frameFill?(ids: string[]): void;
+  /** Where the flow marker is on screen, while it is shown. */
+  markerScreen?(): { x: number; y: number } | null;
   /** Where a drawn thing is on screen, in page pixels: the middle of its top and about how wide it looks. */
   screenOf?(id: string): { x: number; y: number; r: number } | null;
 }

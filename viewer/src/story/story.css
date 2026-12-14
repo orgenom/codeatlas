@@ -810,10 +810,95 @@ button.story-at:hover {
   grid-template-columns: 150px 1fr;
 }
 
+/* ---- Round 19: how a story moves (story/motion.ts) ---- */
+/* The ring without darkening the rest (MOTION.spot "ring"). */
+.story-overlay.no-dim .story-spot {
+  display: none;
+}
+/* No spotlight (MOTION.spot "off"): no ring, nothing dimmed; the card alone says where the story rests. */
+.story-overlay.no-spot .story-spot,
+.story-overlay.no-spot .story-ring {
+  display: none;
+}
+/* The marker's own name instead of the card (MOTION.names "pin"). */
+.story-overlay.no-card .story-spot-name {
+  display: none;
+}
+/* While the marker travels, the steady spotlight is a ring that moves with it: no name card until it lands. */
+.story-overlay.is-travelling .story-spot-name {
+  opacity: 0 !important;
+}
+.story-spot-name .said {
+  color: var(--ink, inherit);
+  font-size: 12px;
+  white-space: normal;
+  max-width: 260px;
+}
+.story-spot-name .then {
+  font-style: italic;
+}
+/* Overview numbers stand above the names they would cover, on a short stem (MOTION.overview "fill" and "draw"). */
+.story-station.is-raised {
+  margin-top: -64px;
+}
+.story-station.is-raised::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 2px;
+  height: 30px;
+  margin-left: -1px;
+  background: var(--chapter);
+  opacity: 0.8;
+}
+/* A new chapter's name over the map, for a moment (MOTION.chapter "title"). */
+.story-title-card {
+  position: absolute;
+  left: 50%;
+  top: 22%;
+  transform: translate(-50%, -6px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 18px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  border-top: 3px solid var(--chapter, var(--warn));
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  pointer-events: none !important;
+  opacity: 0;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+.story-title-card.is-on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.story-title-card strong {
+  font-size: 18px;
+}
+.story-title-card span {
+  font-size: 11.5px;
+}
+
 /* An embed whose page draws the story (story/host.ts): the map plays it, the dock stays out of the frame. */
 .stories-on-page .stories,
 .stories-on-page .stories-tab {
   display: none !important;
+}
+/* The name card in an embed (ui/embedLook.ts EMBED.name): "flip" is placed by dock.ts placeName;
+   "top" runs along the frame's top; "off" leaves it out. */
+.embed-name-top .story-spot-name {
+  left: 50% !important;
+  top: 8px !important;
+  transform: translateX(-50%);
+  max-width: calc(100% - 16px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.embed-name-off .story-spot-name {
+  display: none;
 }
 
 /* Why the story goes where it goes next (story/reason.ts): over the map while it travels, then long enough to read. */
@@ -854,15 +939,10 @@ button.story-at:hover {
 .story-why.is-said span {
   color: var(--muted);
 }
-/* An embed keeps its corners for the depth and layout controls: the card goes under them when the frame is narrow. */
+/* An embed keeps its top corners for its controls (or, under 600px, the View button): a narrow frame has the card under them. */
 @media (max-width: 900px) {
   .embed .story-why {
     top: 58px;
-  }
-}
-@media (max-width: 520px) {
-  .embed .story-why {
-    top: 104px;
   }
 }
 .story-why-line {

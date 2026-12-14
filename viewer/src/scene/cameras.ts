@@ -88,6 +88,18 @@ export interface MoveStyle {
 
 const DEG = Math.PI / 180;
 
+/**
+ * What fingers do on a touch screen. `oneFinger`: "move" slides the map; "page" leaves it to the browser,
+ * which scrolls the page (the style sheet gives the canvas `touch-action: pan-x pan-y` then). `twoFingers`:
+ * "page" leaves a pinch to the browser, which zooms the whole page; "map" pinches to zoom the map, slides
+ * it with the pair and turns it with a twist. An embed sets these from its knobs (ui/embedLook.ts); the
+ * full viewer keeps the defaults.
+ */
+export const touchGestures = { oneFinger: "move" as "move" | "page", twoFingers: "page" as "page" | "map" };
+
+/** Sent on `window` when one finger tried to move a map that wants two: whoever shows the hint listens. */
+export const TWO_FINGERS_EVENT = "codeatlas:two-fingers";
+
 /** Chris's picks, camera study round 13: 1C 2B 3C 4C 5B 6B 7B 8B (9C, 11B live in the scene and the app; 10A is no pivot mark). */
 export const MAP_STYLE: MoveStyle = {
   turn: "middle",
@@ -157,6 +169,11 @@ export class Rig implements CameraRig {
     spin: [number, number];
   } | null = null;
   private readonly held = new Set<string>();
+  /** Fingers down on the map, by pointer id, and the pinch they make when there are two. */
+  private readonly fingers = new Map<number, { x: number; y: number }>();
+  private pinch: { x: number; y: number; distance: number; angle: number } | null = null;
+  /** A single finger left to the page: where it went down, to tell a drag (say "two fingers") from a tap. */
+  private lone: { id: number; x: number; y: number; told: boolean } | null = null;
   private fast = false;
   private space = false;
   /** The pointer is over the scene: Space then belongs to sliding, not to a focused button. */
@@ -178,10 +195,16 @@ export class Rig implements CameraRig {
     readonly style: MoveStyle,
   ) {
     const signal = this.stop.signal;
-    dom.addEventListener("pointerdown", (e) => this.down(e), { signal });
-    dom.addEventListener("pointermove", (e) => this.move(e), { signal });
-    dom.addEventListener("pointerup", (e) => this.up(e), { signal });
-    dom.addEventListener("pointercancel", (e) => this.up(e), { signal });
+    dom.addEventListener("pointerdown", (e) => (e.pointerType === "touch" ? this.fingerDown(e) : this.down(e)), { signal });
+    dom.addEventListener("pointermove", (e) => (e.pointerType === "touch" ? this.fingerMove(e) : this.move(e)), { signal });
+    dom.addEventListener("pointerup", (e) => (e.pointerType === "touch" ? this.fingerUp(e) : this.up(e)), { signal });
+    dom.addEventListener("pointercancel", (e) => (e.pointerType === "touch" ? this.fingerUp(e) : this.up(e)), { signal });
+    // A pinch the map takes must not also zoom the page (Safari pinches the page whatever touch-action says).
+    const holdPage = (e: TouchEvent) => {
+      if (this.enabled && e.touches.length >= 2 && touchGestures.twoFingers === "map") e.preventDefault();
+    };
+    dom.addEventListener("touchstart", holdPage, { signal, passive: false });
+    dom.addEventListener("touchmove", holdPage, { signal, passive: false });
     dom.addEventListener("wheel", (e) => this.wheel(e), { signal, passive: false });
     dom.addEventListener("contextmenu", (e) => e.preventDefault(), { signal });
     dom.addEventListener("pointerenter", () => (this.over = true), { signal });
@@ -296,6 +319,73 @@ export class Rig implements CameraRig {
     this.drag = { kind: turn ? "turn" : "pan", x: event.clientX, y: event.clientY, pivot, depth, grab: under, t: performance.now(), velocity: new THREE.Vector3(), spin: [0, 0] };
     this.dom.setPointerCapture(event.pointerId);
     this.env.onGrab();
+  }
+
+  /** A finger down. One finger slides the map as the mouse does, unless the page has it; two pinch. */
+  private fingerDown(event: PointerEvent): void {
+    if (!this.enabled) return;
+    this.fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (this.fingers.size === 1) {
+      if (touchGestures.oneFinger === "move") this.down(event);
+      else this.lone = { id: event.pointerId, x: event.clientX, y: event.clientY, told: false };
+      return;
+    }
+    if (this.fingers.size === 2 && touchGestures.twoFingers === "map") {
+      // The second finger turns a slide into a pinch: the first finger's slide ends where it is.
+      this.drag = null;
+      this.lone = null;
+      this.slideOn = this.spinOn = null;
+      this.zoomLeft = 0;
+      for (const id of this.fingers.keys()) if (!this.dom.hasPointerCapture(id)) this.dom.setPointerCapture(id);
+      this.pinch = this.pinchOf();
+      this.env.onGrab();
+    }
+  }
+
+  private fingerMove(event: PointerEvent): void {
+    const finger = this.fingers.get(event.pointerId);
+    if (!finger) return;
+    finger.x = event.clientX;
+    finger.y = event.clientY;
+    if (this.lone && this.lone.id === event.pointerId) {
+      // One finger dragged on a map that wants two: the page scrolls, and the map says how to move it, once.
+      if (!this.lone.told && Math.hypot(event.clientX - this.lone.x, event.clientY - this.lone.y) > 12) {
+        this.lone.told = true;
+        window.dispatchEvent(new CustomEvent(TWO_FINGERS_EVENT));
+      }
+      return;
+    }
+    if (!this.pinch) return this.move(event);
+    const now = this.pinchOf();
+    const before = this.pinch;
+    this.pinch = now;
+    // Slide with the pair's middle, zoom by how far apart they went, turn by how much they twisted.
+    const grab = this.under(before.x, before.y);
+    const depth = Math.max(0.5, grab.clone().sub(this.camera.position).dot(this.forward()));
+    this.slide({ grab, depth }, now.x - before.x, now.y - before.y, now.x, now.y);
+    if (now.distance > 1 && before.distance > 1) this.zoomBy(this.under(now.x, now.y), Math.log(before.distance / now.distance));
+    let twist = now.angle - before.angle;
+    if (twist > Math.PI) twist -= 2 * Math.PI;
+    if (twist < -Math.PI) twist += 2 * Math.PI;
+    if (Math.abs(twist) > 1e-4) this.turnBy(-twist, 0, this.under(now.x, now.y));
+  }
+
+  private fingerUp(event: PointerEvent): void {
+    this.fingers.delete(event.pointerId);
+    if (this.lone?.id === event.pointerId) this.lone = null;
+    if (this.pinch) {
+      // Lifting one of two ends the pinch; the finger left does nothing until it lifts too (no jump).
+      if (this.fingers.size < 2) this.pinch = null;
+      if (this.dom.hasPointerCapture(event.pointerId)) this.dom.releasePointerCapture(event.pointerId);
+      return;
+    }
+    this.up(event);
+  }
+
+  /** The middle of the first two fingers, how far apart they are and the angle between them. */
+  private pinchOf(): { x: number; y: number; distance: number; angle: number } {
+    const [a, b] = [...this.fingers.values()];
+    return { x: (a!.x + b!.x) / 2, y: (a!.y + b!.y) / 2, distance: Math.hypot(b!.x - a!.x, b!.y - a!.y), angle: Math.atan2(b!.y - a!.y, b!.x - a!.x) };
   }
 
   private move(event: PointerEvent): void {

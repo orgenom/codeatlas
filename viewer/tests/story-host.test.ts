@@ -16,6 +16,10 @@ describe("the page that draws the story", () => {
     expect(commandOf({ target: "codeatlas", type: "chapter", chapter: 1.5 })).toBeNull();
     expect(commandOf({ target: "codeatlas", type: "pause" })).toEqual({ type: "pause" });
     expect(commandOf({ target: "codeatlas", type: "delete" })).toBeNull();
+    expect(commandOf({ target: "codeatlas", type: "depth", level: 2 })).toEqual({ type: "depth", level: 2 });
+    expect(commandOf({ target: "codeatlas", type: "depth", level: "2" })).toBeNull();
+    expect(commandOf({ target: "codeatlas", type: "layout", layout: "circuit" })).toEqual({ type: "layout", layout: "circuit" });
+    expect(commandOf({ target: "codeatlas", type: "layout", layout: "" })).toBeNull();
     expect(commandOf({ type: "play" })).toBeNull();
     expect(commandOf("play")).toBeNull();
     expect(commandOf(null)).toBeNull();

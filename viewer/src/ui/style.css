@@ -2134,3 +2134,161 @@ kbd.menu-key {
     left: 10px;
   }
 }
+
+/* -- An embed in a small frame (ui/embedLook.ts, embed-on-phones round 20) ------------------- */
+/* Each knob is a class on <html>: embed-<knob>-<value>. `today` values add nothing here. */
+.embed-view {
+  display: contents;
+}
+.embed-view-button,
+.embed-note,
+.embed-wake {
+  display: none;
+}
+/* Any frame: the card never wider than the frame (it was 360 px in a 341 px frame). */
+.embed .chrome .card {
+  max-width: min(360px, calc(100vw - 16px));
+}
+@media (max-width: 599px) {
+  /* corner "menu": one View button top right; depth and layout in a small menu under it. */
+  .embed-corner-menu .embed-view {
+    display: block;
+    position: fixed;
+    top: 8px;
+    right: 8px;
+    z-index: 7;
+  }
+  .embed-corner-menu .embed-view[hidden] {
+    display: none;
+  }
+  .embed-corner-menu .embed-view-button {
+    display: block;
+    padding: 5px 10px;
+    font-size: 12px;
+    color: var(--ink);
+    opacity: 0.85;
+    cursor: pointer;
+  }
+  .embed-corner-menu .embed-view.is-open .embed-view-button {
+    opacity: 1;
+  }
+  .embed-corner-menu .embed-view:not(.is-open) > .embed-depth,
+  .embed-corner-menu .embed-view:not(.is-open) > .embed-layout {
+    display: none;
+  }
+  .embed-corner-menu .embed-view.is-open > .embed-depth,
+  .embed-corner-menu .embed-view.is-open > .embed-layout {
+    position: static;
+    margin-top: 6px;
+    opacity: 1;
+    justify-content: flex-end;
+  }
+  .embed-corner-menu .embed-full {
+    right: auto;
+    left: 8px;
+    top: 8px;
+  }
+  /* corner "quiet": as today, folded away while a story plays. */
+  .embed-corner-quiet .chrome.story-playing .embed-depth,
+  .embed-corner-quiet .chrome.story-playing .embed-layout {
+    display: none;
+  }
+  /* corner "page": the page around the frame draws them (story/host.ts "view"). */
+  .embed-corner-page .embed-view {
+    display: none;
+  }
+  /* depth "list": the levels one under the other. */
+  .segmented.depth.depth-list {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .segmented.depth.depth-list > button {
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .segmented.depth.depth-list > button + button {
+    border-left: none;
+  }
+  /* chip "line" and "short": one line along the frame's foot, cut with … when long. */
+  .embed-chip-line .in-force,
+  .embed-chip-short .in-force {
+    bottom: 8px;
+    left: 8px;
+    max-width: calc(100% - 16px);
+    flex-wrap: nowrap;
+  }
+  .embed-chip-line .in-force-chip,
+  .embed-chip-short .in-force-chip {
+    min-width: 0;
+    max-width: 100%;
+    white-space: nowrap;
+  }
+  .embed-chip-line .in-force-words,
+  .embed-chip-short .in-force-words {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* details "sheet": the panel rises from the frame's foot; no tab on the edge. */
+  .embed-details-sheet .panel {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    max-width: none;
+    height: 78%;
+    border-radius: 14px 14px 0 0;
+    border-bottom: none;
+  }
+  .embed-details-sheet .details-tab,
+  .embed-details-full .details-tab {
+    display: none;
+  }
+}
+/* touch: what fingers on the canvas do (scene/cameras.ts touchGestures). */
+.embed-touch-direct canvas,
+.embed-touch-tap.embed-awake canvas {
+  touch-action: none;
+}
+.embed-touch-two canvas,
+.embed-touch-tap:not(.embed-awake) canvas {
+  touch-action: pan-x pan-y;
+}
+.embed-note:not([hidden]) {
+  display: block;
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 8;
+  padding: 10px 16px;
+  font-size: 14px;
+  color: var(--ink);
+  pointer-events: none;
+}
+@media (pointer: coarse) {
+  .embed-touch-tap:not(.embed-awake) .embed-wake {
+    display: block;
+  }
+}
+.force-coarse.embed-touch-tap:not(.embed-awake) .embed-wake {
+  display: block;
+}
+.embed-wake {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  width: 100%;
+  border: none;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--bg) 45%, transparent);
+  color: var(--ink);
+  font-size: 15px;
+  cursor: pointer;
+}
+.embed-wake-label {
+  display: inline-block;
+  padding: 10px 18px;
+  border-radius: 22px;
+  font-weight: 600;
+}

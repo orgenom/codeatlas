@@ -24,6 +24,7 @@ import { onEscape } from "./escape";
 import { depthControl } from "./depth";
 import { layoutSwitch } from "./layoutSwitch";
 import { isEmbedded } from "./embed";
+import { EMBED, applyEmbedLook, narrowFrame } from "./embedLook";
 
 export interface Chrome {
   root: HTMLElement;
@@ -105,8 +106,18 @@ export function createChrome(host: HTMLElement): Chrome {
   const embedded = isEmbedded();
   embedDepth.hidden = true;
   embedLayout.hidden = true;
+  // In a small frame both can fold behind one "View" button (EMBED.corner "menu"); otherwise the box is not drawn
+  // (display: contents) and the two keep their corners.
+  const embedViewButton = h("button", { class: "embed-view-button surface", "aria-haspopup": "true", "aria-expanded": "false", title: "How far it is opened, and the layout" }, "View ▾");
+  const embedView = h("div", { class: "embed-view" }, embedViewButton, embedDepth, embedLayout);
+  embedViewButton.onclick = () => {
+    const open = !embedView.classList.contains("is-open");
+    embedView.classList.toggle("is-open", open);
+    embedViewButton.setAttribute("aria-expanded", String(open));
+  };
+  onEscape({ name: "embed-view", layer: "popup", el: embedView, isOpen: () => embedView.classList.contains("is-open"), close: () => (embedView.classList.remove("is-open"), embedViewButton.setAttribute("aria-expanded", "false")) });
   for (const el of [tray, strip, panel, outline, card, toast, welcome, menu, detailsTab]) el.hidden = true;
-  const root = h("div", { class: "chrome" }, crumb, chips, strip, panel, outline, tray, bar, embedDepth, embedLayout, legendDock, detailsTab, card, tagLine, toast, welcome, menu);
+  const root = h("div", { class: "chrome" }, crumb, chips, strip, panel, outline, tray, bar, embedView, legendDock, detailsTab, card, tagLine, toast, welcome, menu);
   /** What the card and the menu were brought up for, and what opened the panel from a card. */
   let cardKey: string | null = null;
   let menuKey: string | null = null;
@@ -202,6 +213,15 @@ export function createChrome(host: HTMLElement): Chrome {
 
   let toastTimer = 0;
   let lastApi: Api | null = null;
+  // An embed that turns (a phone on its side) crosses into or out of the small-frame choices (ui/embedLook.ts).
+  let wasNarrow = narrowFrame();
+  if (embedded)
+    window.addEventListener("resize", () => {
+      if (narrowFrame() === wasNarrow || !lastApi) return;
+      wasNarrow = narrowFrame();
+      renderBar(lastApi);
+      renderChips(lastApi);
+    });
   // The compass (pick 11B): its needle points the way straight on is, and a click turns back to it.
   // Made once and put back into the bar each time the bar is drawn, so the needle keeps its turn.
   const needle = h("i", { class: "needle", "aria-hidden": "true" });
@@ -486,12 +506,15 @@ export function createChrome(host: HTMLElement): Chrome {
     const go = api.canGo();
     const total = levels(world);
     if (embedded) {
-      const control = depthControl(api);
+      applyEmbedLook();
+      const small = narrowFrame();
+      const control = depthControl(api, small && EMBED.depth !== "today" ? EMBED.depth : small && EMBED.corner === "menu" ? "list" : undefined);
       embedDepth.replaceChildren(...(control ? [control] : []));
       embedDepth.hidden = !control;
       const layouts = layoutSwitch(api);
       embedLayout.replaceChildren(...(layouts ? [layouts] : []));
       embedLayout.hidden = !layouts;
+      embedView.hidden = embedDepth.hidden && embedLayout.hidden;
     }
     const colour = state.colorBy !== "atlas" ? facet(world, state.colorBy)?.label : null;
     const off = hiddenCount(state);
@@ -621,13 +644,18 @@ export function createChrome(host: HTMLElement): Chrome {
     const { state } = api.store;
     const frame = api.frame();
     clear(chips);
+    // A small embed whose page tells the story may say the story's filter shortly, or not at all (EMBED.chip).
+    const storyOnly = /^story(\d+)>=1$/.exec(state.filter.trim());
+    const small = embedded && narrowFrame();
+    const said = small && EMBED.chip === "short" && storyOnly ? `Story ${storyOnly[1]} only` : null;
+    const quietFilter = small && EMBED.chip === "off" && storyOnly && document.documentElement.classList.contains("stories-on-page");
     add(chips,
-      state.filter &&
+      state.filter && !quietFilter &&
         h(
           "span",
           { class: "chip surface in-force-chip" },
-          h("span", { title: state.filter }, filterSentence(state.filter, (id) => api.world.entities.get(id)?.raw.name ?? id)),
-          frame?.matched != null && h("span", { class: "hint" }, ` · ${frame.matched.toLocaleString("en")}`),
+          h("span", { class: "in-force-words", title: state.filter }, said ?? filterSentence(state.filter, (id) => api.world.entities.get(id)?.raw.name ?? id)),
+          frame?.matched != null && !said && h("span", { class: "hint" }, ` · ${frame.matched.toLocaleString("en")}`),
           h("button", { class: "ghost small", title: "Clear the filter", "aria-label": "Clear the filter", onclick: () => api.store.set({ filter: "" }) }, "×"),
         ),
       state.trace &&

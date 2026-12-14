@@ -735,11 +735,20 @@ export function blueprint(world: World, story: Story, stops: Stop[]): Blueprint 
   return { lanes, parts, partOf, folded };
 }
 
+/** Seconds at speed 1 a chapter of one stop is held, its first key stop takes, and each key stop after it. */
+export interface StopTimes {
+  single: number;
+  first: number;
+  hop: number;
+}
+
 /**
- * Seconds a story takes to play by chapter at speed 1, roughly: each key stop is
- * a wide shot, the ride and a moment to see it land (about 4.6 s, measured), then
- * the chapter is read. A chapter of one stop is held like any stop.
+ * Stops paced by the wire's length (story motion `beat` "today"): each key stop is a wide shot, the ride and a
+ * moment to see it land (about 4.6 s, measured), then the chapter is read.
  */
-export function playSeconds(board: Blueprint): number {
-  return board.parts.reduce((sum, part) => sum + (part.keys.length === 1 ? 4.5 : 2.7 + 4.6 * part.keys.length), 0);
+export const BY_WIRE: StopTimes = { single: 4.5, first: 7.3, hop: 4.6 };
+
+/** Seconds a story takes to play by chapter at speed 1, roughly. */
+export function playSeconds(board: Blueprint, times: StopTimes = BY_WIRE): number {
+  return board.parts.reduce((sum, part) => sum + (part.keys.length === 1 ? times.single : times.first + times.hop * (part.keys.length - 1)), 0);
 }

@@ -34,6 +34,7 @@ import { mixHex } from "../style/themes";
 import type { Frame } from "../view/compose";
 import { nearestVisible } from "../view/visible";
 import type { CallRow, Delta } from "./model";
+import { MOTION } from "../story/motion";
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 BOX.userData.shared = true;
@@ -495,7 +496,8 @@ export class Beads implements SceneOverlay {
 
   /** The story step: a comet along its link while it travels, a flash as it lands, one light on the roof while it is read. */
   private placeStory(now: number, anchors: MarkAnchors, camera: THREE.Vector3 | undefined, put: (color: THREE.Color, ref: DataRef) => void): void {
-    const step = this.story?.() ?? null;
+    // The ball alone carries the story (MOTION.mover "ball"): no comet.
+    const step = MOTION.mover === "ball" ? null : (this.story?.() ?? null);
     if (!step) {
       this.storyCall = null;
       this.storyLanded = -1;
@@ -538,7 +540,13 @@ export class Beads implements SceneOverlay {
     if (!node || !box) return;
     const top = node.y + box[1] / 2 + 0.02;
     const k = 1 - (now - this.storyLanded) / (FLASH * 2);
-    if (k > 0 && step.edge) {
+    if (MOTION.land === "glow") {
+      // The roof takes the comet's colour while the part is read.
+      this.matrix.compose(this.point.set(node.x, top, node.z), this.identity, this.scale.set(box[0] * 0.92, 0.03, box[2] * 0.92));
+      put(this.lit(call.color, 0.35 + 0.35 * Math.max(0, k)), ref);
+      return;
+    }
+    if (k > 0 && step.edge && MOTION.land === "today") {
       // The landing: a wide plate on the roof, closing to nothing.
       const plate = Math.max(box[0], box[2]) * (1 + 0.5 * k);
       this.matrix.compose(this.point.set(node.x, top, node.z), this.identity, this.scale.set(plate * k, 0.03, plate * k));

@@ -514,8 +514,19 @@ try {
     check("the embedded layout switch changes the layout", now.strategy === target && !!now.on, JSON.stringify({ target, now }));
     await embed.setViewportSize({ width: 380, height: 420 });
     await embed.waitForTimeout(300);
+    // Under 600 px the depth control and the layout switch fold behind one View button (EMBED.corner "menu").
+    const view = embed.locator(".embed-view-button");
+    check("in a narrow frame one View button stands for the depth control and the layout switch", (await view.isVisible()) && (await control.isHidden()) && (await switcher.isHidden()));
+    await view.click();
+    await embed.waitForTimeout(300);
     const boxes = { depth: await control.boundingBox(), layout: await switcher.boundingBox() };
-    check("in a narrow frame the layout switch sits under the depth control", !!boxes.depth && !!boxes.layout && boxes.layout.y >= boxes.depth.y + boxes.depth.height, JSON.stringify(boxes));
+    check("View opens both, the depth control as − and + (EMBED.depth \"stepper\")", !!boxes.depth && !!boxes.layout && (await control.locator('[aria-label="One level more"]').count()) === 1, JSON.stringify(boxes));
+    await embed.keyboard.press("Escape");
+    await embed.waitForTimeout(200);
+    check("Esc folds the View menu", await control.isHidden());
+    // EMBED.touch "two": one finger is the page's, two move the map (scene/cameras.ts touchGestures).
+    const gestures = await embed.evaluate(() => [...document.documentElement.classList].filter((c) => c.startsWith("embed-touch-")));
+    check("an embed leaves one finger to the page", gestures.includes("embed-touch-two"), JSON.stringify(gestures));
     await embed.close();
   }
 
@@ -536,6 +547,8 @@ try {
     await host.waitForTimeout(1500);
     const reading = await host.evaluate(() => window.got.filter((m) => m.type === "story").at(-1));
     check("the page opens a story at a chapter and hears where it is", reading?.story?.id === "todo/week-of-todos" && reading.chapter === 1 && reading.chapters.length > 1 && !!reading.caption, JSON.stringify(reading));
+    const told = await host.evaluate(() => window.got.filter((m) => m.type === "view").at(-1));
+    check("the frame tells the page its levels and layouts", !!told && told.levels.length > 1 && told.layouts.length >= 2 && !!told.layout, JSON.stringify(told));
     const dockShown = await host.frameLocator("#map").locator(".stories").isVisible();
     check("the frame leaves the story dock to the page", !dockShown);
     await send({ type: "play" });
