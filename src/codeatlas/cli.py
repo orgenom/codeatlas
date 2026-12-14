@@ -119,14 +119,18 @@ def cmd_shapes(args: argparse.Namespace) -> int:
 
 
 def cmd_docs(args: argparse.Namespace) -> int:
-    from .docs import render_vocabulary
+    from .docs import render_packs, render_vocabulary
 
-    text = render_vocabulary(_registry(args))
+    if args.action == "packs":
+        text, default = render_packs(), "packs.md"
+    else:
+        text, default = render_vocabulary(_registry(args)), "vocabulary.md"
     if args.check:
-        target = Path(args.out) if args.out else Path.cwd() / "docs" / "vocabulary.md"
+        target = Path(args.out) if args.out else Path.cwd() / "docs" / default
         if not target.is_file() or target.read_text(encoding="utf-8") != text:
             print(
-                f"{target} is stale. Run: codeatlas docs vocabulary --out {target}", file=sys.stderr
+                f"{target} is stale. Run: codeatlas docs {args.action} --out {target}",
+                file=sys.stderr,
             )
             return 1
         print(f"{target} is up to date.")
@@ -387,13 +391,15 @@ def register_core(sub: Any, ctx: CliContext) -> None:
     packs(sh)
     sh.set_defaults(func=cmd_shapes)
 
-    d = sub.add_parser("docs", help="Generate the vocabulary reference from the loaded packs.")
-    d.add_argument("action", choices=("vocabulary",))
+    d = sub.add_parser(
+        "docs", help="Generate a reference: the vocabulary, or the ecosystem packs that ship."
+    )
+    d.add_argument("action", choices=("vocabulary", "packs"))
     d.add_argument("--out", help="Target file. Prints to stdout by default.")
     d.add_argument(
         "--check",
         action="store_true",
-        help="Fail if the committed reference is stale. Checks docs/vocabulary.md by default.",
+        help="Fail if the committed reference is stale. Checks docs/<action>.md by default.",
     )
     packs(d)
     d.set_defaults(func=cmd_docs)

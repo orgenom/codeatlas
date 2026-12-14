@@ -36,6 +36,7 @@ Then, in the agent: "Map this repository with CodeAtlas", or for several: "Map D
 | 5. Notes | Writes the why, how, when, rule, risk and history, each with evidence. | `40-<source>.notes.json` |
 | 6. Groups | Processes, containers, layers and domains. | `50-<source>.groups.json` |
 | 6b. Behaviour | Records who starts things, what changes state, where flows fork, the tables, what the tests verify and the rules the code keeps. The `behaviour` gate warns when the code suggests this was skipped. | `60-<source>.behaviour.json` |
+| 6c. Team | Proposes who looks after each part, where each kind of thing goes, the team's words, decisions, guides and asset sets, for a person to accept into `team.toml`. | `<work>/team/<source>.proposed.toml`, `55-<source>.assets.json` |
 | 7. Join | For several codebases: the links, groups and flows that cross them. | `80-system.*.json` |
 | 7b. Stories | Composes flows into what each actor does end to end: order, repeats, choices, things at once. | `85-system.stories.json` |
 | 8. Finish | Assembles, checks (including the `health` and `behaviour` gates), repairs, repeats; then runs `history` and `health`. | the atlas, `<name>.overlay.json` |
@@ -86,16 +87,7 @@ The survey lists files the way git does: tracked files plus untracked ones that 
 
 What a stack means is held in ecosystem packs, one folder each. A pack runs only when its marker files are present. Packs propose and the agent confirms. A candidate is a line worth opening, not a statement about the architecture.
 
-| Pack | Finds |
-|---|---|
-| `docs` | README, AGENTS.md, CLAUDE.md and architecture notes, to read first. |
-| `python` | `pyproject.toml` projects, scripts and dependencies. Programs, web apps and routes, bot commands and events, timers, queue tasks, CLIs, migrations. |
-| `dotnet` | Projects, project and package references. `Main`, `Program.cs`, `App.xaml`, background services, routes, pipe servers, timers, file watchers. |
-| `node` | `package.json` packages, scripts and dependencies, and site pages. |
-| `docker` | Images, what a container starts, and compose services. |
-| `ci` | GitHub workflows and what triggers each. |
-| `godot` | The project, add-ons and native extensions. The main scene, autoloads, editor plugins and engine scripts. `res://` and `uid://` references and `class_name` globals. A field guide. |
-| `cpp` | CMake targets and what they link, SCons and Meson builds. `main`, library entry symbols. `#include` references. |
+Every pack that ships, what it finds and what makes it run, is listed in [packs.md](packs.md), which `codeatlas docs packs` writes from the packs themselves. When the survey ends with "No pack names these", the agent reads those files itself, and [extending.md](extending.md#an-ecosystem-pack) says how to write a pack for that stack.
 
 Guidance files are ranked, each with a role (`overview`, `map`, `rules`, `decision`) and the reason it was picked: a well-known name, a link from a README or agent file, or how many real paths it names. Every entry candidate carries a trigger kind: `person`, `request`, `timer`, `event`, `lifecycle`, `pipeline` or `data`.
 
@@ -128,6 +120,7 @@ Drill down with `--section entry_points --under packages/core`, `--section units
 | `connected` | Every entity is linked or in a flow, or tagged `standalone`. |
 | `health` | No link breaks one of the atlas's own `constraints`, unless the constraint's `except` allows it or a `risk`, `why` or `rule` note on that link owns up to it. Dependency loops and links against the layers are listed as warnings (`WARN`, lines starting `!`) and never keep it open. Only a note on a link explains: a `why` or `rule` note on one of a loop's own links explains the loop, and one on a link against the layers explains that link. A note on an entity never does. Explained findings are counted, not repeated. |
 | `behaviour` | Never open: phase 6b is optional. It warns when the survey or the atlas suggests it was skipped: test files but no `verifies` link, two or more table names but no `table`, flows starting at an interface (or survey entry points a person, request, timer or event sets off) but no `actor`, and main-code lines that look like named states (`enum OrderStatus`, `status = "paid"`) but no `lifecycle`. Each warning names what it saw. |
+| `team` | Every source says how to run it (`W430`), and who looks after it is in `team.toml`, a `CODEOWNERS` file or phase 6c's proposals, each of which reads without error. |
 
 A gate result may carry `warnings` beside its `todo`: things worth a look that do not block. `check` prints such a gate as `WARN`.
 

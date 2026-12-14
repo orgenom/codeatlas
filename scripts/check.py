@@ -71,6 +71,7 @@ def steps(smoke: bool) -> list[Step]:
         Step("pytest", python_tool("pytest", "-q"), REPO),
         Step("schema drift", python_tool("codeatlas", "schema", "export", "--check"), REPO),
         Step("vocabulary drift", python_tool("codeatlas", "docs", "vocabulary", "--check"), REPO),
+        Step("pack list drift", python_tool("codeatlas", "docs", "packs", "--check"), REPO),
         Step("viewer gen:check", [NPM, "run", "--silent", "gen:check"], VIEWER),
         Step("viewer reference drift", [NPM, "run", "--silent", "docs:check"], VIEWER),
         Step("viewer typecheck", [NPM, "run", "--silent", "typecheck"], VIEWER),

@@ -1,6 +1,6 @@
 # Map a codebase with CodeAtlas
 
-You are going to explore one or more codebases and write an **atlas**: a JSON description of what is there, how it connects, why it exists and how work moves through it. A viewer turns the atlas into a 3D scene, by default a factory floor where work enters at entry points and moves along flows.
+You are going to explore one or more codebases and write an **atlas**: a JSON description of what is there, how it connects, why it exists and how work moves through it. A viewer turns the atlas into a 3D scene, by default a circuit board where work enters at entry points and moves along flows.
 
 You judge. The `{{cli}}` tool measures. Never count lines, guess a revision or decide for yourself that you are finished: the tool does those.
 
@@ -54,6 +54,7 @@ Each phase has a section of the same name further down. Re-read a phase's sectio
 | 5 | Notes | `40-<source>.notes.json` |
 | 6 | Groups | `50-<source>.groups.json` |
 | 6b | Behaviour: actors, lifecycles, forks, tables, tests, rules | `60-<source>.behaviour.json` |
+| 6c | Team: homes, terms, decisions, guides, asset sets | `<work>/team/<source>.proposed.toml`, `55-<source>.assets.json` |
 | 7 | Join | `80-system.*.json` |
 | 7b | Stories | `85-system.stories.json` |
 | 8 | Finish | the atlas, passing `{{cli}} check` |
