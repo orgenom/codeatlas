@@ -259,19 +259,25 @@ describers.register("file", {
     const rows = [
       measured
         ? { label: "Thickness · Lines of code", value: file.loc.toLocaleString("en") }
-        : { label: "Size", value: file.loc ? `${file.loc.toLocaleString("en")} lines cited` : "not measured" },
+        : file.loc
+          ? { label: "Size", value: `${file.loc.toLocaleString("en")} lines cited` }
+          : null,
       ...(file.complexity != null ? [{ label: "Colour · Branches per 100 lines", value: file.loc ? ((100 * file.complexity) / file.loc).toFixed(1) : "0" }] : []),
       ...(symbols.length ? [{ label: "Front edge · Symbols", value: `${symbols.length} (${symbols.filter((s) => s.public).length} public)` }] : []),
       ...(file.todos ? [{ label: "Studs · TODO markers", value: String(file.todos) }] : []),
       { label: "Notes citing it", value: notes.length ? String(notes.length) : "none" },
       ...(links.length ? [{ label: "Links citing it", value: listed(links) }] : []),
-    ];
+    ].filter((row) => row !== null);
+    // The path is what the file is; how to measure it is a warning with the command to copy (part card pick 6B).
     return {
       title: baseName(file.path),
       kind: file.test ? "test file" : measured ? "file" : "file the atlas cites",
-      text: measured ? file.path : `${file.path}. Its lines and symbols were not measured: \`codeatlas metrics <atlas> --root ${file.source}=<folder>\` measures them.`,
+      text: file.path,
       rows,
-      buttons: [{ label: "Open in your editor ›", hint: file.path, run: () => void openAt(api, file, 1) }],
+      notices: measured
+        ? []
+        : [{ id: "measure", text: "Lines and symbols not measured", tone: "warn", copy: `codeatlas metrics <atlas> --root ${file.source}=<folder>`, copyLabel: "Copy command" }],
+      buttons: [{ label: "Open in your editor", key: "E", hint: file.path, run: () => void openAt(api, file, 1) }],
     };
   },
   click: (ref, api) => api.select({ type: "entity", id: ref.id }),
@@ -297,7 +303,7 @@ describers.register("symbol", {
       kind: `${symbol.public ? "public" : "private"} ${symbol.kind}`,
       text: `${file.path}:${symbol.line}`,
       rows: [{ label: "Width · Lines", value: plural(span, "line") }],
-      buttons: [{ label: "Open in your editor ›", hint: `${file.path}:${symbol.line}`, run: () => void openAt(api, file, symbol.line) }],
+      buttons: [{ label: "Open in your editor", key: "E", hint: `${file.path}:${symbol.line}`, run: () => void openAt(api, file, symbol.line) }],
     };
   },
   click: (ref, api) => api.select({ type: "entity", id: ref.id }),
@@ -326,7 +332,7 @@ if (entityDescriber) {
     card(ref, api) {
       const card = entityDescriber.card(ref, api);
       if (!card || !tile(ref, api)) return card;
-      return { ...card, buttons: [{ label: "Open it ›", hint: "Double-click", run: () => api.xray(ref.id) }, { label: "Pick it on the map ›", run: () => (api.xray(null), api.reveal(ref.id)) }] };
+      return { ...card, buttons: [{ label: "Open it", hint: "Double-click", run: () => api.xray(ref.id) }, { label: "Pick it on the map", run: () => (api.xray(null), api.reveal(ref.id)) }] };
     },
     open: (ref, api) => (tile(ref, api) ? api.xray(ref.id) : entityDescriber.open?.(ref, api)),
     verb: (ref, api) => (tile(ref, api) ? `Click · about ${api.world.entities.get(ref.id)?.raw.name ?? ref.id}` : undefined),

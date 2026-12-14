@@ -38,6 +38,7 @@ import { clocks } from "./time/clock";
 import { barTrays, findAnswers } from "./ui/answers";
 import { describer, describers, extendCard } from "./ui/describe";
 import { onEscape } from "./ui/escape";
+import { cardFamilies, channelGlyphs } from "./ui/cardLook";
 import { glanceFlags, glanceTiles } from "./ui/glance";
 import { panelActions, panelPlaces, panelSections } from "./ui/panel";
 import { xrayStyles } from "./xray/styles";
@@ -93,6 +94,9 @@ export const viewer = {
   presets,
   /** Version 2. What each kind of drawn part says on click (its card) and does on click, double click and right click. */
   describers,
+  /** Version 2. The click card's colour edge and icon per kind of thing, and the little pictures of drawing channels ("Height"). */
+  cardFamilies,
+  channelGlyphs,
   /** Version 2. Kinds of time the map can be wound back through on the time strip (history, live). */
   clocks,
   /**

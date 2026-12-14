@@ -80,6 +80,9 @@ export const DECAP = {
   pins: 40,
   /** The tab at the back right corner that puts the part back. */
   tab: 0.95,
+  /** The tab beside it that opens the part's details (part card pick 13B), and the gap between them. */
+  details: 1.2,
+  tabGap: 0.12,
   /** How far a rim stands out round what it marks. */
   rim: 0.035,
   /** The smallest share of the die a file gets, so a tiny file can still be pointed at. */
@@ -248,13 +251,18 @@ xrayStyles.register("circuit", (ctx: LayerContext, id: string, floors: Floor[]):
   // The name, printed in the back corner, its facts under it; the tab that puts it back in the other corner.
   const loc = Number((entity.raw.metrics as Record<string, number> | undefined)?.loc ?? 0);
   const facts = [entity.raw.kind.replace(/_/g, " "), ...(entity.raw.tech ?? []).slice(0, 2), loc ? `${loc.toLocaleString("en")} lines` : ""].filter(Boolean).join(" · ");
-  const nameWidth = CW - 0.9 - DECAP.tab - 0.3;
+  const nameWidth = CW - 0.9 - DECAP.tab - DECAP.tabGap - DECAP.details - 0.3;
   extras.push({ kind: "print", key: key("lid"), ref: own, at: [x0 + 0.45, top + 0.006, z0 + 0.3], text: nameOf?.(id) ?? entity.raw.name, height: 0.28, width: nameWidth, color: SILK, opacity: 0.97, bold: true });
   extras.push({ kind: "print", key: key("lid:facts"), ref: own, at: [x0 + 0.45, top + 0.006, z0 + 0.6], text: facts, height: 0.13, width: nameWidth, color: faint, opacity: 0.92, mono: true });
   const close: DataRef = { type: "entity", id, part: "close" };
   const tabAt: Vec3 = [x1 - 0.42 - DECAP.tab / 2, top + 0.025, z0 + 0.38];
   extras.push({ kind: "box", key: key("close"), ref: close, center: tabAt, size: [DECAP.tab, 0.05, 0.42], color: mixHex(ink, PACKAGE, 0.72), opacity: 1 });
   extras.push({ kind: "print", key: key("close:name"), ref: close, at: [tabAt[0], tabAt[1] + 0.03, tabAt[2]], text: "× PUT BACK", height: 0.15, width: DECAP.tab - 0.1, color: ink, opacity: 0.95, align: "center", mono: true, bold: true });
+  // Beside it, the way into the part's details, said on the part itself (part card pick 13B).
+  const details: DataRef = { type: "entity", id, part: "details" };
+  const detailsAt: Vec3 = [tabAt[0] - DECAP.tab / 2 - DECAP.tabGap - DECAP.details / 2, tabAt[1], tabAt[2]];
+  extras.push({ kind: "box", key: key("details"), ref: details, center: detailsAt, size: [DECAP.details, 0.05, 0.42], color: mixHex(token("accent-1"), PACKAGE, 0.55), opacity: 1 });
+  extras.push({ kind: "print", key: key("details:name"), ref: details, at: [detailsAt[0], detailsAt[1] + 0.03, detailsAt[2]], text: "DETAILS · D", height: 0.15, width: DECAP.details - 0.1, color: ink, opacity: 0.97, align: "center", mono: true, bold: true });
 
   /** A fine light rim round a spot that acts: it says "this can be clicked" before the pointer gets there. */
   const rimColor = mixHex(ink, PACKAGE, 0.35);

@@ -26,6 +26,9 @@ export interface Pin {
   title: string;
   /** A container's "▸ 6": a button after the name that opens it. Empty for none. */
   badge: string;
+  /** A tab after the name ("Details"), pressed to run `onTab`. Empty for none. */
+  tab: string;
+  onTab: (() => void) | null;
   /** Which of SLOTS the pin sits in, and where on the page its anchor last was. */
   slot: number;
   x: number;
@@ -40,7 +43,7 @@ export class PinLayer {
   constructor(private readonly dom: HTMLElement) {}
 
   make(at: THREE.Vector3, className: string, onClick: () => void, onOpen: () => void, dx = 0, dy = 0): Pin {
-    return { at, dx, dy, dz: 0, className, onClick, onOpen, element: null, shown: false, selected: false, title: "", badge: "", slot: 0, x: 0, y: 0 };
+    return { at, dx, dy, dz: 0, className, onClick, onOpen, element: null, shown: false, selected: false, title: "", badge: "", tab: "", onTab: null, slot: 0, x: 0, y: 0 };
   }
 
   /** Show or hide a pin and set what it says. */
@@ -75,7 +78,7 @@ export class PinLayer {
       pin.shown = true;
       this.shown.add(pin);
     }
-    const says = pin.badge ? `${name}\n${pin.badge}` : name;
+    const says = `${name}\n${pin.badge}\n${pin.tab}`;
     if (element.dataset.says !== says) {
       element.dataset.says = says;
       element.replaceChildren(name); // Text only, never HTML.
@@ -89,6 +92,20 @@ export class PinLayer {
           pin.onOpen();
         });
         element.append(more);
+      }
+      if (pin.tab && pin.onTab) {
+        const tab = document.createElement("button");
+        tab.className = "pin-tab";
+        tab.append(pin.tab);
+        const key = document.createElement("kbd");
+        key.textContent = "D";
+        tab.append(key);
+        tab.title = "Its details (D)";
+        tab.addEventListener("click", (event) => {
+          event.stopPropagation();
+          pin.onTab?.();
+        });
+        element.append(tab);
       }
     }
     if (pin.title && element.title !== pin.title) element.title = pin.title;

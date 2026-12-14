@@ -61,6 +61,8 @@ export interface SceneCallbacks {
   onMenu(pick: Pick | null, x: number, y: number): void;
   /** Double click: open a container and fly in, or fly to what was double-clicked. */
   onOpen(pick: Pick): void;
+  /** The Details tab beside a picked open container's name (part card pick 13B): open its details. */
+  onDetails?(pick: Pick): void;
   /**
    * Whether a click on this does something new. Where it does not, the pointer stays an arrow and nothing
    * is outlined (opening-up study, round 14). Leave it out and everything drawn acts.
@@ -607,6 +609,34 @@ export class SceneView {
     };
   }
 
+  private readonly afterDraw = new Set<() => void>();
+
+  /** Run something after every drawn frame (a page element that keeps beside a spot in the scene). Returns a way to stop. */
+  onDrawn(fn: () => void): () => void {
+    this.afterDraw.add(fn);
+    return () => this.afterDraw.delete(fn);
+  }
+
+  /** The point in the scene under a page position (on a shape, else on the floor), or null. */
+  pointAt(clientX: number, clientY: number, atTarget = false): Vec3 | null {
+    // Things lifted off the map (an opened part's card) are not shapes the ray meets: there the point is
+    // taken as far off as what the camera looks at, which is what it was framed on.
+    let p = atTarget ? null : this.pointUnder(clientX, clientY);
+    if (!p) {
+      this.setRay(clientX, clientY);
+      p = this.raycaster.ray.at(this.camera.position.distanceTo(this.controls.target), new THREE.Vector3());
+    }
+    return [p.x, p.y, p.z];
+  }
+
+  /** Where a point in the scene is on the page, or null when it is behind the camera. */
+  toPage(point: Vec3): { x: number; y: number } | null {
+    const v = new THREE.Vector3(point[0], point[1], point[2]).project(this.camera);
+    if (v.z < -1 || v.z > 1) return null;
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    return { x: rect.left + (v.x * 0.5 + 0.5) * rect.width, y: rect.top + (-v.y * 0.5 + 0.5) * rect.height };
+  }
+
   invalidate(): void {
     this.dirty = true;
     this.pickStale = true;
@@ -871,6 +901,8 @@ export class SceneView {
       record.pin.dx = corner ? -enclosure.size[0] / 2 + Math.min(1.2, enclosure.size[0] * 0.25) : 0;
       record.pin.dz = corner ? -enclosure.size[2] / 2 : 0;
       if (corner) record.pin.dy = -enclosure.size[1] / 2;
+      // A picked open container says on its name how to reach its details (part card pick 13B).
+      record.pin.tab = enclosure.selected && enclosure.type === "entity" ? "Details" : "";
       this.pins.set(record.pin, enclosure.name, enclosure.label, enclosure.glass, enclosure.selected);
     }
     if (this.enclosures.size > seenEnclosures.size) for (const key of [...this.enclosures.keys()]) if (!seenEnclosures.has(key)) this.removeEnclosure(key);
@@ -1189,6 +1221,7 @@ export class SceneView {
       this.enclosureLayer.add(root);
     }
     const pin = this.makePin({ type: enclosure.type, id: enclosure.id }, `pin-enclosure pin-${enclosure.type}`, position);
+    if (enclosure.type === "entity") pin.onTab = () => this.callbacks.onDetails?.({ type: "entity", id: enclosure.id });
     return { key, position, root, source, signature, target: new THREE.Vector3(), size: enclosure.size, glass: false, pin };
   }
 
@@ -2601,6 +2634,7 @@ export class SceneView {
     // Only the labels layers add are walked for (extras). Name pins place themselves.
     this.labels.render(this.extras.object as unknown as THREE.Scene, this.camera);
     this.pins.render(this.camera, this.host.clientWidth, this.host.clientHeight);
+    for (const drawn of this.afterDraw) drawn();
     // Decluttering reads layout from the page, so it runs a few times a second and once at rest.
     if (!changed || this.tickCount++ % 8 === 0) {
       this.declutterPins();

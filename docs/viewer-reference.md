@@ -270,6 +270,7 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | `entity` | yes | yes |
 | `entity.badge` | yes | yes |
 | `entity.pip` | yes | yes |
+| `entity.details` |  |  |
 | `entity.close` |  |  |
 | `edge` |  | yes |
 | `edge.trunk` |  | yes |

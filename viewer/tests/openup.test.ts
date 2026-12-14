@@ -114,7 +114,8 @@ describe("an opened part", () => {
     const pad = boxesOf(frame, PART).find((e) => e.key.includes(":pad:"))!.ref;
     const card = describer(pad)!.card(pad, api)!;
     expect(card.title).toContain("→");
-    expect(card.buttons?.[0]?.label).toMatch(/^Go to .* ›$/);
+    expect(card.buttons?.[0]?.label).toMatch(/^Go to .+/);
+    expect(card.buttons?.[0]?.key).toBe("G");
     describer(pad)!.clickInside!(pad, api);
     expect(calls.some((c) => c.startsWith("highlight"))).toBe(true);
     card.buttons![0]!.run();
@@ -124,13 +125,13 @@ describe("an opened part", () => {
     expect(calls.filter((c) => c === "xray null").length).toBe(2);
   });
 
-  it("a note's card is the whole note with its sources and a button to the panel", () => {
+  it("a note's card is the whole note with its sources, and its Details opens the panel at the note", () => {
     const { api, world } = setup({ xray: PART });
     const ref: DataRef = { type: "entity", id: PART, part: "pip", index: 0 };
     const card = describer(ref)!.card(ref, api)!;
     expect(card.text).toBe(world.entities.get(PART)!.raw.notes![0]!.text);
     expect(card.rows?.[0]?.label).toMatch(/^Sources?$/);
-    expect(card.buttons?.map((b) => b.label)).toEqual(["Open in panel ›"]);
+    expect(card.buttons?.map((b) => [b.label, b.details])).toEqual([["Details", true]]);
   });
 
   it("the hover outline finds the boxes a spot is drawn as", () => {

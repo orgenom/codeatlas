@@ -231,6 +231,10 @@ export class App {
       onHover: (pick, x, y) => this.onHover(pick, x, y),
       onSelect: (pick) => this.onPick(pick),
       onOpen: (pick) => this.onOpen(pick),
+      onDetails: (pick) => {
+        this.chrome.describe(null, null, 0, 0);
+        if (pick.type === "entity") this.store?.set({ selection: { type: "entity", id: pick.id }, panel: true });
+      },
       acts: (pick) => (this.api ? affordance(pick, this.api).acts : true),
       onHeading: (degrees) => this.chrome.heading(degrees),
       onMenu: (pick, x, y) => {
@@ -247,9 +251,8 @@ export class App {
         this.chrome.toast(message);
       },
     }, { camera: state.camera, quality: state.quality });
-    // Any press (chrome.ts) or zoom puts the card away; a click that lands on something brings it back.
-    const canvas = this.scene.renderer.domElement;
-    canvas.addEventListener("wheel", () => this.chrome.describe(null, null, 0, 0), { passive: true });
+    // A click puts the card away (chrome.ts); turning and zooming keep it beside its spot (part card pick 12C).
+    this.scene.onDrawn(() => this.chrome.follow());
     this.scene.setMotion(state.motion);
     this.scene.setInsets(this.insetBottom);
     const sceneHost = this.sceneHost;
@@ -602,6 +605,13 @@ export class App {
     this.statsTimer = window.setInterval(write, 500);
   }
 
+  /** Where a pressed spot of the scene is on the page as the camera moves: what keeps the card beside it. */
+  private spot(at: { x: number; y: number }): (() => { x: number; y: number } | null) | undefined {
+    const point = this.scene?.pointAt(at.x, at.y, Boolean(this.store?.state.xray));
+    const scene = this.scene;
+    return point && scene ? () => scene.toPage(point) : undefined;
+  }
+
   /** A click does what the thing does, then describes it where the pointer is. */
   private onPick(pick: Ref | null): void {
     const api = this.api!;
@@ -628,7 +638,7 @@ export class App {
       if (insideXray(pick, api)) {
         describer(pick)?.clickInside?.(pick, api);
         this.lit = pick.type === "edge";
-        this.chrome.describe(api, pick, this.pressed.x, this.pressed.y);
+        this.chrome.describe(api, pick, this.pressed.x, this.pressed.y, this.spot(this.pressed));
         return;
       }
       // A neighbour is glass until the part is put back, then it is picked as usual (pick 8B).
@@ -641,7 +651,7 @@ export class App {
     describer(pick)?.click(pick, api);
     const after = api.store.state;
     if (!showing && after.panel && after.selection && after.selection !== before) api.store.set({ panel: false });
-    this.chrome.describe(api, pick, this.pressed.x, this.pressed.y);
+    this.chrome.describe(api, pick, this.pressed.x, this.pressed.y, this.spot(this.pressed));
   }
 
   private onDragEnd(id: string, delta: [number, number, number]): void {

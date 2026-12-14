@@ -352,7 +352,7 @@ try {
   await page.mouse.click(found["entity.pip"].x, found["entity.pip"].y);
   await settle(300);
   const pipCard = await page.locator(".card").innerText().catch(() => "");
-  check("clicking a note's pip shows the note with its sources", pipCard.length > 20 && /Source/.test(pipCard), pipCard.replace(/\n/g, " / ").slice(0, 120));
+  check("clicking a note's pip shows the note with its sources", pipCard.length > 20 && /source/i.test(pipCard), pipCard.replace(/\n/g, " / ").slice(0, 120));
 
   // Opening up a part (round 14): the neighbours go to glass and Esc steps back a layer at a time. (The tiny
   // atlas asks for the factory layout, whose X-ray has no tray: the circuit's key and tab are unit-tested.)

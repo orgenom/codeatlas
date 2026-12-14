@@ -28,8 +28,26 @@ export interface Card {
   rows?: { label: string; value: string }[];
   /** What a click will do, when that is not obvious. */
   hint?: string;
-  /** Onward moves, as buttons along the card's foot: "Go to grafana ›". The card goes when one is pressed. */
-  buttons?: { label: string; run(): void; hint?: string }[];
+  /**
+   * Onward moves, as buttons along the card's foot: "Go to grafana". The card goes when one is pressed.
+   * `key` is printed on the button and presses it while the card is up ("E"). One marked `details` is the
+   * card's way into the panel: it takes the place of the plain Details button, under that name and key D.
+   */
+  buttons?: { label: string; run(): void; hint?: string; key?: string; details?: boolean }[];
+  /** Warnings, said in a strip under the head, each with a fix to copy when there is one (ui/cardLook.ts adds two more). */
+  notices?: Notice[];
+  /** The colour edge and icon, when the default for the kind of ref does not fit (ui/cardLook.ts cardFamilies). */
+  family?: { colour: string; icon: string };
+}
+
+export interface Notice {
+  /** Says the same thing twice only once. */
+  id: string;
+  text: string;
+  tone?: "info" | "warn" | "bad";
+  /** Text the strip's Copy button puts on the clipboard: a command that fixes it. */
+  copy?: string;
+  copyLabel?: string;
 }
 
 export interface Action {
@@ -249,13 +267,22 @@ describers.register("entity.pip", {
       rows: sources.length
         ? sources.slice(0, 4).map((source, i) => ({ label: i ? "" : sources.length > 1 ? "Sources" : "Source", value: source })).concat(sources.length > 4 ? [{ label: "", value: `and ${sources.length - 4} more` }] : [])
         : [{ label: "Sources", value: "none cited: inferred" }],
-      buttons: [{ label: "Open in panel ›", run: () => api.showNote(ref.id, ref.index ?? 0) }],
+      // The way into the panel is the note itself, opened there (part card pick 3B): one button, not two.
+      buttons: [{ label: "Details", details: true, hint: "Open this note in the details", run: () => api.showNote(ref.id, ref.index ?? 0) }],
     };
   },
   click: (ref, api) => api.select({ type: "entity", id: ref.id }),
   open: (ref, api) => api.showNote(ref.id, ref.index ?? 0),
   actions: entityActions,
   verb: () => "Click · read the note",
+});
+
+// The tab beside it that opens the part's details (part card pick 13B): what D does, said on the part.
+describers.register("entity.details", {
+  card: () => null,
+  click: (ref, api) => api.store.set({ selection: { type: "entity", id: ref.id }, panel: true }),
+  clickInside: (ref, api) => api.store.set({ selection: { type: "entity", id: ref.id }, panel: true }),
+  verb: () => "Click · its details (D)",
 });
 
 // The tab on an opened part's lid that puts it back together (pick 9B).
@@ -329,8 +356,8 @@ describers.register("edge", {
       ...(pad
         ? {
             buttons: [
-              { label: `Go to ${name(api, pad.far)} ›`, run: leaving(api, () => api.reveal(pad.far)) },
-              { label: "Show the link ›", run: leaving(api, () => api.select({ type: "edge", key: ref.id })) },
+              { label: `Go to ${name(api, pad.far)}`, key: "G", run: leaving(api, () => api.reveal(pad.far)) },
+              { label: "Show the link", run: leaving(api, () => api.select({ type: "edge", key: ref.id })) },
             ],
           }
         : {}),

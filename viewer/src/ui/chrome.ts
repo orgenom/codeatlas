@@ -18,6 +18,7 @@ import { storyDock } from "../story/dock";
 import { fillShow, hiddenCount } from "./show";
 import { refKey, type DataRef } from "../scene/dataref";
 import { readCovers } from "./covers";
+import { channelGlyphs, familyOf, isTileValue, noticesOf, splitLabel, TILES } from "./cardLook";
 import { cameras } from "../scene/cameras";
 import { onEscape } from "./escape";
 
@@ -26,8 +27,13 @@ export interface Chrome {
   panel: HTMLElement;
   /** Refresh every piece that depends on state. */
   update(api: Api, changed: ReadonlySet<keyof ViewState> | null): void;
-  /** The card that says what a clicked thing is, beside the click. A null ref puts it away. */
-  describe(api: Api | null, ref: DataRef | null, x: number, y: number): void;
+  /**
+   * The card that says what a clicked thing is, beside the click. A null ref puts it away. `anchor` gives
+   * the clicked spot's place on the page as the camera moves, so the card stays beside it (part card pick 12C).
+   */
+  describe(api: Api | null, ref: DataRef | null, x: number, y: number, anchor?: () => { x: number; y: number } | null): void;
+  /** The camera moved: keep the card beside the spot it is about. */
+  follow(): void;
   /** One line beside the pointer naming what it is over (a link, a port, a mark). Null puts it away. */
   tag(text: string | null, x: number, y: number): void;
   /** A list of things to do, at a point on the page. An empty list closes it. `ref` is what it was opened on, if anything. */
@@ -96,15 +102,41 @@ export function createChrome(host: HTMLElement): Chrome {
   let menuKey: string | null = null;
   let panelFrom: string | null = null;
   let pressed = { card: null as string | null, menu: null as string | null, panelFrom: null as string | null };
+  /** A press on the map that may yet turn into a drag: the card waits for the release to know (pick 12C). */
+  let mapPress: { x: number; y: number } | null = null;
   window.addEventListener("pointerdown", (event) => {
     pressed = { card: card.hidden ? null : cardKey, menu: menu.hidden ? null : menuKey, panelFrom };
     if (!menu.contains(event.target as Node)) menu.hidden = true;
-    if (!card.contains(event.target as Node)) card.hidden = true;
+    const onMap = event.target instanceof HTMLCanvasElement && host.contains(event.target);
+    mapPress = onMap && !card.hidden ? { x: event.clientX, y: event.clientY } : null;
+    if (!onMap && !card.contains(event.target as Node)) card.hidden = true;
     tagLine.hidden = true;
   }, true);
   // Esc steps back one layer (pick 9B): a menu or card first, and nothing else on that press (escape.ts).
   onEscape({ name: "menu", layer: "popup", el: menu, isOpen: () => !menu.hidden, close: () => (menu.hidden = true) });
   onEscape({ name: "card", layer: "popup", el: card, isOpen: () => !card.hidden, close: () => ((card.hidden = true), (tagLine.hidden = true)) });
+  // Turning or sliding the map keeps the card; a click on the map (a press that stayed put) puts it away,
+  // before the click itself is read, so the same spot can bring it back or leave it hidden (pick 10B).
+  window.addEventListener("pointerup", (event) => {
+    if (mapPress && Math.hypot(event.clientX - mapPress.x, event.clientY - mapPress.y) <= 4) card.hidden = true;
+    mapPress = null;
+  }, true);
+  // While the card is up, the keys printed on its buttons press them (part card pick 4B). Esc is escape.ts's.
+  window.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" || card.hidden || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test((event.target as HTMLElement).tagName)) return;
+    const run = cardKeys.get(event.key.toUpperCase());
+    if (!run) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    run();
+  }, true);
+  /** The card's buttons by the key printed on them. */
+  const cardKeys = new Map<string, () => void>();
+  /** Where the card's spot is on the page now, and which side of it the card chose. */
+  let cardAnchor: (() => { x: number; y: number } | null) | null = null;
+  let cardAt = { x: 0, y: 0 };
+  let cardSide = { right: true, below: true };
   /**
    * The menu's rows: a heading where the group changes, the shortcut on the right, and a folded list
    * ("Play a flow ▸ 10") opening in place with a way back. Right and Left open and close it from the keys.
@@ -972,6 +1004,32 @@ export function createChrome(host: HTMLElement): Chrome {
 
   // -- the rest ---------------------------------------------------------------------
 
+  /** The page around the card, read when it is placed and kept while it follows its spot (no layout read per frame). */
+  let around = { width: 0, height: 0, left: 0, top: 0, right: 0, bottom: 0 };
+  function measureAround(): void {
+    const bounds = host.getBoundingClientRect();
+    const cover = readCovers(host);
+    // Never over the Details tab on the right edge (a study defect): it is the other way into the panel.
+    const tab = detailsTab.hidden ? null : detailsTab.getBoundingClientRect();
+    around = {
+      width: card.offsetWidth,
+      height: card.offsetHeight,
+      left: cover.left + 8,
+      top: cover.top + 8,
+      right: Math.min(bounds.width - cover.right, tab ? tab.left - bounds.left : Infinity) - 8,
+      bottom: bounds.height - cover.bottom - 8,
+    };
+  }
+  /** Put the card beside a spot (page coordinates inside the host), on the side it chose, clear of every bar and panel. */
+  function put(px: number, py: number): void {
+    const { width: w, height: hgt } = around;
+    const left = cardSide.right ? px + 16 : px - 16 - w;
+    const top = cardSide.below ? py + 18 : py - 18 - hgt;
+    card.style.left = `${Math.max(around.left, Math.min(left, around.right - w))}px`;
+    card.style.top = `${Math.max(around.top, Math.min(top, around.bottom - hgt))}px`;
+  }
+  let hostBox = { left: 0, top: 0 };
+
   const chrome: Chrome = {
     root,
     panel,
@@ -1000,12 +1058,16 @@ export function createChrome(host: HTMLElement): Chrome {
         panelFrom = null;
       };
     },
-    describe(api, ref, x, y) {
+    describe(api, ref, x, y, anchor) {
       // A click that brought up a choice (a walker with several stories) shows the choice, not the card.
       const content = api && ref && menu.hidden ? (describer(ref)?.card(ref, api) ?? null) : null;
       card.hidden = !content;
-      if (!api || !content) return;
+      cardKeys.clear();
+      cardAnchor = null;
+      if (!api || !ref || !content) return;
       cardKey = refKey(ref);
+      cardAnchor = anchor ?? null;
+      cardAt = { x, y };
       const key = cardKey;
       /** A button on the card: it runs, the card goes, and a panel it opened is remembered as the card's. */
       const press = (run: () => void) => () => {
@@ -1014,39 +1076,106 @@ export function createChrome(host: HTMLElement): Chrome {
         run();
         if (!had && api.store.state.panel) panelFrom = key;
       };
-      // The panel is not open for what was picked: the card offers it, first, as a real button.
-      const details = api.store.state.selection && !api.store.state.panel
-        ? h("button", { class: "card-details", title: "Details (D)", onclick: press(() => api.store.set({ panel: true })) }, "Details ›")
+      // Part card study, round 17 (picks 1C 2C 3B 4B 5B 6B 7B 8B 9B 10B 11A 12C): three bands with the
+      // kind's colour down the left edge; an icon and the name; warnings in a strip; numbers as tiles;
+      // Details first along the foot, filled, every button with its key.
+      const family = familyOf(ref, content);
+      card.style.setProperty("--family", family.colour);
+      const keyChip = (k?: string) => (k ? h("kbd", { class: "card-key" }, k) : null);
+      const plain = (label: string) => label.replace(/\s*›$/, "");
+      // Details: the card's own way in when it has one (a note opens at itself), else the panel for what is picked.
+      const own = content.buttons?.find((b) => b.details);
+      const details = own
+        ? { label: "Details", key: "D", hint: own.hint ?? "Details (D)", run: own.run }
+        : api.store.state.selection && !api.store.state.panel
+          ? { label: "Details", key: "D", hint: "Details (D)", run: () => api.store.set({ panel: true }) }
+          : null;
+      const buttons = [...(details ? [{ ...details, primary: true }] : []), ...(content.buttons ?? []).filter((b) => !b.details).map((b) => ({ ...b, label: plain(b.label), primary: false }))];
+      for (const b of buttons) if (b.key) cardKeys.set(b.key.toUpperCase(), press(b.run));
+
+      const close = h("button", { class: "card-close", title: "Close (Esc)", "aria-label": "Close", onclick: () => (card.hidden = true) }, "×");
+      const head = h(
+        "div",
+        { class: "card-head" },
+        h("span", { class: "card-icon", "aria-hidden": "true" }, family.icon),
+        h("strong", { title: content.kind }, content.title),
+        h("span", { class: "kind" }, content.kind),
+        close,
+      );
+      const { notices, rows } = noticesOf(content);
+      const label = (text: string) => {
+        const { channel, measure } = splitLabel(text);
+        const glyph = channel ? channelGlyphs.get(channel) : undefined;
+        if (!glyph) return [text];
+        const pic = h("span", { class: "glyph-at", title: `Drawn as ${channel!.toLowerCase()} on the map` });
+        pic.innerHTML = glyph; // A registered picture (code, not data).
+        return [pic, measure];
+      };
+      const tiles = rows.filter((r) => isTileValue(r.value)).slice(0, TILES);
+      const rest = rows.filter((r) => !tiles.includes(r));
+      const text = content.text ? h("p", { class: "card-text" }, content.text) : null;
+      const body = h(
+        "div",
+        { class: "card-body" },
+        notices.map((n) =>
+          h(
+            "div",
+            { class: `card-notice is-${n.tone ?? "info"}` },
+            h("span", { class: "dot", "aria-hidden": "true" }),
+            h("span", {}, n.text),
+            n.copy
+              ? h("button", {
+                  title: n.copy,
+                  onclick: (event: Event) => {
+                    const button = event.currentTarget as HTMLButtonElement;
+                    void navigator.clipboard?.writeText(n.copy!).then(() => (button.textContent = "Copied"), () => (button.textContent = "Select it in Details"));
+                  },
+                }, n.copyLabel ?? "Copy")
+              : null,
+          ),
+        ),
+        text,
+        tiles.length ? h("dl", { class: "card-tiles" }, tiles.map((r) => h("div", {}, h("dd", {}, r.value), h("dt", {}, ...label(r.label))))) : null,
+        rest.length ? h("dl", {}, rest.map((r) => [h("dt", {}, ...label(r.label)), h("dd", {}, r.value)])) : null,
+      );
+      const foot = buttons.length
+        ? h("div", { class: "card-buttons" }, buttons.map((b) => h("button", { class: b.primary ? "card-details" : "", title: b.hint ?? (b.key ? `${b.label} (${b.key})` : undefined), onclick: press(b.run) }, b.label, keyChip(b.key))))
         : null;
       clear(card);
-      add(card,
-        h("div", { class: "card-head" }, h("strong", {}, content.title), h("span", { class: "kind" }, content.kind), details),
-        content.text && h("p", {}, content.text),
-        content.rows?.length ? h("dl", {}, content.rows.map((row) => [h("dt", {}, row.label), h("dd", {}, row.value)])) : null,
-        content.buttons?.length
-          ? h("div", { class: "card-buttons" }, content.buttons.map((b) => h("button", { class: "ghost small", title: b.hint, onclick: press(b.run) }, b.label)))
-          : null,
-      );
+      add(card, head, body.childNodes.length ? body : null, foot);
+      // Two lines of summary, then "more" opens the rest in place (pick 5B). The panel always has all of it.
+      if (text) {
+        text.classList.add("is-clamped");
+        if (text.scrollHeight > text.clientHeight + 1) {
+          const more = h("button", { class: "card-more", onclick: () => (text.classList.remove("is-clamped"), more.remove(), place()) }, "more");
+          text.after(more);
+        } else text.classList.remove("is-clamped");
+      }
       // The card comes after the click, so its "Click to …" hint has already happened.
       // Placed once the click's own changes are drawn (a panel may have opened), clear of every bar and panel.
       const place = () => {
         const bounds = host.getBoundingClientRect();
-        const cover = readCovers(host);
-        const [w, hgt] = [card.offsetWidth, card.offsetHeight];
+        hostBox = { left: bounds.left, top: bounds.top };
+        measureAround();
         const px = x - bounds.left;
         const py = y - bounds.top;
-        const right = bounds.width - cover.right - 8;
-        const bottom = bounds.height - cover.bottom - 8;
-        const left = px + 16 + w <= right ? px + 16 : px - 16 - w;
-        const top = py + 18 + hgt <= bottom ? py + 18 : py - 18 - hgt;
-        card.style.left = `${Math.max(cover.left + 8, Math.min(left, right - w))}px`;
-        card.style.top = `${Math.max(cover.top + 8, Math.min(top, bottom - hgt))}px`;
+        cardSide = { right: px + 16 + around.width <= around.right, below: py + 18 + around.height <= around.bottom };
+        put(cardAt.x - bounds.left, cardAt.y - bounds.top);
       };
       place();
       requestAnimationFrame(() => requestAnimationFrame(place));
     },
+    follow() {
+      if (card.hidden || !cardAnchor) return;
+      const at = cardAnchor();
+      if (!at) return;
+      cardAt = at;
+      put(at.x - hostBox.left, at.y - hostBox.top);
+    },
     tag(text, x, y) {
-      tagLine.hidden = !text || !menu.hidden;
+      // Over the spot the card is about, the line would only say what the click already did (a study defect).
+      const onCardSpot = !card.hidden && Math.hypot(x - cardAt.x, y - cardAt.y) < 10;
+      tagLine.hidden = !text || !menu.hidden || onCardSpot;
       if (tagLine.hidden) return;
       if (tagLine.textContent !== text) tagLine.textContent = text;
       const bounds = host.getBoundingClientRect();
