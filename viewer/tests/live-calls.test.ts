@@ -181,7 +181,7 @@ describe("Live switches itself on", () => {
 });
 
 describe("a story step drawn as a call", () => {
-  it("is a comet while it travels, then a landing flash and one light where it is read", async () => {
+  it("is a comet while it travels, then one light where it is read", async () => {
     const THREE = await import("three");
     const { Beads } = await import("../src/live/beads");
     type Anchors = Parameters<InstanceType<typeof Beads>["place"]>[1];
@@ -200,8 +200,17 @@ describe("a story step drawn as a call", () => {
     const comet = drawn();
     expect(comet).toBeGreaterThan(3);
     step = { ...step, u: 1 };
+    // As stories landed before round 19 (MOTION.land "today"): a plate flashes beside the light.
+    const { MOTION } = await import("../src/story/motion");
+    const land = MOTION.land;
+    MOTION.land = "today";
     beads.place(0, anchors);
     expect(drawn()).toBe(2);
+    // With the picks (a ring the scene draws): the light alone.
+    MOTION.land = "ring";
+    beads.place(0, anchors);
+    expect(drawn()).toBe(1);
+    MOTION.land = land;
     step = null;
     beads.place(0, anchors);
     expect(drawn()).toBe(0);

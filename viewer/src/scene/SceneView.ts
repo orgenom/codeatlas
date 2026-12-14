@@ -4,6 +4,7 @@
 import * as THREE from "three";
 import { CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js";
 import { pace } from "../story/pace";
+import { MOTION, type StoryCue } from "../story/motion";
 import type { Vec3 } from "../layout/types";
 import {
   animations,
@@ -173,6 +174,30 @@ interface EnclosureRecord {
   pin: Pin;
 }
 
+/** A story's route on the map: links in travel order, a colour, how strong, dashed (still to come), and whether it draws itself in. */
+export interface StoryRoute {
+  /** Names the route across calls, so one that is drawing itself in is not started again. */
+  id?: string;
+  links: { key: string; reversed: boolean }[];
+  color: string;
+  opacity: number;
+  dashed?: boolean;
+  /** Draw in over this many seconds, starting after `after` seconds. */
+  reveal?: { seconds: number; after?: number };
+  /** Clock time the reveal started: set by the scene. */
+  revealAt?: number;
+}
+
+/** The flow marker's trip: the link it travels, when it set off, how long it takes and how far it has come. */
+interface MarkerState {
+  edge: string | null;
+  reversed: boolean;
+  at: string;
+  started: number;
+  seconds?: number;
+  u?: number;
+}
+
 interface EdgeRecord {
   seen: Seen;
   /** Whether this frame asks for it faint. `faint` is what it was built with. */
@@ -248,6 +273,10 @@ const CHEVRON = (() => {
   return geometry;
 })();
 
+/** Seconds the landing ring takes to open and fade. */
+const RING_SECONDS = 0.7;
+/** The wire often ends at a part's edge, away from where the marker rests: it eases the rest of the way, never snaps. */
+const ARRIVE_SECONDS = 0.6;
 /** Seconds a framing move of the camera takes. */
 const CAMERA_SECONDS = 0.8;
 /** Seconds the camera takes to come down from the wide shot into riding with the marker. */
@@ -451,7 +480,7 @@ export class SceneView {
   viewFrom: Vec3 = [0.55, 0.35, 1];
   private motion = true;
   /** `started` may lie a moment ahead, while the camera gets to where the trip begins. `seconds` is how long the trip takes, known once the belt is. */
-  private markerState: { edge: string | null; reversed: boolean; at: string; started: number; seconds?: number; u?: number } | null = null;
+  private markerState: MarkerState | null = null;
   /** A flow is being read: only its own step moves. Trains, pulses and the parts' own animations hold still. */
   private quiet = false;
   /** The marker's caption: which step, and where it really happens. */
@@ -474,6 +503,12 @@ export class SceneView {
   /** The direction the reader looks from while a story is followed. The wide shot looks from higher; this is what it returns to. */
   private followDirection: THREE.Vector3 | null = null;
   private establishing = false;
+  /** What the Stories dock said about the stop it shows next (story/motion.ts). Read once, by the next framing of a step. */
+  private cue: StoryCue | null = null;
+  /** How far back the camera rides in a chapter, when it glides (MOTION.camera "glide"). */
+  private glideDistance: number | null = null;
+  /** A ring that opens once on the roof where the marker lands (MOTION.land "ring"). */
+  private readonly landRing = exempt(new THREE.Mesh(new THREE.RingGeometry(0.78, 1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, side: THREE.DoubleSide, forceSinglePass: true })), "flow-highlight");
   /** Pixels at the bottom of the view that a panel covers. Framing keeps its subject clear of them. */
   private insetBottom = 0;
   /** How Fit frames the scene (scene/framing.ts). */
@@ -562,8 +597,9 @@ export class SceneView {
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0x334466, 1.15));
     const sun = new THREE.DirectionalLight(0xffffff, 1.5);
     sun.position.set(6, 12, 8);
-    this.scene.add(sun, this.backLayer, this.edgeLayer, this.store.object, this.nodeLayer, this.startLayer, this.marks.object, this.extras.object, this.selectionBox, this.hoverBox, this.routeLight, ...this.routeEnds, this.relatedBoxes, this.litBox, this.routeLine, this.routeHead, this.marker);
-    this.selectionBox.visible = this.hoverBox.visible = this.litBox.visible = this.marker.visible = this.routeLine.visible = this.routeHead.visible = false;
+    this.scene.add(sun, this.backLayer, this.edgeLayer, this.store.object, this.nodeLayer, this.startLayer, this.marks.object, this.extras.object, this.selectionBox, this.hoverBox, this.routeLight, ...this.routeEnds, this.relatedBoxes, this.litBox, this.routeLine, this.routeHead, this.marker, this.landRing);
+    this.selectionBox.visible = this.hoverBox.visible = this.litBox.visible = this.marker.visible = this.routeLine.visible = this.routeHead.visible = this.landRing.visible = false;
+    this.landRing.renderOrder = 8;
     this.routeLine.renderOrder = this.routeHead.renderOrder = 8;
     this.routeLine.frustumCulled = false;
     this.marker.add(
@@ -987,7 +1023,7 @@ export class SceneView {
 
     // Flow marker.
     const marker = frame.marker;
-    this.markerLabel = marker?.label ?? null;
+    this.markerLabel = !marker || MOTION.names === "card" ? null : MOTION.names === "pin" ? (marker.label ?? this.nameOf(marker.at)) : (marker.label ?? null);
     if (!marker) {
       this.markerState = null;
       this.chase = null;
@@ -1983,18 +2019,23 @@ export class SceneView {
    * is framed where it happens. So is every step when motion is off.
    */
   followStep(at: string, edgeKey: string | null, ends: string[]): void {
+    const cue = this.takeCue();
     const dest = this.nodes.get(at) ?? this.enclosures.get(`entity:${at}`);
     if (!dest) return;
     const state = this.markerState;
     const edge = edgeKey ? this.edges.get(edgeKey) : null;
     this.chase = null;
     this.clearRoute();
+    const mode = MOTION.camera;
+    const now = this.clock.getElapsedTime();
+    if (state && cue?.delay) state.started = now + cue.delay;
+    if (cue?.hold) return;
+    if (mode !== "today" && this.motion) return this.glide(at, dest, edge ?? null, state, cue, now);
     if (!edge || !state || state.at !== at || !this.motion) {
       this.establishing = false;
       this.frameThings(edge ? [at, ...ends] : [at], edge ? 2 : 1.7);
       return;
     }
-    const now = this.clock.getElapsedTime();
     // The reader's own viewing direction, unless the camera is still up in the last wide shot.
     if (!this.followDirection || !this.establishing) this.followDirection = this.camera.position.clone().sub(this.controls.target).normalize();
     const direction = this.followDirection.clone();
@@ -2011,7 +2052,7 @@ export class SceneView {
       if (i) length += points[i]!.distanceTo(points[i - 1]!);
     }
     state.seconds = pace.travel(length);
-    const hold = Math.max(pace.establish(), CAMERA_SECONDS + 0.15);
+    const hold = Math.max(pace.establish(), CAMERA_SECONDS + 0.15, cue?.delay ?? 0);
     // The marker waits where it sets off until the wide shot has been read.
     state.started = now + hold;
 
@@ -2021,11 +2062,102 @@ export class SceneView {
     const view = this.aim(sphere.center, raised(direction, 16), wide);
     this.establishing = true;
     this.moveCamera(view.position, view.target, true, "straight");
-    this.buildRoute(points, length, wide * 0.011);
-    this.route = { points, started: now + CAMERA_SECONDS * 0.45, until: now + hold };
+    if (MOTION.route === "today") {
+      this.buildRoute(points, length, wide * 0.011);
+      this.route = { points, started: now + CAMERA_SECONDS * 0.45, until: now + hold };
+    }
 
     // Ride, then settle: set up here, played by the render loop.
     this.chase = { distance: (near / sin) * 1.9, direction, blend: null, dest: dest.target.clone(), settle: (near / sin) * 1.5 };
+  }
+
+  /** The Stories dock's word about the stop it shows next (story/motion.ts StoryCue). */
+  cueStory(cue: StoryCue | null): void {
+    this.cue = cue;
+    // A camera told to hold still does not ease on into the last move either.
+    if (cue?.hold) this.chase = null;
+  }
+  /** Whether the next framing is to leave the camera where it is. Answering uses the word up. */
+  holding(): boolean {
+    if (!this.cue?.hold) return false;
+    this.cue = null;
+    return true;
+  }
+  /** Frame things to fill the free part of the view, from the direction the camera looks now. */
+  frameFill(ids: string[]): void {
+    this.chapterShot(ids, 1);
+  }
+  private takeCue(): StoryCue | null {
+    const cue = this.cue;
+    this.cue = null;
+    return cue;
+  }
+
+  /** The places a chapter goes, framed together in the free part of the view: a chapter's one shot. */
+  private chapterShot(ids: string[], room = 1.1): number | null {
+    const box = new THREE.Box3();
+    for (const id of ids) {
+      const record = this.nodes.get(id) ?? this.enclosures.get(`entity:${id}`);
+      if (!record) continue;
+      const half = v3(record.size).multiplyScalar(0.5);
+      box.expandByPoint(record.target.clone().sub(half)).expandByPoint(record.target.clone().add(half));
+    }
+    if (box.isEmpty()) return null;
+    const covers = { ...this.covers() };
+    covers.bottom = Math.max(covers.bottom, this.insetBottom);
+    const direction = this.followDirection ?? this.camera.position.clone().sub(this.controls.target).normalize();
+    const view = frameBox({ lo: box.min.toArray() as Vec3, hi: box.max.toArray() as Vec3, direction: direction.toArray() as Vec3, fov: this.camera.fov, width: this.host.clientWidth, height: this.host.clientHeight, covers, margin: 0.08 * room });
+    this.moveCamera(v3(view.position), v3(view.target), true, "straight");
+    return v3(view.position).distanceTo(v3(view.target));
+  }
+
+  /**
+   * The cameras that do not pull out for every hop (MOTION.camera):
+   *   glide   one shot of the chapter when it starts, then the camera slides along with the marker at one height
+   *   still   one shot of the chapter when it starts; the camera stays there, unless a stop is off the screen
+   *   follow  slides along with the marker at the height the reader left it
+   */
+  private glide(at: string, dest: { target: THREE.Vector3; size: Vec3 }, edge: EdgeRecord | null, state: MarkerState | null, cue: StoryCue | null, now: number): void {
+    const mode = MOTION.camera;
+    this.establishing = false;
+    if (!this.followDirection) this.followDirection = this.camera.position.clone().sub(this.controls.target).normalize();
+    const direction = this.followDirection.clone();
+    const sin = Math.sin((this.camera.fov * Math.PI) / 360);
+    const near = Math.max(4, Math.hypot(...dest.size) / 2);
+    let wait = 0;
+    if (cue?.chapter && cue.places?.length && mode !== "follow") {
+      const far = this.chapterShot(cue.places);
+      if (far != null) {
+        // Glide rides closer than the chapter's shot, never closer than a part is easy to see from.
+        this.glideDistance = Math.max((near / sin) * 1.6, far * 0.55);
+        wait = Math.max(pace.establish(), CAMERA_SECONDS + 0.15);
+      }
+    } else if (mode === "still" && !this.inView(at)) {
+      this.frameThings([at], 2);
+    }
+    if (state && state.at === at && edge) {
+      // The trip's length, so a long one is given time to be followed.
+      let length = 0;
+      const a = new THREE.Vector3();
+      const b = new THREE.Vector3();
+      this.pointOn(edge, 0, a);
+      for (let i = 1; i <= 24; i++) {
+        this.pointOn(edge, i / 24, b);
+        length += a.distanceTo(b);
+        a.copy(b);
+      }
+      state.seconds = pace.travel(length);
+      state.started = Math.max(state.started, now + wait);
+    }
+    if (mode === "still") return;
+    const distance = mode === "glide" ? (this.glideDistance ?? this.camera.position.distanceTo(this.controls.target)) : this.camera.position.distanceTo(this.controls.target);
+    if (!edge || !state || state.at !== at) {
+      // Nothing to ride: slide to where it happens, at the same height.
+      const view = this.aim(dest.target, direction, distance);
+      if (!cue?.chapter) this.moveCamera(view.position, view.target, true, "straight");
+      return;
+    }
+    this.chase = { distance, direction, blend: null, dest: dest.target.clone(), settle: distance };
   }
 
   /** The flow step being shown: its link, which way along it, and how far the marker has come (1 once it rests). */
@@ -2082,7 +2214,7 @@ export class SceneView {
   private routePoints: THREE.Vector3[] = [];
 
   /** A ribbon a little above a route, as triangles, in travel order. */
-  private ribbon(points: THREE.Vector3[], width: number, lift = 0.14): THREE.BufferGeometry {
+  private ribbon(points: THREE.Vector3[], width: number, lift = 0.14, dashes = 0): THREE.BufferGeometry {
     const half = Math.max(0.05, width) / 2;
     const position = new Float32Array(points.length * 6);
     const index: number[] = [];
@@ -2095,7 +2227,9 @@ export class SceneView {
       if (flat.lengthSq() > 1e-8) side.copy(flat.normalize());
       const p = points[i]!;
       position.set([p.x - side.x * half, p.y + lift, p.z - side.z * half, p.x + side.x * half, p.y + lift, p.z + side.z * half], i * 6);
-      if (i) index.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2 - 1, i * 2 + 1, i * 2);
+      // Dashed: every other stretch of the line is left out (a route still to come).
+      const gap = dashes > 0 && Math.floor(((i - 0.5) / (points.length - 1)) * dashes * 2) % 2 === 1;
+      if (i) index.push(...(gap ? [i * 2 - 2, i * 2 - 2, i * 2 - 2, i * 2 - 2, i * 2 - 2, i * 2 - 2] : [i * 2 - 2, i * 2 - 1, i * 2, i * 2 - 1, i * 2 + 1, i * 2]));
     }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.BufferAttribute(position, 3));
@@ -2104,7 +2238,9 @@ export class SceneView {
   }
 
   /** What the open story asked to have drawn: each route is a list of links, with a colour and how strong. */
-  private storyRouteWish: { links: { key: string; reversed: boolean }[]; color: string; opacity: number }[] = [];
+  private storyRouteWish: StoryRoute[] = [];
+  /** Clock seconds until which some story route is still drawing itself in. */
+  private revealUntil = 0;
   private readonly storyRoutes = new THREE.Group();
 
   /**
@@ -2112,9 +2248,27 @@ export class SceneView {
    * chapter being read, bright, and the one before it, faint. They follow the
    * links if those are routed again. An empty list takes them away.
    */
-  setStoryRoutes(routes: { links: { key: string; reversed: boolean }[]; color: string; opacity: number }[]): void {
-    this.storyRouteWish = routes;
+  setStoryRoutes(routes: StoryRoute[]): void {
+    const now = this.clock.getElapsedTime();
+    // A route that draws itself in is timed from now, once: building it again (links routed again) keeps its time.
+    const before = new Map(this.storyRouteWish.filter((r) => r.id && r.revealAt != null).map((r) => [r.id!, r.revealAt!]));
+    this.storyRouteWish = routes.map((r) => (r.reveal && r.revealAt == null ? { ...r, revealAt: (r.id ? before.get(r.id) : undefined) ?? now + (r.reveal.after ?? 0) } : r));
+    this.revealUntil = Math.max(0, ...this.storyRouteWish.map((r) => (r.reveal && r.revealAt != null ? r.revealAt + r.reveal.seconds : 0)));
     this.buildStoryRoutes();
+  }
+
+  /** Story routes that draw themselves in: each link is shown as far as the route has come. */
+  private revealStoryRoutes(t: number): void {
+    for (const child of this.storyRoutes.children) {
+      const mesh = child as THREE.Mesh;
+      const reveal = mesh.userData.reveal as { at: number; seconds: number; from: number; to: number; count: number } | undefined;
+      if (!reveal) continue;
+      const k = Math.min(1, Math.max(0, (t - reveal.at) / reveal.seconds));
+      const eased = k * k * (3 - 2 * k);
+      const shown = Math.min(1, Math.max(0, (eased - reveal.from) / Math.max(1e-6, reveal.to - reveal.from)));
+      mesh.geometry.setDrawRange(0, Math.floor(shown * reveal.count) * 6);
+      mesh.visible = shown > 0;
+    }
   }
 
   private buildStoryRoutes(): void {
@@ -2134,19 +2288,35 @@ export class SceneView {
     const width = box.isEmpty() ? 0.2 : Math.max(0.12, Math.min(0.5, box.getSize(new THREE.Vector3()).length() * 0.0018));
     for (const route of this.storyRouteWish) {
       const material = new THREE.MeshBasicMaterial({ color: route.color, transparent: true, opacity: route.opacity, depthTest: false, side: THREE.DoubleSide, forceSinglePass: true });
+      const lines: { key: string; points: THREE.Vector3[]; length: number }[] = [];
       for (const link of route.links) {
         const edge = this.edges.get(link.key);
         if (!edge) continue;
         const points: THREE.Vector3[] = [];
-        for (let i = 0; i <= 32; i++) points.push(this.pointOn(edge, link.reversed ? 1 - i / 32 : i / 32, new THREE.Vector3()));
-        const mesh = new THREE.Mesh(this.ribbon(points, width * (route.opacity < 0.5 ? 0.7 : 1), 0.1), material);
+        let length = 0;
+        for (let i = 0; i <= 32; i++) {
+          points.push(this.pointOn(edge, link.reversed ? 1 - i / 32 : i / 32, new THREE.Vector3()));
+          if (i) length += points[i]!.distanceTo(points[i - 1]!);
+        }
+        lines.push({ key: link.key, points, length });
+      }
+      const total = lines.reduce((sum, l) => sum + l.length, 0) || 1;
+      let walked = 0;
+      for (const line of lines) {
+        const mesh = new THREE.Mesh(this.ribbon(line.points, width * (route.opacity < 0.5 ? 0.7 : 1), 0.1, route.dashed ? Math.max(2, Math.round(line.length / (width * 6))) : 0), material);
         mesh.renderOrder = 7;
         mesh.frustumCulled = false;
+        if (route.reveal && route.revealAt != null) {
+          // In travel order: this link draws while the route's reveal passes from where it starts to where it ends.
+          mesh.userData.reveal = { at: route.revealAt, seconds: route.reveal.seconds, from: walked / total, to: (walked + line.length) / total, count: line.points.length - 1 };
+          walked += line.length;
+        }
         // Drawn over a link, it stands for that link: clicking it is clicking the link.
-        tag(mesh, { type: "edge", id: link.key });
+        tag(mesh, { type: "edge", id: line.key });
         this.storyRoutes.add(mesh);
       }
     }
+    this.revealStoryRoutes(this.clock.getElapsedTime());
     this.invalidate();
   }
 
@@ -2154,6 +2324,19 @@ export class SceneView {
    * Where a thing is on screen, in page pixels: the middle of its top, and about
    * how wide it looks. Null when it is not drawn or is behind the camera.
    */
+  /** Where the flow marker is on screen, in page pixels, while it is shown. */
+  markerScreen(): { x: number; y: number } | null {
+    if (!this.marker.visible || !this.markerState) return null;
+    const p = this.marker.position.clone().project(this.camera);
+    if (p.z > 1) return null;
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    return { x: rect.left + ((p.x + 1) / 2) * rect.width, y: rect.top + ((1 - p.y) / 2) * rect.height };
+  }
+
+  private nameOf(id: string): string {
+    return this.nodes.get(id)?.name ?? this.frame?.enclosures.find((e) => e.id === id)?.name ?? id;
+  }
+
   screenOf(id: string): { x: number; y: number; r: number } | null {
     const box = this.boxOf(id);
     if (!box) return null;
@@ -2513,7 +2696,7 @@ export class SceneView {
     // Ease things towards where the layout put them.
     let moving = Boolean(this.drag);
     const calm = this.motion && !this.quiet;
-    let animated = this.motion && (Boolean(this.markerState) || this.overlays.some((o) => o.active) || (calm && (this.marks.moving || [...this.starts.values()].some((s) => s.primary && !s.glass))));
+    let animated = this.motion && (Boolean(this.markerState) || this.clock.getElapsedTime() < this.revealUntil + 0.1 || this.overlays.some((o) => o.active) || (calm && (this.marks.moving || [...this.starts.values()].some((s) => s.primary && !s.glass))));
     // Only what is still on its way is visited, however much the scene holds.
     if (!this.drag) {
       for (const record of this.unsettled) {
@@ -2551,7 +2734,7 @@ export class SceneView {
         const view = this.aim(this.marker.position, chase.direction, chase.distance);
         this.controls.setView(view.position.lerpVectors(chase.blend.position, view.position.clone(), s), view.target.lerpVectors(chase.blend.target, view.target.clone(), s));
         cameraMoved = true;
-        if (t - state.started >= (state.seconds ?? 0) + 0.1) {
+        if (t - state.started >= (state.seconds ?? 0) + ARRIVE_SECONDS + 0.1) {
           // Settle: end close on the place the step happens.
           this.chase = null;
           const rest = this.aim(chase.dest, chase.direction, chase.settle);
@@ -2613,6 +2796,7 @@ export class SceneView {
     this.placeHighlight(this.litBox, this.frame?.marker?.at ?? null, 1.2, t);
     this.placeMarker(t);
     this.placeRoute(t);
+    if (t < this.revealUntil + 0.1) this.revealStoryRoutes(t);
     this.placeStarts(t);
 
     this.reachFar();
@@ -2740,7 +2924,8 @@ export class SceneView {
     if (!target) return;
     box.position.copy(target.position);
     box.scale.set(target.size[0] * grow, target.size[1] * grow, target.size[2] * grow);
-    if (t) (box.material as THREE.LineBasicMaterial).opacity = this.motion ? 0.55 + 0.45 * Math.sin(t * 4) : 1;
+    const pulse = box !== this.litBox || MOTION.land === "today";
+    if (t) (box.material as THREE.LineBasicMaterial).opacity = this.motion && pulse ? 0.55 + 0.45 * Math.sin(t * 4) : pulse ? 1 : 0.85;
   }
 
   /** The flow marker travels along the step's edge, then rests above where the step happens. */
@@ -2748,6 +2933,9 @@ export class SceneView {
     const state = this.markerState;
     const at = state ? this.boxOf(state.at) : null;
     this.marker.visible = Boolean(state && at);
+    // The comet alone carries the story (MOTION.mover "comet"): the ball stays, unseen, for the camera to ride with.
+    for (const child of this.marker.children) child.visible = MOTION.mover !== "comet";
+    this.landRing.visible = false;
     if (!state || !at || !this.markerLabel) this.pins.set(this.markerPin, "", false, false, false);
     if (!state || !at) return;
     const rest = this.scratchA.copy(at.position);
@@ -2773,7 +2961,24 @@ export class SceneView {
       this.pointOn(edge, state.reversed ? 1 - eased : eased, this.marker.position);
     } else {
       state.u = 1;
-      this.marker.position.copy(rest);
+      const after = edge && this.motion ? t - state.started - state.seconds : ARRIVE_SECONDS;
+      if (after < ARRIVE_SECONDS) {
+        const k = Math.max(0, after) / ARRIVE_SECONDS;
+        const end = this.pointOn(edge!, state.reversed ? 0 : 1, this.scratchB);
+        this.marker.position.lerpVectors(end, rest, k * k * (3 - 2 * k));
+      } else this.marker.position.copy(rest);
+      // Arriving (MOTION.land "ring"): a ring opens once on the roof, never wider than a small part.
+      const since = t - state.started - (edge && this.motion ? state.seconds : 0);
+      if (MOTION.land === "ring" && this.motion && since >= 0 && since < RING_SECONDS) {
+        const k = since / RING_SECONDS;
+        const radius = Math.min(Math.max(at.size[0], at.size[2]) * 0.6, 2.2) * (0.35 + 0.65 * (1 - (1 - k) * (1 - k)));
+        this.landRing.visible = true;
+        this.landRing.position.set(at.position.x, at.position.y + at.size[1] / 2 + 0.06, at.position.z);
+        this.landRing.scale.setScalar(Math.max(0.3, radius));
+        const material = this.landRing.material as THREE.MeshBasicMaterial;
+        material.color.set(this.theme.tokens.warn ?? "#ffc857");
+        material.opacity = 1 - k * k;
+      }
     }
     // Never smaller than a readable dot, however far the camera is.
     const size = Math.max(1, this.camera.position.distanceTo(this.marker.position) * 0.045);

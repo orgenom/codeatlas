@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { HOLD_SECONDS, pace, SPEEDS } from "../src/story/pace";
+import { MOTION } from "../src/story/motion";
+import { HOLD_SECONDS, pace, SPEEDS, TRAVEL_SECONDS } from "../src/story/pace";
 
 describe("playback pace", () => {
   it("holds each stop long enough to watch the marker arrive, at every speed", () => {
@@ -9,10 +10,19 @@ describe("playback pace", () => {
       expect(pace.hold()).toBeCloseTo(HOLD_SECONDS / speed);
       // The longest trip still ends before the next step begins.
       expect(pace.travel(1000)).toBeLessThan(pace.hold());
-      // A long trip takes longer than a short one, so the eye can follow it.
-      expect(pace.travel(20)).toBeGreaterThan(pace.travel(1));
     }
     pace.speed = before;
+  });
+
+  it("travels by the wire's length as before round 19, and in an even beat with the picks", () => {
+    const beat = MOTION.beat;
+    MOTION.beat = "today";
+    // A long trip takes longer than a short one, so the eye can follow it.
+    expect(pace.travel(20)).toBeGreaterThan(pace.travel(1));
+    MOTION.beat = "even";
+    expect(pace.travel(20)).toBeCloseTo(TRAVEL_SECONDS / pace.speed);
+    expect(pace.travel(1)).toBeCloseTo(pace.travel(20));
+    MOTION.beat = beat;
   });
 
   it("tells whoever is listening when the speed changes", () => {

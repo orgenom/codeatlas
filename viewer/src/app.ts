@@ -8,7 +8,7 @@ import { health } from "./view/health";
 import { loading, megabytes } from "./ui/loading";
 import { parseAtlas, type Problem } from "./atlas/load";
 import { mountLive } from "./live";
-import { mountStories } from "./story/dock";
+import { mountStories, storyDock } from "./story/dock";
 import { mountStructures } from "./structures";
 import { loadOverlay } from "./atlas/overlay";
 import { World } from "./atlas/world";
@@ -408,7 +408,7 @@ export class App {
       const edge = marker?.edge ? this.frame.bundles.find((b) => b.key === marker.edge) : null;
       const route = this.frame.nodes.filter((n) => !n.glass).map((n) => n.id);
       if (marker) scene.followStep(marker.at, marker.edge, edge ? [edge.a, edge.b] : []);
-      else scene.frameThings(route);
+      else if (!scene.holding()) scene.frameThings(route);
     }
     if (has("playing", "flow")) this.schedulePlay();
     if (changed) {
@@ -802,6 +802,9 @@ export class App {
       diveTo: (id) => this.scene?.diveTo(id),
       squareUp: () => this.scene?.squareUp(),
       storyRoutes: (routes) => this.scene?.setStoryRoutes(routes),
+      cueStory: (cue) => this.scene?.cueStory(cue),
+      frameFill: (ids) => this.scene?.frameFill(ids),
+      markerScreen: () => this.scene?.markerScreen() ?? null,
       screenOf: (id) => this.scene?.screenOf(id) ?? null,
       inset: (bottom) => {
         this.insetBottom = bottom;
@@ -967,6 +970,8 @@ export class App {
       loading: loading.times,
       /** Every registered layout, in Settings order: the scripts that try each one (smoke, lag) read this. */
       layouts: () => strategies.entries().map(([name, s]) => ({ name, label: s.label, mode: s.mode })),
+      /** The Stories dock on screen, for a tuner page to rehearse a chapter (story/dock.ts). */
+      stories: () => storyDock(),
       /** What Esc would put away, in order (ui/escape.ts). */
       escapes: () => openOverlays(),
       /** Look choices a layout keeps in one object (knobs.ts), by name: change in place, then `retune()`. */
