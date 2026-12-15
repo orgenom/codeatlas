@@ -234,7 +234,7 @@ Every overlay file is named `<name>.<kind>.overlay.json` (plain `<name>.overlay.
 | Field | Meaning |
 |---|---|
 | `metric_defs` | Like the atlas's own. `better` is `low` or `high`, so colour runs calm to warm the right way. `kind` is `count`, `ratio`, `duration` or `date`. `source` says where the number came from (`git`, `code`, `derived`). A def with a `formula` and no values is worked out in the viewer from other metrics, for example `churn * log2(complexity + 2)`. Formulas take `+ - * /`, brackets, numbers and `log2 log10 ln sqrt abs min max`. A missing input gives no value, and a formula that does not parse is ignored. |
-| `fact_defs`, `entities.*.facts` | Values that are words, such as `owner` (who made most of the commits). They colour like `kind` does. `--counts-only` leaves names out. |
+| `fact_defs`, `entities.*.facts` | Values that are words, such as `owner` (who made most of the commits). They colour like `kind` does, except facts whose values are people: one whose name or label says author, committer, email, person, user, login, maintainer, reviewer or assignee is never offered to colour, size or filter the map (responsibility, not surveillance; colour by Team instead). `--counts-only` leaves names out. |
 | `timeline` | `dates` (ISO, oldest first, the last is now) and `commits` per bucket. Weeks for a history under four months, then months, then quarters, at most 80 stops. |
 | `entities.*.series` | One list per metric, a value per timeline date, so the scrubber can show the number as it stood then. `null` where it was not there yet. `loc` is worked out backwards from today's lines and git's line counts. |
 | `entities.*.born` | The first commit that touched it. Before that date it is glass. Missing when it is as old as the log. |

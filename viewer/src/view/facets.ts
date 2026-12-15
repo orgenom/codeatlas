@@ -115,6 +115,19 @@ facets.register("children", {
   value: (e, world) => world.descendants(e.id).length,
 });
 
+/**
+ * Words that say a fact's values are people. Colouring, sizing or filtering the map by one person is
+ * surveillance, not responsibility, so such facts are never facets: teams and counts of people are.
+ * `codeatlas history` writes the main author as `owner`, labelled "Main author"; only the Team facet may answer to `owner`.
+ */
+const PERSON_WORDS = new Set(["author", "authors", "committer", "committers", "email", "emails", "person", "people", "user", "users", "login", "maintainer", "maintainers", "reviewer", "reviewers", "assignee", "assignees"]);
+
+/** A word-valued fact whose values name people, judged by its name and label. */
+export function personFact(world: World, name: string): boolean {
+  const words = `${name} ${world.factDefs.get(name)?.label ?? ""}`.toLowerCase().split(/[^a-z]+/);
+  return words.some((w) => PERSON_WORDS.has(w));
+}
+
 type Def = { label?: string; unit?: string | null; description?: string | null; better?: "low" | "high" | null; source?: string | null; formula?: string | null };
 
 /** A facet by name: a registered one, a metric the atlas or an overlay carries, a derived metric, or a word-valued fact. */
@@ -153,7 +166,7 @@ export function facet(world: World, name: string): Facet | null {
     };
   }
   const fact = world.factDefs.get(name);
-  if (fact || [...world.facts.values()].some((f) => name in f)) {
+  if ((fact || [...world.facts.values()].some((f) => name in f)) && !personFact(world, name)) {
     return {
       label: fact?.label ?? name,
       kind: "category",
@@ -171,8 +184,8 @@ export function facetNames(world: World): string[] {
   for (const e of world.entities.values()) for (const name of Object.keys(e.raw.metrics ?? {})) metrics.add(name);
   const defs = (world.root?.atlas.metric_defs ?? {}) as Record<string, Def>;
   for (const [name, def] of Object.entries(defs)) if (def.formula && !metrics.has(name) && facet(world, name)) metrics.add(name);
-  for (const name of world.factDefs.keys()) metrics.add(name);
-  for (const f of world.facts.values()) for (const name of Object.keys(f)) metrics.add(name);
+  for (const name of world.factDefs.keys()) if (!personFact(world, name)) metrics.add(name);
+  for (const f of world.facts.values()) for (const name of Object.keys(f)) if (!personFact(world, name)) metrics.add(name);
   return [...metrics, ...facets.names().filter((n) => !metrics.has(n))];
 }
 

@@ -5,6 +5,7 @@ They moved together for 0.2.0. The 0.2.0 tools were never published, so the firs
 
 ## Unreleased
 
+- **No colouring or filtering by a person** (round 22). An overlay's word fact whose values are people (the history's "Main author", or any fact named or labelled author, committer, email, user and the like) is no longer a facet; the main author had only been hidden because the Team facet shares its name `owner`. Teams and counts of people still colour. Test in viewer/tests/person-facts.test.ts.
 - **Text on filled buttons reads in the light theme, and an answer names a contact once** (round 22). The role ask's primary button had a fixed dark text on the light accent (4.06:1); filled buttons now use `--ui-accent-ink`, white in the light theme (4.75:1). "Who owns…?" said "Ask: @team, @team" when a team's contact was its own handle; viewer and `codeatlas ask` both.
 - **The factory's held plan follows the small-map knobs** (round 22). Its cache key left out `SMALL`, which its flow plan lays boards out with, so a tuner change to them kept the old plan. Test in viewer/tests/factory-held-key.test.ts.
 - **Colour by Tests or Notes no longer paints the best-covered parts as trouble** (round 22). Both lacked a "which way is good", so the most-tested and best-explained areas came out red and untested ones calm. They, and Source pointers, now put the warm end on the low side; every built-in number's direction is listed on purpose in viewer/tests/facet-direction.test.ts.
