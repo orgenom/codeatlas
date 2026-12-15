@@ -27,7 +27,7 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: var(--muted);
+  background: var(--ui-muted);
 }
 .live-dot.is-live i {
   background: var(--good);
@@ -39,7 +39,7 @@
   background: var(--warn);
 }
 .live-dot.is-snapshot i {
-  background: var(--accent-1);
+  background: var(--ui-accent);
 }
 .live-dot.is-hidden {
   opacity: 0.55;
@@ -48,11 +48,11 @@
   display: inline-flex;
 }
 .live-bar .segmented .is-on {
-  background: color-mix(in srgb, var(--accent-1) 28%, transparent);
+  background: color-mix(in srgb, var(--ui-accent) 28%, transparent);
 }
 .live-scrub {
   width: 140px;
-  accent-color: var(--accent-1);
+  accent-color: var(--ui-accent);
 }
 .live-at {
   min-width: 64px;
@@ -98,7 +98,7 @@
   font-variant-numeric: tabular-nums;
 }
 .live-unplaced-row .kind {
-  color: var(--muted);
+  color: var(--ui-muted);
 }
 .live-unplaced-row .name {
   overflow: hidden;
@@ -109,7 +109,7 @@
   display: flex;
   flex-direction: column;
   padding: 4px 0;
-  border-bottom: 1px solid var(--panel-border);
+  border-bottom: 1px solid var(--ui-border);
 }
 .live-source.is-error strong {
   color: var(--bad);
@@ -127,11 +127,11 @@
 }
 .live-table th:first-child {
   text-align: left;
-  color: var(--muted);
+  color: var(--ui-muted);
   font-weight: normal;
 }
 .live-table .is-current {
-  background: color-mix(in srgb, var(--accent-1) 14%, transparent);
+  background: color-mix(in srgb, var(--ui-accent) 14%, transparent);
 }
 .live-issue {
   border-left: 3px solid var(--bad);
@@ -163,7 +163,7 @@
   gap: 6px;
 }
 .live-log .level {
-  color: var(--muted);
+  color: var(--ui-muted);
   text-transform: uppercase;
   font-size: 10px;
   padding-top: 1px;
@@ -197,7 +197,7 @@
 .live-section h4 {
   margin-top: 6px;
   font-size: 12px;
-  color: var(--muted);
+  color: var(--ui-muted);
 }
 
 /* Simulated traffic: a different colour all along the bar, so made-up data is never taken for real. */
@@ -259,7 +259,7 @@
   padding: 4px 10px;
   border: 0;
   background: none;
-  color: var(--ink);
+  color: var(--ui-ink);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -268,7 +268,7 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: var(--muted);
+  background: var(--ui-muted);
 }
 .live-pill.is-live i {
   background: var(--good);

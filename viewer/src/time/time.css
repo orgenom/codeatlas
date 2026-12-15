@@ -30,7 +30,7 @@
 }
 .time-strip .segmented .is-on,
 .time-strip button.is-on {
-  background: color-mix(in srgb, var(--accent-1) 28%, transparent);
+  background: color-mix(in srgb, var(--ui-accent) 28%, transparent);
 }
 .time-play {
   min-width: 30px;
@@ -43,11 +43,11 @@
   height: 40px;
   cursor: pointer;
   touch-action: none;
-  border-radius: 6px;
+  border-radius: calc(6px * var(--ui-round));
   outline: none;
 }
 .time-track:focus-visible:not(.by-pointer) {
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-1) 60%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ui-accent) 60%, transparent);
 }
 .time-track.is-dragging {
   cursor: grabbing;
@@ -60,8 +60,8 @@
   right: 0;
   bottom: 6px;
   height: 4px;
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--muted) 35%, transparent);
+  border-radius: calc(2px * var(--ui-round));
+  background: color-mix(in srgb, var(--ui-muted) 35%, transparent);
 }
 
 .time-bars {
@@ -77,23 +77,23 @@
   min-width: 2px;
   display: flex;
   align-items: flex-end;
-  border-radius: 3px;
+  border-radius: calc(3px * var(--ui-round));
 }
 .time-bar > i {
   display: block;
   width: 100%;
-  border-radius: 2px 2px 0 0;
-  background: color-mix(in srgb, var(--accent-1) 55%, transparent);
+  border-radius: calc(2px * var(--ui-round)) calc(2px * var(--ui-round)) 0 0;
+  background: color-mix(in srgb, var(--ui-accent) 55%, transparent);
   transition: background-color 120ms;
 }
 .time-bar.is-later > i {
-  background: color-mix(in srgb, var(--muted) 30%, transparent);
+  background: color-mix(in srgb, var(--ui-muted) 30%, transparent);
 }
 .time-bar.is-on {
-  background: color-mix(in srgb, var(--accent-1) 14%, transparent);
+  background: color-mix(in srgb, var(--ui-accent) 14%, transparent);
 }
 .time-bar.is-on > i {
-  background: var(--accent-1);
+  background: var(--ui-accent);
 }
 .time-track:hover .time-bar:hover > i {
   filter: brightness(1.25);
@@ -106,8 +106,8 @@
   bottom: 0;
   width: 2px;
   margin-left: -1px;
-  background: var(--ink);
-  border-radius: 1px;
+  background: var(--ui-ink);
+  border-radius: calc(1px * var(--ui-round));
   pointer-events: none;
   transition: left 90ms ease-out;
 }
@@ -123,8 +123,8 @@
   height: 10px;
   margin-left: -5px;
   border-radius: 50%;
-  background: var(--ink);
-  box-shadow: 0 0 0 2px var(--accent-1);
+  background: var(--ui-ink);
+  box-shadow: 0 0 0 2px var(--ui-accent);
 }
 
 .time-tip {
@@ -132,10 +132,10 @@
   bottom: calc(100% + 8px);
   transform: translateX(-50%);
   padding: 3px 8px;
-  border-radius: 6px;
-  background: linear-gradient(var(--panel), var(--panel)), var(--bg);
-  border: 1px solid var(--panel-border);
-  color: var(--ink);
+  border-radius: calc(6px * var(--ui-round));
+  background: linear-gradient(var(--ui-panel), var(--ui-panel)), var(--ui-bg);
+  border: 1px solid var(--ui-border);
+  color: var(--ui-ink);
   white-space: nowrap;
   font-size: 12px;
   pointer-events: none;
