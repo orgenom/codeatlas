@@ -34,7 +34,7 @@ export function own(p: Params, ctx: BuildContext, color = str(p, "color", "#8888
 
 /** A fixed material that still fades with its owner. */
 export function plain(p: Params, ctx: BuildContext, color: string, glow = 0): Finish {
-  return ctx.finish("solid", color, num(p, "opacity", 1), glow);
+  return ctx.finish(color === STEEL || color === STEEL_DARK ? "metal" : "solid", color, num(p, "opacity", 1), glow);
 }
 
 /** The body colour: steel tinted towards the part's colour (`safety`), or the colour itself. */
