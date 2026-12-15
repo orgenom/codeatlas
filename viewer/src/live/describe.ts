@@ -461,7 +461,7 @@ panelSections.register(
       n && n.count > 0 && signal("Calls", liveSeries(api, id, (x) => x.rate), fmtRate(n.rate)),
       n && n.count > 0 && signal("Failing", liveSeries(api, id, (x) => (x.count ? x.errors * 100 : null)), fmtShare(n.errors), n.errors > (live.shown.error_threshold ?? 0.01) ? "var(--bad)" : "var(--good)"),
       n?.p95 != null && signal("Slowest 5%", liveSeries(api, id, (x) => x.p95), fmtMs(n.p95), "var(--accent-2)"),
-      n && signal("Log lines", liveSeries(api, id, (x) => x.logs[0] + x.logs[1] + x.logs[2]), `${logCount}${n.logs[2] ? `, ${n.logs[2]} errors` : ""}`, "var(--muted)"),
+      n && signal("Log lines", liveSeries(api, id, (x) => x.logs[0] + x.logs[1] + x.logs[2]), `${logCount}${n.logs[2] ? `, ${n.logs[2]} errors` : ""}`, "var(--ui-muted)"),
       (() => {
         const rows = partRows(live.shown!, id, live.window);
         return rows.length ? h("div", { class: "live-rows" }, rows.map((r) => h("p", {}, h("span", { class: "hint" }, r.label), " ", r.value))) : null;
