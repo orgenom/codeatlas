@@ -13,13 +13,14 @@
 import { strategies, type Fitting } from "../layout/types";
 import { shapes } from "../shapes/types";
 import { skins } from "../style/skins";
-import { backplane, board, card, chassis, FINGER, shield, titleBlock, zone } from "./boards";
-import { cutBoard, packRects, type Rect } from "./cut";
-import { floorplan } from "./floorplan";
+import { backplane, board, card, chassis, FINGER, POUR, shield, titleBlock, zone } from "./boards";
+import { CHASSIS } from "./chassis";
+import { CUT, cutBoard, packRects, type Rect } from "./cut";
+import { floorplan, PLAN } from "./floorplan";
 import { layoutSmall } from "./footprint";
 import { cell, crystal, glasslid, header, jack, led, lid, memory, module, rail, rom, smd, standee } from "./parts";
 import "./decap";
-import "./marking";
+import { MARK } from "./marking";
 import "./seam";
 import "./router";
 import { finishedChip, ROLE_PARTS } from "./roles";
@@ -27,7 +28,7 @@ import { circuitSkin } from "./skin";
 import { SMALL } from "./small";
 import { knobs } from "../knobs";
 import { VARIETY } from "./variety";
-import { trace } from "./trace";
+import { FEEDBACK, trace, TRACE } from "./trace";
 
 shapes
   .register("chip", finishedChip)
@@ -60,6 +61,16 @@ skins.register("circuit", circuitSkin);
 // (circuit/small.ts): the tuner page drives both through the knobs registry.
 knobs.register("circuit-variety", VARIETY as unknown as Record<string, unknown>);
 knobs.register("circuit-small", SMALL as unknown as Record<string, unknown>);
+// The numbers behind the board's shape and print, so the tuner page can try them on a real map. Each is read
+// where it is used, so a change shows on the next retune (`retune()`, or `restyle()` for what a builder reads).
+knobs.register("circuit-chassis", CHASSIS);
+knobs.register("circuit-cut", CUT);
+knobs.register("circuit-plan", PLAN);
+knobs.register("circuit-trace", TRACE);
+knobs.register("circuit-feedback", FEEDBACK);
+knobs.register("circuit-mark", MARK);
+knobs.register("circuit-pour", POUR);
+knobs.register("circuit-finger", FINGER);
 
 /** A board's look with its cut, kept per look it was made from. */
 const cutLooks = new WeakMap<object, { cut: string; look: Fitting["enclosures"][number]["look"] }>();

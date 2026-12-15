@@ -28,7 +28,9 @@ import { treeOf } from "../view/layoutInput";
 import { railRule } from "../view/rails";
 import { pcb } from "./arrange";
 import { planOf } from "./floorplan";
+import { CHASSIS } from "./chassis";
 import { SMALL } from "./small";
+import { VARIETY } from "./variety";
 
 /** The small-map layout: boards and zones by the board arrangement, an order the atlas gave kept as a row. */
 export function layoutSmall(input: LayoutInput, gap = SMALL.gap): Placement {
@@ -51,9 +53,20 @@ const held = heldPlans();
  * map (the floorplan decides there), when `SMALL.hold` is off, and while it is being worked out.
  * `dress` is the skin's own way of drawing a thing: sizes are measured on the parts as drawn.
  */
+const themes = new WeakMap<object, number>();
+let themeCount = 0;
+/** A number per theme object: a new theme (or the same one with an atlas's own colours) is a new number. */
+function themeId(theme: object): number {
+  let id = themes.get(theme);
+  if (id == null) themes.set(theme, (id = ++themeCount));
+  return id;
+}
+
 export function footprints(world: World, dress: Dress): Footprints | null {
   if (!SMALL.hold) return null;
-  const key = `${world.entities.size}|${railRule()}|${JSON.stringify(SMALL)}`;
+  // Every knob that changes a part's size or a board's placing is in the key, so a tuner page's change is measured
+  // again; so is the theme, whose colours the miniatures under a closed lid are painted in.
+  const key = `${world.entities.size}|${railRule()}|${themeId(world.theme)}|${JSON.stringify(SMALL)}|${JSON.stringify(VARIETY)}|${JSON.stringify(CHASSIS)}`;
   return held.footprints(world, key, () => (planOf(treeOf(world)) ? null : measureOpen(world, layoutSmall, dress)));
 }
 

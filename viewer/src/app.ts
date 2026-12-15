@@ -16,7 +16,7 @@ import { loadOverlay } from "./atlas/overlay";
 import { World } from "./atlas/world";
 import { dropped, overlayName, type AtlasFile, type Host, type OverlayFile } from "./host";
 import "./xray";
-import { mountTeam } from "./team";
+import { applyLens, lensesOf, mountTeam } from "./team";
 import "./layout/strategies";
 import { clearPins, emptySidecar, LAYOUTS_VERSION, pinCount, pinsFor, readSidecar, savedLayout, setPin, type Sidecar } from "./layout/sidecar";
 import { strategies } from "./layout/types";
@@ -51,6 +51,12 @@ import { treeOf } from "./view/layoutInput";
 import { readCovers } from "./ui/covers";
 import { lookByHand, useLayoutLook } from "./scene/look";
 import { later, notLater } from "./ui/later";
+import { DEFAULT_FIT } from "./scene/framing";
+import { frameSignature } from "./view/signature";
+
+// How Fit frames the map (scene/framing.ts), so the tuner page can try another tilt or margin. The scene reads
+// this object each time it fits, so a change shows on the next Fit and never moves the camera by itself.
+knobs.register("fit", DEFAULT_FIT as unknown as Record<string, unknown>);
 
 /** Seconds each step stays up during autoplay. Slow on purpose: the point is to follow along. */
 /** View state keys that are saved with the sidecar because they are preferences, not a place. */
@@ -266,6 +272,7 @@ export class App {
         this.chrome.toast(message);
       },
     }, { camera: state.camera, quality: state.quality });
+    this.scene.fitStyle = DEFAULT_FIT;
     // A click puts the card away (chrome.ts); turning and zooming keep it beside its spot (part card pick 12C).
     this.scene.onDrawn(() => this.chrome.follow());
     this.scene.setMotion(state.motion);
@@ -508,7 +515,11 @@ export class App {
     }, Math.max(pace.hold(), (this.scene?.arrival() ?? 0) + pace.read()) * 1000);
   }
 
+  /** Set by a tuner page (`debug().holdSaves()`): what it tries on the frame is never written beside the atlas. */
+  private savesHeld = false;
+
   private saveSidecar(): void {
+    if (this.savesHeld) return;
     const state = this.store!.state;
     this.sidecar.view = { ...Object.fromEntries(PREFERENCES.map((k) => [k, state[k]])), hide: [...state.hide], cameras: CAMERAS_VERSION, layouts: LAYOUTS_VERSION };
     window.clearTimeout(this.saveTimer);
@@ -1076,6 +1087,70 @@ export class App {
         } finally {
           this.retuning = false;
         }
+      },
+      /** A fingerprint of what the frame on screen draws (view/signature.ts), or null before a map is open. */
+      signature: () => (this.frame ? frameSignature(this.frame) : null),
+      /**
+       * The fingerprint of the frame the knobs would give, without drawing it: `set` changes knobs in place, a
+       * frame is composed aside (its own layout cache, routed here and now), then `reset` puts them back. The
+       * scene, the camera and the frame on screen are left as they were.
+       */
+      probe: (set: () => void, reset: () => void) => {
+        const { world, store } = this;
+        if (!world || !store) return null;
+        world.revision++;
+        try {
+          set();
+          const options = this.composeOptions(world, store.state);
+          return frameSignature(compose(world, store.state, { ...options, cache: { version: -1 }, later: undefined }));
+        } finally {
+          reset();
+          world.revision++;
+        }
+      },
+      /** Nothing is still easing into place, compiling, flying or waiting for routes: a picture now is the picture. */
+      settled: () => {
+        const scene = this.scene as unknown as { unsettled?: Set<unknown>; cameraMove?: unknown; compiling?: unknown } | null;
+        if (!scene || !this.frame) return false;
+        return !this.frame.routesPending && !scene.cameraMove && !scene.compiling && !(scene.unsettled?.size ?? 0);
+      },
+      /** How deep the map opens (view/visible.ts): the number of levels and the one on screen. */
+      depth: () => {
+        if (!this.world || !this.store) return null;
+        const at = openLevel(this.world, this.store.state.open);
+        const level = openToLevel(this.world, at);
+        const open = this.store.state.open;
+        // `exact`: what is open is that level and nothing more (the opening view may open more than a level).
+        return { levels: levels(this.world), at, exact: level.size === open.size && [...open].every((id) => level.has(id)) };
+      },
+      /** Open the map to a level without moving the camera, as a tuner page's situation does. */
+      openTo: (level: number) => {
+        if (!this.world || !this.store) return;
+        this.store.set({ open: openToLevel(this.world, level), tierCap: null });
+        this.store.flush();
+      },
+      /** The viewer roles (team/lens.ts) this map offers, for a page that frames it in embed mode. */
+      lenses: () => (this.api ? [...lensesOf(this.api).values()].map((lens) => ({ id: lens.id, name: lens.name })) : []),
+      /** Look through a role's lens, or none, without remembering it in this browser as the reader's own pick. */
+      lens: (id: string | null) => {
+        if (!this.api) return;
+        let kept: string | null = null;
+        try {
+          kept = localStorage.getItem("codeatlas.role");
+        } catch {
+          // Storage may be off.
+        }
+        applyLens(this.api, id);
+        try {
+          if (kept == null) localStorage.removeItem("codeatlas.role");
+          else localStorage.setItem("codeatlas.role", kept);
+        } catch {
+          // As above.
+        }
+      },
+      /** A tuner page drives this frame: keep its layout and theme switches out of the file beside the atlas. */
+      holdSaves: () => {
+        this.savesHeld = true;
       },
     };
   }

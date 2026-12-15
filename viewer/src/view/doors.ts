@@ -20,6 +20,7 @@
 // This is a reading, not a fact from the atlas: the link's own record, its
 // evidence and what the details panel says are unchanged.
 import type { World } from "../atlas/world";
+import { knobs } from "../knobs";
 import { isAside } from "./aside";
 import type { Visible } from "./visible";
 
@@ -29,6 +30,7 @@ export const DOORS = {
   /** Kinds a door is preferred from when several children qualify. */
   kinds: new Set(["interface", "api", "endpoint", "entrypoint"]),
 };
+knobs.register("doors", DOORS);
 
 interface Door {
   in: string | null;

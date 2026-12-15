@@ -4,12 +4,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark" />
-    <title>Variety tuner · CodeAtlas</title>
+    <title>Tuner · CodeAtlas</title>
   </head>
   <body>
-    <div id="tuner" class="app">
+    <div id="tuner" class="tuner">
       <!-- Shown until the page's script runs. Opened as a file from disk, the browser blocks the script. -->
-      <div id="tuner-unserved" style="max-width: 36rem; margin: 18vh auto; padding: 0 1.5rem; font: 15px/1.5 system-ui, sans-serif; color: #dfe6f3">
+      <div id="tuner-unserved" style="grid-column: 1 / -1; max-width: 36rem; margin: 18vh auto; padding: 0 1.5rem; font: 15px/1.5 system-ui, sans-serif; color: #dfe6f3">
         <h1 style="font-size: 20px">The tuner has not started</h1>
         <p>This page has to be served by CodeAtlas with a map to tune. It does not work opened as a file.</p>
         <p>Run <code>codeatlas view &lt;your&gt;.atlas.json --page tuner</code>, or open <code>/tuner.html</code> on the address a running <code>codeatlas view</code> prints.</p>

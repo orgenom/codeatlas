@@ -89,7 +89,7 @@ export interface Plan {
   share: number;
 }
 
-const plans = new WeakMap<Tree, { stamp: number; plan: Plan | null }>();
+const plans = new WeakMap<Tree, { stamp: string; plan: Plan | null }>();
 
 /** From this many look-alike loose parts in one container, they stand together as an array. */
 export const ARRAY_FROM = 8;
@@ -365,7 +365,8 @@ function spineOf(items: Item[], near: readonly Affinity[]): Item | null {
 /** The plan for a whole tree, or null when it is small enough for the line arrangement. Worked out once per tree. */
 export function planOf(tree: Tree, knobs = PLAN): Plan | null {
   const kept = plans.get(tree);
-  const stamp = tree.roots.length;
+  // The knobs are in the stamp, so a tuner page's change to `PLAN` plans the board again.
+  const stamp = `${tree.roots.length}|${JSON.stringify(PLAN)}`;
   if (kept && kept.stamp === stamp && knobs === PLAN) return kept.plan;
   const parts = new Map<string, number>();
   const loose = new Map<string, string[]>();

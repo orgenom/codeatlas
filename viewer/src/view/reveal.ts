@@ -7,6 +7,7 @@
 // it adds, so a level that adds one part goes by quickly, and a level that adds nothing is skipped.
 // The app (app.ts) runs the steps and stops them at the reader's first touch.
 import type { World } from "../atlas/world";
+import { knobs } from "../knobs";
 import { levelNames } from "./visible";
 
 export const REVEAL = {
@@ -17,6 +18,7 @@ export const REVEAL = {
   /** The shortest a step can be, however little it adds. */
   shortest: 0.3,
 };
+knobs.register("reveal", REVEAL);
 
 export interface RevealStep {
   /** The explode level this step opens to (view/visible.ts openToLevel). */
