@@ -22,6 +22,9 @@ anything ambiguous is left out. What it finds:
               names a server's spans get, ``<package>.<Service>/*``, on the code that
               registers or extends a service a .proto file declares
     service   OTEL_SERVICE_NAME and service.name set in code or config
+    hosts     a quoted https:// URL in code or config, on the outside service it
+              names (a word of the host is a word of the service's name), else on
+              the only outside service the code that holds it links to
 """
 
 from __future__ import annotations
@@ -303,6 +306,54 @@ def scan_text(text: str, suffix: str, relative: str) -> list[tuple[str, str, int
     return found
 
 
+#: A quoted URL's host: ``"https://api.stripe.com/v1"`` gives ``api.stripe.com``.
+_URL_HOST = re.compile(
+    r"""["'`]https?://(?P<h>[A-Za-z0-9][A-Za-z0-9.-]*\.[A-Za-z]{2,})(?::\d+)?[/"'`?]"""
+)
+#: Hosts a URL names that are not services the code calls: documentation, schemas, examples.
+_NOT_SERVICES = re.compile(
+    r"(^|\.)(localhost|example\.(com|org|net)|w3\.org|json-schema\.org|schema\.org|"
+    r"opensource\.org|apache\.org|mozilla\.org|github\.com|githubusercontent\.com|"
+    r"opentelemetry\.io|readthedocs\.io|wikipedia\.org|svc\.cluster\.local)$",
+    re.IGNORECASE,
+)
+#: Words of a host that say nothing about whose it is.
+_HOST_NOISE = frozenset({
+    "www", "api", "apis", "com", "org", "net", "io", "dev", "app", "cloud", "v1", "v2", "eu", "us",
+    "global", "prod", "service", "services", "gateway",
+})  # fmt: skip
+
+
+def scan_hosts(text: str) -> list[tuple[str, int]]:
+    """``(host, line)`` for each quoted https URL in the text that could be a service."""
+    out = []
+    for m in _URL_HOST.finditer(text):
+        host = m.group("h").lower()
+        if not _NOT_SERVICES.search(host):
+            out.append((host, text.count("\n", 0, m.start()) + 1))
+    return out
+
+
+def _words(text: str) -> set[str]:
+    return {w for w in re.split(r"[^a-z0-9]+", text.lower()) if len(w) >= 3}
+
+
+def host_owner(
+    host: str, caller: str | None, outside: dict[str, set[str]], links: dict[str, set[str]]
+) -> str | None:
+    """The outside service a host belongs to: the one whose name it carries, else the only one
+    the code that holds the URL (or what holds that code) links to."""
+    words = _words(host.replace(".", " ")) - _HOST_NOISE
+    named = [ident for ident, names in outside.items() if names & words]
+    if len(named) == 1:
+        return named[0]
+    if caller:
+        reached = {t for t in links.get(caller, set()) if t in outside}
+        if len(reached) == 1:
+            return next(iter(reached))
+    return None
+
+
 def _read(path: Path) -> str:
     try:
         return path.read_text(encoding="utf-8", errors="replace")
@@ -317,6 +368,20 @@ def collect(atlas: dict[str, Any], roots: dict[str, Path]) -> dict[str, dict[str
     evidence: dict[str, list[str]] = defaultdict(list)
     controller_prefix: dict[str, str] = {}
     stems: dict[tuple[str, str], dict[str, set[str]]] = defaultdict(dict)
+    outside = {
+        e["id"]: _words(
+            " ".join(
+                [e["id"].rsplit("/", 1)[-1], str(e.get("name", "")), *map(str, e.get("tech") or [])]
+            )
+        )
+        for e in atlas.get("entities", [])
+        if e.get("kind") == "external_service"
+    }
+    links: dict[str, set[str]] = defaultdict(set)
+    for rel in atlas.get("relationships", []):
+        if rel.get("from") and rel.get("to"):
+            for at in [rel["from"], *resolver.ancestors(rel["from"])]:
+                links[at].add(rel["to"])
     for source, root in roots.items():
         listed = files(root)
         py_prefix = pyroutes.prefixes(
@@ -332,6 +397,12 @@ def collect(atlas: dict[str, Any], roots: dict[str, Path]) -> dict[str, dict[str
             except OSError:
                 continue
             found = scan_text(text, path.suffix, relative)
+            if outside and (path.suffix in CODE or path.suffix in CONFIG):
+                for host, line in scan_hosts(text):
+                    owner = host_owner(host, resolver.by_path(relative, None, line), outside, links)
+                    if owner:
+                        hints[owner]["hosts"].add(host)
+                        evidence[owner].append(f"{source}:{relative}:{line} host {host}")
             if path.suffix in CODE:
                 found += [("route", r, 1) for r in next_routes(relative, text)]
                 found += [("span", glob, line) for glob, line in grpc_servers(text, declared)]
@@ -383,7 +454,7 @@ def collect(atlas: dict[str, Any], roots: dict[str, Path]) -> dict[str, dict[str
     out: dict[str, dict[str, Any]] = {}
     for entity, kinds in hints.items():
         runtime: dict[str, Any] = {}
-        for key in ("loggers", "routes", "spans"):
+        for key in ("loggers", "routes", "spans", "hosts"):
             if kinds.get(key):
                 runtime[key] = sorted(kinds[key])
         services = sorted(kinds.get("service", set()))

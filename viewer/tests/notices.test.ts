@@ -1,0 +1,29 @@
+// Licence notices for the packages the viewer bundles (notices.ts).
+import { join, sep } from "node:path";
+import { describe, expect, it } from "vitest";
+import { noticesText, packageRoot } from "../notices";
+
+const modules = join(import.meta.dirname, "..", "node_modules");
+
+describe("packageRoot", () => {
+  it("finds the package a bundled module came from", () => {
+    expect(packageRoot(join(modules, "three", "build", "three.module.js"))).toBe(join(modules, "three"));
+    expect(packageRoot(`${sep}x${sep}node_modules${sep}@scope${sep}pkg${sep}lib${sep}a.js`)).toBe(
+      `${sep}x${sep}node_modules${sep}@scope${sep}pkg`,
+    );
+  });
+
+  it("leaves the viewer's own code out", () => {
+    expect(packageRoot(join(import.meta.dirname, "..", "src", "main.ts"))).toBeNull();
+  });
+});
+
+describe("noticesText", () => {
+  it("carries each package's name, version, licence and its own text", () => {
+    const text = noticesText([join(modules, "three"), join(modules, "fast-uri"), join(modules, "three")]);
+    expect(text.match(/^three \S+ \(MIT\)$/gm)).toHaveLength(1);
+    expect(text).toMatch(/^fast-uri \S+ \(BSD-3-Clause\)$/m);
+    expect(text).toContain("three.js authors");
+    expect(text.indexOf("fast-uri")).toBeLessThan(text.indexOf("three "));
+  });
+});

@@ -1,4 +1,4 @@
-// Esc puts away what is on top, one thing per press (Chris: hiding an overlay is as
+// Esc puts away what is on top, one thing per press (rule: hiding an overlay is as
 // easy as bringing it up).
 //
 // Everything that can be opened over or beside the map registers here: the card and

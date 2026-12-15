@@ -1,5 +1,5 @@
 // The factory's twins of the circuit's role parts (shape library round 21,
-// Chris's factory picks). Each reads the same params as its circuit twin in
+// the review's factory picks). Each reads the same params as its circuit twin in
 // circuit/roles.ts (same data, same facts drawn) and is made from the
 // factory's own kit: painted steel, safety yellow, concrete, stack-light
 // lamps. Moving parts use the same motion hook (`moves`), so live traffic
@@ -419,7 +419,7 @@ export const f_trigger: NodeShape = {
 };
 
 /**
- * The machine, finished (Chris's pick C, polished with a date code): chamfer strips on its corners, a yellow guard
+ * The machine, finished (the review's pick C, polished with a date code): chamfer strips on its corners, a yellow guard
  * edge along its top, and a nameplate on its front with the date code of its last change (`date`, from a history
  * overlay) and a lamp that ages from green to grey (`age`). The name itself is printed by factory/signs.ts.
  */
@@ -454,7 +454,7 @@ export const FACTORY_ROLE_PARTS: Record<string, NodeShape> = {
 };
 
 /**
- * The factory twin of each circuit role part, by Chris's factory picks: the same as the circuit's except telemetry
+ * The factory twin of each circuit role part, by the review's factory picks: the same as the circuit's except telemetry
  * (a panel meter, C), vendored (a bought-in module in a shipping container, B), sensitive (a strong room, C) and
  * generated (a stamping press that says what it is made from, B).
  */

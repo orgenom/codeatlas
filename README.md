@@ -4,6 +4,8 @@ CodeAtlas turns a codebase into an interactive 3D map in the browser.
 An LLM agent explores the code and writes an **atlas**, a versioned JSON description of what is there, how it connects, why it exists and how it behaves.
 A Three.js viewer renders any valid atlas.
 
+![CodeAtlas mapping its own repository: areas of the code as buildings on a board, wired by their dependencies](docs/images/overview.jpg)
+
 ## Try it
 
 No programming needed. You get an example map to look around in.
@@ -22,7 +24,7 @@ Then your browser opens with the map. Keep the window open while you look; close
 Download the `.whl` file from the [Releases page](../../releases/latest), then in a terminal:
 
 ```
-uv tool install ./codeatlas-0.2.0-py3-none-any.whl
+uv tool install ./codeatlas-0.3.0-py3-none-any.whl
 codeatlas demo
 ```
 
@@ -66,6 +68,8 @@ More in [the exploration skill](docs/skill.md).
 ## Develop
 
 You need [uv](https://docs.astral.sh/uv/) and, for the viewer, Node 22.
+The repository uses SHA-256 object names, so cloning it needs Git 2.29 or newer, and some Git tools cannot open it yet.
+To contribute, see [CONTRIBUTING.md](CONTRIBUTING.md); to report a security problem, [SECURITY.md](SECURITY.md).
 
 ```powershell
 uv sync
@@ -99,7 +103,7 @@ Only the smoke check needs Playwright with Chromium, once per machine: `npm inst
 ### Releases
 
 Pushing a tag `v<version>` (the version in `pyproject.toml`) runs `.github/workflows/release.yml`.
-It builds the viewer, then the wheel (which carries the built viewer, so users need no Node) and the sdist, and publishes them with `CodeAtlas-windows.zip`: the wheel, [`CodeAtlas.cmd`](launch/README.md) and a short note.
+It builds the viewer, then the wheel (which carries the built viewer, so users need no Node) and the sdist, and publishes them with `CodeAtlas-windows.zip`: the wheel, [`CodeAtlas.cmd`](launch/README.md), a short note and the licences.
 To build the same files locally:
 
 ```powershell
@@ -107,7 +111,8 @@ cd viewer; npm ci; npm run build; cd ..
 uv build                                  # dist/codeatlas-<version>-py3-none-any.whl and .tar.gz
 ```
 
-The zip is the wheel plus `launch/CodeAtlas.cmd` and `launch/READ ME FIRST.txt`; see [launch/README.md](launch/README.md).
+The zip is the wheel plus `launch/CodeAtlas.cmd`, `launch/READ ME FIRST.txt`, `LICENSE` and `viewer/dist/THIRD_PARTY_LICENSES.txt`; see [launch/README.md](launch/README.md).
+The viewer build writes `THIRD_PARTY_LICENSES.txt` (and a comment at the top of the one-file page) from the npm packages it bundles (`viewer/notices.ts`), so their licence notices travel with every copy.
 
 ## The idea in one screen
 

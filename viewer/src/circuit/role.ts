@@ -28,10 +28,10 @@ export const ROLES: Record<string, string> = {
   scheduler: "role-relay",
   telemetry: "role-bargraph",
 };
-/** Sensitivity tags drawn on the part, and the part that draws them (Chris's pick: D, the secure chip). */
+/** Sensitivity tags drawn on the part, and the part that draws them (the review's pick: D, the secure chip). */
 export const SENSITIVE = { tags: ["secret", "payment", "pii", "public-api"], part: "role-secure" };
 /**
- * How work comes in, to the entry part that shows it (Chris's pick: B, part by trigger). The keys are the
+ * How work comes in, to the entry part that shows it (the review's pick: B, part by trigger). The keys are the
  * survey's trigger kinds (`attrs.trigger` on the entry point), plus a few words a tag may use instead:
  * a person starts it (push button), it is always on and serves requests (rocker switch), or something
  * wakes it (sensor dome).
@@ -41,7 +41,7 @@ export const TRIGGERS: Record<string, "person" | "always" | "event"> = {
   request: "always", lifecycle: "always", server: "always", daemon: "always", http: "always", grpc: "always", api: "always",
   timer: "event", event: "event", data: "event", cron: "event", schedule: "event", consumer: "event", queue: "event", webhook: "event",
 };
-/** Print a date code on a plain chip from a history overlay's `age_days` (round 21 option C; Chris picked B, without). */
+/** Print a date code on a plain chip from a history overlay's `age_days` (round 21 option C; the review picked B, without). */
 export const DATE_CODE = false;
 /** A part hotter than this share of the hottest on the map wears a heatsink. */
 export const HOT_FROM = 0.5;
@@ -120,7 +120,7 @@ export function roleLook(entity: EntityNode, world: World, params: Look["params"
   const max = maxHotspot(world);
   const hot = max > 0 ? Number(metrics.hotspot ?? 0) / max : 0;
   if (hot >= HOT_FROM) return { shape: "role-heatsink", params: { ...params, hot, n: Math.round(4 + hot * 6) } };
-  // Still a chip (so its name is printed on it), finished (Chris's pick B). `DATE_CODE` adds the date code of its
+  // Still a chip (so its name is printed on it), finished (the review's pick B). `DATE_CODE` adds the date code of its
   // last change from a history overlay (pick C).
   const date = (options.date ?? DATE_CODE) ? dated(entity) : null;
   return { shape: "chip", params: { ...params, polish: true, ...(date ?? {}) } };

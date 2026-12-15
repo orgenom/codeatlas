@@ -1,11 +1,13 @@
 import { resolve } from "node:path";
 import { defineConfig } from "vitest/config";
+import { notices } from "./notices";
 
 // The viewer is a static app: `npm run build` writes viewer/dist, which can be
 // hosted anywhere or served by `codeatlas view`. Paths are relative so it works
 // from any folder.
 export default defineConfig({
   base: "./",
+  plugins: [notices()],
   build: {
     target: "es2022",
     chunkSizeWarningLimit: 1200,
@@ -18,10 +20,11 @@ export default defineConfig({
   },
   server: {
     // During development, API calls go to a running `codeatlas view --no-open --port 8765`.
+    // changeOrigin sends Host 127.0.0.1:8765: the server answers only its own names.
     proxy: {
-      "/api": "http://127.0.0.1:8765",
-      "/atlas": "http://127.0.0.1:8765",
-      "/plugins": "http://127.0.0.1:8765",
+      "/api": { target: "http://127.0.0.1:8765", changeOrigin: true },
+      "/atlas": { target: "http://127.0.0.1:8765", changeOrigin: true },
+      "/plugins": { target: "http://127.0.0.1:8765", changeOrigin: true },
     },
   },
   test: { environment: "node", include: ["tests/**/*.test.ts"] },

@@ -1,6 +1,7 @@
 // From the raw cascade to something a builder can draw: a shape that really
 // has a builder, and params that are all plain values (bindings evaluated,
 // colours turned into hex for the current theme, numbers clamped to their range).
+import { lanesOf } from "./lanes";
 import type { Atlas, Binding, ParamValue, Scalar, Section, Thing } from "../atlas/types";
 import { isBinding } from "../atlas/types";
 import type { ParamDef, ShapeCategory, Vocab } from "../vocab/vocab";
@@ -101,9 +102,10 @@ class Evaluator {
   /**
    * Counts the viewer works out itself, for params an atlas leaves unset:
    * a block's `floors` and a drum's `tables` default to how many children it
-   * has, an orb's `callers` to how many things link to it.
+   * has, an orb's `callers` to how many things link to it, a gate's `lanes` to
+   * the groups of routes it serves (style/lanes.ts).
    */
-  private readonly derived = new Map<string, { floors: number; tables: number; callers: number }>();
+  private readonly derived = new Map<string, { floors: number; tables: number; callers: number; lanes: number }>();
 
   constructor(
     readonly atlas: Atlas,
@@ -112,7 +114,7 @@ class Evaluator {
     this.cascade = new Cascade(atlas, ctx.vocab);
     const entry = (id: string) => {
       let counts = this.derived.get(id);
-      if (!counts) this.derived.set(id, (counts = { floors: 0, tables: 0, callers: 0 }));
+      if (!counts) this.derived.set(id, (counts = { floors: 0, tables: 0, callers: 0, lanes: 0 }));
       return counts;
     };
     for (const e of atlas.entities ?? []) {
@@ -129,6 +131,11 @@ class Evaluator {
       set.add(r.from);
     }
     for (const [id, set] of callers) entry(id).callers = set.size;
+    // A way in with routes of several kinds has a lane for each (12 at most, as a gate has).
+    for (const e of atlas.entities ?? []) {
+      const routes = e.runtime?.routes ?? [];
+      if (routes.length > 1) entry(e.id).lanes = Math.min(12, lanesOf(routes).length);
+    }
   }
 
   /** The things a binding's automatic domain is computed across. */

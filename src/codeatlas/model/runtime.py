@@ -49,3 +49,10 @@ class RuntimeHints(AtlasModel):
             "Any other attribute to match, name to glob, such as `messaging.destination.name`."
         ),
     )
+    hosts: list[NonEmptyStr] = Field(
+        default_factory=list,
+        description=(
+            "Hosts an outside service answers on, as globs such as `api.stripe.com` or "
+            "`*.openai.com`. A client call whose `server.address` (or URL) matches lands here."
+        ),
+    )

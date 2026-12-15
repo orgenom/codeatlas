@@ -224,6 +224,10 @@ export type Functions = string[];
  * Span names it produces, such as `games.fetch_*`.
  */
 export type Spans = string[];
+/**
+ * Hosts an outside service answers on, as globs such as `api.stripe.com` or `*.openai.com`. A client call whose `server.address` (or URL) matches lands here.
+ */
+export type Hosts = string[];
 export type Team = string;
 /**
  * Fraction of the entity's files this team owns. 1 for all of it.
@@ -1099,6 +1103,7 @@ export interface RuntimeHints {
   functions?: Functions;
   spans?: Spans;
   attributes?: Attributes;
+  hosts?: Hosts;
   /**
    * This interface was referenced by `RuntimeHints`'s JSON-Schema definition
    * via the `patternProperty` "^x-".

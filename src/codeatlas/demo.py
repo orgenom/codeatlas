@@ -111,6 +111,7 @@ def demo_options(
     open_browser: bool = True,
     live: bool = True,
     viewer_dir: Path | None = None,
+    allowed_hosts: list[str] | None = None,
 ) -> ViewOptions:
     """What ``codeatlas view`` gets for the showcase unpacked at ``atlas``."""
     doc = json.loads(atlas.read_text(encoding="utf-8"))
@@ -123,6 +124,7 @@ def demo_options(
         viewer_dir=viewer_dir,
         demo=live,
         keep_layout=False,
+        allowed_hosts=list(allowed_hosts or []),
     )
 
 
@@ -133,6 +135,7 @@ def run_demo(
     open_browser: bool = True,
     live: bool = True,
     viewer_dir: Path | None = None,
+    allowed_hosts: list[str] | None = None,
 ) -> int:
     with ExitStack() as stack:
         try:
@@ -147,6 +150,7 @@ def run_demo(
             open_browser=open_browser,
             live=live,
             viewer_dir=viewer_dir,
+            allowed_hosts=allowed_hosts,
         )
         print("CodeAtlas showcase: an example map to look around in.")
         if live:
