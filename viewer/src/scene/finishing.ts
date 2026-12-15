@@ -268,6 +268,7 @@ export class Finishing {
       const material = new THREE.MeshStandardMaterial({ color: mixHex(theme.background, theme.tokens.ink ?? "#ffffff", theme.dark ? 0.06 : 0.02), roughness: 0.95, metalness: 0 });
       this.mat = new THREE.Mesh(new THREE.CircleGeometry(1, 96).rotateX(-Math.PI / 2), material);
       this.mat.name = "look-mat";
+      exempt(this.mat, "backdrop");
       this.mat.receiveShadow = true;
       this.mat.raycast = () => {};
       this.mat.renderOrder = -1;

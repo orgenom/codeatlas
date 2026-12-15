@@ -44,7 +44,7 @@ export const EXEMPT = {
   hover: "The box around what the pointer is over, or the light along the link it is over.",
   related: "The boxes around what the selection uses and what uses it.",
   "flow-highlight": "The pulsing box around the current step.",
-  backdrop: "Far points that give a floating scene depth.",
+  backdrop: "Far points that give a floating scene depth, or the bench the map stands on.",
   shadow: "The soft shadow under a part, from the light. The part above it answers for it.",
 } as const;
 
