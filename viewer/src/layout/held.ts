@@ -45,7 +45,7 @@ export function measureOpen(world: World, layout: (input: LayoutInput) => Placem
       const holder = placement.get(at);
       if (!holder) break;
       const list = inside.get(at) ?? [];
-      list.push({ x: placed.center[0] - holder.center[0], z: placed.center[2] - holder.center[2], w: placed.size[0], d: placed.size[2], h: placed.expanded ? 0 : placed.size[1], color: /^#[0-9a-f]{6}$/i.test(color) ? color : "#888888" });
+      list.push({ x: placed.center[0] - holder.center[0], z: placed.center[2] - holder.center[2], w: placed.size[0], d: placed.size[2], h: placed.expanded ? 0 : placed.size[1], color: /^#[0-9a-f]{6}$/i.test(color) ? color : "#888888", id: placed.id });
       inside.set(at, list);
     }
   }

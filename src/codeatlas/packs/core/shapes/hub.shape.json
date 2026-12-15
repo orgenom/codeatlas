@@ -26,11 +26,11 @@
     },
     "speed": {
       "type": "number",
-      "default": 1,
+      "default": 0,
       "min": 0,
       "max": 5,
       "bindable": true,
-      "description": "Dispatches per second at normal speed: how often the bridge swings. 0 holds it still."
+      "description": "Dispatches per second, as live data or a binding measured it: how often the bridge swings. 0, the default when nothing is measured, holds it still."
     }
   }
 }

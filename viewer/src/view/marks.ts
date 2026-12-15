@@ -3,14 +3,16 @@
 // with its ref:
 //
 //   pip    one note, on the roof of the thing it explains, coloured by aspect
-//   crate  one flow that uses a belt: a short train travelling the way the
-//          flow does, one car per step of the flow (up to 6), the lead car lit
+//   crate  one flow that uses a belt: a short train parked on it, facing the way
+//          the flow goes, one car per step of the flow (up to 6), the lead car lit
 //   gate   a step that only happens under a condition, on the belt it arrives
-//          by: a boom barrier that lifts and drops across the belt
+//          by: a boom barrier down across the belt
 //   port   one end of a belt, sized by how many links it carries
 //   hatch  the door in the station's wall the belt's goods come out of
-//   load   traffic on a live belt (a pipe whose `flow` is set; a circuit's traces carry none): how many ride
-//          it and how fast is the call rate, and the way they go is the flow
+//   load   traffic on a belt (a pipe whose `flow` is set; a circuit's traces carry none): the way they face
+//          is the flow; they move only at a rate something gave (`flow_speed`), else they stand still
+//
+// With no live data nothing here moves for ever: the owner's rule is that only short one-shot motion may play then.
 //   spark  a publish on a boundary-jumping belt (an arc with a `rate`)
 //
 // They are worked out here as plain data so they can be tested without a
@@ -288,7 +290,7 @@ export function composeMarks(input: MarkInput): FrameMark[] {
           color: car === 0 ? lead : body,
           size: CAR,
           // Each car trails the one in front by its own length and a small gap, whatever the belt's length.
-          on: { edge: belt.key, t: head - (car * (CAR[2] + CAR_GAP)) / length, lift: CAR[1] / 2 + 0.03, travel: { reversed: use.reversed, speed: 1 } },
+          on: { edge: belt.key, t: head - (car * (CAR[2] + CAR_GAP)) / length, lift: CAR[1] / 2 + 0.03, travel: { reversed: use.reversed, speed: 0 } },
           reach: REACH.crate,
           glass: belt.glass,
         });
@@ -299,8 +301,10 @@ export function composeMarks(input: MarkInput): FrameMark[] {
     const flow = String(params.flow ?? "none");
     // A trace carries no stand-in traffic: on a board, movement means real calls (live/beads.ts).
     if (belt.shape === "pipe" && (flow === "forward" || flow === "both")) {
-      const rate = Math.max(0.1, Number(params.flow_speed ?? 1));
-      const count = Math.max(1, Math.min(MOST_TRAFFIC, Math.round(rate * 2)));
+      // Loads move only at a rate something gave (`flow_speed`); otherwise they stand on the belt, pointing the way.
+      const given = Number(params.flow_speed);
+      const rate = Number.isFinite(given) && given > 0 ? given : 0;
+      const count = Math.max(1, Math.min(MOST_TRAFFIC, Math.round(Math.max(1, rate) * 2)));
       for (let i = 0; i < count; i++) {
         const back = flow === "both" && i % 2 === 1;
         marks.push({
@@ -357,8 +361,8 @@ export function composeMarks(input: MarkInput): FrameMark[] {
         size: [post * 2 + 0.06, 0.035, 0.035],
         form: "arm",
         // The arm reaches back across the belt from the top of its post.
+        // Down across the belt: nothing says how often the step happens, so the boom does not swing.
         turn: [0, Math.PI, 0],
-        swing: i * 1.7,
         on: { edge: belt.key, t, lift: tall - 0.04, side: post },
         reach: REACH.gate,
         glass: belt.glass,

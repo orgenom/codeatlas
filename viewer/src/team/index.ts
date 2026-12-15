@@ -18,7 +18,7 @@ import "./decisions";
 import "./assets";
 import "./answer";
 import { useTags } from "./facet";
-import { mountRoles } from "./lens";
+import { mountRoles, type LinkRole } from "./lens";
 import { mountSite } from "./site";
 import "./team.css";
 export { ownersOf, sourcesRootedAt, teams, unowned } from "./model";
@@ -27,8 +27,8 @@ export { answer } from "./ask";
 export { applyLens, lensesOf } from "./lens";
 
 /** Once an atlas is on screen: the site notice, the vocabulary's tags, and the reader's role. */
-export function mountTeam(root: HTMLElement, api: Api, roleFromLink: boolean): void {
+export function mountTeam(root: HTMLElement, api: Api, link: LinkRole): void {
   useTags(api.vocab.tags());
   mountSite(root, api);
-  mountRoles(api, roleFromLink);
+  mountRoles(api, root, link);
 }

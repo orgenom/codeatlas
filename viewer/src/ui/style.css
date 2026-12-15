@@ -232,6 +232,9 @@ select {
    leaving either to the system is how dark text ends up on a dark list. */
 [data-theme="dark"] { color-scheme: dark; }
 [data-theme="light"] { color-scheme: light; }
+/* The light accent is too dark for the page colour on it (4.35:1); white reads at 4.75:1. `:where` keeps
+   this as weak as `#app`, so a page's own sheet (`?ui=`) still wins. */
+#app:where([data-theme="light"]) { --ui-accent-ink: #ffffff; }
 select option,
 select optgroup {
   background-color: var(--ui-bg);
@@ -1186,6 +1189,10 @@ svg.bowtie {
 .graphics-guide li {
   margin: 3px 0;
 }
+/* The page when the browser cannot draw in 3D at all (app.ts, graphicsNotice.ts). */
+.graphics-unavailable p {
+  margin: 0 0 10px;
+}
 .graphics-notice code {
   user-select: all;
   padding: 1px 5px;
@@ -1680,6 +1687,11 @@ kbd.menu-key {
 .lens[aria-pressed="true"] {
   border-color: var(--ui-accent);
   background: color-mix(in srgb, var(--ui-accent) 22%, transparent);
+}
+/* A preset the map has no values for (no owners, say): there, but quiet; a click says why. */
+.lens.is-empty {
+  color: var(--ui-muted);
+  border-style: dashed;
 }
 .channels > summary {
   cursor: pointer;

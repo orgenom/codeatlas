@@ -166,7 +166,7 @@ Falls back to `block`.
 |---|---|---|---|---|
 | `size` | number, 0.2 to 8 | `1` | yes |  |
 | `spokes` | integer, 3 to 24 | `6` | yes |  |
-| `speed` | number, 0 to 5 | `1` | yes | Dispatches per second at normal speed: how often the bridge swings. 0 holds it still. |
+| `speed` | number, 0 to 5 | `0` | yes | Dispatches per second, as live data or a binding measured it: how often the bridge swings. 0, the default when nothing is measured, holds it still. |
 
 #### `orb`
 

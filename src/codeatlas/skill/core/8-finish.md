@@ -53,14 +53,17 @@ Stop when `check` prints `DONE`. If three rounds in a row close no gate, stop an
 
 ## History and health
 
-Then run these once. They write nothing into the atlas: history goes into an overlay file beside it, which the viewer's History layer reads, and health is what its Health layer shows.
+Then run these once. They write nothing into the atlas: `metrics` and `history` go into overlay files beside it, which the viewer's Code and History layers read, and `health` is what its Health layer shows.
 
 ```
+{{cli}} metrics <atlas file> --work <work>
 {{cli}} history <atlas file> --work <work>
 {{cli}} health <atlas file>
 ```
 
-`history` reads `git log` for each source and writes `<name>.overlay.json` next to the atlas. A source that is not in a git repository is skipped with a message; that is fine, and the atlas is still finished. A shallow clone has little history, so few numbers.
+`metrics` measures line counts, complexity, TODOs and public symbols into `<name>.metrics.overlay.json`.
+
+`history` reads `git log` (the latest 2,000 commits by default, `--commits`) for each source and writes `<name>.overlay.json` next to the atlas; on a partial clone it automatically skips line counts (`--name-only`) so it does not fetch blobs over the network. A source that is not in a git repository is skipped with a message; that is fine, and the atlas is still finished. A shallow clone has little history, so few numbers.
 
 If `history` reports couplings to look at, open the overlay and look at the `couplings` whose `linked` is `false` and that have no `expected`. (`expected` says the atlas already explains the pair: one side is tests, build or CI tooling, or a file generated or published from code, such as a committed API contract.) Those are two things that keep changing in the same commits with no relationship between them or anything they hold. A pair where one holds the other, by parent or because its files lie in the other's folder, is never listed. Such a pair is often a link you missed, or a feature that is built across layers at once. Add one only if you find the line that proves it, then assemble and check again. Otherwise leave it: the viewer shows these couplings on their own.
 

@@ -29,6 +29,118 @@
       "family": "sensitivity",
       "rank": 5,
       "meaning": "Sends usage or crash data somewhere."
+    },
+    "role:ui": {
+      "family": "role",
+      "meaning": "User interface: pages, screens, views, components, or the code that draws them."
+    },
+    "role:bot": {
+      "family": "role",
+      "meaning": "Chat bot that answers in Discord, Slack, Teams, or similar."
+    },
+    "role:client": {
+      "family": "role",
+      "meaning": "Client, adapter, or wrapper for an outside service or SDK."
+    },
+    "role:gateway": {
+      "family": "role",
+      "meaning": "Proxy or API gateway that receives outside calls and routes them on."
+    },
+    "role:notify": {
+      "family": "role",
+      "meaning": "Sends mail, push notifications, SMS, or webhooks."
+    },
+    "role:scheduler": {
+      "family": "role",
+      "meaning": "Loop, timer, or cron job that decides when work runs."
+    },
+    "role:worker": {
+      "family": "role",
+      "meaning": "Background worker taking jobs from a queue, topic, event, or worker thread."
+    },
+    "role:storage": {
+      "family": "role",
+      "meaning": "Persistence: reads and writes the system's own files, blobs, or local store."
+    },
+    "role:cache": {
+      "family": "role",
+      "meaning": "Caches copies of data to answer faster."
+    },
+    "role:search": {
+      "family": "role",
+      "meaning": "Builds or queries a search index."
+    },
+    "role:migration": {
+      "family": "role",
+      "meaning": "Changes a schema or moves data between versions."
+    },
+    "role:queue": {
+      "family": "role",
+      "meaning": "Message queue or broker itself."
+    },
+    "role:agent": {
+      "family": "role",
+      "meaning": "AI agent loop where a model picks the next action."
+    },
+    "role:model": {
+      "family": "role",
+      "meaning": "Trains or runs an ML model."
+    },
+    "role:tools": {
+      "family": "role",
+      "meaning": "Functions or MCP tools an AI agent may call."
+    },
+    "role:prompts": {
+      "family": "role",
+      "meaning": "Prompt texts and templates."
+    },
+    "role:core": {
+      "family": "role",
+      "meaning": "The package or module the system is built around."
+    },
+    "role:library": {
+      "family": "role",
+      "meaning": "Reusable shared code with no state of its own."
+    },
+    "role:schema": {
+      "family": "role",
+      "meaning": "Models, schemas, contracts, protocols, or generated types."
+    },
+    "role:config": {
+      "family": "role",
+      "meaning": "Settings, configuration, feature flags, or wiring."
+    },
+    "role:plugin": {
+      "family": "role",
+      "meaning": "Extension or plugin a host loads by name."
+    },
+    "role:driver": {
+      "family": "role",
+      "meaning": "Drives a device, OS service, or hardware."
+    },
+    "role:capture": {
+      "family": "role",
+      "meaning": "Records screen, audio, video, or input."
+    },
+    "role:auth": {
+      "family": "role",
+      "meaning": "Sign-in, tokens, or permissions."
+    },
+    "role:telemetry": {
+      "family": "role",
+      "meaning": "Logging, metrics, tracing, or health checks."
+    },
+    "role:tests": {
+      "family": "role",
+      "meaning": "Tests and test fixtures (same as `tests`)."
+    },
+    "role:tooling": {
+      "family": "role",
+      "meaning": "Build scripts, developer tools, or examples (same as `tooling`)."
+    },
+    "role:none": {
+      "family": "role",
+      "meaning": "Plain business logic, a request handler, a service's main module, or a module with several equal jobs."
     }
   }
 }

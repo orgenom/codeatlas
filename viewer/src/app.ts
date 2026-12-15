@@ -27,7 +27,7 @@ import type { LookContext } from "./style/looks";
 import { themes, withOverrides, type Theme } from "./style/themes";
 import type { Api } from "./ui/api";
 import { createChrome, type Chrome } from "./ui/chrome";
-import { mountGraphicsNotice } from "./ui/graphicsNotice";
+import { mountGraphicsNotice, noGraphics, UNAVAILABLE, unavailableHelp } from "./ui/graphicsNotice";
 import { describer, type Action } from "./ui/describe";
 import { affordance, insideXray, isGround } from "./ui/affordance";
 import { opensTo } from "./xray/styles";
@@ -60,7 +60,7 @@ import { later, notLater } from "./ui/later";
 const CAMERAS_VERSION = 2;
 const PREFERENCES = ["strategy", "theme", "labels", "edges", "motion", "camera", "quality", "stats"] as const;
 /** View state keys that make up "where the reader is", for back and forward. Not "time": a drag along the timeline would fill back and forward with every stop it passed. */
-const PLACE = ["open", "selection", "lenses", "flow", "tierCap", "colorBy", "sizeBy", "baseBy", "filter", "trace", "show", "hide", "isolate", "xray"] as const;
+const PLACE = ["open", "selection", "lenses", "flow", "tierCap", "colorBy", "sizeBy", "baseBy", "filter", "trace", "show", "hide", "isolate", "xray", "role"] as const;
 
 type Place = { state: Pick<ViewState, (typeof PLACE)[number]>; pose: ReturnType<SceneView["pose"]> | null };
 const placeKey = (p: Place) =>
@@ -247,7 +247,27 @@ export class App {
     this.applyTheme(theme);
     await loading.step("Laying out and drawing the map", 0.6, size);
     this.scene?.destroy();
-    this.scene = new SceneView(this.sceneHost, theme, {
+    this.scene = null;
+    try {
+      this.scene = this.makeScene(theme, state);
+    } catch (error) {
+      // No WebGL: say what is wrong with the browser, not that the file is not a valid atlas.
+      if (!noGraphics(error)) throw error;
+      loading.hide();
+      this.chrome.welcome({ problems: [], onOpenFile: () => this.pickFile(), blocked: { title: UNAVAILABLE.title, body: unavailableHelp((message) => this.chrome.toast(message)) } });
+      return;
+    }
+    // A click puts the card away (chrome.ts); turning and zooming keep it beside its spot (part card pick 12C).
+    this.scene.onDrawn(() => this.chrome.follow());
+    this.scene.setMotion(state.motion);
+    this.scene.setInsets(this.insetBottom);
+    const sceneHost = this.sceneHost;
+    this.scene.covers = () => readCovers(sceneHost);
+    await this.finishOpen(world, state, file, revealed, size, fromLink);
+  }
+
+  private makeScene(theme: Theme, state: ViewState): SceneView {
+    return new SceneView(this.sceneHost, theme, {
       onHover: (pick, x, y) => this.onHover(pick, x, y),
       onSelect: (pick) => this.onPick(pick),
       onOpen: (pick) => this.onOpen(pick),
@@ -271,12 +291,10 @@ export class App {
         this.chrome.toast(message);
       },
     }, { camera: state.camera, quality: state.quality });
-    // A click puts the card away (chrome.ts); turning and zooming keep it beside its spot (part card pick 12C).
-    this.scene.onDrawn(() => this.chrome.follow());
-    this.scene.setMotion(state.motion);
-    this.scene.setInsets(this.insetBottom);
-    const sceneHost = this.sceneHost;
-    this.scene.covers = () => readCovers(sceneHost);
+  }
+
+  private async finishOpen(world: World, state: ViewState, file: AtlasFile, revealed: boolean, size: string, fromLink: Partial<ViewState>): Promise<void> {
+    if (!this.scene || !this.api) return;
     this.onChange(null);
     // The first click reads the dependency health. On a huge atlas that takes seconds, so it is paid here, named, not as a freeze later.
     if (world.relationships.length >= HEALTH_AHEAD_FROM) {
@@ -296,7 +314,7 @@ export class App {
     mountEmbedLook(this.chrome.root, this.api);
     mountStructures(this.chrome.root, this.api);
     // Team knowledge: a published site's freshness, and the reader's role (from the link, the last visit, or asked once).
-    mountTeam(this.chrome.root, this.api, state.role != null);
+    mountTeam(this.chrome.root, this.api, { role: fromLink.role ?? null, steered: Object.keys(fromLink).some((k) => k !== "role") });
     // Live data, from `codeatlas view --live` or a snapshot beside the atlas. Its numbers change without the view changing.
     void mountLive(this.chrome.root, this.api, this.scene, file, () => this.onChange(new Set(["live" as keyof ViewState])));
     // The first Fit ran with the first frame, before the title, the mini-map and the corner controls were laid out:

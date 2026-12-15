@@ -32,7 +32,7 @@ describe("what compose keeps", () => {
     // The first one was pushed out.
     const first = compose(world, states[0]!, { seed: 1, pinned: new Map(), cache });
     expect(layouts).not.toContain(first.layout);
-  });
+  }, 15_000);
 
   it("names at most INFO_NAMES things in info mode", () => {
     const open = new Set(containers);

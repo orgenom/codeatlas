@@ -96,6 +96,7 @@ Fix it by setting `atlas_version` to the version the message names; `codeatlas a
 | W416 | A choice whose branches are all empty. |
 | W430 | A source with no `commands`: nothing says how to set it up, build, test or run it. Reported only when the atlas has `teams` or gives commands for another source. |
 | W431 | An agreed home has files outside it: things of that kind that do not sit where the team said they go. `codeatlas homes check` lists them. |
+| W483 | An entity carries a `role:*` tag that is not in the core role vocabulary. |
 | I401 | A note without evidence. Viewers mark it as inferred. |
 | I402 | A relationship without evidence. |
 | I403 | Three or more flows and no story. |

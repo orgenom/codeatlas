@@ -31,6 +31,7 @@ describe("what a module is for picks its part", () => {
     { id: "r/gen", name: "gen", origin: "generated", tags: ["role:schema"] },
     { id: "r/lib", name: "lib", origin: "vendored", attrs: { version: "1.2.0" } },
     { id: "r/plain", name: "plain" },
+    { id: "r/none", name: "none", tags: ["role:none"] },
     { id: "r/cli", name: "cli", tags: ["entry-point"], attrs: { trigger: "timer" } },
     { id: "r/srv", name: "srv", tags: ["entry-point", "http"] },
   ]);
@@ -48,6 +49,7 @@ describe("what a module is for picks its part", () => {
   });
   it("anything else stays a chip, finished", () => {
     expect(look("r/plain")).toMatchObject({ shape: "chip", params: { polish: true } });
+    expect(look("r/none")).toMatchObject({ shape: "chip", params: { polish: true } });
   });
   it("an entry point is drawn by how work comes in", () => {
     expect(triggerOf(world.entities.get("r/cli")!)).toBe("event");
@@ -146,6 +148,7 @@ describe("the factory draws the same roles with its own twins (the review's fact
       { id: "r/lib", name: "lib", origin: "vendored" },
       { id: "r/gen", name: "gen", origin: "generated" },
       { id: "r/plain", name: "plain" },
+    { id: "r/none", name: "none", tags: ["role:none"] },
       { id: "r/cli", name: "cli", tags: ["entry-point"], attrs: { trigger: "person" } },
     ]);
     const frame = compose(world, initialState({ open: openToLevel(world, 9), strategy: "factory" }), { seed: 7, pinned: new Map() });

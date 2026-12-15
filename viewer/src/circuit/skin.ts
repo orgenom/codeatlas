@@ -25,7 +25,8 @@ import { railsOf } from "../view/rails";
 import { treeOf } from "../view/layoutInput";
 import { arrayCell, lidSize, planOf } from "./floorplan";
 import { footprints, interiorOf } from "./footprint";
-import { packMini } from "../shapes/mini";
+import { lensMini, packMini } from "../shapes/mini";
+import { lensColor } from "../view/facets";
 import { SMALL } from "./small";
 import { bundleScale } from "../view/edges";
 import { lanesFor, TRACE } from "./trace";
@@ -190,7 +191,7 @@ export const circuitSkin: Skin = {
         : planOf(treeOf(world))
           ? { shape: "zone", requested: null, params: { color: world.theme.tokens.ink ?? "#ffffff", opacity: 1, label, padding: SMALL.zonePad, thickness: 0.02 } }
           : // On a small board a zone is a copper pour in its area's colour, with its name printed in its corner (circuit/marking.ts): no pin.
-            { shape: "zone", requested: null, params: { color: zoneColor(entity, world), opacity: 1, label: printedLabel(), padding: SMALL.zonePad, thickness: 0.02, pour: true, floor: zonePattern(entity, world), stitch: VARIETY.stitch } };
+            { shape: "zone", requested: null, params: { color: look.params.lens ? (look.params.color ?? zoneColor(entity, world)) : zoneColor(entity, world), opacity: 1, label: printedLabel(), padding: SMALL.zonePad, thickness: 0.02, pour: true, floor: zonePattern(entity, world), stitch: VARIETY.stitch } };
 
     // On a big board the spine is drawn as a backplane, and a look-alike folder in a row of slots as a card.
     if (!system && !board && entity.children.length) {
@@ -212,7 +213,7 @@ export const circuitSkin: Skin = {
         deepest(entity.id, 1);
         // Each top zone of the board has a solder mask colour, and everything in it wears it, so a
         // zone reads as one area however far it is opened. A colour a lens set is kept.
-        const own = look.params.color === entity.look.params.color;
+        const own = !look.params.lens;
         const color = own ? zoneColor(entity, world) : (look.params.color ?? "#888888");
         return { shape: "package", requested: look.requested, params: { ...look.params, color, w: size[0], d: size[1], h: Math.round((0.3 + 0.22 * Math.log10(parts)) * 100) / 100, levels }, expanded };
       }
@@ -234,12 +235,11 @@ export const circuitSkin: Skin = {
         walk(entity.id, 1);
         const params: Look["params"] = { ...look.params, w: size[0], d: size[1], h: Math.round((0.3 + 0.22 * Math.log10(Math.max(1, parts))) * 100) / 100, levels: Math.min(4, levels), hold: true };
         // The lid wears the colour its area has when open, so a closed and an open area are the same place. A colour a lens set is kept.
-        if (board) params.color = maskFor(entity, world);
-        else if (look.params.color === entity.look.params.color) params.color = zoneColor(entity, world);
+        if (!look.params.lens) params.color = board ? maskFor(entity, world) : zoneColor(entity, world);
         const mount = mountOf(entity) ?? (board ? "board" : null);
         if (mount) params.mount = mount;
         // Under the glass: what is inside, where it stands when open. The name is printed on the glass.
-        params.mini = packMini(interiorOf(world, entity.id));
+        params.mini = packMini(lensMini(interiorOf(world, entity.id), (id) => lensColor(world, id)));
         if (FIRST.minis === "quiet") params.quiet = true;
         params.label = printedLabel();
         return { shape: "glasslid", requested: look.requested, params, expanded };

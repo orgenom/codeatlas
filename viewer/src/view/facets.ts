@@ -23,6 +23,8 @@ export interface Facet {
   source?: string;
   /** One line on what the value means, for tooltips. */
   meaning?: string;
+  /** What to say when nothing in the map has a value: "No owners in this map." */
+  empty?: string;
   value(entity: EntityNode, world: World): number | string | null;
 }
 
@@ -83,10 +85,11 @@ export function counts(world: World): Map<string, Counts> {
   return value;
 }
 
-const count = (label: string, meaning: string, read: (c: Counts) => number): Facet => ({
+const count = (label: string, meaning: string, read: (c: Counts) => number, better?: "low" | "high"): Facet => ({
   label,
   kind: "number",
   meaning,
+  better,
   value: (entity, world) => read(counts(world).get(entity.id)!),
 });
 
@@ -101,18 +104,31 @@ facets.register("source", {
     return id ? (world.source(e.doc, id)?.name ?? id) : null;
   },
 });
-facets.register("notes", count("Notes", "How much is explained here.", (c) => c.notes));
-facets.register("risks", count("Risks", "Known traps noted here.", (c) => c.byAspect.get("risk") ?? 0));
+facets.register("notes", { ...count("Notes", "How much is explained here.", (c) => c.notes, "high"), empty: "No notes in this map." });
+facets.register("risks", count("Risks", "Known traps noted here.", (c) => c.byAspect.get("risk") ?? 0, "low"));
 facets.register("rules", count("Rules", "Constraints a reader must not break.", (c) => c.byAspect.get("rule") ?? 0));
 facets.register("fan_in", count("Links in", "How much depends on this.", (c) => c.fanIn));
 facets.register("fan_out", count("Links out", "How much this depends on.", (c) => c.fanOut));
 facets.register("flows", count("Flows", "How many flows pass through.", (c) => c.flows));
-facets.register("evidence", count("Source pointers", "How much of this is backed by cited code.", (c) => c.evidence));
+facets.register("evidence", count("Source pointers", "How much of this is backed by cited code.", (c) => c.evidence, "high"));
 facets.register("children", {
   label: "Things inside",
   kind: "number",
   value: (e, world) => world.descendants(e.id).length,
 });
+
+/**
+ * Words that say a fact's values are people. Colouring, sizing or filtering the map by one person is
+ * surveillance, not responsibility, so such facts are never facets: teams and counts of people are.
+ * `codeatlas history` writes the main author as `owner`, labelled "Main author"; only the Team facet may answer to `owner`.
+ */
+const PERSON_WORDS = new Set(["author", "authors", "committer", "committers", "email", "emails", "person", "people", "user", "users", "login", "maintainer", "maintainers", "reviewer", "reviewers", "assignee", "assignees"]);
+
+/** A word-valued fact whose values name people, judged by its name and label. */
+export function personFact(world: World, name: string): boolean {
+  const words = `${name} ${world.factDefs.get(name)?.label ?? ""}`.toLowerCase().split(/[^a-z]+/);
+  return words.some((w) => PERSON_WORDS.has(w));
+}
 
 type Def = { label?: string; unit?: string | null; description?: string | null; better?: "low" | "high" | null; source?: string | null; formula?: string | null };
 
@@ -152,7 +168,7 @@ export function facet(world: World, name: string): Facet | null {
     };
   }
   const fact = world.factDefs.get(name);
-  if (fact || [...world.facts.values()].some((f) => name in f)) {
+  if ((fact || [...world.facts.values()].some((f) => name in f)) && !personFact(world, name)) {
     return {
       label: fact?.label ?? name,
       kind: "category",
@@ -170,16 +186,49 @@ export function facetNames(world: World): string[] {
   for (const e of world.entities.values()) for (const name of Object.keys(e.raw.metrics ?? {})) metrics.add(name);
   const defs = (world.root?.atlas.metric_defs ?? {}) as Record<string, Def>;
   for (const [name, def] of Object.entries(defs)) if (def.formula && !metrics.has(name) && facet(world, name)) metrics.add(name);
-  for (const name of world.factDefs.keys()) metrics.add(name);
-  for (const f of world.facts.values()) for (const name of Object.keys(f)) metrics.add(name);
+  for (const name of world.factDefs.keys()) if (!personFact(world, name)) metrics.add(name);
+  for (const f of world.facts.values()) for (const name of Object.keys(f)) if (!personFact(world, name)) metrics.add(name);
   return [...metrics, ...facets.names().filter((n) => !metrics.has(n))];
+}
+
+// -- whether a facet has anything to show ---------------------------------------------------
+
+const populatedCache = new WeakMap<World, Map<string, string>>();
+
+/**
+ * Whether colouring by this facet would show anything: some thing has a value (a number other than 0). A registered
+ * facet always exists, even on a map with no owners, no tests or no notes; a lens or a Colour preset asks this first.
+ * Only a yes is kept, keyed on the world's revision: live numbers can arrive later.
+ */
+export function populated(world: World, name: string): boolean {
+  const f = facet(world, name);
+  if (!f) return false;
+  const stamp = `${world.revision}|${world.entities.size}`;
+  let perWorld = populatedCache.get(world);
+  if (perWorld?.get(name) === stamp) return true;
+  for (const e of world.entities.values()) {
+    const v = f.value(e, world);
+    if (v != null && v !== 0 && v !== "") {
+      if (!perWorld) populatedCache.set(world, (perWorld = new Map()));
+      perWorld.set(name, stamp);
+      return true;
+    }
+  }
+  return false;
+}
+
+/** The plain line for a facet nothing in the map has: its own `empty`, or one made from its label. */
+export function emptyLine(world: World, name: string): string {
+  const f = facet(world, name);
+  return f?.empty ?? `No ${(f?.label ?? name).toLowerCase()} recorded in this map.`;
 }
 
 // -- from a facet to a look -------------------------------------------------------------
 
+/** `empty`: nothing has a value (or every number is 0), so the colour says nothing and the legend says so. */
 export type Legend =
-  | { facet: string; label: string; kind: "category"; entries: { value: string; color: string; count: number }[] }
-  | { facet: string; label: string; kind: "number"; unit?: string; min: number; max: number; colors: [string, string, string] };
+  | { facet: string; label: string; kind: "category"; empty: boolean; entries: { value: string; color: string; count: number }[] }
+  | { facet: string; label: string; kind: "number"; empty: boolean; unit?: string; min: number; max: number; colors: [string, string, string] };
 
 export interface Channel {
   /** What the reader sees: height, base or colour. */
@@ -222,6 +271,17 @@ export function format(value: number | string | null, unit?: string): string {
 }
 
 const encodingCache = new WeakMap<World, Map<string, Encoding>>();
+/** The encoding the map was last drawn with, per world. */
+const shown = new WeakMap<World, Encoding>();
+
+/**
+ * The colour a lens (Colour by…) gives a thing on the map now, or null when the atlas's own colours are shown.
+ * For what a skin draws from other things' looks, such as the model of a container's contents under its glass lid.
+ */
+export function lensColor(world: World, id: string): string | null {
+  const color = shown.get(world)?.looks.get(id)?.params.color;
+  return typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color) ? color : null;
+}
 
 export function encode(world: World, choice: EncodingChoice): Encoding {
   const tokens = world.theme.tokens;
@@ -229,7 +289,10 @@ export function encode(world: World, choice: EncodingChoice): Encoding {
   let perWorld = encodingCache.get(world);
   if (!perWorld) encodingCache.set(world, (perWorld = new Map()));
   const hit = perWorld.get(key);
-  if (hit) return hit;
+  if (hit) {
+    shown.set(world, hit);
+    return hit;
+  }
 
   const entities = [...world.entities.values()];
   const color = choice.colorBy === "atlas" ? null : facet(world, choice.colorBy);
@@ -257,6 +320,7 @@ export function encode(world: World, choice: EncodingChoice): Encoding {
       facet: choice.colorBy,
       label: color.label,
       kind: "category",
+      empty: tally.size === 0,
       entries: [
         ...ranked.slice(0, PALETTE.length).map(([value, n]) => ({ value, color: named.get(value)!, count: n })),
         ...(rest ? [{ value: OTHER, color: token("muted"), count: rest }] : []),
@@ -271,7 +335,11 @@ export function encode(world: World, choice: EncodingChoice): Encoding {
     const calm = mixHex(token("muted"), token("surface"), 0.35);
     // Where high is good (test share), the low end is the warm one.
     const colors: [string, string, string] = color.better === "high" ? [token("bad"), token("warn"), calm] : [calm, token("warn"), token("bad")];
-    legend = { facet: choice.colorBy, label: color.label, kind: "number", unit: color.unit, min, max, colors };
+    const empty = !entities.some((e) => {
+      const v = color.value(e, world);
+      return typeof v === "number" && v !== 0;
+    });
+    legend = { facet: choice.colorBy, label: color.label, kind: "number", empty, unit: color.unit, min, max, colors };
     colorOf = (e) => {
       const v = color.value(e, world);
       if (typeof v !== "number") return colors[0];
@@ -296,7 +364,8 @@ export function encode(world: World, choice: EncodingChoice): Encoding {
     for (const e of entities) {
       const params = { ...e.look.params };
       const c = colorOf(e);
-      if (c && "color" in params) params.color = c;
+      // `lens` tells a part its colour is a lens's, so a dark moulded body shows more of it (circuit/kit.ts).
+      if (c && "color" in params) (params.color = c), (params.lens = 1);
       if (heightOf && typeof params.height === "number") params.height = heightOf(e);
       if (baseOf && typeof params.width === "number" && typeof params.depth === "number") {
         params.width = params.depth = baseOf(e);
@@ -350,5 +419,6 @@ export function encode(world: World, choice: EncodingChoice): Encoding {
     },
   };
   perWorld.set(key, encoding);
+  shown.set(world, encoding);
   return encoding;
 }

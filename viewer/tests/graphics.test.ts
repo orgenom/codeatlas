@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isSoftware } from "../src/scene/graphics";
 import { GUIDES, guideFor } from "../src/ui/graphicsGuide";
-import { noticeDue } from "../src/ui/graphicsNotice";
+import { noGraphics, noticeDue, UNAVAILABLE } from "../src/ui/graphicsNotice";
 
 describe("what is drawing the map", () => {
   it("knows a software renderer by its name", () => {
@@ -55,5 +55,19 @@ describe("the steps for each browser", () => {
       expect(g.steps.length, g.id).toBeLessThanOrEqual(4);
       for (const step of g.steps) expect(step.length, `${g.id}: ${step}`).toBeLessThanOrEqual(110);
     }
+  });
+});
+
+describe("no 3D graphics at all", () => {
+  it("tells the browser refusing WebGL from a broken atlas", () => {
+    expect(noGraphics(new Error("THREE.WebGLRenderer: Error creating WebGL context."))).toBe(true);
+    expect(noGraphics(new Error("tiny.atlas.json is not a valid atlas."))).toBe(false);
+  });
+
+  it("says the browser, not the file, is the problem, and what to try", () => {
+    expect(UNAVAILABLE.title).toMatch(/3D graphics are not available in this browser/);
+    expect(UNAVAILABLE.intro).toMatch(/atlas file itself is fine/);
+    expect(`${UNAVAILABLE.title} ${UNAVAILABLE.intro}`).not.toMatch(/not a valid atlas|WebGLRenderer/);
+    expect(UNAVAILABLE.tries.length).toBeGreaterThan(1);
   });
 });

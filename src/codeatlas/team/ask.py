@@ -194,7 +194,8 @@ def _team_lines(doc: dict[str, Any], owners: list[dict[str, Any]]) -> list[str]:
         team = teams.get(o.get("team", ""), {})
         name = team.get("name", o.get("team", "?"))
         share = f" ({o['share']:.0%})" if o.get("share", 1) < 1 else ""
-        out.append(f"{name}{share}" + (f", {team['contact']}" if team.get("contact") else ""))
+        contact = team.get("contact")
+        out.append(f"{name}{share}" + (f", {contact}" if contact and contact != name else ""))
     return out
 
 

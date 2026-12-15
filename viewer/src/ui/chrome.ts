@@ -10,7 +10,7 @@ import { describer, type Action } from "./describe";
 import { bar as barHooks, barTrays, claimed, findAnswers } from "./answers";
 import { settings } from "./settings";
 import { OUTLINE_ROW, outlineRows, outlineWindow, type OutlineRow } from "./outlineRows";
-import { facet, facetNames, format, type Legend } from "../view/facets";
+import { emptyLine, facet, facetNames, format, populated, type Legend } from "../view/facets";
 import { filterSentence, unknownKeys } from "../view/filter";
 import { layers } from "../view/layers";
 import { levels, openLevel } from "../view/visible";
@@ -64,6 +64,8 @@ export interface Chrome {
 export interface WelcomeOptions {
   problems: Problem[];
   fileName?: string;
+  /** Not the atlas but the browser is the problem (no 3D graphics): this title and help replace the rest. */
+  blocked?: { title: string; body: HTMLElement };
   onOpenFile(): void;
   onExample?: () => void;
 }
@@ -718,11 +720,14 @@ export function createChrome(host: HTMLElement): Chrome {
 
   let channelsOpen = false;
 
-  function lensesOf(api: Api): { label: string; hint: string; facet: string }[] {
+  /** Each preset with the first of its facets the map has values for; one whose facets exist but are empty says so. */
+  function lensesOf(api: Api): { label: string; hint: string; facet: string; empty?: string }[] {
     const names = new Set(facetNames(api.world));
     return LENSES.flatMap(([label, hint, wants]) => {
-      const name = wants.find((n) => names.has(n) && facet(api.world, n));
-      return name ? [{ label, hint, facet: name }] : [];
+      const there = wants.filter((n) => names.has(n) && facet(api.world, n));
+      const name = there.find((n) => populated(api.world, n));
+      if (name) return [{ label, hint, facet: name }];
+      return there.length ? [{ label, hint, facet: there[0]!, empty: emptyLine(api.world, there[0]!) }] : [];
     });
   }
 
@@ -745,16 +750,26 @@ export function createChrome(host: HTMLElement): Chrome {
       h("h3", {}, "Colour by"),
       h("div", { class: "lenses", role: "group", "aria-label": "Lenses" },
         h("button", { class: "lens", "aria-pressed": String(colorBy === "atlas"), title: "As the atlas draws it", onclick: () => api.store.set({ colorBy: "atlas" }) }, "As drawn"),
-        lenses.map((l) => h("button", { class: "lens", "aria-pressed": String(colorBy === l.facet), title: l.hint, onclick: () => api.store.set({ colorBy: colorBy === l.facet ? "atlas" : l.facet }) }, l.label)),
+        lenses.map((l) =>
+          l.empty
+            ? h("button", { class: "lens is-empty", "aria-disabled": "true", title: l.empty, onclick: () => api.notify(l.empty!) }, l.label)
+            : h("button", { class: "lens", "aria-pressed": String(colorBy === l.facet), title: l.hint, onclick: () => api.store.set({ colorBy: colorBy === l.facet ? "atlas" : l.facet }) }, l.label),
+        ),
       ),
       channels,
-      renderLegend(api, api.frame()?.encoding.legend ?? null) ?? h("p", { class: "hint" }, "Pick a lens to get a legend. Each of its entries is a filter."),
+      emptyLegend(api) ?? renderLegend(api, api.frame()?.encoding.legend ?? null) ?? h("p", { class: "hint" }, "Pick a lens to get a legend. Each of its entries is a filter."),
     );
   }
 
   /** While a colour is on, its legend stays bottom left, clear of the bar: click an entry to keep only those. */
+  /** A colour nothing in the map has a value for: one plain line in place of a legend that would be empty or all one colour. */
+  function emptyLegend(api: Api): HTMLElement | null {
+    const { colorBy } = api.store.state;
+    return colorBy !== "atlas" && api.frame()?.encoding.legend?.empty ? h("p", { class: "hint legend-empty" }, emptyLine(api.world, colorBy)) : null;
+  }
+
   function renderLegendDock(api: Api): void {
-    const legend = api.store.state.colorBy !== "atlas" && trayKind !== "look" ? renderLegend(api, api.frame()?.encoding.legend ?? null) : null;
+    const legend = api.store.state.colorBy !== "atlas" && trayKind !== "look" ? (emptyLegend(api) ?? renderLegend(api, api.frame()?.encoding.legend ?? null)) : null;
     clear(legendDock);
     legendDock.hidden = !legend;
     if (!legend) return;
@@ -1291,6 +1306,10 @@ export function createChrome(host: HTMLElement): Chrome {
       clear(welcome);
       if (!options) return;
       const failed = options.problems.length > 0;
+      if (options.blocked) {
+        add(welcome, h("div", { class: "welcome-box surface", role: "alert" }, h("h1", {}, options.blocked.title), options.blocked.body));
+        return;
+      }
       add(welcome, 
         h(
           "div",

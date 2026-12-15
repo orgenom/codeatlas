@@ -320,6 +320,32 @@ def minor_entries_say_when(ctx: Context) -> Iterator[Diagnostic]:
 
 
 @check("lint")
+def role_vocabulary(ctx: Context) -> Iterator[Diagnostic]:
+    """Role tags must come from the core pack's `role` tag family."""
+    core = ctx.registry.packs.get("core")
+    known = (
+        {
+            name
+            for name, tag in core.tags.items()
+            if tag.family == "role" and name.startswith("role:")
+        }
+        if core
+        else set()
+    )
+    if not known:
+        return
+    for i, entity in enumerate(ctx.atlas.entities):
+        for tag in entity.tags:
+            if tag.startswith("role:") and tag not in known:
+                yield warning(
+                    "W483",
+                    f"/entities/{i}/tags",
+                    f"Unknown role tag '{tag}'.",
+                    f"Known roles: {', '.join(sorted(known))}.",
+                )
+
+
+@check("lint")
 def team_basics(ctx: Context) -> Iterator[Diagnostic]:
     # Run commands came with format 0.2.0, so asking for them is only fair once the atlas
     # carries team knowledge: teams, or commands for some other source. An atlas without
