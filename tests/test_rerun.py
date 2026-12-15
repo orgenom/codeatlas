@@ -140,3 +140,67 @@ def test_migrate_citations_says_when_there_is_no_old_text(tmp_path: Path) -> Non
     fragments = [("f", {"evidence": [{"source": "s", "path": "a.py", "lines": [1, 1]}]})]
     result = migrate_citations(fragments, {}, {"s": tmp_path}, lambda *_: None)
     assert [c.what for c in result.changes] == ["unknown"]
+
+
+def test_carry_forward_matches_paths_and_keep_ids_preserves_old_ids(tmp_path: Path) -> None:
+    from codeatlas.explore.rerun import carry_forward, path_id_matches
+
+    old_doc = {
+        "sources": [{"id": "web", "kind": "dir"}],
+        "entities": [
+            {"id": "web", "kind": "repository", "name": "web"},
+            {
+                "id": "web/old-cart",
+                "kind": "package",
+                "name": "cart",
+                "parent": "web",
+                "tags": ["role:core"],
+                "attrs": {"stage": "production"},
+                "layout": {"importance": 1},
+                "source": [{"source": "web", "path": "cart"}],
+            },
+        ],
+    }
+    new_doc = {
+        "sources": [{"id": "web", "kind": "dir"}],
+        "entities": [
+            {"id": "web", "kind": "repository", "name": "web"},
+            {
+                "id": "web/shopping-cart",
+                "kind": "package",
+                "name": "shopping-cart",
+                "parent": "web",
+                "source": [{"source": "web", "path": "cart"}],
+            },
+        ],
+        "relationships": [
+            {"id": "web/r1", "kind": "calls", "from": "web", "to": "web/shopping-cart"}
+        ],
+    }
+    assert path_id_matches(old_doc, new_doc) == {"web/shopping-cart": "web/old-cart"}
+    kept_doc, report = carry_forward(old_doc, new_doc, keep_ids=True)
+    cart = next(e for e in kept_doc["entities"] if e["id"] == "web/old-cart")
+    assert "role:core" in cart["tags"]
+    assert cart["attrs"]["stage"] == "production"
+    assert cart["layout"] == {"importance": 1}
+    assert kept_doc["relationships"][0]["to"] == "web/old-cart"
+    assert report.kept == {"web/old-cart": "web/old-cart"}
+
+    old_file = tmp_path / "old.atlas.json"
+    old_file.write_text(json.dumps(old_doc), encoding="utf-8")
+    code = tmp_path / "code"
+    (code / "cart").mkdir(parents=True)
+    (code / "cart" / "a.py").write_text("x = 1\n")
+    work = tmp_path / "w"
+    argv = ["init", str(work), "--previous", str(old_file), "--root", f"web={code}", "--no-sim"]
+    assert main(argv) == 0
+    (work / "fragments" / "10-web.entities.json").write_text(
+        json.dumps({"entities": new_doc["entities"]}), encoding="utf-8"
+    )
+    assert main(["assemble", str(work)]) == 0
+    proposed = json.loads((work / "renames.proposed.json").read_text(encoding="utf-8"))
+    assert proposed == {"rename": {"web/shopping-cart": "web/old-cart"}}
+
+    assert main(["assemble", str(work), "--keep-ids"]) == 0
+    assembled = json.loads((work / "atlas.json").read_text(encoding="utf-8"))
+    assert any(e["id"] == "web/old-cart" for e in assembled["entities"])

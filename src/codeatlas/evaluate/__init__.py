@@ -9,6 +9,7 @@ have. Matching is by path and name, so runs that chose different ids compare.
 from __future__ import annotations
 
 from .expect import Expectations, ExpectError, load_expectations
+from .richness import FamilyScore, RichnessReport, score_atlas
 from .score import Category, EvalContext, EvalResult, categories, category, evaluate
 
 __all__ = [
@@ -17,8 +18,11 @@ __all__ = [
     "EvalResult",
     "ExpectError",
     "Expectations",
+    "FamilyScore",
+    "RichnessReport",
     "categories",
     "category",
     "evaluate",
     "load_expectations",
+    "score_atlas",
 ]

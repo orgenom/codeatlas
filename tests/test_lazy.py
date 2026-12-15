@@ -356,3 +356,29 @@ def test_kbuild_pack_finds_units_and_entries(tree: tuple[Path, dict]) -> None:
     assert unit["detail"] == {"objects": 1, "subdirs": 0, "switches": ["CONFIG_TOY_FS"]}
     whats = {e["what"] for e in result["entry_points"]}
     assert {"kbuild-syscall", "kbuild-initcall"} <= whats
+
+
+def test_lazy_v2_optional_fields_and_provenance(tree: tuple[Path, dict]) -> None:
+    from codeatlas.explore.lazy.packet import PROMPT_VERSION
+
+    assert PROMPT_VERSION == "2"
+    root, base_atlas = tree
+    sk = Skeleton.from_atlas(base_atlas, "k", root)
+    answer = {
+        **ANSWER,
+        "protocol": "http",
+        "schedule": "*/5 * * * *",
+        "store_engine": "postgres",
+        "provider": "OpenAI",
+        "stage": "serve",
+    }
+    applied = apply_answers(sk, {"fs/toy": {"answer": answer, "model": "haiku"}})
+    ent = next(e for e in applied.fragment["entities"] if e["id"] == "k/fs/toy")
+    assert ent["attrs"]["protocol"] == "http"
+    assert ent["attrs"]["schedule"] == "*/5 * * * *"
+    assert ent["attrs"]["engine"] == "postgresql"
+    assert ent["attrs"]["family"] == "relational"
+    assert ent["attrs"]["provider"] == "openai"
+    assert ent["attrs"]["stage"] == "serve"
+    assert ent["x-prov"]["attrs.engine"] == {"tier": "lazy", "source": "model:haiku"}
+    assert ent["x-prov"]["attrs.protocol"] == {"tier": "lazy", "source": "model:haiku"}

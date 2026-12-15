@@ -17,12 +17,13 @@ import json
 from dataclasses import dataclass, field
 from typing import Any
 
+from ..propose.rules import PROTOCOLS
 from .facts import folder_facts
 from .interface import Digest, digest
 from .skeleton import Skeleton
 
 #: Bump when the instructions or the answer's shape change: every cached answer goes stale.
-PROMPT_VERSION = "1"
+PROMPT_VERSION = "2"
 #: Characters per token for packets, which are mostly C-like code. Measured on Claude
 #: Haiku 5.5 and Sonnet 5.5 (1.9 to 2.3), see docs/lazy.md. Prose runs nearer 4.
 CHARS_PER_TOKEN = 2.1
@@ -60,11 +61,18 @@ Answer with one JSON object and nothing else:
   "notes": [{{"aspect": "why | how | when | rule | risk", "text": "at most 240 characters",
              "file": "the file that shows it"}}],
   "open": ["files whose bodies must be read before more can be said"],
-  "confidence": "high | medium | low"
+  "confidence": "high | medium | low",
+  "protocol": "optional: {", ".join(PROTOCOLS[:8])} | ...",
+  "schedule": "optional: cron or interval if timer-driven",
+  "store_engine": "optional: database or broker engine (postgresql, redis, kafka, ...)",
+  "provider": "optional: external SaaS/LLM/cloud provider (openai, stripe, aws, ...)",
+  "stage": "optional: lifecycle/pipeline stage such as ingest, build, serve, verify"
 }}
-Rules: at most 6 parts, 6 links, 6 entries, 4 notes, 5 open. Parts group files that do one
-job together; leave a file out of every part if it is minor. Only state what the text
-below shows. If the interfaces do not show it, leave it out and lower confidence.
+Rules: at most 6 parts, 6 links, 6 entries, 4 notes, 5 open. The trailing optional
+fields (`protocol`, `schedule`, `store_engine`, `provider`, `stage`) are only included
+when clearly shown in the interfaces below; leave them out otherwise. Parts group files
+that do one job together; leave a file out of every part if it is minor. Only state what
+the text below shows. If the interfaces do not show it, leave it out and lower confidence.
 Use the codebase's own names. No praise, no filler.
 """
 

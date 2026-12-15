@@ -1,0 +1,164 @@
+"""Tier-0 propose and deterministic enrich (with x-prov provenance)."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from codeatlas.cli import main
+from codeatlas.explore import Workspace
+from codeatlas.explore.propose import (
+    PROPOSERS,
+    enrich_atlas,
+    propose_workspace,
+    proposers,
+)
+
+
+def test_all_twelve_builtin_proposers_registered() -> None:
+    names = {p.name for p in proposers()}
+    assert {
+        "split",
+        "stores",
+        "tables",
+        "interfaces",
+        "triggers",
+        "jobs",
+        "roles",
+        "links_refs",
+        "links_compose",
+        "links_literals",
+        "links_tests",
+        "provider",
+    } <= names
+    assert "roles" in PROPOSERS
+
+
+def test_propose_workspace_extracts_stores_tables_links_and_roles(tmp_path: Path) -> None:
+    code = tmp_path / "repo"
+    (code / "app" / "auth").mkdir(parents=True)
+    (code / "app" / "routes").mkdir(parents=True)
+    (code / "app" / "workers").mkdir(parents=True)
+    (code / "tests").mkdir()
+    (code / "pyproject.toml").write_text(
+        '[project]\ndependencies = ["openai", "redis"]\n', encoding="utf-8"
+    )
+    (code / "docker-compose.yml").write_text(
+        "services:\n  api:\n    depends_on:\n      - db\n"
+        "    environment:\n      - DATABASE_URL=postgresql://db/app\n"
+        "  db:\n    image: postgres:16\n",
+        encoding="utf-8",
+    )
+    (code / "schema.sql").write_text(
+        "CREATE TABLE IF NOT EXISTS users (id INT PRIMARY KEY);\n", encoding="utf-8"
+    )
+    (code / "app" / "auth" / "login.py").write_text("def sign_in():\n    return True\n")
+    (code / "app" / "routes" / "orders.py").write_text(
+        "@app.get('/orders')\ndef list_orders():\n    url = 'redis://cache:6379'\n"
+    )
+    (code / "app" / "workers" / "sync.py").write_text(
+        "@celery.task\ndef run_sync():\n    # every 5 minutes\n    pass\n"
+    )
+    (code / "tests" / "test_auth.py").write_text("from app.auth import login\n")
+
+    work = tmp_path / "work"
+    assert main(["init", str(work), "--root", f"svc={code}", "--no-sim"]) == 0
+    (work / "fragments" / "10-svc.entities.json").write_text(
+        json.dumps(
+            {
+                "entities": [
+                    {"id": "svc", "kind": "repository", "name": "svc"},
+                    {
+                        "id": "svc/api",
+                        "kind": "interface",
+                        "name": "api",
+                        "parent": "svc",
+                        "tags": ["entry-point"],
+                        "source": [{"source": "svc", "path": "app/routes"}],
+                    },
+                    {
+                        "id": "svc/auth",
+                        "kind": "package",
+                        "name": "auth",
+                        "parent": "svc",
+                        "source": [{"source": "svc", "path": "app/auth"}],
+                    },
+                    {
+                        "id": "svc/tests",
+                        "kind": "package",
+                        "name": "tests",
+                        "parent": "svc",
+                        "source": [{"source": "svc", "path": "tests"}],
+                    },
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    bundle = propose_workspace(Workspace.load(work))
+    entity_ids = {e["id"] for e in bundle["entities"]}
+    rel_pairs = {(r["from"], r["to"], r["kind"]) for r in bundle["relationships"]}
+
+    assert "svc/postgresql" in entity_ids
+    assert any(e["kind"] == "table" and e["name"] == "users" for e in bundle["entities"])
+    assert "svc/openai" in entity_ids
+    assert ("svc/tests", "svc/auth", "verifies") in rel_pairs
+
+    assert main(["propose", str(work)]) == 0
+    assert (work / "proposed.json").is_file()
+
+
+def test_enrich_atlas_normalises_engines_fills_missing_and_preserves_manual(tmp_path: Path) -> None:
+    doc = {
+        "atlas_version": "0.2.0",
+        "meta": {"title": "t"},
+        "sources": [{"id": "s", "kind": "dir"}],
+        "entities": [
+            {
+                "id": "s/db",
+                "kind": "datastore",
+                "name": "main-db",
+                "attrs": {"engine": "postgres"},
+            },
+            {
+                "id": "s/auth",
+                "kind": "package",
+                "name": "auth",
+                "source": [{"source": "s", "path": "auth"}],
+            },
+            {
+                "id": "s/custom",
+                "kind": "package",
+                "name": "auth-custom",
+                "tags": ["role:core"],
+                "attrs": {"trigger": "timer", "schedule": "@daily"},
+            },
+            {
+                "id": "s/cli",
+                "kind": "interface",
+                "name": "cli",
+                "tags": ["entry-point"],
+                "attrs": {"protocol": "cli"},
+            },
+        ],
+    }
+    in_file = tmp_path / "atlas.json"
+    in_file.write_text(json.dumps(doc), encoding="utf-8")
+
+    enriched, counts = enrich_atlas(doc)
+    by_id = {e["id"]: e for e in enriched["entities"]}
+
+    assert counts["stores"] >= 2
+    assert by_id["s/db"]["attrs"]["engine"] == "postgresql"
+    assert by_id["s/db"]["attrs"]["family"] == "relational"
+    assert by_id["s/db"]["x-prov"]["attrs.engine"]["tier"] == "propose"
+    assert "role:auth" in by_id["s/auth"]["tags"]
+    assert by_id["s/custom"]["tags"] == ["role:core"]  # never overwritten
+    assert by_id["s/custom"]["attrs"]["schedule"] == "@daily"
+    assert by_id["s/cli"]["attrs"]["trigger"] == "person"
+
+    assert main(["enrich", str(in_file), "--write"]) == 0
+    written = json.loads(in_file.read_text(encoding="utf-8"))
+    db_ent = next(e for e in written["entities"] if e["id"] == "s/db")
+    assert db_ent["attrs"]["engine"] == "postgresql"

@@ -48,3 +48,28 @@ def register(sub: Any, ctx: CliContext) -> None:
     e.add_argument("--min-score", type=float, help="Exit 1 if the score is below this (0 to 1).")
     ctx.add_pack(e)
     e.set_defaults(func=cmd_eval)
+
+    def cmd_score(args: argparse.Namespace) -> int:
+        from ..model import Atlas
+        from .richness import score_atlas
+
+        try:
+            atlas = Atlas.model_validate_json(Path(args.file).read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise SystemExit(f"{args.file}: not a readable atlas ({exc}).") from exc
+        report = score_atlas(atlas)
+        if args.format == "json":
+            print(json.dumps(report.to_dict(), indent=2))
+        else:
+            print(report.format(verbose=args.verbose), end="")
+        return 1 if args.min_score is not None and report.score < args.min_score else 0
+
+    sc = sub.add_parser(
+        "score",
+        help="Score an atlas's structural and semantic richness without an expectations file.",
+    )
+    sc.add_argument("file", type=Path, help="The atlas file to score.")
+    sc.add_argument("--format", choices=("text", "json"), default="text")
+    sc.add_argument("--verbose", "-v", action="store_true", help="List every missing item.")
+    sc.add_argument("--min-score", type=float, help="Exit 1 if the score is below this (0 to 1).")
+    sc.set_defaults(func=cmd_score)

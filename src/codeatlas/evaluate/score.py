@@ -364,6 +364,22 @@ def coverage(ctx: EvalContext) -> Category | None:
     return out
 
 
+DEFAULT_WEIGHTS: dict[str, float] = {"richness": 0.0}
+
+
+@category("richness")
+def richness(ctx: EvalContext) -> Category | None:
+    from .richness import score_atlas
+
+    report = score_atlas(ctx.atlas)
+    out = Category("richness")
+    out.score = round(report.score, 3)
+    out.detail = {f.name: round(f.score, 2) for f in report.families}
+    out.missed = [f"{f.name}: {', '.join(f.missing[:3])}" for f in report.families if f.missing]
+    out.found = [f"{f.name} {f.matched}/{f.total}" for f in report.families]
+    return out
+
+
 # ------------------------------------------------------------------ the whole
 
 
@@ -377,10 +393,18 @@ class EvalResult:
 
     @property
     def score(self) -> float:
-        total = sum(self.weights.get(c.name, 1.0) for c in self.categories)
+        total = sum(
+            self.weights.get(c.name, DEFAULT_WEIGHTS.get(c.name, 1.0)) for c in self.categories
+        )
         if not total:
             return 0.0
-        return sum(c.score * self.weights.get(c.name, 1.0) for c in self.categories) / total
+        return (
+            sum(
+                c.score * self.weights.get(c.name, DEFAULT_WEIGHTS.get(c.name, 1.0))
+                for c in self.categories
+            )
+            / total
+        )
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -396,7 +420,7 @@ class EvalResult:
         for c in self.categories:
             recall = "" if c.recall is None else f"recall {c.matched}/{c.expected} ({c.recall:.0%})"
             precision = "" if c.precision is None else f"precision {c.precision:.0%}"
-            weight = self.weights.get(c.name, 1.0)
+            weight = self.weights.get(c.name, DEFAULT_WEIGHTS.get(c.name, 1.0))
             also = f"  weight {weight:g}" if weight != 1.0 else ""
             lines.append(f"{c.name:<13} {c.score:.2f}  {recall:<22} {precision}{also}".rstrip())
             for key, value in c.detail.items():

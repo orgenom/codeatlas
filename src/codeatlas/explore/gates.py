@@ -566,3 +566,27 @@ def team(ctx: GateContext) -> GateResult:
         else f"{len(todo)} thing(s) a team needs are missing."
     )
     return GateResult("team", not todo, summary, _cut(todo, ctx.thresholds.todo_limit))
+
+
+@gate("richness")
+def richness(ctx: GateContext) -> GateResult:
+    """Non-blocking check: roles, triggers, stores, protocols, why-steps, regions."""
+    if ctx.atlas is None:
+        return GateResult("richness", False, "Not checked: the atlas is not valid yet.")
+    from ..evaluate.richness import score_atlas
+
+    report = score_atlas(ctx.atlas)
+    warnings = [
+        f"{fam.name}: {item}" for fam in report.families for item in fam.missing[:4]
+    ]
+    summary = (
+        f"richness {report.score:.0%}; all families populated."
+        if not warnings
+        else f"richness {report.score:.0%} ({len(warnings)} gap(s); advisory)."
+    )
+    return GateResult(
+        "richness",
+        True,
+        summary,
+        warnings=_cut(warnings, ctx.thresholds.todo_limit),
+    )

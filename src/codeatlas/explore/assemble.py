@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime
 from typing import Any
 
@@ -11,6 +12,7 @@ from ..schema_export import schema_id
 from ..team import apply as apply_team
 from .cite import resolve_quotes
 from .fragments import Clash, merge_fragments
+from .rerun import CarryReport, carry_forward
 from .stylesheet import default_styles
 from .workspace import Workspace
 
@@ -119,6 +121,8 @@ def assemble(
     only_source: str | None = None,
     now: datetime | None = None,
     team_report: list[str] | None = None,
+    keep_ids: bool = False,
+    carry_report: CarryReport | None = None,
 ) -> dict[str, Any]:
     """Merge a work folder's fragments into one atlas document.
 
@@ -162,6 +166,23 @@ def assemble(
     doc["entities"] = _parents_first(doc.get("entities", []))
     _add_loc(doc, workspace)
     _add_team(doc, workspace, team_report)
+    if workspace.previous is not None and workspace.previous.is_file():
+        try:
+            old_doc = json.loads(workspace.previous.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            old_doc = None
+        if isinstance(old_doc, dict):
+            doc, report = carry_forward(old_doc, doc, keep_ids=keep_ids)
+            if report.proposed_renames and not keep_ids:
+                (workspace.path / "renames.proposed.json").write_text(
+                    json.dumps({"rename": report.proposed_renames}, indent=2) + "\n",
+                    encoding="utf-8",
+                )
+            if carry_report is not None:
+                carry_report.kept.update(report.kept)
+                carry_report.proposed_renames.update(report.proposed_renames)
+                carry_report.carried_fields.extend(report.carried_fields)
+                carry_report.dropped.extend(report.dropped)
     if default_stylesheet:
         doc["styles"] = default_styles(doc) + doc.get("styles", [])
     doc["layout"] = {**DEFAULT_LAYOUT, **doc.get("layout", {})}

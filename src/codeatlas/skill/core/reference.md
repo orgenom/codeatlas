@@ -51,7 +51,8 @@ Do not write `teams`, `owner_rules` or an entity's `owners`: `assemble` reads th
 | `tags` | See below. |
 | `source` | Source references saying what the entity accounts for. May name more than one source. For a system, cite each source root (`"path": "."`). |
 | `layout` | `{ "importance": 0..1, "order": n, "near": ["id"], "arrangement": "row" }`. Rarely needed. |
-| `attrs` | Any extra facts, free-form. |
+| `attrs` | Extra facts and canonical optional metadata: `trigger` (`person`, `request`, `timer`, `event`, `pipeline`, `lifecycle`), `schedule`, `engine` (OTel store/broker name), `family`, `protocol`, `provider`. |
+| `x-prov` | Tier-0/1 provenance map written by `codeatlas propose`, `enrich`, and `lazy apply`. |
 | `child_atlas` | `{ "href": "other.atlas.json" }` |
 | `stage` | `experimental`, `production` or `deprecated`. Write it only where the code says so (a deprecation marker, a feature flag, a README); otherwise propose it in phase 6c. |
 
@@ -133,14 +134,17 @@ The aspects are in Phase 5: Notes.
 |---|---|
 | `{{cli}} init <work> --title T --root <id>=<folder> [--from <old atlas>]` | Creates the work folder and surveys each source. `--from` runs an earlier atlas again (phase 1, Running again). |
 | `{{cli}} survey <work> [--source <id>]` | Prints the measured facts. Long lists are summarised. `--section <name> --under <folder> --kind <kind> --full` prints the rest. |
+| `{{cli}} propose <work> [--only <name>]` | Runs deterministic Tier-0 proposers (splits, stores, tables, interfaces, triggers, jobs, roles, links, providers) and writes `<work>/proposed.json`. |
+| `{{cli}} enrich <target> [--work <work>] [--write]` | Deterministically fills missing `role:*` tags and canonical `attrs` (`trigger`, `engine`, `family`, `protocol`) with `x-prov` provenance. |
 | `{{cli}} guide [<name>]` | Prints the field guide for an ecosystem the survey found, or lists them. |
 | `{{cli}} refs <work> [--source <id>] [--include-linked]` | Imports, loads and signals between files, lifted onto your entities as candidate links. |
 | `{{cli}} edges <work> --expect <file>` | Compares your links with a map the repository keeps itself, written as `from -> to` lines (phase 3). |
 | `{{cli}} cite <path> "<phrase>" --source <id> --work <work>` | Finds the lines of a phrase. |
 | `{{cli}} cite-migrate <work> --from <old atlas> [--write]` | Moves line citations in your fragments to where their text is now. |
 | `{{cli}} outline <work or atlas>` | Prints every id as a tree, with links and flows. |
-| `{{cli}} assemble <work> -o <file> [--source <id>]` | Merges fragments into an atlas. `--source` builds one codebase alone. |
+| `{{cli}} assemble <work> -o <file> [--source <id>] [--keep-ids]` | Merges fragments into an atlas. `--source` builds one codebase alone; `--keep-ids` keeps path-matched ids from an earlier atlas. |
 | `{{cli}} check <file> --work <work>` | Says which gates are open and lists findings. |
+| `{{cli}} score <file>` | Prints the 7-family structural and semantic richness breakdown without needing an expectations file. |
 | `{{cli}} team who <file> <path or id>` | Says which team owns a path or entity, how to reach them, and which line decided it. |
 | `{{cli}} health <file>` | Lists dependency loops, links against the layers, and broken constraints. `check` runs the same as its `health` gate. |
 | `{{cli}} history <file> --work <work>` | Mines `git log` into `<name>.overlay.json` beside the atlas: hotspots, and things that change together. Skips sources not in git. |

@@ -26,7 +26,7 @@ Some starts are real and not worth a story: an editor add-on, a prototype you ca
 
 ## Flows
 
-Write one flow for each thing that can happen, as someone who uses or runs the system would name it: "A game is recorded", "A member runs a command", "A release is cut". Aim for every entry point to start at least one flow.
+Write one flow for each thing that can happen, as someone who uses or runs the system would name it ("An order is placed", "A game is recorded", "A member runs a command", "A release is cut"). Aim for every entry point to start at least one flow.
 
 ```json
 { "flows": [
@@ -36,8 +36,10 @@ Write one flow for each thing that can happen, as someone who uses or runs the s
     "steps": [
       { "at": "todo/http", "caption": "The request arrives." },
       { "at": "todo/api", "via": "todo/http-api", "caption": "The route decodes the body.",
+        "why": "Route validated input to the handler.",
         "evidence": [ { "source": "todo", "path": "app/api.py", "lines": [9, 11] } ] },
       { "at": "todo/store", "via": "todo/api-store", "caption": "The row is written.",
+        "why": "Persist the new to-do item.",
         "condition": "Only if validation passes." }
     ] }
 ] }
@@ -46,7 +48,7 @@ Write one flow for each thing that can happen, as someone who uses or runs the s
 Rules, each of which the checker enforces or the viewer relies on:
 
 - **The first step is at an entry point.** This is what gives the scene a visible start.
-- **Each later step names `via`**: the `id` of the relationship the work arrives by. That relationship must touch the step's entity, something containing it, or something inside it, at either end. So a link written between two precise modules can carry a step taken at their packages, and the other way round. If there is no such relationship, either you missed one in phase 3 (add it now, with evidence) or the step does not really follow.
+- **Each later step names `via` and `why`**: `via` is the `id` of the relationship the work arrives by, and `why` explains why the journey comes here next (up to 120 characters). That relationship must touch the step's entity, something containing it, or something inside it, at either end. So a link written between two precise modules can carry a step taken at their packages, and the other way round. If there is no such relationship, either you missed one in phase 3 (add it now, with evidence) or the step does not really follow.
 - **A flow may travel along any kind of relationship**: a `depends_on` inside a process, a `calls` across a boundary, a `generates` in a build.
 - **A step is one hop.** If a caption says "and then", it is two steps.
 - **Captions say what happens here**, in the present tense, in at most 120 characters: "The clip is cut and written to the library."

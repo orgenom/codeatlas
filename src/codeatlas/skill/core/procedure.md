@@ -19,6 +19,12 @@ You never write the atlas file. You write **fragments**: small JSON files in `<w
 - Name fragments `NN-<source>.<what>.json`, for example `10-api.entities.json`. Fragments about the whole system use `system` in place of the source id.
 - Keep each fragment under about 40 entities, links or flows. Start another file when one grows.
 
+## Three tiers of extraction
+
+1. **Tier 0 (deterministic):** Run `{{cli}} propose <work>` after surveying to get candidate splits, datastores, interfaces, roles, and links, and run `{{cli}} enrich <work> --write` to backfill canonical metadata (`role:*`, `attrs.trigger`, `attrs.engine`, `attrs.protocol`) with `x-prov` provenance without overwriting your choices.
+2. **Tier 1 (lazy folder summaries):** On large codebases, use lazy folder packets (`PROMPT_VERSION` 2) to populate summaries, roles, protocols, stores, schedules, and providers quickly.
+3. **Tier 2 (agent judgement):** Read entry points, call chains, boundaries, notes, working regions (`3-7`), and stories carefully in the code, and check completeness with `{{cli}} score <atlas file>`.
+
 ## The phases
 
 Do them in order.

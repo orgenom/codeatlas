@@ -18,8 +18,9 @@ from .fragments import merge_fragments, read_fragments
 from .gates import Thresholds
 from .lazy.cli import register as register_lazy
 from .outline import outline
+from .propose import enrich_atlas, propose_workspace
 from .refs import Ref, by_folder, fold
-from .rerun import git_reader, migrate_citations, rename_map, seed_sources
+from .rerun import CarryReport, git_reader, migrate_citations, rename_map, seed_sources
 from .survey import summary, survey_source
 from .surveytext import View, sections, select
 from .surveytext import render as render_survey
@@ -235,10 +236,12 @@ def register(sub: Any, ctx: CliContext) -> None:
     def cmd_assemble(args: argparse.Namespace) -> int:
         work = Workspace.load(args.workdir)
         team: list[str] = []
+        carry = CarryReport()
         try:
             doc = assemble(work, model=args.model, profile=args.profile,
                            default_stylesheet=not args.no_default_styles,
-                           only_source=args.source, team_report=team)  # fmt: skip
+                           only_source=args.source, team_report=team,
+                           keep_ids=args.keep_ids, carry_report=carry)  # fmt: skip
         except AssembleError as exc:
             print(f"Could not assemble:\n{exc}", file=sys.stderr)
             return 1
@@ -256,7 +259,52 @@ def register(sub: Any, ctx: CliContext) -> None:
         )
         for line in team:
             print(f"team: {line}")
+        for line in carry.lines():
+            print(f"carry: {line}")
         print(f"Wrote {out}: {counts}. Next: codeatlas check {out} --work {work.path}")
+        return 0
+
+    def cmd_propose(args: argparse.Namespace) -> int:
+        work = Workspace.load(args.workdir)
+        bundle = propose_workspace(work, only=args.only or None)
+        out = Path(args.out) if args.out else work.path / "proposed.json"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(bundle, indent=2) + "\n", encoding="utf-8")
+        if args.format == "json":
+            print(json.dumps(bundle, indent=2))
+        else:
+            applied = bundle.get("applied", {})
+            parts = ", ".join(f"{k}={v}" for k, v in sorted(applied.items())) or "nothing new"
+            print(
+                f"Wrote {out}: {len(bundle['entities'])} entities, "
+                f"{len(bundle['relationships'])} relationships ({parts})."
+            )
+        return 0
+
+    def cmd_enrich(args: argparse.Namespace) -> int:
+        target = Path(args.target)
+        work = Workspace.load(target) if target.is_dir() else (
+            Workspace.load(args.work) if args.work else None
+        )
+        atlas_file = (target / "atlas.json") if target.is_dir() else target
+        if target.is_dir() and not atlas_file.is_file():
+            doc = assemble(work)  # type: ignore[arg-type]
+        else:
+            try:
+                doc = json.loads(atlas_file.read_text(encoding="utf-8"))
+            except (OSError, ValueError) as exc:
+                raise SystemExit(f"Cannot read {atlas_file}: {exc}") from exc
+        enriched, counts = enrich_atlas(doc, workspace=work, roots=ctx.work_roots(args))
+        dest = Path(args.out) if args.out else (atlas_file if args.write else None)
+        if dest is not None:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_text(json.dumps(enriched, indent=2) + "\n", encoding="utf-8")
+        if args.format == "json" and dest is None:
+            print(json.dumps(enriched, indent=2))
+        else:
+            summary = ", ".join(f"{k}={v}" for k, v in sorted(counts.items())) or "no updates"
+            where = f"Wrote {dest}" if dest is not None else "Dry run"
+            print(f"{where}: {summary}.")
         return 0
 
     def cmd_outline(args: argparse.Namespace) -> int:
@@ -414,7 +462,36 @@ def register(sub: Any, ctx: CliContext) -> None:
     a.add_argument("--profile", help="Recorded in meta.generator.")
     a.add_argument("--no-default-styles", action="store_true")
     a.add_argument("--source", metavar="ID", help="Build one source alone, to check it early.")
+    a.add_argument(
+        "--keep-ids",
+        action="store_true",
+        help="With --from/--previous: keep old ids when entities match the same source paths.",
+    )
     a.set_defaults(func=cmd_assemble)
+
+    pr = sub.add_parser(
+        "propose",
+        help="Run zero-LLM Tier-0 proposers over surveys, fragments, and source files.",
+    )
+    pr.add_argument("workdir")
+    pr.add_argument("--only", action="append", metavar="NAME", help="Only run this proposer.")
+    pr.add_argument("--out", "-o", help="Defaults to proposed.json in the work folder.")
+    pr.add_argument("--format", choices=("text", "json"), default="text")
+    pr.set_defaults(func=cmd_propose)
+
+    en = sub.add_parser(
+        "enrich",
+        help="Deterministically fill missing roles, triggers, stores, and protocols with x-prov.",
+    )
+    en.add_argument("target", help="An atlas file or a work folder.")
+    en.add_argument(
+        "--work", metavar="WORKDIR", help="Take surveys and local roots from a work folder."
+    )
+    en.add_argument("--out", "-o", help="Write enriched atlas to this file.")
+    en.add_argument("--write", action="store_true", help="Overwrite the target atlas in place.")
+    en.add_argument("--format", choices=("text", "json"), default="text")
+    roots(en)
+    en.set_defaults(func=cmd_enrich)
 
     o = sub.add_parser("outline", help="Print every id in an atlas or work folder, compactly.")
     o.add_argument("target", help="An atlas file or a work folder.")

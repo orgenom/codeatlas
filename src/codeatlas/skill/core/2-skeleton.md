@@ -27,6 +27,7 @@ Work from the survey's build units and folder table, then open code to confirm.
 - **At most 12 children under one parent.** If a level is busier, either group siblings under a `cluster` entity (a grouping with no code of its own) or ask whether some are really one thing.
 - **`origin`**: `generated` for code a tool writes, `vendored` for copied-in third-party code, `external` for things outside. Leave it off for hand-written code.
 - **Tags** with a meaning: `entry-point`, `minor-entry`, `hub`, `tests`, `tooling`, `ci`, `standalone`, and one `role:*` tag on each `package` and `module` from the role list in {{reference}} (use `role:none` when nothing fits or two fit equally). Tag a `hub` only when many things really do route through it. Leave `entry-point` and `minor-entry` for phase 4.
+- **Canonical `attrs`:** on `datastore` and `broker` entities set `attrs.engine` (OTel spelling: `postgresql`, `mongodb`, `sqlserver`, `redis`, `kafka`, ...) and `attrs.family`; on `interface` entities set `attrs.protocol` (`http`, `grpc`, `graphql`, `cli`, `mcp`, ...). Run `{{cli}} propose <work>` to see Tier-0 candidates for stores, tables, roles, and splits before writing fragments by hand.
 - **Do not set** `visual`, `metrics.loc` or coordinates. Line counts are added from the survey when the atlas is assembled.
 - **`layout.importance`** (0 to 1): set it to 1 on the two or three things a newcomer must see first. Leave the rest alone.
 

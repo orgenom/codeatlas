@@ -345,6 +345,25 @@ def role_vocabulary(ctx: Context) -> Iterator[Diagnostic]:
                 )
 
 
+_KNOWN_TRIGGERS = ("person", "request", "timer", "event", "pipeline", "lifecycle")
+
+
+@check("lint")
+def trigger_vocabulary(ctx: Context) -> Iterator[Diagnostic]:
+    """Entity ``attrs.trigger`` values must come from the canonical trigger vocabulary."""
+    for i, entity in enumerate(ctx.atlas.entities):
+        if "trigger" not in entity.attrs:
+            continue
+        trig = entity.attrs["trigger"]
+        if not isinstance(trig, str) or trig not in _KNOWN_TRIGGERS:
+            yield warning(
+                "W482",
+                f"/entities/{i}/attrs/trigger",
+                f"Unknown trigger '{trig}'.",
+                f"Use one of: {', '.join(_KNOWN_TRIGGERS)}.",
+            )
+
+
 @check("lint")
 def team_basics(ctx: Context) -> Iterator[Diagnostic]:
     # Run commands came with format 0.2.0, so asking for them is only fair once the atlas

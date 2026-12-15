@@ -5,8 +5,10 @@ Goal: an atlas that passes the checker, with nothing edited by hand in the atlas
 ## The loop
 
 ```
-{{cli}} assemble <work> -o <atlas file> --profile {{profile}} [--model <your model name>]
+{{cli}} assemble <work> -o <atlas file> --profile {{profile}} [--model <your model name>] [--keep-ids]
+{{cli}} enrich <atlas file> --work <work> --write
 {{cli}} check <atlas file> --work <work>
+{{cli}} score <atlas file>
 ```
 
 `--profile` and `--model` only record who wrote the atlas, in `meta.generator`.
@@ -29,6 +31,7 @@ Goal: an atlas that passes the checker, with nothing edited by hand in the atlas
 | `health` | A link breaks one of the atlas's own `constraints`. | Open the link's evidence. If the link is wrong, fix it. If the constraint is wrong or wider than the rule it came from, correct it. If the rule's own source names this link as allowed, add it to the constraint's `except` with a `why` and that evidence. If the code really breaks the rule, keep the link and add a `risk` note to it citing the line: never delete a true link to close this gate. |
 | `behaviour` | Never open. It warns when the code suggests phase 6b has more to record: test files but no `verifies` link, table names but no `table`, flows starting at an interface but no `actor`, lines that look like named states but no `lifecycle`. | Open what the warning names. Add the missing part if the code has it; if it does not, leave it and say so in your report. |
 | `team` | A source has no CODEOWNERS, no `.codeatlas/team.toml` and no proposal, or a proposal file does not parse. | Phase 6c is unfinished. Run it, or fix the TOML the message names. |
+| `richness` | Never open (advisory `WARN`). Reports missing `role:*` tags, `attrs.trigger`, `attrs.engine`, `attrs.protocol`, step `why`, or out-of-range working regions (`3-7`). | Run `{{cli}} enrich <atlas file> --work <work> --write` and inspect remaining items via `{{cli}} score <atlas file>`. |
 
 `health` also prints lines starting with `!`. They do not keep the gate open, but read each one:
 
@@ -42,6 +45,7 @@ Then read the warnings, which do not block but usually point at something real:
 - `W407` more than 12 children: add a `cluster` or merge.
 - `W408` an entity connected to nothing: link it or drop it.
 - `W430` a source with no `commands`: add them to `00-sources.json` (phase 1, step 4).
+- `W482` / `W483` unknown `attrs.trigger` or `role:*` tag: pick a canonical name from {{reference}}.
 
 ## Owners and team knowledge
 

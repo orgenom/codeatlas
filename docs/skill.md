@@ -73,10 +73,13 @@ This is why the notes phase can add to an entity the skeleton phase made, why co
 | `codeatlas cite PATH "PHRASE" --source ID --work WORK` | The lines a phrase is on, so a citation is found and not counted by hand. |
 | `codeatlas cite-migrate WORK --from FILE [--write]` | Moves every line citation in the fragments to where its text is now: the old text is the citation's `x-quote`, or the cited lines at the old atlas's revision (read with `git show`). Lists what moved, and what it could not find. |
 | `codeatlas outline WORK-or-FILE` | Every id as a tree, with links and flows, in a few lines. |
-| `codeatlas assemble WORK -o FILE` | Merges the fragments, adds line counts from the survey, the default stylesheet and the generator details. `--source ID` builds one codebase alone. |
+| `codeatlas assemble WORK -o FILE` | Merges the fragments, adds line counts from the survey, the default stylesheet and the generator details. `--source ID` builds one codebase alone; `--keep-ids` preserves path-matched ids from an earlier atlas. |
+| `codeatlas propose WORK` | Runs deterministic Tier-0 proposers over surveys, fragments and source files to write `<work>/proposed.json`. |
+| `codeatlas enrich TARGET [--write]` | Deterministically fills missing `role:*` tags and `attrs` (`trigger`, `engine`, `family`, `protocol`) with `x-prov` provenance. |
 | `codeatlas check FILE --work WORK` | Validation, source checks, coverage and the gates in one run. Exit code 0 only when every gate passes. `--format json` for tools. |
 | `codeatlas health FILE` | Loops, links against the layers and broken constraints, in full. |
 | `codeatlas history FILE --work WORK` | Git hotspots and change coupling into `<name>.overlay.json`. Sources not in git are skipped. |
+| `codeatlas score FILE` | Scores structural and semantic richness (roles, triggers, stores, interfaces, flows, stories, regions) without an expectations file. |
 | `codeatlas eval FILE --expect TOML [--work WORK]` | Scores an atlas against an expectations file: recall and precision per category. See [skill-eval.md](skill-eval.md). |
 | `codeatlas view FILE --work WORK` | Opens the viewer, taking local folders from the work folder. |
 | `codeatlas skill install`, `codeatlas skill list` | Renders a profile. |
@@ -121,6 +124,7 @@ Drill down with `--section entry_points --under packages/core`, `--section units
 | `health` | No link breaks one of the atlas's own `constraints`, unless the constraint's `except` allows it or a `risk`, `why` or `rule` note on that link owns up to it. Dependency loops and links against the layers are listed as warnings (`WARN`, lines starting `!`) and never keep it open. Only a note on a link explains: a `why` or `rule` note on one of a loop's own links explains the loop, and one on a link against the layers explains that link. A note on an entity never does. Explained findings are counted, not repeated. |
 | `behaviour` | Never open: phase 6b is optional. It warns when the survey or the atlas suggests it was skipped: test files but no `verifies` link, two or more table names but no `table`, flows starting at an interface (or survey entry points a person, request, timer or event sets off) but no `actor`, and main-code lines that look like named states (`enum OrderStatus`, `status = "paid"`) but no `lifecycle`. Each warning names what it saw. |
 | `team` | Every source says how to run it (`W430`), and who looks after it is in `team.toml`, a `CODEOWNERS` file or phase 6c's proposals, each of which reads without error. |
+| `richness` | Advisory (`WARN`): reports missing `role:*` tags, `attrs.trigger`, `attrs.engine`, `attrs.protocol`, step `why`, or working regions outside `3-7`. |
 
 A gate result may carry `warnings` beside its `todo`: things worth a look that do not block. `check` prints such a gate as `WARN`.
 

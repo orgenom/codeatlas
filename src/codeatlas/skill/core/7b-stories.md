@@ -10,8 +10,8 @@ Run `{{cli}} outline <work>` and read the flows. Use their ids. A story never re
 
 Ask who uses or runs the system, and for each of them what a whole session looks like from their first action to the last thing the system does because of it.
 
-- One story per actor and goal: "A player signs in and records games", "A developer ships a release", "A member plays an inhouse match".
-- Three to six stories is typical. Every important flow should be in at least one. Timers and start-up flows belong in the story they serve.
+- One story per actor and goal: "A player signs in and records games", "A developer ships a release", "A member plays an inhouse match", "An order is fulfilled end to end".
+- Three to six stories is typical. Every important flow should be in at least one. Timers and start-up flows belong in the story they serve. Keep working regions balanced around 3 to 7 areas so stories map cleanly onto the scene.
 - A good story crosses codebases. If every beat stays in one, look for what it sets off elsewhere.
 - If a story needs a flow that does not exist, go back to phase 4 or 7 and write that flow first.
 

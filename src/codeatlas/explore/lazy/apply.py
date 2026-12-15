@@ -15,11 +15,13 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
+from ..propose.rules import PROTOCOLS, engine_family, normalize_engine, set_prov
 from .packet import LINK_KINDS, ROLES
 from .skeleton import Skeleton
 
 ASPECTS = ("why", "how", "when", "rule", "risk")
 TRIGGERS = ("person", "request", "timer", "event", "pipeline", "lifecycle")
+_VALID_PROTOCOLS = frozenset(PROTOCOLS)
 
 
 @dataclass
@@ -60,6 +62,29 @@ def apply_answers(sk: Skeleton, answers: dict[str, dict[str, Any]]) -> Applied:
         if answer.get("confidence") in ("low", "medium", "high"):
             entity["attrs"] = {"lazy_confidence": answer["confidence"],
                                "lazy_model": record.get("model", "")}  # fmt: skip
+        model_src = f"model:{record.get('model') or 'lazy'}"
+        attrs = entity.setdefault("attrs", {})
+        if (proto := str(answer.get("protocol") or "").strip().lower()) in _VALID_PROTOCOLS:
+            attrs["protocol"] = proto
+            set_prov(entity, "attrs.protocol", "lazy", model_src)
+        if schedule := _cut(answer.get("schedule"), 80):
+            attrs["schedule"] = schedule
+            set_prov(entity, "attrs.schedule", "lazy", model_src)
+        if eng_raw := str(answer.get("store_engine") or "").strip():
+            eng = normalize_engine(eng_raw)
+            attrs["engine"] = eng
+            set_prov(entity, "attrs.engine", "lazy", model_src)
+            if fam := engine_family(eng):
+                attrs["family"] = fam
+                set_prov(entity, "attrs.family", "lazy", model_src)
+        if prov_name := _cut(answer.get("provider"), 40):
+            attrs["provider"] = prov_name.lower()
+            set_prov(entity, "attrs.provider", "lazy", model_src)
+        if stage := _cut(answer.get("stage"), 40):
+            attrs["stage"] = stage.lower()
+            set_prov(entity, "attrs.stage", "lazy", model_src)
+        if not attrs:
+            entity.pop("attrs", None)
         notes = []
         for note in (answer.get("notes") or [])[:4]:
             if not isinstance(note, dict) or note.get("aspect") not in ASPECTS:
@@ -113,5 +138,6 @@ def apply_answers(sk: Skeleton, answers: dict[str, dict[str, Any]]) -> Applied:
             trigger = str(entry.get("trigger") or "").strip().lower()
             if trigger in TRIGGERS:
                 added["attrs"] = {"trigger": trigger}
+                set_prov(added, "attrs.trigger", "lazy", model_src)
             entities.append(added)
     return Applied({"entities": entities, "relationships": relationships}, dropped)

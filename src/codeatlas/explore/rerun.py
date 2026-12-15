@@ -16,6 +16,7 @@ citations that still point at the same code. Three helpers do that:
 
 from __future__ import annotations
 
+import copy
 import re
 import subprocess
 from collections.abc import Callable, Iterator
@@ -323,3 +324,121 @@ def migrate_citations(
     for name, fragment in fragments:
         visit(fragment, name)
     return result
+
+
+# ------------------------------------------------------------------ carry-forward
+
+
+@dataclass
+class CarryReport:
+    """Summary of ids and metadata carried forward from an earlier atlas."""
+
+    kept: dict[str, str] = field(default_factory=dict)
+    proposed_renames: dict[str, str] = field(default_factory=dict)
+    carried_fields: list[str] = field(default_factory=list)
+    dropped: list[str] = field(default_factory=list)
+
+    def lines(self) -> list[str]:
+        out: list[str] = []
+        if self.kept:
+            out.append(f"kept {len(self.kept)} matching entity id(s) from previous atlas")
+        elif self.proposed_renames:
+            out.append(
+                f"{len(self.proposed_renames)} entity id(s) share sources with previous atlas "
+                "(wrote renames.proposed.json; pass --keep-ids to preserve old ids)"
+            )
+        if self.carried_fields:
+            out.append(f"carried forward {len(self.carried_fields)} metadata field(s)")
+        return out
+
+
+def _source_signature(entity: dict[str, Any]) -> tuple[tuple[str, str], ...]:
+    from ..paths import normalise
+
+    refs = [
+        (str(r.get("source", "")), normalise(str(r.get("path", ""))))
+        for r in entity.get("source", []) or []
+        if r.get("lines") is None and r.get("source") and r.get("path")
+    ]
+    cleaned = tuple(sorted({p for p in refs if p[1] not in ("", ".")}))
+    return cleaned
+
+
+def path_id_matches(old_doc: dict[str, Any], new_doc: dict[str, Any]) -> dict[str, str]:
+    """Return a 1-to-1 map ``new_id -> old_id`` for entities whose source paths uniquely match."""
+    old_entities = old_doc.get("entities", [])
+    new_entities = new_doc.get("entities", [])
+    old_ids = {str(e.get("id")) for e in old_entities if e.get("id")}
+    new_ids = {str(e.get("id")) for e in new_entities if e.get("id")}
+
+    old_by_sig: dict[tuple[tuple[str, str], ...], list[str]] = {}
+    for e in old_entities:
+        sig = _source_signature(e)
+        eid = str(e.get("id") or "")
+        if sig and eid and eid not in new_ids:
+            old_by_sig.setdefault(sig, []).append(eid)
+
+    new_by_sig: dict[tuple[tuple[str, str], ...], list[str]] = {}
+    for e in new_entities:
+        sig = _source_signature(e)
+        eid = str(e.get("id") or "")
+        if sig and eid and eid not in old_ids:
+            new_by_sig.setdefault(sig, []).append(eid)
+
+    matches: dict[str, str] = {}
+    for sig, new_list in new_by_sig.items():
+        old_list = old_by_sig.get(sig, [])
+        if len(new_list) == 1 and len(old_list) == 1:
+            matches[new_list[0]] = old_list[0]
+    return matches
+
+
+def carry_forward(
+    old_doc: dict[str, Any],
+    new_doc: dict[str, Any],
+    *,
+    keep_ids: bool = False,
+) -> tuple[dict[str, Any], CarryReport]:
+    """Carry stable annotations from ``old_doc`` onto ``new_doc`` without clobbering new edits.
+
+    When ``keep_ids`` is True, entities whose source paths match an old entity uniquely
+    are renamed back to the old entity's id. Otherwise ``report.proposed_renames`` records
+    those ``new_id -> old_id`` matches so ``assemble`` can write ``renames.proposed.json``.
+    """
+    report = CarryReport()
+    matches = path_id_matches(old_doc, new_doc)
+    report.proposed_renames = dict(matches)
+    out = apply_renames(new_doc, matches) if keep_ids and matches else copy.deepcopy(new_doc)
+    if keep_ids and matches:
+        report.kept = {old_id: old_id for old_id in matches.values()}
+
+    old_by_id = {str(e["id"]): e for e in old_doc.get("entities", []) if e.get("id")}
+    for entity in out.get("entities", []):
+        eid = str(entity.get("id") or "")
+        prev = old_by_id.get(eid) or old_by_id.get(matches.get(eid, ""))
+        if not prev:
+            continue
+        if "layout" not in entity and "layout" in prev:
+            entity["layout"] = prev["layout"]
+            report.carried_fields.append(f"{eid}.layout")
+        prev_roles = [
+            t for t in prev.get("tags", []) if isinstance(t, str) and t.startswith("role:")
+        ]
+        cur_tags = list(entity.get("tags", []))
+        if prev_roles and not any(isinstance(t, str) and t.startswith("role:") for t in cur_tags):
+            entity["tags"] = [*cur_tags, prev_roles[0]]
+            report.carried_fields.append(f"{eid}.tags")
+        for key, value in (prev.get("attrs") or {}).items():
+            attrs = entity.setdefault("attrs", {})
+            if key not in attrs:
+                attrs[key] = value
+                report.carried_fields.append(f"{eid}.attrs.{key}")
+            if not entity.get("attrs"):
+                entity.pop("attrs", None)
+
+    new_ids = {str(e.get("id")) for e in out.get("entities", []) if e.get("id")}
+    kept_old_ids = set(matches.values())
+    report.dropped = sorted(
+        eid for eid in old_by_id if eid not in new_ids and eid not in kept_old_ids
+    )
+    return out, report
