@@ -55,6 +55,10 @@ export const SUGGESTED = {
   mains: 8,
   /** Painted arrows down the aisles in the direction the work goes. */
   arrows: true,
+  /** Round 21: a machine is the station for what its module is for (factory/roles.ts), as on the circuit. */
+  roles: true,
+  /** Round 21: a building has a floor plan sign by the door, a dock door per link that leaves it, and bollards and walkway lines. */
+  dressing: true,
 };
 
 export type Factory = typeof SUGGESTED;
@@ -82,6 +86,8 @@ export const TODAY: Factory = {
   colour: "kind",
   mains: 0,
   arrows: false,
+  roles: false,
+  dressing: false,
 };
 
 /** The review picks on the tuner page (round 16): the suggestions, with a gatehouse for interfaces and a main from 4 users. */

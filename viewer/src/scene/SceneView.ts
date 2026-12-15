@@ -1,6 +1,7 @@
 // The scene stage: the only part of the viewer that draws. It is handed frames
 // (see view/compose.ts) and keeps three.js objects in step with them, building
 // only what changed and easing everything else into place.
+import { beatOf, type LiveBeat } from "../live/beats";
 import * as THREE from "three";
 import { CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js";
 import { pace } from "../story/pace";
@@ -152,7 +153,8 @@ interface NodeRecord {
   /** False for the `none` animation, so a still scene can stop drawing. */
   animated: boolean;
   speed: number;
-  tick?: (t: number) => void;
+  /** A self-moving shape's own motion; `live` when calls land on it (live/beats.ts). */
+  tick?: (t: number, live?: LiveBeat | null) => void;
   /** True when a self-moving shape's still pieces are drawn as copies beside its own objects. */
   still?: boolean;
   pin: Pin;
@@ -1157,7 +1159,7 @@ export class SceneView {
     const key = `n:${node.id}`;
     const ref: Pick = { type: "entity", id: node.id, part: "body" };
     const animation = String(params.animation ?? "none");
-    const tick = template.fresh ? (template.source.userData.tick as ((t: number) => void) | undefined) : undefined;
+    const tick = template.fresh ? (template.source.userData.tick as ((t: number, live?: LiveBeat | null) => void) | undefined) : undefined;
     const animated = (animation !== "none" && animations.has(animation)) || Boolean(tick);
     let root: THREE.Group | null = null;
     let inner: THREE.Object3D | null = null;
@@ -2787,7 +2789,11 @@ export class SceneView {
         moving = true;
       }
     }
-    if (calm && !animated) for (const record of this.lively) if (!record.glass) { animated = true; break; }
+    // A part that moves only with live traffic keeps the scene drawing only while calls land on it.
+    if (calm && !animated) for (const record of this.lively) {
+      const tick = record.tick as { liveOnly?: boolean; busy?: () => boolean } | undefined;
+      if (!record.glass && (!tick?.liveOnly || tick.busy?.() || beatOf(record.key.slice(2), performance.now() / 1000))) { animated = true; break; }
+    }
 
     let cameraMoved = false;
     if (this.cameraMove) {
@@ -2837,10 +2843,12 @@ export class SceneView {
     this.lastAnimated = started;
 
     if (animated && calm) {
+      const now = performance.now() / 1000;
       for (const record of this.lively) {
         if (record.glass) continue;
         record.animate(record.inner!, t * record.speed);
-        record.tick?.(t);
+        // A part that moves with live traffic (two-argument tick) is told how the calls landing on it stand.
+        if (record.tick) record.tick(t, record.tick.length > 1 ? beatOf(record.key.slice(2), now) : undefined);
         if (!record.root || record.still) this.placeNode(record);
       }
     }

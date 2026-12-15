@@ -18,6 +18,7 @@ import { mixHex } from "../style/themes";
 import { treeOf } from "../view/layoutInput";
 import { layers, type FrameExtra, type LayerContext } from "../view/layers";
 import { planOf } from "./floorplan";
+import { SILK, titleOf } from "./boards";
 import { chipFace, crystalFace, glassFace, memoryChips, memoryFace, type Face } from "./parts";
 
 type Print = Extract<FrameExtra, { kind: "print" }>;
@@ -58,6 +59,23 @@ function madeOf(entity: EntityNode): string | null {
 export function holds(entity: EntityNode, world: World): string | null {
   const parts = world.descendants(entity.id).filter((id) => !world.entities.get(id)!.children.length).length;
   return parts ? `${parts} ${parts === 1 ? "part" : "parts"}` : null;
+}
+
+/**
+ * The facts row of a board's title block: version, when the atlas was made, how many parts, and the revision,
+ * each only when the atlas says it (`attrs.version`, `meta.generated_at`, `attrs.commit` or `attrs.revision`).
+ */
+export function titleLine(entity: EntityNode, world: World): string {
+  const attrs = (entity.raw as { attrs?: Record<string, unknown> }).attrs ?? {};
+  const bits: string[] = [];
+  if (attrs.version != null) bits.push(`v${String(attrs.version).replace(/^v/i, "")}`);
+  const made = world.docs.map((doc) => (doc.atlas as { meta?: { generated_at?: string | null } }).meta?.generated_at).find(Boolean);
+  if (made) bits.push(made.slice(0, 10));
+  const parts = holds(entity, world);
+  if (parts) bits.push(parts);
+  const rev = attrs.commit ?? attrs.revision;
+  if (rev != null) bits.push(`REV ${String(rev).slice(0, 7)}`);
+  return bits.join(" · ");
 }
 
 export const FACES: Record<string, Marking> = {
@@ -136,6 +154,20 @@ function compose(ctx: LayerContext): { extras: FrameExtra[] } {
     }
     // An open area or board: its name in the top-left corner, in the strip the layout keeps clear along its edge.
     const shape = look.expanded.shape;
+    // A board's title block (circuit/boards.ts draws its frame): the name on the top row, the facts under it.
+    if (shape === "board" && look.expanded.params.title === true) {
+      const [w, h, d] = box.size;
+      const tb = titleOf(box.params ?? look.expanded.params, w, d);
+      if (tb) {
+        const y = box.center[1] - h / 2 + Number(look.expanded.params.thickness ?? 0.5) + 0.012;
+        const row = (tb.z1 - tb.z0) / 2;
+        const x = box.center[0] + tb.x0 + 0.08;
+        const width = tb.x1 - tb.x0 - 0.16;
+        extras.push({ kind: "print", key: `mark:${id}:title`, ref: { type: "entity", id }, at: [x, y, box.center[2] + tb.z0 + row / 2], text: name, height: row * 0.55, width, color: SILK, opacity: 0.95 * fade, bold: true });
+        const facts = titleLine(entity, world);
+        if (facts) extras.push({ kind: "print", key: `mark:${id}:facts`, ref: { type: "entity", id }, at: [x, y, box.center[2] + tb.z0 + row * 1.5], text: facts, height: row * 0.45, width, color: "#b9c2d3", opacity: 0.9 * fade, mono: true });
+      }
+    }
     // A board keeps its pin: boards are few, and their names must read from across the room.
     if (shape !== "zone" || look.expanded.params.pour !== true) continue;
     const pad = Number(look.expanded.params.padding ?? 0.35);
