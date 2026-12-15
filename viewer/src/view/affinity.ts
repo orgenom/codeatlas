@@ -61,7 +61,7 @@ export function computeAffinities(world: World): Map<string, Affinity[]> {
   for (const [container, map] of weights) {
     out.set(
       container,
-      [...map].map(([key, weight]) => {
+      [...map].sort(([a], [b]) => a.localeCompare(b)).map(([key, weight]) => {
         const [a, b] = key.split("\n") as [string, string];
         return { a, b, weight };
       }),
@@ -125,7 +125,7 @@ export function computeFlows(world: World): Flows {
   for (const [container, map] of weights) {
     links.set(
       container,
-      [...map].map(([key, weight]) => {
+      [...map].sort(([a], [b]) => a.localeCompare(b)).map(([key, weight]) => {
         const [from, to] = key.split("\n") as [string, string];
         return { from, to, weight };
       }),

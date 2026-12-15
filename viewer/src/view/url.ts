@@ -43,7 +43,7 @@ export function decodeView(hash: string): Partial<ViewState> {
       type === "entity" ? { type, id } : type === "group" ? { type, id } : type === "edge" ? { type, key: id } : null;
     if (selection) out.selection = selection;
   }
-  if (params.has("lens")) out.lenses = new Set(unlist(params.get("lens")));
+  if (params.has("bounds") || params.has("lens")) out.lenses = new Set(unlist(params.get("bounds") ?? params.get("lens")));
   const flow = params.get("flow");
   if (flow) {
     const at = flow.lastIndexOf("@");
@@ -62,7 +62,8 @@ export function decodeView(hash: string): Partial<ViewState> {
   const at = Date.parse(params.get("at") ?? "");
   // A date picks the last step of the timeline at or before it, so the end of that day counts.
   if (Number.isFinite(at)) out.time = at / 1000 + 86399;
-  if (params.get("role")) out.role = params.get("role")!;
+  const role = params.get("viewpoint") ?? params.get("role");
+  if (role) out.role = role;
   if (params.has("hide")) out.hide = new Set(unlist(params.get("hide")));
   if (params.get("iso")) out.isolate = params.get("iso")!;
   // `play=1` starts the named flow playing. Only links write it; the app never does.

@@ -18,6 +18,12 @@
   --ui-round: 1;
   /* The shadow under floating surfaces (cards, panels, menus). */
   --ui-shadow: 0 6px 24px rgba(0, 0, 0, 0.22);
+  /* Type scale tokens (UI pass, Round 22 Phase H). */
+  --ui-text-xs: 11px;
+  --ui-text-sm: 12px;
+  --ui-text-md: 13px;
+  --ui-text-lg: 15px;
+  --ui-text-xl: 18px;
   font: 13px/1.45 var(--ui-font);
 }
 html,
@@ -44,6 +50,7 @@ body {
   --ui-accent: var(--accent-1, #5aa9ff);
   --ui-accent-ink: var(--bg);
   --ui-bg: var(--bg);
+  --ui-tray-bg: color-mix(in srgb, var(--ui-bg) 96%, var(--ui-ink) 4%);
   /* Height of the bottom bar plus its margin. Everything else stands above it. */
   --bar-h: 60px;
   position: fixed;
@@ -353,7 +360,7 @@ code {
 .step[aria-current="true"] {
   background: var(--warn);
   border-color: var(--warn);
-  color: #111;
+  color: var(--ui-accent-ink);
   font-weight: 700;
 }
 .caption {
@@ -1396,7 +1403,7 @@ svg.bowtie {
 .pin-start {
   background: var(--good);
   border-color: var(--good);
-  color: #06140c;
+  color: var(--ui-accent-ink);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1645,7 +1652,7 @@ kbd.menu-key {
   width: 6px;
   height: 18px;
   border-radius: calc(3px * var(--ui-round));
-  background: linear-gradient(#e5534b 0 50%, var(--ui-muted) 50% 100%);
+  background: linear-gradient(var(--bad, #e5534b) 0 50%, var(--ui-muted) 50% 100%);
   opacity: 0.55;
 }
 .bar .compass.is-turned .needle {
@@ -1718,8 +1725,60 @@ kbd.menu-key {
   align-items: center;
   justify-content: space-between;
   color: var(--ui-muted);
-  font-size: 11px;
+  font-size: var(--ui-text-xs);
   margin-bottom: 4px;
+}
+.legend-dock-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.legend-source {
+  margin-top: 6px;
+  font-size: var(--ui-text-xs);
+}
+.legend-dock-key {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--ui-border);
+}
+.tray.surface,
+.legend-dock.surface {
+  background: var(--ui-tray-bg);
+}
+.look-why {
+  margin: 4px 0 0;
+  font-size: var(--ui-text-sm);
+}
+.shape-key {
+  margin-top: 8px;
+  border-top: 1px solid var(--ui-border);
+  padding-top: 6px;
+}
+.shape-key > summary,
+.key-more > summary {
+  cursor: pointer;
+  font-size: var(--ui-text-sm);
+  color: var(--ui-muted);
+}
+.key-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}
+.key-row {
+  display: grid;
+  grid-template-columns: 10px auto 1fr;
+  align-items: baseline;
+  gap: 6px;
+  font-size: var(--ui-text-sm);
+}
+.key-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: calc(3px * var(--ui-round));
+  align-self: center;
 }
 /* Show: views as cards, the rest folded one line each. */
 .view-cards {

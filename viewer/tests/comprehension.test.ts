@@ -1,0 +1,82 @@
+// Round 22 Phase I: Automated headless comprehension proxy gates across public atlases.
+import { describe, expect, it } from "vitest";
+import "../src/circuit";
+import "../src/factory";
+import "../src/layout/strategies";
+import type { Atlas } from "../src/atlas/types";
+import { World } from "../src/atlas/world";
+import { evaluateComprehension, silhouetteIoU } from "../src/view/metrics";
+import { atlas, ctx } from "./helpers";
+
+const PUBLIC_ATLASES = [
+  "examples/tiny/tiny.atlas.json",
+  "src/codeatlas/showcase/codeatlas.atlas.json",
+  "examples/otel-demo/otel-demo.atlas.json",
+] as const;
+
+describe("headless comprehension metrics (Phase I)", () => {
+  it.each(PUBLIC_ATLASES)("%s satisfies far-view family budget, hue budget, title, and determinism in circuit & factory", (relPath) => {
+    const doc = atlas(relPath);
+    const w1 = new World(ctx);
+    w1.addDoc(doc);
+    const wRelShuffled = new World(ctx);
+    wRelShuffled.addDoc({
+      ...doc,
+      relationships: [...(doc.relationships ?? [])].reverse(),
+    });
+    const wEntShuffled = new World(ctx);
+    wEntShuffled.addDoc({
+      ...doc,
+      entities: [...doc.entities].reverse() as Atlas["entities"],
+      relationships: [...(doc.relationships ?? [])].reverse(),
+    });
+
+    for (const strategy of ["circuit", "factory"] as const) {
+      const m1 = evaluateComprehension(w1, strategy);
+      const mRepeat = evaluateComprehension(w1, strategy);
+      const mRelShuffled = evaluateComprehension(wRelShuffled, strategy);
+      const mEntShuffled = evaluateComprehension(wEntShuffled, strategy);
+
+      // M10 Title present
+      expect(m1.hasTitle, `${relPath} ${strategy} M10 title`).toBe(true);
+      // M13 Far-view base family cap <= 6
+      expect(m1.farFamilies.size, `${relPath} ${strategy} M13 families`).toBeLessThanOrEqual(6);
+      // M15 Distinct district hue budget <= 7
+      expect(m1.distinctDistrictHues, `${relPath} ${strategy} M15 hues`).toBeLessThanOrEqual(7);
+      // M17 Determinism + relationship-order independence + high stability under reversed entity order
+      expect(m1.layoutHash).toBe(mRepeat.layoutHash);
+      expect(m1.layoutHash).toBe(mRelShuffled.layoutHash);
+      expect(silhouetteIoU(m1.silhouette, mEntShuffled.silhouette)).toBeGreaterThanOrEqual(0.85);
+      // M8 Label noise floor: Fit titles never land in the 3–12 px unreadable noise band
+      expect(m1.labelNoiseCount, `${relPath} ${strategy} M8 noise band`).toBe(0);
+      // Aspect sanity
+      expect(m1.aspect).toBeGreaterThan(0.3);
+      expect(m1.aspect).toBeLessThan(4.5);
+    }
+  });
+
+  it("maintains silhouette stability under minor edits and distinguishes different systems (M18, M19)", () => {
+    const tinyDoc = atlas("examples/tiny/tiny.atlas.json");
+    const showcaseDoc = atlas("src/codeatlas/showcase/codeatlas.atlas.json");
+
+    const wTiny = new World(ctx);
+    wTiny.addDoc(tinyDoc);
+    const wTinyEdited = new World(ctx);
+    wTinyEdited.addDoc({
+      ...tinyDoc,
+      entities: [
+        ...tinyDoc.entities,
+        { id: "todo/server/audit-helper", kind: "module", name: "audit-helper", parent: "todo/server" },
+      ],
+    });
+    const wShow = new World(ctx);
+    wShow.addDoc(showcaseDoc);
+
+    const mTiny = evaluateComprehension(wTiny, "circuit");
+    const mEdited = evaluateComprehension(wTinyEdited, "circuit");
+    const mShow = evaluateComprehension(wShow, "circuit");
+
+    expect(silhouetteIoU(mTiny.silhouette, mEdited.silhouette)).toBeGreaterThanOrEqual(0.7);
+    expect(silhouetteIoU(mTiny.silhouette, mShow.silhouette)).toBeLessThan(0.95);
+  });
+});

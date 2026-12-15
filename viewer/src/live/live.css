@@ -201,13 +201,18 @@
 }
 
 /* Simulated traffic: a different colour all along the bar, so made-up data is never taken for real. */
+.live-bar,
+.live-section,
+.sim-controls {
+  --ui-live: var(--accent-2, #c792ea);
+}
 .live-bar.is-sim {
-  border-color: color-mix(in srgb, var(--accent-2, #c792ea) 70%, transparent);
-  background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--accent-2, #c792ea) 10%, transparent) 0 6px, transparent 6px 12px);
+  border-color: color-mix(in srgb, var(--ui-live) 70%, transparent);
+  background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ui-live) 10%, transparent) 0 6px, transparent 6px 12px);
 }
 .live-bar.is-sim .live-dot.is-live i {
-  background: var(--accent-2, #c792ea);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-2, #c792ea) 30%, transparent);
+  background: var(--ui-live);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-live) 30%, transparent);
 }
 .sim-controls {
   display: grid;
@@ -223,7 +228,7 @@
 }
 .sim-row input[type="range"] {
   width: 100%;
-  accent-color: var(--accent-2, #c792ea);
+  accent-color: var(--ui-live);
 }
 .sim-row output {
   text-align: right;

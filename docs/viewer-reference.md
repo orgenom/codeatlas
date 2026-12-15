@@ -174,7 +174,7 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 
 | Name | Title |
 |---|---|
-| `role` | Look as a role: a designer, QA, ops, a newcomer... and the questions they ask |
+| `role` | Choose a viewpoint: test, run, secure, build, explain, or explore data |
 
 ## Shapes
 

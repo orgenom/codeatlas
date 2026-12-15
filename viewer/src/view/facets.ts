@@ -25,6 +25,12 @@ export interface Facet {
   meaning?: string;
   /** What to say when nothing in the map has a value: "No owners in this map." */
   empty?: string;
+  /** Optional explicit sort rank for category values (lower first, e.g. severity rank). */
+  order?: (value: string) => number;
+  /** Optional theme token palette names in rank order (defaults to `accent-1..6`). */
+  palette?: string[];
+  /** Optional one-line provenance caption shown under the docked legend. */
+  sourceLine?: (world: World) => string | null;
   value(entity: EntityNode, world: World): number | string | null;
 }
 
@@ -313,16 +319,21 @@ export function encode(world: World, choice: EncodingChoice): Encoding {
       const v = color.value(e, world);
       if (v != null) tally.set(String(v), (tally.get(String(v)) ?? 0) + 1);
     }
-    const ranked = [...tally].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-    const named = new Map(ranked.slice(0, PALETTE.length).map(([v], i) => [v, token(PALETTE[i]!)]));
-    const rest = ranked.slice(PALETTE.length).reduce((n, [, c]) => n + c, 0);
+    const ranked = [...tally].sort((a, b) =>
+      color.order
+        ? color.order(a[0]) - color.order(b[0]) || b[1] - a[1] || a[0].localeCompare(b[0])
+        : b[1] - a[1] || a[0].localeCompare(b[0]),
+    );
+    const sw = color.palette ?? PALETTE;
+    const named = new Map(ranked.slice(0, sw.length).map(([v], i) => [v, token(sw[i]!)]));
+    const rest = ranked.slice(sw.length).reduce((n, [, c]) => n + c, 0);
     legend = {
       facet: choice.colorBy,
       label: color.label,
       kind: "category",
       empty: tally.size === 0,
       entries: [
-        ...ranked.slice(0, PALETTE.length).map(([value, n]) => ({ value, color: named.get(value)!, count: n })),
+        ...ranked.slice(0, sw.length).map(([value, n]) => ({ value, color: named.get(value)!, count: n })),
         ...(rest ? [{ value: OTHER, color: token("muted"), count: rest }] : []),
       ],
     };

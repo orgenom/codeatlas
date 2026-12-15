@@ -19,6 +19,7 @@ import type { Api } from "./api";
 import { h, pathText, safeUrl, scrollBack, scrollOf } from "./dom";
 import { later, notLater } from "./later";
 import { ordinal, sparkline } from "./spark";
+import { explainLook } from "./key";
 
 export type PanelTarget =
   | { type: "entity"; entity: EntityNode }
@@ -260,6 +261,15 @@ panelSections.register("header", (target, api) => {
         .entries()
         .map(([, action]) => action(target, api))
         .filter((el): el is HTMLElement => el != null);
+      const roleDef = api.store.state.role ? api.vocab.lenses().get(api.store.state.role) : undefined;
+      const whyLook = explainLook(
+        target.entity,
+        api.world,
+        api.frame(),
+        api.store.state.strategy,
+        api.store.state.colorBy,
+        roleDef?.labels === "plain",
+      );
       return h(
         "header",
         { class: "panel-head" },
@@ -276,6 +286,7 @@ panelSections.register("header", (target, api) => {
           ),
         ),
         raw.summary && h("p", { class: "summary" }, raw.summary),
+        h("p", { class: "hint look-why" }, `${whyLook.shape} · ${whyLook.colour}`),
         why &&
           h(
             "p",

@@ -27,6 +27,7 @@ import { cornerOnPage, isEmbedded } from "./embed";
 import { EMBED, applyEmbedLook, narrowFrame } from "./embedLook";
 import { FIRST, applyFirstView, countsLine, headerLine } from "../view/firstView";
 import { FIT } from "../scene/framing";
+import { renderShapeKey, shapeKeyEntries } from "./key";
 
 export interface Chrome {
   root: HTMLElement;
@@ -239,16 +240,21 @@ export function createChrome(host: HTMLElement): Chrome {
 
   let trayKind: string | null = null;
   let trayAnchor: HTMLElement | null = null;
+  let trayTrigger: HTMLElement | null = null;
   let trayFill: (() => void) | null = null;
   const closeTray = () => {
     if (!trayKind) return;
+    const restoreFocus = tray.contains(document.activeElement);
     tray.hidden = true;
     trayKind = null;
     trayFill = null;
+    const prevTrigger = trayTrigger;
+    trayTrigger = null;
     if (lastApi) {
       renderBar(lastApi);
       renderLegendDock(lastApi);
     }
+    if (restoreFocus) prevTrigger?.focus({ preventScroll: true });
   };
   /** Fill the tray again in place, keeping it over its button. */
   const refillTray = () => {
@@ -271,9 +277,12 @@ export function createChrome(host: HTMLElement): Chrome {
     if (trayKind === kind) return closeTray();
     trayKind = kind;
     trayAnchor = anchor;
+    trayTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : anchor;
     trayFill = fill;
     tray.hidden = false;
     tray.dataset.kind = kind;
+    tray.setAttribute("role", "region");
+    tray.setAttribute("aria-label", `${kind} options`);
     refillTray();
     if (lastApi) {
       renderBar(lastApi);
@@ -719,6 +728,7 @@ export function createChrome(host: HTMLElement): Chrome {
   ];
 
   let channelsOpen = false;
+  let legendKeyOpen = false;
 
   /** Each preset with the first of its facets the map has values for; one whose facets exist but are empty says so. */
   function lensesOf(api: Api): { label: string; hint: string; facet: string; empty?: string }[] {
@@ -758,6 +768,13 @@ export function createChrome(host: HTMLElement): Chrome {
       ),
       channels,
       emptyLegend(api) ?? renderLegend(api, api.frame()?.encoding.legend ?? null) ?? h("p", { class: "hint" }, "Pick a lens to get a legend. Each of its entries is a filter."),
+      api.frame() &&
+        h(
+          "details",
+          { class: "shape-key" },
+          h("summary", {}, "Shape key · what the parts mean"),
+          renderShapeKey(shapeKeyEntries(api.frame()!, api.store.state.strategy)),
+        ),
     );
   }
 
@@ -773,10 +790,20 @@ export function createChrome(host: HTMLElement): Chrome {
     clear(legendDock);
     legendDock.hidden = !legend;
     if (!legend) return;
-    const name = facet(api.world, api.store.state.colorBy)?.label ?? api.store.state.colorBy;
+    const f = facet(api.world, api.store.state.colorBy);
+    const name = f?.label ?? api.store.state.colorBy;
+    const source = f?.sourceLine?.(api.world);
     add(legendDock,
-      h("div", { class: "legend-dock-head" }, h("span", {}, name), h("button", { class: "ghost small", title: "Back to the atlas's own colours", "aria-label": "Clear the colour", onclick: () => api.store.set({ colorBy: "atlas" }) }, "×")),
+      h("div", { class: "legend-dock-head" },
+        h("span", {}, name),
+        h("div", { class: "legend-dock-actions" },
+          api.frame() && h("button", { class: "ghost small", "aria-pressed": String(legendKeyOpen), title: "Toggle shape key", onclick: () => { legendKeyOpen = !legendKeyOpen; renderLegendDock(api); } }, "Key"),
+          h("button", { class: "ghost small", title: "Back to the atlas's own colours", "aria-label": "Clear the colour", onclick: () => api.store.set({ colorBy: "atlas" }) }, "×"),
+        ),
+      ),
       legend,
+      source && h("p", { class: "hint legend-source" }, source),
+      legendKeyOpen && api.frame() && h("div", { class: "legend-dock-key" }, renderShapeKey(shapeKeyEntries(api.frame()!, api.store.state.strategy))),
     );
   }
 

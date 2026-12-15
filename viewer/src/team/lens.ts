@@ -26,6 +26,20 @@ import { plainName } from "./terms";
 
 export type ResolvedLens = LensDef & { id: string; name: string };
 
+/** Question-led primary viewpoints (ISO 42010 / Round 22 Phase H): core lenses kept as aliases. */
+export const VIEWPOINTS: Record<string, { label: string; summary: string }> = {
+  newcomer: { label: "New here", summary: "Where to start, main areas, and who to ask." },
+  programmer: { label: "Build or contribute", summary: "Where code goes, dependencies, and homes." },
+  designer: { label: "Design and assets", summary: "UI surfaces, assets, and where new files go." },
+  qa: { label: "Test and verify", summary: "Untested parts, verification links, and test suites." },
+  ops: { label: "Run in production", summary: "Runtime services, stores, owners, and live load." },
+  security: { label: "Review security", summary: "Sensitive data by rank, entry points, and decisions." },
+  product: { label: "Explain the system", summary: "High-level overview, plain names, and team ownership." },
+  data: { label: "Find data and stores", summary: "Datastores, tables, readers, and writers." },
+};
+
+const viewpointTitle = (lens: ResolvedLens): string => VIEWPOINTS[lens.id]?.label ?? lens.name;
+
 const STORE_ROLE = "codeatlas.role";
 const STORE_ASKED = "codeatlas.role-asked";
 
@@ -111,7 +125,8 @@ export function applyLens(api: Api, id: string | null, options: { remember?: boo
   api.store.set({
     role: lens.id,
     colorBy: channel(lens.colour, base.colorBy),
-    sizeBy: channel(lens.height, base.sizeBy),
+    // Channel budget: a viewpoint never changes shape, position, size, or link pattern.
+    sizeBy: base.sizeBy,
     filter: lens.filter && matchesSomething(world, lens.filter) ? lens.filter : base.filter,
     show,
     ...depth(lens.depth),
@@ -166,13 +181,13 @@ function fillShortAsk(api: Api, tray: HTMLElement, close: () => void): void {
   const broad = BROAD.filter(([, , id]) => have.has(id));
   add(
     tray,
-    h("h3", {}, "What brings you here?"),
-    h("p", { class: "hint" }, "Sets the colours, layers and first questions. Change it any time from Role in the bar."),
+    h("h3", {}, "What are you here to do?"),
+    h("p", { class: "hint" }, "Sets a viewpoint: colour, layers, and starter questions without moving parts. Change it anytime from Viewpoint in the bar."),
     h("div", { class: "role-list role-short" },
       broad.map(([name, who, id]) => h("button", { class: "role", onclick: () => ((firstAsk = false), applyLens(api, id), close()) }, h("strong", {}, name), h("span", { class: "muted" }, who))),
     ),
     h("div", { class: "role-skip" },
-      h("button", { class: "ghost", onclick: () => ((firstAsk = false), clear(tray), fillRoles(api, tray, close)) }, `More roles (${have.size})`),
+      h("button", { class: "ghost", onclick: () => ((firstAsk = false), clear(tray), fillRoles(api, tray, close)) }, `All viewpoints (${have.size})`),
       h("button", { class: "primary", onclick: () => ((firstAsk = false), applyLens(api, null), close()) }, "Just show me the map"),
     ),
   );
@@ -183,6 +198,25 @@ function fillRoles(api: Api, tray: HTMLElement, close: () => void): void {
   const now = currentLens(api);
   if (firstAsk && !now) return fillShortAsk(api, tray, close);
   const questions = (now?.questions ?? []).map((q) => fillQuestion(api.world, q));
+  const primary = lenses.filter((l) => Boolean(VIEWPOINTS[l.id]) || !["lead", "artist", "writer", "support", "contributor"].includes(l.id));
+  const secondary = lenses.filter((l) => !primary.includes(l));
+  const card = (lens: ResolvedLens, title = viewpointTitle(lens), summary = VIEWPOINTS[lens.id]?.summary ?? lens.summary) =>
+    h(
+      "button",
+      { class: "role", "aria-pressed": String(now?.id === lens.id), onclick: () => (applyLens(api, lens.id), close()) },
+      h("strong", {}, title),
+      summary && h("span", { class: "muted" }, summary),
+    );
+  const moreDetails =
+    secondary.length > 0
+      ? h(
+          "details",
+          { class: "role-more" },
+          h("summary", {}, `More viewpoints (${secondary.length})`),
+          h("div", { class: "role-list" }, secondary.map((lens) => card(lens, lens.name, lens.summary))),
+        )
+      : null;
+  if (moreDetails && now && secondary.some((s) => s.id === now.id)) (moreDetails as HTMLDetailsElement).open = true;
   add(
     tray,
     now &&
@@ -190,24 +224,18 @@ function fillRoles(api: Api, tray: HTMLElement, close: () => void): void {
       h(
         "section",
         { class: "role-questions" },
-        h("h3", {}, `${now.name}: ask`),
+        h("h3", {}, `${viewpointTitle(now)}: ask`),
         h("div", { class: "chips" }, questions.map((q) => h("button", { class: "chip", onclick: () => (close(), bar.find(q)) }, q))),
       ),
-    h("h3", {}, now ? "Look as someone else" : "Which of these fits you best?"),
-    h("p", { class: "hint" }, "A role sets a starting view: colours, layers, labels and the questions that role asks first. Everything stays reachable."),
+    h("h3", {}, now ? "Switch viewpoint" : "What brings you here?"),
+    h("p", { class: "hint" }, "A viewpoint highlights what answers a question — colours, layers, and labels — while keeping every part in its fixed place."),
     h(
       "div",
       { class: "role-list" },
-      lenses.map((lens) =>
-        h(
-          "button",
-          { class: "role", "aria-pressed": String(now?.id === lens.id), onclick: () => (applyLens(api, lens.id), close()) },
-          h("strong", {}, lens.name),
-          lens.summary && h("span", { class: "muted" }, lens.summary),
-        ),
-      ),
-      h("button", { class: "role", "aria-pressed": String(!now), onclick: () => (applyLens(api, null), close()) }, h("strong", {}, "Just looking"), h("span", { class: "muted" }, "No role: the map as the atlas draws it.")),
+      primary.map((lens) => card(lens)),
+      h("button", { class: "role", "aria-pressed": String(!now), onclick: () => (applyLens(api, null), close()) }, h("strong", {}, "Just looking"), h("span", { class: "muted" }, "No viewpoint: the map as drawn.")),
     ),
+    moreDetails,
   );
 }
 
@@ -220,9 +248,9 @@ function teamAware(world: World): boolean {
 barTrays.register("role", {
   label: (api) => {
     const now = currentLens(api);
-    return now ? `Role: ${now.name}` : "Role";
+    return now ? `Viewpoint: ${viewpointTitle(now)}` : "Viewpoint";
   },
-  title: "Look as a role: a designer, QA, ops, a newcomer... and the questions they ask",
+  title: "Choose a viewpoint: test, run, secure, build, explain, or explore data",
   available: (api) => api.vocab.lenses().size > 0 || knowledge(api.world).lenses.length > 0,
   fill: fillRoles,
 });
@@ -287,8 +315,8 @@ function offerRoles(api: Api, root: HTMLElement): void {
     const chip = h(
       "div",
       { class: "role-offer surface", role: "status" },
-      h("button", { class: "ghost small role-offer-pick", onclick: () => (chip.remove(), (firstAsk = true), bar.openTray("role")) }, "What brings you here? Pick a role ›"),
-      h("button", { class: "ghost small", "aria-label": "No thanks", title: "No thanks: Role in the bar is always there", onclick: () => chip.remove() }, "×"),
+      h("button", { class: "ghost small role-offer-pick", onclick: () => (chip.remove(), (firstAsk = true), bar.openTray("role")) }, "What brings you here? Pick a viewpoint ›"),
+      h("button", { class: "ghost small", "aria-label": "No thanks", title: "No thanks: Viewpoint in the bar is always there", onclick: () => chip.remove() }, "×"),
     );
     root.append(chip);
     // Picking a role any other way answers it too.
