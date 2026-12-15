@@ -361,8 +361,9 @@ try {
   await settle(1500);
   const inert = await page.evaluate(() => window.codeatlas.debug().scene.audit());
   check("nothing drawn stands for nothing", inert.length === 0, JSON.stringify(inert));
-  // Sweep the pointer over the picture and note the first place each kind of thing answers.
-  const sweep = () => page.evaluate(() => {
+  // Sweep the pointer over the picture and note the first place each kind of thing answers, stopping once
+  // every kind in `want` has one. A full sweep is about 30,000 picks, a minute on a 2-core CI runner.
+  const sweep = (want = []) => page.evaluate((want) => {
     const scene = window.codeatlas.debug().scene;
     const rect = document.querySelector(".scene canvas").getBoundingClientRect();
     const out = {};
@@ -374,19 +375,23 @@ try {
         // A person's click offers their stories, so stand in for "a station" with something else.
         if (kind === "entity.body" && window.codeatlas.debug().world.entities.get(ref.id)?.raw.kind === "actor") continue;
         // Keep a place that is not under a panel, so the mouse can reach it.
-        if (!out[kind] && document.elementFromPoint(x, y)?.tagName === "CANVAS") out[kind] = { x, y, ref };
+        if (!out[kind] && document.elementFromPoint(x, y)?.tagName === "CANVAS") {
+          out[kind] = { x, y, ref };
+          if (want.length && want.every((k) => out[k])) return out;
+        }
       }
     }
     return out;
-  });
+  }, want);
   // Small marks only draw when the camera is near enough to read them, so come closer first.
   await page.mouse.move(700, 450);
   for (let i = 0; i < 3; i++) await page.mouse.wheel(0, -120);
   await still(); // the zoom eases in
   await settle(600); // and the marks fade up after it
-  let found = await sweep();
+  const kindsWanted = ["entity.body", "edge", "entity.floor", "entity.pip", "edge.crate", "edge.port"];
+  let found = await sweep(kindsWanted);
   const kinds = Object.keys(found);
-  check("stations, belts, floors, notes, crates and ports all answer to the pointer", ["entity.body", "edge", "entity.floor", "entity.pip", "edge.crate", "edge.port"].every((k) => kinds.includes(k)), kinds.join(" "));
+  check("stations, belts, floors, notes, crates and ports all answer to the pointer", kindsWanted.every((k) => kinds.includes(k)), kinds.join(" "));
 
   await page.mouse.move(found["entity.body"].x, found["entity.body"].y);
   await settle(300);
@@ -401,7 +406,7 @@ try {
   await until(() => window.codeatlas.debug().store.state.selection === null);
   // Selecting opened the panel, which can move the picture: look again before aiming at a pip.
   await still();
-  found = { ...found, ...(await sweep()) };
+  found = { ...found, ...(await sweep(["entity.pip"])) };
   await page.mouse.click(found["entity.pip"].x, found["entity.pip"].y);
   await cardIs("visible", /source/i);
   const pipCard = await page.locator(".card").innerText().catch(() => "");
@@ -431,7 +436,7 @@ try {
   // look again and aim again, up to three times.
   for (let attempt = 0; attempt < 3; attempt++) {
     await still();
-    found = { ...found, ...(await sweep()) };
+    found = { ...found, ...(await sweep(["edge.crate"])) };
     await page.mouse.click(found["edge.crate"].x, found["edge.crate"].y);
     if (await until(() => window.codeatlas.debug().store.state.flow !== null, undefined, 4000)) break;
   }
@@ -441,7 +446,7 @@ try {
   // Playing a flow moves the camera, so look again for where things are.
   await page.evaluate(() => { const d = window.codeatlas.debug(); d.api.stopFlow(); d.store.set({ selection: null }); d.api.fit(); });
   await settle(1500);
-  found = await sweep();
+  found = await sweep(["entity.body"]);
 
   await page.mouse.click(found["entity.body"].x, found["entity.body"].y, { button: "right" });
   await settle(300);
