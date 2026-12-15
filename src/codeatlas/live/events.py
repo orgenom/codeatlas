@@ -119,3 +119,118 @@ class Event:
         if key in self.attrs:
             return self.attrs[key]
         return self.resource.get(key)
+
+
+# -- what a call was for: the part of a thing it used, and whether it changed anything -------
+
+#: Attributes that name the way into a thing a call used, most telling first: an RPC method, an
+#: AI operation, a route template. A thing's parts on the map (a header's lanes, a jack's ports)
+#: light by these.
+PART_KEYS = (
+    "rpc.method",
+    "gen_ai.operation.name",
+    "http.route",
+    "url.template",
+    "db.collection.name",
+    "messaging.destination.name",
+)
+#: Where a call went when no template says: the path, or the full URL.
+URL_KEYS = ("url.path", "http.target", "url.full", "http.url")
+#: Operation words that change what a store holds. Matched on the first word, upper case.
+WRITE_OPS = frozenset({
+    "INSERT", "UPDATE", "DELETE", "UPSERT", "MERGE", "REPLACE", "CREATE", "DROP", "ALTER",
+    "TRUNCATE", "SET", "MSET", "HSET", "HMSET", "SETEX", "DEL", "HDEL", "INCR", "INCRBY", "DECR",
+    "EXPIRE", "LPUSH", "RPUSH", "LPOP", "RPOP", "SADD", "SREM", "ZADD", "ZREM", "XADD", "PUT",
+    "PUTITEM", "UPDATEITEM", "DELETEITEM", "BATCHWRITEITEM", "INSERTONE", "INSERTMANY",
+    "UPDATEONE", "UPDATEMANY", "DELETEONE", "DELETEMANY", "BULKWRITE", "FINDANDMODIFY",
+})  # fmt: skip
+#: Messaging operations that put something on a queue or topic.
+SEND_OPS = frozenset({"publish", "send", "create"})
+#: Most parts kept per thing. Past it, calls count under "*" (everything else).
+MAX_PARTS = 16
+OTHER_PART = "*"
+
+
+def _first_segment(url: str) -> str | None:
+    """``https://api.x.com/v1/charges?a=1`` gives ``/v1``: the first step of the path."""
+    path = url.split("?", 1)[0].split("#", 1)[0]
+    if "://" in path:
+        path = "/" + path.split("://", 1)[1].partition("/")[2]
+    steps = [s for s in path.split("/") if s]
+    return f"/{steps[0]}" if steps else None
+
+
+def part_key(event: Event) -> str | None:
+    """Which way into a thing a call used, as a short stable name, or None when it does not say.
+
+    An RPC is named by its service and method, an AI call by its operation, an HTTP call by its
+    route template. A client call with only a URL is named by the first step of its path, which
+    keeps the number of names small: ``/v1``, not every id after it.
+    """
+    for key in PART_KEYS:
+        value = event.get(key)
+        if value:
+            if key == "rpc.method" and event.get("rpc.service"):
+                return f"{event.get('rpc.service')}/{value}"
+            return str(value)
+    if event.span_kind in ("client", "producer"):
+        for key in URL_KEYS:
+            value = event.get(key)
+            if value:
+                return _first_segment(str(value))
+    return None
+
+
+def is_write(event: Event) -> bool:
+    """Whether a call changed what a store holds: a write, an insert, a message sent."""
+    op = event.get("messaging.operation.type") or event.get("messaging.operation")
+    if op and str(op).lower() in SEND_OPS:
+        return True
+    if event.span_kind == "producer":
+        return True
+    op = event.get("db.operation.name") or event.get("db.operation")
+    if not op and (event.get("db.system.name") or event.get("db.system")):
+        op = event.name  # Database spans are named after the operation: "INSERT shop.orders".
+    if not op:
+        return False
+    word = str(op).strip().split(" ", 1)[0].upper()
+    return word in WRITE_OPS
+
+
+#: Span attributes that count the tokens an AI call used, the current names first.
+TOKEN_KEYS: tuple[tuple[str, ...], tuple[str, ...]] = (
+    ("gen_ai.usage.input_tokens", "gen_ai.usage.prompt_tokens"),
+    ("gen_ai.usage.output_tokens", "gen_ai.usage.completion_tokens"),
+)
+
+
+def tokens_of(event: Event) -> tuple[float, float] | None:
+    """``(input, output)`` tokens an AI call says it used, or None when it says nothing."""
+    out: list[float] = []
+    for keys in TOKEN_KEYS:
+        found = 0.0
+        for key in keys:
+            value = event.attrs.get(key)
+            if isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0:
+                found = float(value)
+                break
+        out.append(found)
+    return None if not any(out) else (out[0], out[1])
+
+
+#: What a client call says about where it went, most precise first.
+PEER_KEYS = ("server.address", "net.peer.name", "peer.service", "rpc.service")
+
+
+def peer_of(event: Event) -> str | None:
+    """The host (or named service) a client call went to."""
+    for key in PEER_KEYS:
+        value = event.get(key)
+        if value:
+            return str(value)
+    for key in ("url.full", "http.url"):
+        value = event.get(key)
+        if value and "://" in str(value):
+            host = str(value).split("://", 1)[1].split("/", 1)[0].rsplit("@", 1)[-1]
+            return host.split(":", 1)[0] or None
+    return None
