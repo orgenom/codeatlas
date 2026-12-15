@@ -28,6 +28,7 @@ import { packMini } from "../shapes/mini";
 import { SMALL } from "./small";
 import { bundleScale } from "../view/edges";
 import { lanesFor, TRACE } from "./trace";
+import { roleLook } from "./role";
 
 const NODE: Record<string, { shape: string; extra?: Record<string, boolean> }> = {
   block: { shape: "chip" },
@@ -223,6 +224,10 @@ export const circuitSkin: Skin = {
     if (look.shape === "block" && (board || system)) {
       shape = "module";
       params.mask = maskFor(entity, world);
+    } else if (shape === "chip" && SMALL.roles) {
+      // What it is for, how sensitive, generated or bought in, how hot (circuit/role.ts).
+      const role = roleLook(entity, world, params);
+      if (role) return { shape: role.shape, requested: look.requested, params: role.params, expanded };
     }
     return { shape, requested: look.requested, params, expanded };
   },

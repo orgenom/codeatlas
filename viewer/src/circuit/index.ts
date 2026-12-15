@@ -17,17 +17,18 @@ import { backplane, board, card, chassis, shield, zone } from "./boards";
 import { cutBoard, packRects } from "./cut";
 import { floorplan } from "./floorplan";
 import { layoutSmall } from "./footprint";
-import { cell, chip, crystal, glasslid, header, jack, led, lid, memory, module, rail, rom, smd, standee } from "./parts";
+import { cell, crystal, glasslid, header, jack, led, lid, memory, module, rail, rom, smd, standee } from "./parts";
 import "./decap";
 import "./marking";
 import "./seam";
 import "./router";
+import { finishedChip, ROLE_PARTS } from "./roles";
 import { circuitSkin } from "./skin";
 import { SMALL } from "./small";
 import { trace } from "./trace";
 
 shapes
-  .register("chip", chip)
+  .register("chip", finishedChip)
   .register("smd", smd)
   .register("memory", memory)
   .register("header", header)
@@ -48,6 +49,9 @@ shapes
   .register("chassis", chassis)
   .register("shield", shield)
   .register("trace", trace);
+
+// Parts by role (round 21), chosen by circuit/role.ts.
+for (const [name, part] of Object.entries(ROLE_PARTS)) shapes.register(`role-${name}`, part);
 
 skins.register("circuit", circuitSkin);
 

@@ -1,0 +1,108 @@
+// Which part a module becomes by what it is for (shape library round 21).
+//
+// The atlas says what a module is for with a `role:*` tag (the skill sets it;
+// the lazy pipeline already writes one per folder), or the older tags tests,
+// tooling and ci. Its origin, sensitivity tags and history overlay say the
+// rest. Each answer is a part in circuit/roles.ts, with its params read from
+// facts the atlas or an overlay holds; a fact nobody measured is left unset,
+// so the part stands still and dark instead of guessing.
+//
+// Order: sensitive first (it is the thing you must not miss), then generated,
+// bought in, the role, then heat. Everything else is a chip, finished
+// (`polish`), with a date code when a history overlay says when it last
+// changed.
+import type { EntityNode, World } from "../atlas/world";
+import type { Look } from "../style/looks";
+
+/** Role tag (without `role:`) or older tag, to the part it draws as. */
+export const ROLES: Record<string, string> = {
+  tests: "role-pogo",
+  tooling: "role-jtag",
+  ci: "role-jtag",
+  config: "role-dip",
+  ui: "role-oled",
+  client: "role-opto",
+  adapter: "role-opto",
+  schema: "role-passives",
+  protocol: "role-passives",
+  scheduler: "role-relay",
+  telemetry: "role-bargraph",
+};
+/** Sensitivity tags drawn on the part, and the part that draws them (Chris's pick: C, the shield can). */
+export const SENSITIVE = { tags: ["secret", "payment", "pii", "public-api"], part: "role-shieldcan" };
+/** A part hotter than this share of the hottest on the map wears a heatsink. */
+export const HOT_FROM = 0.5;
+
+const hottest = new WeakMap<World, number>();
+function maxHotspot(world: World): number {
+  let max = hottest.get(world);
+  if (max == null) {
+    max = 0;
+    for (const e of world.entities.values()) max = Math.max(max, Number(e.raw.metrics?.hotspot ?? 0));
+    hottest.set(world, max);
+  }
+  return max;
+}
+
+const tagsOf = (entity: EntityNode): string[] => entity.raw.tags ?? [];
+
+/** The role an entity says it has: a `role:*` tag first, else an older tag the default stylesheet knows. */
+export function roleTag(entity: EntityNode): string | null {
+  const tags = tagsOf(entity);
+  for (const tag of tags) if (tag.startsWith("role:") && ROLES[tag.slice(5)]) return tag.slice(5);
+  for (const tag of tags) if (ROLES[tag]) return tag;
+  return null;
+}
+
+/** How many different things outside it this entity sends to. */
+function talksTo(entity: EntityNode, world: World): number {
+  const out = new Set<string>();
+  for (const rel of world.relationshipsOf(entity.id)) if (rel.from === entity.id && rel.to !== entity.id) out.add(rel.to);
+  return out.size;
+}
+
+/** A date code (YY-MM) and an age (0 new, 1 a year or more) from a history overlay's `age_days`. */
+function dated(entity: EntityNode, now = Date.now()): { date: string; age: number } | null {
+  const days = entity.raw.metrics?.age_days;
+  if (days == null || !Number.isFinite(days)) return null;
+  const when = new Date(now - days * 86_400_000);
+  return { date: `${String(when.getUTCFullYear()).slice(2)}-${String(when.getUTCMonth() + 1).padStart(2, "0")}`, age: Math.max(0, Math.min(1, days / 365)) };
+}
+
+/**
+ * The part a module or package drawn as a chip becomes, with its params, or null to stay a chip as it is.
+ * `params` is the look's params so far; what comes back replaces them.
+ */
+export function roleLook(entity: EntityNode, world: World, params: Look["params"]): { shape: string; params: Look["params"] } | null {
+  const tags = tagsOf(entity);
+  const metrics = entity.raw.metrics ?? {};
+  const children = entity.children.length;
+  const sens = tags.filter((t) => SENSITIVE.tags.includes(t));
+  if (sens.length) return { shape: SENSITIVE.part, params: { ...params, sens: sens.join(",") } };
+  if (entity.raw.origin === "generated") return { shape: "role-ghost", params: { ...params, surface: "solid" } };
+  if (entity.raw.origin === "vendored") {
+    const version = (entity.raw as { attrs?: Record<string, unknown> }).attrs?.version;
+    return { shape: "role-socketed", params: { ...params, opacity: 1, name: entity.raw.name, ...(version != null ? { version: String(version) } : {}) } };
+  }
+  const role = roleTag(entity);
+  if (role) {
+    const shape = ROLES[role]!;
+    const out: Look["params"] = { ...params, opacity: 1, surface: "solid" };
+    const symbols = Number(metrics.symbols ?? 0);
+    if (shape === "role-pogo") out.n = Math.max(1, Number(metrics.test_files ?? 0) || children || 1);
+    if (shape === "role-jtag" || shape === "role-oled") out.n = Math.max(1, children || 1);
+    if (shape === "role-dip") out.n = Math.max(1, Math.min(16, children || symbols || 4));
+    if (shape === "role-opto") out.n = Math.max(1, Math.min(8, talksTo(entity, world)));
+    if (shape === "role-passives") {
+      out.n = Math.max(1, Math.min(24, children || symbols || 4));
+      if (symbols > 0 && metrics.public != null) out.level = Number(metrics.public) / symbols;
+    }
+    return { shape, params: out };
+  }
+  const max = maxHotspot(world);
+  const hot = max > 0 ? Number(metrics.hotspot ?? 0) / max : 0;
+  if (hot >= HOT_FROM) return { shape: "role-heatsink", params: { ...params, hot, n: Math.round(4 + hot * 6) } };
+  // Still a chip (so its name is printed on it), finished, with a date code when one is known.
+  const date = dated(entity);
+  return { shape: "chip", params: { ...params, polish: true, ...(date ?? {}) } };
+}

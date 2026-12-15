@@ -69,6 +69,8 @@ export const SMALL = {
   facing: 2,
   /** Route short links first, so they are straight and long ones go round. */
   shortFirst: true,
+  /** A module draws as the part for what it is for, how sensitive, generated or bought in, how hot (circuit/role.ts). Off: every module is today's chip. */
+  roles: true,
 };
 export type Small = typeof SMALL;
 export const SMALL_DEFAULT: Small = { ...SMALL };
