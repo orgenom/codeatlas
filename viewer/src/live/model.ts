@@ -31,6 +31,20 @@ export interface LiveEntity {
   confidence?: number;
   coarse?: boolean;
   how?: string;
+  /**
+   * Requests by the way in they used (a route, an RPC method, an endpoint of an
+   * outside service; "" for none named, "*" for the rest past 16): per window
+   * `[count, errors, writes]`.
+   */
+  parts?: Record<string, [number, number, number][]>;
+  /** AI calls that arrived here: per window `[input tokens, output tokens]`. */
+  tokens?: [number, number][];
+  /** A connection pool: `[in use, most it may open]`. */
+  pool?: [number, number];
+  /** Messages waiting to be read. */
+  backlog?: number;
+  /** The share of cache lookups that found something, over the cache's life. */
+  hit_ratio?: number;
 }
 
 export interface LiveEdge {

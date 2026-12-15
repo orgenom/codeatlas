@@ -44,6 +44,7 @@ import { stacks, tank } from "../shapes/core/drum";
 import { figure } from "../shapes/core/figure";
 import { flag, num, str, type BuildContext, type NodeShape, type Params } from "../shapes/types";
 import { unpackMini } from "../shapes/mini";
+import { parseActivity, type Activity } from "../shapes/activity";
 import { mixHex } from "../style/themes";
 import { bodyColor, boxes, colored, COPPER, GOLD, mesh, PACKAGE, plain, TIN, type Box } from "./kit";
 
@@ -96,6 +97,27 @@ function blinker(geometry: THREE.BufferGeometry, color: string, opacity: number,
   return m;
 }
 const setOpacity = (m: THREE.Mesh, v: number) => ((m.material as THREE.MeshBasicMaterial).opacity = v);
+
+/** Reads cool, writes warm, failing red: the colour a busy part lights in. */
+function activityColor(a: Activity, ctx: BuildContext, base: string): string {
+  if (a.bad) return ctx.theme.tokens.bad ?? "#ff6b6b";
+  return a.write ? "#ffb347" : base;
+}
+const READ = "#5ad1ff";
+
+/** Several lights, each flashing at its own rate, out of step with each other: one `tick` for a shape. */
+function flasher(lights: { mesh: THREE.Mesh; rate: number; peak: number }[], duty = 0.3, rest = 0): ((t: number) => void) | null {
+  const busy = lights.filter((l) => l.rate > 0);
+  if (!busy.length) return null;
+  return (t: number) => busy.forEach((l, i) => setOpacity(l.mesh, ((t * l.rate + i * 0.37) % 1 < duty ? 1 : rest) * l.peak));
+}
+
+/** Join tick functions: a shape has one `userData.tick`. */
+function ticks(...fns: (((t: number) => void) | null | undefined)[]): ((t: number) => void) | undefined {
+  const all = fns.filter((f): f is (t: number) => void => Boolean(f));
+  if (!all.length) return undefined;
+  return all.length === 1 ? all[0] : (t: number) => all.forEach((f) => f(t));
+}
 
 /** How wide the colour stripe down a marked package's left edge is. */
 const stripeOf = (w: number) => Math.min(0.16, w * 0.14);
@@ -210,10 +232,18 @@ export const smd: NodeShape = {
       out.add(mesh(new THREE.BoxGeometry(w - cap * 2, h * 0.92, d * 0.94), colored(p, ctx, bodyColor(p, 0.35)), true));
       out.add(mesh(boxes([[cap, h, d, -w / 2 + cap / 2, 0, 0], [cap, h, d, w / 2 - cap / 2, 0, 0]]), metal));
     }
+    const r = Math.min(w, d) * 0.09;
+    const dotX = symbol === "type" ? -w * 0.1 : 0;
     if (pub) {
       // A lit dot on top: exported, reachable from outside.
-      const r = Math.min(w, d) * 0.09;
-      out.add(at(mesh(new THREE.CylinderGeometry(r, r, 0.01, 12), ctx.finish("solid", str(p, "color", "#888888"), num(p, "opacity", 1), 1)), symbol === "type" ? -w * 0.1 : 0, h / 2 + 0.005, 0));
+      out.add(at(mesh(new THREE.CylinderGeometry(r, r, 0.01, 12), ctx.finish("solid", str(p, "color", "#888888"), num(p, "opacity", 1), 1)), dotX, h / 2 + 0.005, 0));
+    }
+    // Live calls landing here (`rate`): the dot flashes white once per call.
+    const rate = Math.max(0, num(p, "rate", 0));
+    if (rate > 0) {
+      const flash = blinker(new THREE.CylinderGeometry(r * 1.3, r * 1.3, 0.012, 12), "#ffffff", 0, ctx.theme.dark);
+      out.add(at(flash, dotX, h / 2 + 0.008, 0));
+      out.userData.tick = flasher([{ mesh: flash, rate, peak: num(p, "opacity", 1) }], 0.25);
     }
     const glow = halo(new THREE.BoxGeometry(w, h, d), p);
     if (glow) out.add(glow);
@@ -273,11 +303,24 @@ export const memory: NodeShape = {
     // The carrier: a small board of its own in the store's colour, with a gold edge where links plug in.
     const slab = 0.07 * s;
     const carrier = new THREE.BoxGeometry(w, slab, d);
-    const out = group(
-      at(mesh(carrier, colored(p, ctx, mixHex(color, PACKAGE, 0.55)), true), 0, floor + slab / 2, 0),
-      mesh(boxes([[0.05 * s, 0.012, d * 0.8, -w / 2 + 0.035 * s, floor + slab + 0.006, 0]]), plain(p, ctx, GOLD)),
-      halo(new THREE.BoxGeometry(w, h, d), p),
-    );
+    const out = group(at(mesh(carrier, colored(p, ctx, mixHex(color, PACKAGE, 0.55)), true), 0, floor + slab / 2, 0), halo(new THREE.BoxGeometry(w, h, d), p));
+    // The gold edge links plug into. With a connection pool (`pool`, the share in use) it is a row of
+    // contact fingers, one lit per eighth in use: yellow from 75%, red from 90%.
+    const pool = num(p, "pool", -1);
+    const edgeX = -w / 2 + 0.035 * s;
+    if (pool < 0) out.add(mesh(boxes([[0.05 * s, 0.012, d * 0.8, edgeX, floor + slab + 0.006, 0]]), plain(p, ctx, GOLD)));
+    else {
+      const fingers = 8;
+      const lit = Math.round(Math.min(1, pool) * fingers);
+      const pitch = (d * 0.8) / fingers;
+      const on: Box[] = [];
+      const off: Box[] = [];
+      for (let i = 0; i < fingers; i++) (i < lit ? on : off).push([0.05 * s, 0.014, pitch * 0.7, edgeX, floor + slab + 0.007, d * 0.4 - pitch * (i + 0.5)]);
+      const t = ctx.theme.tokens;
+      const tone = pool >= 0.9 ? (t.bad ?? "#ff6b6b") : pool >= 0.75 ? (t.warn ?? "#ffc857") : GOLD;
+      if (on.length) out.add(mesh(boxes(on), ctx.finish("solid", tone, num(p, "opacity", 1), 0.9)));
+      if (off.length) out.add(mesh(boxes(off), plain(p, ctx, mixHex(GOLD, PACKAGE, 0.6))));
+    }
     // One chip per table, in a column per schema. A table (`stick`) is one column of its columns.
     const chipH = Math.min(h - slab, 0.16 * s);
     const bodies: Box[] = [];
@@ -288,6 +331,22 @@ export const memory: NodeShape = {
     }
     out.add(mesh(boxes(bodies), plain(p, ctx, PACKAGE), true));
     out.add(mesh(boxes(faces), colored(p, ctx)));
+    // Live calls per table (`activity`): a chip's face flashes cool for reads, warm for writes, red when failing.
+    // A single token lights every chip: a table drawn as one stick, or a store that did not say which table.
+    const act = parseActivity(p.activity);
+    const lights: { mesh: THREE.Mesh; rate: number; peak: number }[] = [];
+    if (act.length) {
+      const chips = memoryChips(p);
+      chips.forEach((c, i) => {
+        const a = act.length === 1 ? act[0] : act[i];
+        if (!a || a.rate <= 0) return;
+        const m = blinker(new THREE.BoxGeometry(c.w * 0.9, 0.014, c.d * 0.86), activityColor(a, ctx, READ), 0, ctx.theme.dark);
+        out.add(at(m, c.x, floor + slab + chipH + 0.01, c.z));
+        lights.push({ mesh: m, rate: a.rate, peak: num(p, "opacity", 1) });
+      });
+    }
+    const flashing = flasher(lights);
+    if (flashing) out.userData.tick = flashing;
     if (hasTank) {
       // The capacitor: the factory's level tank, with a metal top.
       const r = 0.18 * s;
@@ -329,9 +388,23 @@ export const header: NodeShape = {
     }
     if (wires.length) out.add(mesh(boxes(wires), plain(p, ctx, mixHex(str(p, "color", "#888888"), "#9aa3b2", 0.6))));
     if (lanes > 1) out.add(at(mesh(new THREE.BoxGeometry(WIRE * 0.85, 0.025, length), plain(p, ctx, ctx.theme.tokens.bad ?? "#ff6b6b")), -((lanes - 1) / 2) * WIRE, floor + 0.0125, z0 - socketD / 2 - length / 2));
-    // Incoming traffic (`rate`, calls per second) glows along the whole ribbon in time with it.
+    // Incoming traffic glows along the ribbon in time with it: per lane when the calls say which lane
+    // they used (`activity`, red for a failing lane), else along the whole ribbon (`rate`).
     const rate = Math.max(0, num(p, "rate", 0));
-    if (rate > 0) {
+    const lanesBusy = parseActivity(p.activity).slice(0, lanes);
+    if (lanesBusy.some((a) => a.rate > 0)) {
+      const opacity = num(p, "opacity", 1);
+      const glows: THREE.Mesh[] = [];
+      const rates: number[] = [];
+      lanesBusy.forEach((a, i) => {
+        if (a.rate <= 0) return;
+        const glow = blinker(new THREE.BoxGeometry(WIRE * 0.9, 0.03, length), activityColor(a, ctx, mixHex(str(p, "color", "#888888"), "#ffffff", 0.3)), 0, ctx.theme.dark);
+        out.add(at(glow, (i - (lanes - 1) / 2) * WIRE, floor + 0.016, z0 - socketD / 2 - length / 2));
+        glows.push(glow);
+        rates.push(a.rate);
+      });
+      out.userData.tick = (t: number) => glows.forEach((g, i) => setOpacity(g, opacity * 0.8 * Math.max(0, Math.sin((((t * rates[i]! + i * 0.37) % 1) * Math.PI)))));
+    } else if (rate > 0) {
       const glow = blinker(new THREE.BoxGeometry(lanes * WIRE, 0.03, length), mixHex(str(p, "color", "#888888"), "#ffffff", 0.3), 0, ctx.theme.dark);
       out.add(at(glow, 0, floor + 0.016, z0 - socketD / 2 - length / 2));
       const opacity = num(p, "opacity", 1);
@@ -384,18 +457,21 @@ export const jack: NodeShape = {
     out.add(mesh(boxes(mouths), plain(p, ctx, "#07090c")));
     // The link light: steady, the port is there.
     out.add(mesh(boxes(links), ctx.finish("solid", ctx.theme.tokens.good ?? "#4fd18b", opacity, 0.9)));
-    // The activity lights: each blinks at the call rate, ports out of step with each other.
+    // The activity lights: each blinks at its port's call rate (`activity`, red when that endpoint fails),
+    // or all at the service's rate (`rate`), ports out of step with each other.
+    const perPort = parseActivity(p.activity);
     const activity: THREE.Mesh[] = [];
     const lamp = new THREE.BoxGeometry(pw * 0.17, 0.02, pw * 0.1);
     for (let i = 0; i < ports; i++) {
-      const m = blinker(lamp, ctx.theme.tokens.warn ?? "#ffc857", opacity, ctx.theme.dark);
+      const color = perPort[i]?.bad ? (ctx.theme.tokens.bad ?? "#ff6b6b") : (ctx.theme.tokens.warn ?? "#ffc857");
+      const m = blinker(lamp, color, opacity, ctx.theme.dark);
       activity.push(at(m, xOf(i) + pw * 0.3, top + 0.012, lightZ));
       out.add(m);
     }
-    if (rate > 0) {
-      out.userData.tick = (t: number) => {
-        activity.forEach((m, i) => setOpacity(m, ((t * rate + i * 0.37) % 1 < 0.35 ? 1 : 0.12) * opacity));
-      };
+    const portRate = (i: number) => (perPort.length ? (perPort[i]?.rate ?? 0) : rate);
+    let blink: ((t: number) => void) | null = null;
+    if (perPort.some((a) => a.rate > 0) || rate > 0) {
+      blink = (t: number) => activity.forEach((m, i) => setOpacity(m, (portRate(i) > 0 && (t * portRate(i) + i * 0.37) % 1 < 0.35 ? 1 : 0.12) * opacity));
     }
     // One plug per caller group, pushed in from above. Its cable rises out of the boot and
     // bends back, running off the rear of the jack.
@@ -413,7 +489,22 @@ export const jack: NodeShape = {
         out.add(at(mesh(new THREE.SphereGeometry(r, 10, 6), colored(p, ctx)), x, top + plugH + rise, mouthZ));
         out.add(at(mesh(new THREE.CylinderGeometry(r, r, back, 10).rotateX(Math.PI / 2), colored(p, ctx)), x, top + plugH + rise, mouthZ - back / 2));
       }
+      // An AI service's tokens (`tokens`, a second): a collar on each plug glows brighter the more it spends,
+      // breathing slowly so it reads as alive.
+      const tokens = Math.max(0, num(p, "tokens", 0));
+      if (tokens > 0) {
+        const glow = Math.min(1, 0.25 + Math.log10(tokens + 1) / 4);
+        const collars: THREE.Mesh[] = [];
+        for (let i = 0; i < plugs; i++) {
+          const m = blinker(new THREE.CylinderGeometry(r * 1.8, r * 1.8, plugH * 0.25, 14), "#c58cff", glow * opacity, ctx.theme.dark);
+          collars.push(at(m, xOf(i), top + plugH + plugH * 0.12, mouthZ));
+          out.add(m);
+        }
+        out.userData.tick = ticks(blink, (t: number) => collars.forEach((m) => setOpacity(m, glow * opacity * (0.7 + 0.3 * Math.sin(t * 2)))));
+        return out;
+      }
     }
+    if (blink) out.userData.tick = blink;
     return out;
   },
 };
@@ -441,6 +532,24 @@ export const standee: NodeShape = {
       const r = fw * 0.62 + i * fw * 0.17;
       const g = new THREE.RingGeometry(r, r + fw * 0.06, 48).rotateX(-Math.PI / 2);
       out.add(at(mesh(g, ring), 0, floor + 0.004, 0));
+    }
+    // Live requests this person starts (`rate`): a ripple runs out across the rings, once per request.
+    const rate = Math.max(0, num(p, "rate", 0));
+    if (rate > 0) {
+      const waves: THREE.Mesh[] = [];
+      const count = Math.max(1, rings);
+      for (let i = 0; i < count; i++) {
+        // Over the story rings, or round the pad's edge for someone who starts no story.
+        const r = rings ? fw * 0.62 + i * fw * 0.17 : fw * 0.45;
+        const m = blinker(new THREE.RingGeometry(r - fw * 0.02, r + fw * 0.07, 48).rotateX(-Math.PI / 2), "#ffffff", 0, ctx.theme.dark);
+        waves.push(at(m, 0, floor + 0.006, 0));
+        out.add(m);
+      }
+      const opacity = num(p, "opacity", 1);
+      out.userData.tick = (t: number) => {
+        const phase = (t * rate) % 1;
+        waves.forEach((m, i) => setOpacity(m, opacity * 0.8 * Math.max(0, 1 - Math.abs(phase * count - i - 0.5) * 1.5)));
+      };
     }
     return out;
   },
@@ -470,6 +579,18 @@ export const rom: NodeShape = {
     const pitch = pages > 1 ? (wd * 0.82) / (pages - 1) : 0;
     for (let i = 0; i < pages; i++) lines.push([ww * 0.8, 0.014, Math.min(0.034, wd / pages / 2), 0, top + 0.01, -wd * 0.41 + i * pitch]);
     out.add(mesh(boxes(lines), ctx.finish("solid", mixHex(str(p, "color", "#888888"), "#ffffff", 0.4), num(p, "opacity", 1), 1)));
+    // Live reads (`rate`): each one lights the next line in the window, as if a page were read.
+    const rate = Math.max(0, num(p, "rate", 0));
+    if (rate > 0) {
+      const read = blinker(new THREE.BoxGeometry(ww * 0.84, 0.016, Math.min(0.04, wd / pages / 1.6)), "#ffffff", 0, ctx.theme.dark);
+      out.add(at(read, 0, top + 0.012, 0));
+      const opacity = num(p, "opacity", 1);
+      out.userData.tick = (t: number) => {
+        const step = t * rate;
+        read.position.z = -wd * 0.41 + (Math.floor(step) % pages) * pitch;
+        setOpacity(read, opacity * Math.max(0, 1 - (step % 1) * 2));
+      };
+    }
     return out;
   },
 };
@@ -510,6 +631,19 @@ export const module: NodeShape = {
     }
     out.add(mesh(boxes(bodies), colored(p, ctx, bodyColor(p, 0.5))));
     out.add(mesh(boxes(faces), colored(p, ctx)));
+    // Live calls into what it holds (`rate`): each lights the next chip, so a busy module twinkles.
+    const rate = Math.max(0, num(p, "rate", 0));
+    if (rate > 0) {
+      const spark = blinker(new THREE.BoxGeometry(cw * 0.7, 0.012, cd * 0.7), "#ffffff", 0, ctx.theme.dark);
+      out.add(spark);
+      const opacity = num(p, "opacity", 1);
+      out.userData.tick = (t: number) => {
+        const step = t * rate;
+        const [, , , x, , z] = faces[Math.floor(step) % n]!;
+        spark.position.set(x, y + 0.072, z);
+        setOpacity(spark, opacity * Math.max(0, 1 - (step % 1) * 2.5));
+      };
+    }
     return out;
   },
 };

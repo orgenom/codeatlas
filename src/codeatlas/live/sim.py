@@ -18,11 +18,19 @@ The profile, field by field (every field is optional)::
     flows     {flow id: {"share": weight, "error_rate": 0..1}}: how often each flow runs
     stations  {entity id: {"ms": typical time, "error_rate": 0..1, "bytes": typical payload}}:
               per thing on the map
-    stores    {entity id: {"used": 0..1, "limit": bytes, "growth": share of limit an hour}}
+    stores    {entity id: {"used": 0..1, "limit": bytes, "growth": share of limit an hour,
+              "pool": most connections}}: a store's level, and its connection pool
     seed      a number for the same traffic every run
 
 Under a spike, times stretch and errors rise a little, the way a real system
 queues under load.
+
+Each call also says what it used, as real instrumentation would: the route a
+way in served (from its ``runtime.routes``), whether a call to a store read or
+wrote (from the link it came along: ``reads``, ``writes``, ``consumes``), the
+host an outside service answers on (its ``runtime.hosts``), and the tokens an
+AI service spent. Stores send a connection pool, caches their hits and misses,
+brokers the messages waiting to be read.
 """
 
 from __future__ import annotations
@@ -37,6 +45,7 @@ from pathlib import Path
 from typing import Any
 
 from .events import Event, Frame
+from .resolve import slug, split_route
 
 SIM_VERSION = "0.1.0"
 
@@ -81,6 +90,22 @@ BUILD_TECH = frozenset({
 LOAD_MAKER = ("load-gen", "loadgen", "load gen", "locust", "k6", "jmeter", "gatling", "artillery")
 #: Stores that live in memory get a limit to match; anything else a disk's worth.
 MEMORY_STORES = frozenset({"redis", "valkey", "memcached", "keydb", "dragonfly", "hazelcast"})
+#: Kinds a call reads from or writes to, and the ones of those that hold messages.
+STORE_KINDS = frozenset({"datastore", "table", "collection", "queue", "topic"})
+MESSAGE_KINDS = frozenset({"queue", "topic"})
+MESSAGE_TECH = frozenset(
+    {"kafka", "redpanda", "rabbitmq", "rabbit", "amqp", "nats", "sqs", "pulsar"}
+)
+#: Link kinds that say a call changes a store, and ones that say it reads.
+WRITE_LINKS = frozenset({"writes", "publishes", "produces", "notifies"})
+READ_LINKS = frozenset({"reads", "consumes", "subscribes"})
+#: Words in an outside service's id, name, technology or tags that say it is an AI model.
+AI_WORDS = frozenset({
+    "ai", "llm", "gpt", "openai", "anthropic", "claude", "gemini", "bedrock", "ollama", "mistral",
+    "vertex", "genai", "model", "inference",
+})  # fmt: skip
+#: Connections a store's pool may open, when the profile does not say.
+DEFAULT_POOL = 20
 #: Kinds of group that say a thing runs inside the system the atlas draws.
 RUNS_HERE = frozenset({"container", "process", "host", "stack"})
 #: Words in a flow's trigger that say a person changes the code, not that the system runs.
@@ -386,7 +411,10 @@ class Simulator:
         self.entities = {e["id"]: e for e in atlas.get("entities", [])}
         self.flows = {f["id"]: f for f in atlas.get("flows", []) if f.get("steps") and "id" in f}
         self.callers = {r["id"]: r["from"] for r in atlas.get("relationships", []) if "id" in r}
+        self.links = {r["id"]: r for r in atlas.get("relationships", []) if "id" in r}
         self.counter = 0
+        #: What stores carry between ticks that is not tuning: backlog, hit and miss totals.
+        self.store_state: dict[str, dict[str, float]] = {}
         self.spike_until = 0.0
         self.started = time.time()
         if not self.flows:
@@ -458,10 +486,79 @@ class Simulator:
         return None
 
     def _attrs(self, ident: str) -> dict[str, Any]:
+        # A call to a store or an outside service is seen from the client: its code is not
+        # running there, and the file it cites (a compose file, a schema) belongs to others.
+        if self.entities.get(ident, {}).get("kind") in STORE_KINDS | {"external_service"}:
+            return {"codeatlas.entity": ident}
         path = self._file(ident)
         if path:
             return {"code.file.path": path, "code.function.name": ident.rsplit("/", 1)[-1]}
         return {"codeatlas.entity": ident}
+
+    def _words(self, ident: str) -> set[str]:
+        entity = self.entities.get(ident, {})
+        words = [ident.rsplit("/", 1)[-1], str(entity.get("name", ""))]
+        words += [str(t) for t in entity.get("tech") or []] + [
+            str(t) for t in entity.get("tags") or []
+        ]
+        out = {t for w in words for t in slug(w).split("-") if t}
+        parent = entity.get("parent")
+        if entity.get("kind") in STORE_KINDS - {"datastore"} and parent in self.entities:
+            out |= self._words(parent)  # A topic in Kafka is a Kafka thing.
+        return out
+
+    def _detail(self, ident: str, step: dict[str, Any]) -> dict[str, Any]:
+        """What the call at this step used, in the attributes real instrumentation sends."""
+        entity = self.entities.get(ident, {})
+        kind = str(entity.get("kind", ""))
+        runtime = entity.get("runtime") or {}
+        link = self.links.get(step.get("via", "")) or {}
+        out: dict[str, Any] = {}
+        routes = [str(r) for r in runtime.get("routes") or []]
+        if routes and kind != "external_service":
+            # Earlier routes are called more often, as the first listed usually are.
+            route = self.random.choices(routes, [1 / (i + 1) for i in range(len(routes))])[0]
+            method, template = split_route(route)
+            out["http.route"] = template
+            out["http.request.method"] = (method or "GET").upper()
+        if kind in STORE_KINDS:
+            linked = str(link.get("kind", ""))
+            write = linked in WRITE_LINKS or (
+                linked not in READ_LINKS and self.random.random() < 0.3
+            )
+            name = str(entity.get("name") or ident.rsplit("/", 1)[-1])
+            if kind in MESSAGE_KINDS or self._words(ident) & MESSAGE_TECH:
+                out["messaging.operation.type"] = "publish" if write else "receive"
+                out["messaging.destination.name"] = name
+            else:
+                out["db.operation.name"] = (
+                    self.random.choice(("INSERT", "UPDATE")) if write else "SELECT"
+                )
+                if kind != "datastore":
+                    out["db.collection.name"] = name
+        if kind == "external_service":
+            hosts = [str(h) for h in runtime.get("hosts") or []]
+            host = (
+                hosts[0].replace("*.", "api.")
+                if hosts
+                else f"{slug(ident.rsplit('/', 1)[-1])}.example.com"
+            )
+            out["server.address"] = host
+            if self._words(ident) & AI_WORDS:
+                out["gen_ai.operation.name"] = "chat"
+                out["gen_ai.usage.input_tokens"] = round(600 * self.random.lognormvariate(0, 0.6))
+                out["gen_ai.usage.output_tokens"] = round(220 * self.random.lognormvariate(0, 0.6))
+            elif routes:
+                out["url.template"] = split_route(self.random.choice(routes))[1]
+            else:
+                # One endpoint per link into it: what each caller asks for.
+                what = (
+                    link.get("label")
+                    or link.get("verb")
+                    or str(link.get("from", "")).rsplit("/", 1)[-1]
+                )
+                out["url.template"] = f"/{slug(str(what)) or 'v1'}"
+        return out
 
     def _station(self, ident: str) -> dict[str, Any]:
         found = self.profile.stations.get(ident)
@@ -527,7 +624,51 @@ class Simulator:
                         value=value,
                     )
                 )
+            events += self._store_gauges(store, s, service, span, end)
         return events
+
+    def _store_gauges(
+        self, store: str, s: dict[str, Any], service: str, span: float, at: float
+    ) -> list[Event]:
+        """A store's pool, and a cache's hits and misses or a broker's backlog, as the
+        OpenTelemetry Collector's receivers name them."""
+        busy = min(1.0, self.load_at(at) / max(0.5, self.profile.load * 2.5))
+        words = self._words(store)
+        state = self.store_state.setdefault(store, {})
+        out: list[tuple[str, float, dict[str, Any]]] = []
+        if words & MESSAGE_TECH or self.entities.get(store, {}).get("kind") in MESSAGE_KINDS:
+            # Messages pile up under load and drain when it falls.
+            lag = state.get("lag", 0.0)
+            lag = max(0.0, lag + (busy - 0.45) * 40 * span + self.random.gauss(0, 3))
+            state["lag"] = lag
+            out.append(("kafka.consumer_group.lag_sum", round(lag), {}))
+        else:
+            top = int(s.get("pool", DEFAULT_POOL))
+            used = max(0, min(top, round(top * (0.1 + 0.8 * busy) + self.random.gauss(0, 1))))
+            out += [
+                ("db.client.connection.count", used, {"db.client.connection.state": "used"}),
+                ("db.client.connection.count", top - used, {"db.client.connection.state": "idle"}),
+                ("db.client.connection.max", top, {}),
+            ]
+        if words & {slug(m) for m in MEMORY_STORES}:
+            lookups = self.load_at(at) * span * 3
+            state["hits"] = state.get("hits", 0.0) + lookups * 0.9
+            state["misses"] = state.get("misses", 0.0) + lookups * 0.1
+            out += [
+                ("redis.keyspace.hits", round(state["hits"]), {}),
+                ("redis.keyspace.misses", round(state["misses"]), {}),
+            ]
+        return [
+            Event(
+                "metric",
+                at,
+                name,
+                {"service.name": service},
+                {"codeatlas.entity": store, **extra},
+                value=value,
+            )
+            for name, value, extra in out
+        ]
 
     def _poisson(self, mean: float) -> int:
         if mean <= 0:
@@ -578,6 +719,7 @@ class Simulator:
             service = self._service(ident)
             attrs = self._attrs(ident)
             attrs["http.response.body.size"] = self._bytes(ident)
+            attrs.update(self._detail(ident, step))
             events.append(
                 Event(
                     "span",

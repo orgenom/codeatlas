@@ -6,7 +6,8 @@ import { h, safeUrl } from "../ui/dom";
 import { glanceFlags, glanceTiles } from "../ui/glance";
 import { panelSections, panelView, type PanelTarget } from "../ui/panel";
 import { sparkline } from "../ui/spark";
-import { band, fmtAgo, fmtGauge, fmtMs, fmtRate, fmtShare, own, rolled, stepTimes, WINDOW_LABELS, type FlowTrace, type LiveIssue, type Numbers } from "./model";
+import { band, fmtAgo, fmtGauge, fmtMs, fmtRate, fmtShare, own, rolled, stepTimes, WINDOW_LABELS, type FlowTrace, type LiveIssue, type LiveState, type Numbers } from "./model";
+import { partNumbers, tokenRate } from "./parts";
 import { live } from "./store";
 
 const name = (api: Api, id: string) => api.world.entities.get(id)?.raw.name ?? id;
@@ -19,6 +20,7 @@ const METHOD: Record<string, string> = {
   route: "its HTTP route",
   attribute: "a runtime hint on an attribute",
   store: "the database or broker the call names",
+  peer: "the host the call went to",
   logger: "the logger name",
   span: "the span name",
   service: "the service name only",
@@ -42,6 +44,31 @@ export function numberRows(n: Numbers | null): { label: string; value: string }[
   }
   const logs = n.logs[0] + n.logs[1] + n.logs[2];
   if (logs) rows.push({ label: "Log lines", value: `${logs}${n.logs[2] ? `, ${n.logs[2]} errors` : ""}${n.logs[1] ? `, ${n.logs[1]} warnings` : ""}` });
+  return rows;
+}
+
+/**
+ * What a thing's own parts and gauges say beyond calls and errors: which ways in
+ * were busiest, how many calls wrote, its connection pool, messages waiting,
+ * cache hits and AI tokens. Shown on its card and in the panel.
+ */
+export function partRows(state: LiveState, id: string, w: number): { label: string; value: string }[] {
+  const rows: { label: string; value: string }[] = [];
+  const parts = partNumbers(state, id, w);
+  const named = parts.filter((p) => p.key);
+  if (named.length) {
+    const top = named.slice(0, 3).map((p) => `${p.key === "*" ? "the rest" : p.key} ${fmtRate(p.rate)}${p.errors > (state.error_threshold ?? 0.01) ? ` (${fmtShare(p.errors)} failing)` : ""}`);
+    rows.push({ label: named.length > 1 ? "Busiest ways in" : "Way in", value: `${top.join(", ")}${named.length > 3 ? `, and ${named.length - 3} more` : ""}` });
+  }
+  const count = parts.reduce((sum, p) => sum + p.count, 0);
+  const writes = parts.reduce((sum, p) => sum + p.writes * p.count, 0);
+  if (writes > 0) rows.push({ label: "Writes", value: `${fmtShare(writes / count)} of calls` });
+  const e = state.entities[id];
+  if (e?.pool) rows.push({ label: "Connections", value: `${e.pool[0]} of ${e.pool[1]} in use` });
+  if (e?.backlog != null) rows.push({ label: "Waiting", value: `${e.backlog} message${e.backlog === 1 ? "" : "s"} not read yet` });
+  if (e?.hit_ratio != null) rows.push({ label: "Cache hits", value: `${fmtShare(e.hit_ratio)} of lookups` });
+  const tokens = tokenRate(state, id, w);
+  if (tokens != null) rows.push({ label: "AI tokens", value: `${tokens >= 10 ? Math.round(tokens) : tokens.toFixed(1)} a second` });
   return rows;
 }
 
@@ -229,7 +256,9 @@ function extend(key: string, more: (ref: DataRef, api: Api) => { label: string; 
   });
 }
 
-extend("entity", (ref, api) => numberRows(rolled(api.world, live.shown!, ref.id, live.window)).map((r) => ({ label: `Live ${r.label.toLowerCase()}`, value: r.value })));
+extend("entity", (ref, api) =>
+  [...numberRows(rolled(api.world, live.shown!, ref.id, live.window)), ...partRows(live.shown!, ref.id, live.window)].map((r) => ({ label: `Live ${r.label.toLowerCase()}`, value: r.value })),
+);
 extend("edge", (ref, api) => edgeRows(api, ref.id));
 
 // -- the panel ----------------------------------------------------------------------------
@@ -433,6 +462,10 @@ panelSections.register(
       n && n.count > 0 && signal("Failing", liveSeries(api, id, (x) => (x.count ? x.errors * 100 : null)), fmtShare(n.errors), n.errors > (live.shown.error_threshold ?? 0.01) ? "var(--bad)" : "var(--good)"),
       n?.p95 != null && signal("Slowest 5%", liveSeries(api, id, (x) => x.p95), fmtMs(n.p95), "var(--accent-2)"),
       n && signal("Log lines", liveSeries(api, id, (x) => x.logs[0] + x.logs[1] + x.logs[2]), `${logCount}${n.logs[2] ? `, ${n.logs[2]} errors` : ""}`, "var(--muted)"),
+      (() => {
+        const rows = partRows(live.shown!, id, live.window);
+        return rows.length ? h("div", { class: "live-rows" }, rows.map((r) => h("p", {}, h("span", { class: "hint" }, r.label), " ", r.value))) : null;
+      })(),
       h("p", { class: "hint" }, [inside.size > 1 && !own(live.shown, id, live.window) ? "Summed over what is inside. " : "", how ? `Placed by ${how}. ` : "", `Values now are over the last ${windowWords()}.`]),
       gauges,
       issues && h("h4", {}, "Errors"),

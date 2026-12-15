@@ -220,6 +220,9 @@ export const circuitSkin: Skin = {
     if (mount) params.mount = mount;
     if (look.shape === "figure" && params.stories == null) params.stories = storiesOf(entity, world);
     let shape = part.shape;
+    // A crystal beats only at a rate something measured (live data sets `speed`). The hub's default of 1
+    // would make every coordinator beat once a second, which reads as data and is not.
+    if (shape === "crystal" && params.speed === 1) params.speed = 0;
     if (look.shape === "block" && (board || system)) {
       shape = "module";
       params.mask = maskFor(entity, world);
