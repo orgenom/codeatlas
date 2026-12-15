@@ -18,7 +18,8 @@ import { TWIN } from "./roles";
 import type { EntityNode, World } from "../atlas/world";
 import { isBoard, linksOut } from "../circuit/skin";
 import { titleLine } from "../circuit/marking";
-import { packMini } from "../shapes/mini";
+import { lensMini, packMini } from "../shapes/mini";
+import { lensColor } from "../view/facets";
 import { shapes, type NodeShape, type Params } from "../shapes/types";
 import { factorySkin as hallSkin, hallModel } from "../style/factorySkin";
 import type { EntityLook, Look } from "../style/looks";
@@ -86,7 +87,8 @@ function openLook(look: EntityLook, entity: EntityNode, world: World): Look {
   return {
     shape: "bay",
     requested: null,
-    params: { color: areaColor(entity, world), opacity: 1, label: painted ? "never" : label, padding: painted ? 0.45 : 0.35, thickness: BAY.thickness, partitions: FACTORY.floor === "partitions" },
+    // Under a lens (Colour by…) the bay's floor wears the lens's colour, as the closed building does.
+    params: { color: look.params.lens ? (look.params.color ?? areaColor(entity, world)) : areaColor(entity, world), opacity: 1, label: painted ? "never" : label, padding: painted ? 0.45 : 0.35, thickness: BAY.thickness, partitions: FACTORY.floor === "partitions" },
   };
 }
 
@@ -112,10 +114,10 @@ export const factorySkin: Skin = {
       const [bw, bh, bd] = boundsOf(look);
       const [w, d] = held ?? [bw, bd];
       const h = Math.round((0.55 + 0.28 * Math.log10(Math.max(1, partsUnder(entity, world)))) * 100) / 100;
-      const own = look.params.color === entity.look.params.color;
-      const color = isBoard(entity, world) ? buildingColor(entity, world) : own ? areaColor(entity, world) : (look.params.color ?? "#888888");
+      const own = !look.params.lens;
+      const color = !own ? (look.params.color ?? "#888888") : isBoard(entity, world) ? buildingColor(entity, world) : areaColor(entity, world);
       const mini = held ? insideOf(world, entity.id) : hallModel(entity, world, w, Math.max(bh, h), d);
-      const params: Params = stamp({ ...look.params, color, w, h, d, mini: packMini(mini), roof: FACTORY.closed === "roof" ? "roof" : "shed" });
+      const params: Params = stamp({ ...look.params, color, w, h, d, mini: packMini(lensMini(mini, (id) => lensColor(world, id))), roof: FACTORY.closed === "roof" ? "roof" : "shed" });
       if (held) params.hold = true;
       const mount = mountOf(entity, world);
       if (mount) params.mount = mount;

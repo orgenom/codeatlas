@@ -5,7 +5,8 @@ import { encode, facet } from "../src/view/facets";
 import "../src/team/facet";
 import { orderedCommands, ownersOf, sourcesRootedAt, teams, unowned } from "../src/team/model";
 import { Registry } from "../src/registry";
-import { tinyWorld } from "./helpers";
+import { atlas, ctx, tinyWorld } from "./helpers";
+import { World } from "../src/atlas/world";
 
 describe("team knowledge", () => {
   const world = tinyWorld();
@@ -37,6 +38,21 @@ describe("team knowledge", () => {
     expect(enc.legend?.kind).toBe("category");
     const names = enc.legend?.kind === "category" ? enc.legend.entries.map((e) => e.value) : [];
     expect(names).toEqual(expect.arrayContaining(["Core", "Notifications", "nobody"]));
+  });
+
+  it("colours a container no one is named for by the team with the largest share inside it", () => {
+    const doc = atlas("examples/tiny/tiny.atlas.json");
+    // A grouping with no code of its own (an area the explorer made): no owners, no source.
+    for (const e of doc.entities) if (e.id === "todo/server" || e.id === "todo/server/app") delete e.owners, delete e.source;
+    const w = new World(ctx);
+    w.addDoc(doc);
+    const team = (id: string) => facet(w, "owner")!.value(w.entities.get(id)!, w);
+    expect(team("todo/server/tests")).toBe("@tinytodo/qa"); // its own (a team the file does not describe, named by its id)
+    expect(team("todo/server/app")).toBe("Core"); // rolled up from what is inside
+    expect(team("todo/server")).toBe("Core");
+    expect(team("todo/outside")).toBeNull(); // nothing inside has code to own
+    // The filter still asks about the thing itself.
+    expect(matchFilter(w, "owner=Core")!.has("todo/server")).toBe(false);
   });
 
   it("finds the run-it card on the entity that stands for a whole source, in newcomer order", () => {

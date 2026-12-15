@@ -11,12 +11,22 @@ export interface MiniItem {
   d: number;
   h: number;
   color: string;
+  /** The thing it stands for, so a lens can recolour the model (not packed). */
+  id?: string;
 }
 
 /** Pack a model into one string, in hundredths of a unit. */
 export function packMini(items: MiniItem[]): string {
   const n = (v: number) => Math.round(v * 100);
   return items.map((i) => `${n(i.x)},${n(i.z)},${n(i.w)},${n(i.d)},${n(i.h)},${i.color}`).join(";");
+}
+
+/** The model with each thing in the colour a lens gives it now, where one does (view/facets.ts `lensColor`). */
+export function lensMini(items: MiniItem[], colorOf: (id: string) => string | null): MiniItem[] {
+  return items.map((i) => {
+    const color = i.id ? colorOf(i.id) : null;
+    return color ? { ...i, color } : i;
+  });
 }
 
 export function unpackMini(text: string): MiniItem[] {

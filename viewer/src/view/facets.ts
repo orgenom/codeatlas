@@ -271,6 +271,17 @@ export function format(value: number | string | null, unit?: string): string {
 }
 
 const encodingCache = new WeakMap<World, Map<string, Encoding>>();
+/** The encoding the map was last drawn with, per world. */
+const shown = new WeakMap<World, Encoding>();
+
+/**
+ * The colour a lens (Colour by…) gives a thing on the map now, or null when the atlas's own colours are shown.
+ * For what a skin draws from other things' looks, such as the model of a container's contents under its glass lid.
+ */
+export function lensColor(world: World, id: string): string | null {
+  const color = shown.get(world)?.looks.get(id)?.params.color;
+  return typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color) ? color : null;
+}
 
 export function encode(world: World, choice: EncodingChoice): Encoding {
   const tokens = world.theme.tokens;
@@ -278,7 +289,10 @@ export function encode(world: World, choice: EncodingChoice): Encoding {
   let perWorld = encodingCache.get(world);
   if (!perWorld) encodingCache.set(world, (perWorld = new Map()));
   const hit = perWorld.get(key);
-  if (hit) return hit;
+  if (hit) {
+    shown.set(world, hit);
+    return hit;
+  }
 
   const entities = [...world.entities.values()];
   const color = choice.colorBy === "atlas" ? null : facet(world, choice.colorBy);
@@ -350,7 +364,8 @@ export function encode(world: World, choice: EncodingChoice): Encoding {
     for (const e of entities) {
       const params = { ...e.look.params };
       const c = colorOf(e);
-      if (c && "color" in params) params.color = c;
+      // `lens` tells a part its colour is a lens's, so a dark moulded body shows more of it (circuit/kit.ts).
+      if (c && "color" in params) (params.color = c), (params.lens = 1);
       if (heightOf && typeof params.height === "number") params.height = heightOf(e);
       if (baseOf && typeof params.width === "number" && typeof params.depth === "number") {
         params.width = params.depth = baseOf(e);
@@ -404,5 +419,6 @@ export function encode(world: World, choice: EncodingChoice): Encoding {
     },
   };
   perWorld.set(key, encoding);
+  shown.set(world, encoding);
   return encoding;
 }
