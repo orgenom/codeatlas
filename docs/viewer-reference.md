@@ -328,5 +328,5 @@ The smaller registries a shape, layout or plugin draws on.
 |---|---|---|
 | Routers (how links are routed) | `src/layout/routing.ts` | `direct`, `conveyor` (`factory`), `trace` (`circuit`) |
 | Scales (metric to param) | `src/style/scales.ts` | `linear`, `sqrt`, `log`, `categorical` |
-| Surfaces (materials) | `src/shapes/surfaces.ts` | `solid`, `striped`, `wireframe`, `hologram`, `glass` |
+| Surfaces (materials) | `src/shapes/surfaces.ts` | `solid`, `metal`, `striped`, `wireframe`, `hologram`, `glass` |
 | Animations | `src/shapes/animations.ts` | `none`, `pulse`, `spin`, `bob` |
