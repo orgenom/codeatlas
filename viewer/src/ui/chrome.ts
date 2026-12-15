@@ -62,6 +62,8 @@ export interface Chrome {
 export interface WelcomeOptions {
   problems: Problem[];
   fileName?: string;
+  /** Not the atlas but the browser is the problem (no 3D graphics): this title and help replace the rest. */
+  blocked?: { title: string; body: HTMLElement };
   onOpenFile(): void;
   onExample?: () => void;
 }
@@ -1262,6 +1264,10 @@ export function createChrome(host: HTMLElement): Chrome {
       clear(welcome);
       if (!options) return;
       const failed = options.problems.length > 0;
+      if (options.blocked) {
+        add(welcome, h("div", { class: "welcome-box surface", role: "alert" }, h("h1", {}, options.blocked.title), options.blocked.body));
+        return;
+      }
       add(welcome, 
         h(
           "div",

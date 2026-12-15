@@ -155,3 +155,38 @@ export function mountGraphicsNotice(root: HTMLElement, graphics: Graphics, say: 
   new MutationObserver(() => !notice.isConnected && drop()).observe(root, { childList: true });
   return notice;
 }
+
+// -- no 3D at all ------------------------------------------------------------------------------
+
+/**
+ * Whether an error is the browser refusing to draw in 3D (WebGL off, blocked or missing), not something wrong
+ * with the atlas. three.js says "Error creating WebGL context".
+ */
+export function noGraphics(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return /webgl/i.test(message);
+}
+
+/** What the page says when the browser cannot draw in 3D: kept apart from the page so it can be tested. */
+export const UNAVAILABLE = {
+  title: "3D graphics are not available in this browser",
+  intro: "CodeAtlas draws the map in 3D (WebGL), and this browser would not start it. The atlas file itself is fine.",
+  tries: [
+    "Update the browser and the graphics driver, then restart the browser.",
+    "Check that no extension, and no work or school policy, blocks WebGL.",
+    "Or open the map in another browser.",
+  ],
+};
+
+/** The help under that title: the switch for the reader's own browser first, then the other things to try. */
+export function unavailableHelp(say: (message: string) => void, where: Pick<Where, "userAgent" | "brands"> = here()): HTMLElement {
+  const own = guideFor(where.userAgent, where.brands);
+  return h(
+    "div",
+    { class: "graphics-unavailable" },
+    h("p", {}, UNAVAILABLE.intro),
+    own && h("p", {}, "Graphics acceleration may be off:"),
+    own && steps(own, say),
+    h("ul", {}, UNAVAILABLE.tries.map((t) => h("li", {}, t))),
+  );
+}

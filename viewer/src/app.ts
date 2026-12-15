@@ -27,7 +27,7 @@ import type { LookContext } from "./style/looks";
 import { themes, withOverrides, type Theme } from "./style/themes";
 import type { Api } from "./ui/api";
 import { createChrome, type Chrome } from "./ui/chrome";
-import { mountGraphicsNotice } from "./ui/graphicsNotice";
+import { mountGraphicsNotice, noGraphics, UNAVAILABLE, unavailableHelp } from "./ui/graphicsNotice";
 import { describer, type Action } from "./ui/describe";
 import { affordance, insideXray, isGround } from "./ui/affordance";
 import { opensTo } from "./xray/styles";
@@ -242,7 +242,27 @@ export class App {
     this.applyTheme(theme);
     await loading.step("Laying out and drawing the map", 0.6, size);
     this.scene?.destroy();
-    this.scene = new SceneView(this.sceneHost, theme, {
+    this.scene = null;
+    try {
+      this.scene = this.makeScene(theme, state);
+    } catch (error) {
+      // No WebGL: say what is wrong with the browser, not that the file is not a valid atlas.
+      if (!noGraphics(error)) throw error;
+      loading.hide();
+      this.chrome.welcome({ problems: [], onOpenFile: () => this.pickFile(), blocked: { title: UNAVAILABLE.title, body: unavailableHelp((message) => this.chrome.toast(message)) } });
+      return;
+    }
+    // A click puts the card away (chrome.ts); turning and zooming keep it beside its spot (part card pick 12C).
+    this.scene.onDrawn(() => this.chrome.follow());
+    this.scene.setMotion(state.motion);
+    this.scene.setInsets(this.insetBottom);
+    const sceneHost = this.sceneHost;
+    this.scene.covers = () => readCovers(sceneHost);
+    await this.finishOpen(world, state, file, revealed, size);
+  }
+
+  private makeScene(theme: Theme, state: ViewState): SceneView {
+    return new SceneView(this.sceneHost, theme, {
       onHover: (pick, x, y) => this.onHover(pick, x, y),
       onSelect: (pick) => this.onPick(pick),
       onOpen: (pick) => this.onOpen(pick),
@@ -266,12 +286,10 @@ export class App {
         this.chrome.toast(message);
       },
     }, { camera: state.camera, quality: state.quality });
-    // A click puts the card away (chrome.ts); turning and zooming keep it beside its spot (part card pick 12C).
-    this.scene.onDrawn(() => this.chrome.follow());
-    this.scene.setMotion(state.motion);
-    this.scene.setInsets(this.insetBottom);
-    const sceneHost = this.sceneHost;
-    this.scene.covers = () => readCovers(sceneHost);
+  }
+
+  private async finishOpen(world: World, state: ViewState, file: AtlasFile, revealed: boolean, size: string): Promise<void> {
+    if (!this.scene || !this.api) return;
     this.onChange(null);
     // The first click reads the dependency health. On a huge atlas that takes seconds, so it is paid here, named, not as a freeze later.
     if (world.relationships.length >= HEALTH_AHEAD_FROM) {

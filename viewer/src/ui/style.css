@@ -1189,6 +1189,10 @@ svg.bowtie {
 .graphics-guide li {
   margin: 3px 0;
 }
+/* The page when the browser cannot draw in 3D at all (app.ts, graphicsNotice.ts). */
+.graphics-unavailable p {
+  margin: 0 0 10px;
+}
 .graphics-notice code {
   user-select: all;
   padding: 1px 5px;
