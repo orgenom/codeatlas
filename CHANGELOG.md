@@ -1,9 +1,13 @@
 # Changelog
 
 Two things carry versions here: the **atlas format** (`atlas_version` in every atlas, `ATLAS_VERSION` in the package) and the **tools** (the `codeatlas` package and the viewer).
-They moved together for 0.2.0. The format follows the rules in [the format reference](docs/atlas-format.md#versioning).
+They moved together for 0.2.0. The 0.2.0 tools were never published, so the first release is 0.3.0: tools 0.3.0, atlas format still 0.2.0. The format follows the rules in [the format reference](docs/atlas-format.md#versioning).
 
 ## Unreleased
+
+## 0.3.0, 2026-12-15
+
+The first published release (GitHub release `v0.3.0`: the wheel with the viewer inside, the sdist and `CodeAtlas-windows.zip`). The tools are 0.3.0; the atlas format stays 0.2.0, and the format additions below are part of 0.2.0, which is first published here.
 
 Fixes for what a re-run on a real four-repo system found (2026-12-12).
 
@@ -107,7 +111,7 @@ Fixes for what a run on a many-service system found (the OpenTelemetry Demo, now
 - **Assemble** names the fragment that set a clashing field, not the one that first wrote the item. `team scan` on a work folder that cannot be assembled prints the problem instead of a traceback.
 - **Behaviour gate**: the lifecycle hint skips configuration and markup files, vendored health and Google contracts, and plumbing states (`ServingStatus`, `HttpStatus`, `ConnectionState`).
 - **Simulated traffic**, first guess: a flow that starts at a build or deploy tool or at a load generator does not run; an outside service that a container, process, host or stack group holds gets a local call's time; store limits come from the live file's `capacity`, else a marked guess (256 MB for an in-memory store).
-- **Vocabulary**: group kind `stack` (things started together: a compose file or profile, a release, a tier). `table` now also means a topic, queue or stream inside a broker. Both in format 0.2.0, which has not been released.
+- **Vocabulary**: group kind `stack` (things started together: a compose file or profile, a release, a tier). `table` now also means a topic, queue or stream inside a broker. Both in format 0.2.0, first published with 0.3.0.
 - **Team scan** reads `.github/component_owners.yml` and prints it as one team per component with the listed people as handles.
 - **Survey**: "Read first" orders same-score documents by how much code sits beside them and folds a README per package into one row. A generated-code folder with a shell variable in its path (`src/$1`) is no longer a unit.
 - **`codeatlas edges`** compares the atlas's links with a map the repository keeps itself, written as `from -> to` lines. Phase 3 of the skill asks for it.
