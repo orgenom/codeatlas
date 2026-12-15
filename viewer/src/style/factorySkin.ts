@@ -7,7 +7,8 @@
 // order the atlas lists them. A leaf, and any shape the atlas chose on
 // purpose, is left exactly as it is.
 import type { EntityNode, World } from "../atlas/world";
-import { packMini, type MiniItem } from "../shapes/mini";
+import { lensMini, packMini, type MiniItem } from "../shapes/mini";
+import { lensColor } from "../view/facets";
 import type { EntityLook } from "./looks";
 import { skins, type Skin } from "./skins";
 
@@ -41,6 +42,7 @@ export function hallModel(entity: EntityNode, world: World, w: number, h: number
       d: cd * 0.8 * share,
       h: h * 0.62 * share,
       color: /^#[0-9a-f]{6}$/i.test(color) ? color : "#888888",
+      id: kid.id,
     };
   });
 }
@@ -49,7 +51,7 @@ export const factorySkin: Skin = {
   entity(look, entity, world): EntityLook {
     if (look.shape !== "block" || !entity.children.length) return look;
     const [w, h, d] = [Number(look.params.width ?? 1), Number(look.params.height ?? 1), Number(look.params.depth ?? 1)];
-    return { ...look, shape: "hall", params: { ...look.params, mini: packMini(hallModel(entity, world, w, h, d)) } };
+    return { ...look, shape: "hall", params: { ...look.params, mini: packMini(lensMini(hallModel(entity, world, w, h, d), (id) => lensColor(world, id))) } };
   },
 };
 

@@ -22,6 +22,16 @@ export type Interiors = Map<string, MiniItem[]>;
 /** A layout's own way of drawing a thing: sizes are measured on the parts as drawn. */
 export type Dress = (look: EntityLook, entity: EntityNode, world: World) => EntityLook;
 
+const themeIds = new WeakMap<object, number>();
+let themeCount = 0;
+
+/** A number per theme object: a new theme (or the same one with an atlas's own colours) is a new number. */
+export function themeId(theme: object): number {
+  let id = themeIds.get(theme);
+  if (id == null) themeIds.set(theme, (id = ++themeCount));
+  return id;
+}
+
 /** Most things kept per container. The biggest are kept: the model is to be read at a glance. */
 const INSIDE_MAX = 90;
 
@@ -45,7 +55,7 @@ export function measureOpen(world: World, layout: (input: LayoutInput) => Placem
       const holder = placement.get(at);
       if (!holder) break;
       const list = inside.get(at) ?? [];
-      list.push({ x: placed.center[0] - holder.center[0], z: placed.center[2] - holder.center[2], w: placed.size[0], d: placed.size[2], h: placed.expanded ? 0 : placed.size[1], color: /^#[0-9a-f]{6}$/i.test(color) ? color : "#888888" });
+      list.push({ x: placed.center[0] - holder.center[0], z: placed.center[2] - holder.center[2], w: placed.size[0], d: placed.size[2], h: placed.expanded ? 0 : placed.size[1], color: /^#[0-9a-f]{6}$/i.test(color) ? color : "#888888", id: placed.id });
       inside.set(at, list);
     }
   }

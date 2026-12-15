@@ -26,6 +26,7 @@ import { at, group, halo } from "../shapes/kit";
 import { unpackMini } from "../shapes/mini";
 import { flag, num, str, type NodeShape, type Params } from "../shapes/types";
 import { mixHex } from "../style/themes";
+import { moves } from "../circuit/roles";
 import { bodyOf, boxes, clampInt, CONCRETE, lampOf, LAMPS, mesh, own, plain, ring, SAFETY, sized, STEEL, STEEL_DARK, tooth, type Box } from "./kit";
 
 const glowOf = (p: Params) => halo(new THREE.BoxGeometry(...sized(p)), p);
@@ -342,9 +343,16 @@ export const clock: NodeShape = {
     out.add(mesh(boxes([[w * 0.5, 0.04, d * 0.5, 0, floor + 0.02, 0], [0.05, h - face * 2, 0.05, 0, floor + (h - face * 2) / 2, 0]]), plain(p, ctx, STEEL_DARK)));
     const dial = new THREE.CylinderGeometry(face, face, 0.06, 24).rotateX(Math.PI / 2);
     out.add(at(mesh(dial, own(p, ctx, color, 0.3), true), 0, h / 2 - face, 0));
-    // Hands at ten past ten, and a lamp on top that flashes per run (`pulse_rate`, still when unknown).
+    // Hands at ten past ten, and a lamp on top that flashes per run: at the live run rate (`pulse_rate`) or as live
+    // calls land, still and dim when nothing is known (circuit/roles.ts `moves`).
     out.add(mesh(boxes([[0.02, face * 0.7, 0.02, 0, h / 2 - face + face * 0.3, 0.035], [face * 0.5, 0.02, 0.02, face * 0.2, h / 2 - face, 0.035]]), plain(p, ctx, "#0b0f14")));
-    out.add(mesh(boxes([[0.07, 0.06, 0.07, 0, h / 2 - 0.03, 0]]), plain(p, ctx, num(p, "pulse_rate", 0) > 0 ? LAMPS.warn : mixHex(LAMPS.warn, "#0b0f14", 0.5), 0.6)));
+    out.add(mesh(boxes([[0.07, 0.06, 0.07, 0, h / 2 - 0.03, 0]]), plain(p, ctx, mixHex(LAMPS.warn, "#0b0f14", 0.5), 0.6)));
+    const op = num(p, "opacity", 1);
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.065, 0.075), new THREE.MeshBasicMaterial({ color: LAMPS.warn, transparent: true, opacity: 0, depthWrite: false, blending: ctx.theme.dark ? THREE.AdditiveBlending : THREE.NormalBlending }));
+    lamp.userData.decoration = true;
+    out.add(at(lamp, 0, h / 2 - 0.03, 0));
+    const lit = (v: number) => ((lamp.material as THREE.MeshBasicMaterial).opacity = v * op);
+    moves(out, { rate: num(p, "pulse_rate", 0), beat: (ph) => lit(ph < 0.2 ? 1 : 0) });
     return out;
   },
 };

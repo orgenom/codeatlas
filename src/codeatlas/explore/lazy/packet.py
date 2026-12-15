@@ -28,12 +28,19 @@ PROMPT_VERSION = "1"
 CHARS_PER_TOKEN = 2.1
 #: No one file may take more than this share of a folder's allowance.
 FILE_SHARE = 0.35
+def _core_roles() -> tuple[str, ...]:
+    from ...vocab import CORE, load_registry
+
+    core = load_registry(entry_points=False).packs[CORE]
+    return tuple(
+        name.removeprefix("role:")
+        for name, tag in core.tags.items()
+        if tag.family == "role" and name.startswith("role:")
+    )
+
+
 HEADERS = (".h", ".hpp", ".hh", ".hxx", ".mojom", ".pyi", ".d.ts")
-ROLES = (
-    "core", "interface", "driver", "adapter", "library", "protocol", "storage", "scheduler",
-    "ui", "tooling", "tests", "docs", "glue", "generated", "config", "schema", "client",
-    "telemetry", "other",
-)  # fmt: skip
+ROLES = _core_roles()
 LINK_KINDS = ("depends_on", "calls", "implements", "extends", "notifies", "reads", "writes")
 
 INSTRUCTIONS = f"""\

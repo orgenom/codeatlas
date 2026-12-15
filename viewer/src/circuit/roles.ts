@@ -431,8 +431,10 @@ export const bargraph: NodeShape = {
       segs.push(seg);
     }
     const show = (v: number) => segs.forEach((s, i) => setOpacity(s, i < Math.round(Math.max(0, Math.min(1, v)) * 10) ? op : 0));
-    show(level < 0 ? 0 : level);
-    out.userData.motion = { rate: 0, level: show } satisfies Motion;
+    const rest = level < 0 ? 0 : level;
+    show(rest);
+    // Live data drives the meter (`LiveBeat.level`); when it stops, back to the recorded level, dark when unknown.
+    moves(out, { rate: 0, level: (v) => show(v > 0 ? v : rest) });
     out.add(nameOn(p, w * 0.7, 0.08, floor + 0.241, d / 2 - 0.06, "#8d97a8"));
     return out;
   },

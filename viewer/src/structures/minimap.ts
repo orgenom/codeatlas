@@ -4,6 +4,12 @@ import type { Api } from "../ui/api";
 import { h } from "../ui/dom";
 import { onEscape } from "../ui/escape";
 import type { Frame } from "../view/compose";
+import { FIRST } from "../view/firstView";
+import { FIT } from "../scene/framing";
+import { setCover } from "../ui/covers";
+
+/** Below this window width (CSS pixels) a phone has no room for the mini-map beside the map (FIRST.phone). */
+export const MINIMAP_FROM = 600;
 
 const SIZE = 168;
 const PAD = 8;
@@ -138,11 +144,18 @@ export function mountMinimap(root: HTMLElement, api: Api): () => void {
     c.globalAlpha = 1;
   }
 
+  /** Whether it shows now, and the edge it covers for Fit (FIT.covers "all": the corner it stands in). */
+  function wanted(frame: Frame | null): boolean {
+    const on = api.store.state.show.has("map") && !!frame && frame.nodes.length > 1 && !!ctx && !(FIRST.phone && innerWidth < MINIMAP_FROM);
+    if (el.hidden === on) el.hidden = !on;
+    setCover(el, FIT.covers === "all" ? "corner" : null);
+    return on;
+  }
+
   function draw(): void {
     raf = requestAnimationFrame(draw);
     const frame = api.frame();
-    const on = api.store.state.show.has("map") && !!frame && frame.nodes.length > 1 && !!ctx;
-    if (el.hidden === on) el.hidden = !on;
+    const on = wanted(frame);
     if (!on || !frame || !ctx) return;
 
     // The floor: looked at only when the app hands over another frame, and redrawn only if what it shows differs.
@@ -186,6 +199,8 @@ export function mountMinimap(root: HTMLElement, api: Api): () => void {
       ctx.stroke();
     }
   }
+  // Shown (or not) at once, so the Fit that follows the first frame already keeps clear of it.
+  wanted(api.frame());
   raf = requestAnimationFrame(draw);
   return () => {
     cancelAnimationFrame(raf);

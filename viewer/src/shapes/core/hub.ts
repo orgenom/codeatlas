@@ -1,7 +1,8 @@
 // A coordinator many things route through: a dispatcher, a bus, a mediator.
 // Drawn as a railway turntable: one rail per connection (`spokes`), and a lit
 // bridge that swings from rail to rail. `speed` is how often it dispatches,
-// so a busy hub visibly turns and a quiet one barely moves.
+// so a busy hub visibly turns and a quiet one barely moves; 0, the default
+// when nothing measured it, holds it still.
 import * as THREE from "three";
 import { at, group, halo, nodeFinish, part } from "../kit";
 import { num, str, type NodeShape } from "../types";
@@ -16,7 +17,7 @@ export const hub: NodeShape = {
   build(p, ctx) {
     const s = num(p, "size", 1);
     const spokes = Math.max(3, Math.round(num(p, "spokes", 6)));
-    const speed = num(p, "speed", 1);
+    const speed = num(p, "speed", 0);
     const color = str(p, "color", "#888888");
     const finish = nodeFinish(p, ctx);
     const bottom = -s * 0.18;
@@ -42,13 +43,14 @@ export const hub: NodeShape = {
       0,
     );
     out.add(bridge);
-    // It rests on a rail, swings to the next, rests again: one move per dispatch.
-    out.userData.tick = (t: number) => {
-      const beat = t * speed;
-      const step = Math.floor(beat);
-      const swing = Math.min(1, (beat - step) * 2.5);
-      bridge.rotation.y = -((step + swing) / spokes) * Math.PI * 2;
-    };
+    // It rests on a rail, swings to the next, rests again: one move per dispatch. Still when nothing measured it.
+    if (speed > 0)
+      out.userData.tick = (t: number) => {
+        const beat = t * speed;
+        const step = Math.floor(beat);
+        const swing = Math.min(1, (beat - step) * 2.5);
+        bridge.rotation.y = -((step + swing) / spokes) * Math.PI * 2;
+      };
     return out;
   },
 };

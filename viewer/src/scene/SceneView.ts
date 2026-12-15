@@ -2,6 +2,7 @@
 // (see view/compose.ts) and keeps three.js objects in step with them, building
 // only what changed and easing everything else into place.
 import { beatOf, type LiveBeat } from "../live/beats";
+import { loopsAlone } from "./still";
 import * as THREE from "three";
 import { CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js";
 import { pace } from "../story/pace";
@@ -40,7 +41,11 @@ import { seat } from "./pinSlots";
 import { crossings } from "./crossings";
 import { IdPicker } from "./picker";
 import { rayBox } from "./rayBox";
-import { DEFAULT_FIT, NO_COVERS, arcFlight, fitDirection, frameBox, straightFlight, type Covers, type FitStyle, type Flight } from "./framing";
+import { DEFAULT_FIT, FIT, NO_COVERS, arcFlight, fitDirection, frameBox, straightFlight, type Covers, type FitStyle, type Flight } from "./framing";
+import { judgePrint, linkRule, linkWidth, printPx, regionsOf, type Project } from "./legible";
+import { hullHitsRect, withCorner } from "./framing";
+import { FIRST } from "../view/firstView";
+import type { Print } from "./prints";
 
 /**
  * Something drawn over the frame that changes between frames, such as live
@@ -518,8 +523,21 @@ export class SceneView {
   private readonly landRing = exempt(new THREE.Mesh(new THREE.RingGeometry(0.78, 1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, side: THREE.DoubleSide, forceSinglePass: true })), "flow-highlight");
   /** Pixels at the bottom of the view that a panel covers. Framing keeps its subject clear of them. */
   private insetBottom = 0;
-  /** How Fit frames the scene (scene/framing.ts). */
+  /** How Fit frames the scene (scene/framing.ts). Its tilt is the `fit` knob's (FIT.tilt). */
   fitStyle: FitStyle = { ...DEFAULT_FIT };
+  /** The view the last Fit chose, and a camera standing there: titles and trace floors are sized "at the Fit distance". */
+  private fitGoal: { position: Vec3; target: Vec3 } | null = null;
+  private fitCamera: THREE.PerspectiveCamera | null = null;
+  /** The covers the last Fit kept clear of, to tell when the page has changed under it (`refit`). */
+  private fitCovers = "";
+  /** Things whose own print reads at the current view: their name pins stand down while it does (FIRST, scene/legible.ts). */
+  private printed = new Set<string>();
+  /** What the print layer draws now: each print's key and the height it is drawn at. */
+  private drawn = new Map<string, number>();
+  /** Each link's width multiplier and dimming at this view (scene/legible.ts `linkRule`), by drawn key (`l:` or `t:`). Absent: as built. */
+  private linkRules = new Map<string, { scale: number; dim: number }>();
+  /** Where the camera was when print and links were last decided, so the decision is taken again only once it rests somewhere new. */
+  private legibleAt = "";
   /** What bars and panels cover at the screen's edges, in pixels. The app reads them from the page. */
   covers: () => Covers = () => NO_COVERS;
   private cameraMove: { flight: Flight; started: number } | null = null;
@@ -617,6 +635,7 @@ export class SceneView {
       ),
     );
 
+    this.extras.printFilter = (prints) => this.legiblePrints(prints);
     this.applyTheme();
     this.bindPointer();
     new ResizeObserver(() => this.resize()).observe(host);
@@ -927,7 +946,8 @@ export class SceneView {
       record.name = node.name;
       record.label = node.label;
       record.pin.badge = node.more && node.inside ? `▸ ${node.inside}` : "";
-      this.pins.set(record.pin, node.name, node.label || node.id === this.hoverPinned, node.glass, node.selected);
+      record.pin.order = node.order;
+      this.pins.set(record.pin, node.name, this.named(node.id, node.label, node.selected) || node.id === this.hoverPinned, node.glass, node.selected);
     }
     if (this.nodes.size > seen.size) for (const id of [...this.nodes.keys()]) if (!seen.has(id)) this.removeNode(id);
 
@@ -963,7 +983,8 @@ export class SceneView {
       if (corner) record.pin.dy = -enclosure.size[1] / 2;
       // A picked open container says on its name how to reach its details (part card pick 13B).
       record.pin.tab = enclosure.selected && enclosure.type === "entity" ? "Details" : "";
-      this.pins.set(record.pin, enclosure.name, enclosure.label, enclosure.glass, enclosure.selected);
+      record.pin.order = enclosure.order;
+      this.pins.set(record.pin, enclosure.name, enclosure.type === "entity" ? this.named(enclosure.id, enclosure.label, enclosure.selected) : enclosure.label, enclosure.glass, enclosure.selected);
     }
     if (this.enclosures.size > seenEnclosures.size) for (const key of [...this.enclosures.keys()]) if (!seenEnclosures.has(key)) this.removeEnclosure(key);
     // The opening reveal's camera lands on the map as it now stands (flyIn).
@@ -1296,8 +1317,11 @@ export class SceneView {
    * the atlas is of it. There is no confidence figure yet, so every guess gets
    * the same ghost.
    */
-  private edgeParams(edge: FrameEdge, selected = edge.selected): Record<string, string | number | boolean> {
+  private edgeParams(edge: FrameEdge, selected = edge.selected, key = `l:${edge.key}`): Record<string, string | number | boolean> {
     let params = edge.look.params;
+    // At Fit a trunk between regions is drawn at least FIRST.trace pixels wide, and a single link there under it dimmed (scene/legible.ts).
+    const rule = this.linkRules.get(key);
+    if (rule && (rule.scale !== 1 || rule.dim !== 1)) params = { ...params, width: +(Number(params.width ?? 1) * rule.scale).toFixed(3), opacity: +(Number(params.opacity ?? 1) * rule.dim).toFixed(3) };
     const ghost = edge.inferred && !(shapes.get(edge.look.shape) as ConnectorShape | undefined)?.drawsInferred;
     const opacity = Number(params.opacity ?? 1) * (ghost ? INFERRED_OPACITY : 1) * (edge.faint ? 0.45 : 1);
     if (opacity !== Number(params.opacity ?? 1)) params = { ...params, opacity: +opacity.toFixed(3) };
@@ -1352,7 +1376,7 @@ export class SceneView {
     const context = trunk
       ? { ...ctx, finish: this.edgeFinish, directed: false, bundle: edge.bundle, routing, trunk: record.riders }
       : { ...ctx, finish: this.edgeFinish, directed: edge.directed, bundle: edge.bundle, routing, inferred: edge.inferred };
-    const connector = this.buildConnector(edge, this.edgeParams(edge, trunk ? false : edge.selected), context);
+    const connector = this.buildConnector(edge, this.edgeParams(edge, trunk ? false : edge.selected, trunk ? `t:${key}` : `l:${key}`), context);
     tag(connector.object, trunk ? { type: "edge", id: key, part: "trunk" } : { type: "edge", id: key });
     record.connector = connector;
     this.layConnector(record);
@@ -1411,7 +1435,7 @@ export class SceneView {
    * as it is. Returns true when a full shape had to be built.
    */
   private drawLink(key: string, id: string, record: EdgeRecord | TrunkRecord, ref: Pick): boolean {
-    if (!record.visible || !Number.isFinite(record.line.points[0]!.x)) {
+    if (!record.visible || !Number.isFinite(record.line.points[0]!.x) || this.linkRules.get(key)?.scale === 0) {
       this.store.drop(key);
       if (record.loose) record.connector!.object.visible = false;
       return false;
@@ -1669,10 +1693,8 @@ export class SceneView {
       if (!box) continue;
       const y = this.mode === "ground" ? box.position.y - box.size[1] / 2 + 0.04 : box.position.y;
       record.root.position.set(box.position.x - box.size[0] / 2 - 0.3, y, box.position.z);
-      record.chevrons.forEach((mesh, i) => {
-        const wave = this.motion && !this.quiet ? 0.45 + 0.55 * Math.max(0, Math.sin(t * 3.2 - i * 0.9)) : 0.9;
-        (mesh.material as THREE.MeshBasicMaterial).opacity = record.glass ? 0.12 : record.primary ? wave : 0.4;
-      });
+      // Still: an entry point is a fact, but no rate is known for it, so nothing waves (no endless motion without live data).
+      for (const mesh of record.chevrons) (mesh.material as THREE.MeshBasicMaterial).opacity = record.glass ? 0.12 : record.primary ? 0.9 : 0.4;
     }
   }
 
@@ -1866,7 +1888,7 @@ export class SceneView {
       }
     }
     if (box.isEmpty()) return null;
-    const style: FitStyle = this.mode === "ground" ? this.fitStyle : { ...this.fitStyle, turn: "layout", tilt: null };
+    const style: FitStyle = this.mode === "ground" ? { ...this.fitStyle, tilt: FIT.tilt } : { ...this.fitStyle, turn: "layout", tilt: null };
     return v3(fitDirection(style, this.viewFrom, box.min.toArray() as Vec3, box.max.toArray() as Vec3));
   }
 
@@ -1942,6 +1964,44 @@ export class SceneView {
     if (onlyIfSpills && !this.cameraMove && this.boxOnScreen(box)) return;
     const view = this.fitView(box);
     this.moveCamera(v3(view.position), v3(view.target), animate);
+    this.fitAt(view);
+  }
+
+  /**
+   * Fit again, without a trip, when the page's covers changed since the last Fit and the camera still rests
+   * where that Fit put it: the title, the mini-map and the corner controls are laid out after the first frame.
+   */
+  refit(): void {
+    if (!this.fitGoal || !this.atFit()) return;
+    const covers = { ...this.covers() };
+    covers.bottom = Math.max(covers.bottom, this.insetBottom);
+    if (JSON.stringify(covers) === this.fitCovers) return;
+    this.fit(false);
+  }
+
+  /** Whether the camera rests at (or is on its way to) the view the last Fit chose. */
+  atFit(): boolean {
+    const goal = this.cameraMove ? null : this.fitGoal;
+    if (!goal) return Boolean(this.cameraMove && this.fitGoal);
+    const reach = Math.max(1e-3, Math.hypot(...sub3(goal.position, goal.target)));
+    const near = (a: THREE.Vector3, b: Vec3) => a.distanceTo(v3(b)) < reach * 0.01;
+    return near(this.camera.position, goal.position) && near(this.controls.target, goal.target);
+  }
+
+  /** Remember the view a Fit chose: titles and trace floors are sized for it (scene/legible.ts). */
+  private fitAt(view: { position: Vec3; target: Vec3 }): void {
+    this.fitGoal = view;
+    const camera = (this.fitCamera ??= new THREE.PerspectiveCamera());
+    camera.fov = this.camera.fov;
+    camera.aspect = this.camera.aspect;
+    camera.near = this.camera.near;
+    camera.far = this.camera.far;
+    camera.up.copy(this.camera.up);
+    camera.position.set(...view.position);
+    camera.lookAt(...view.target);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld(true);
+    this.legibleAt = "";
   }
 
   /** Where everything drawn will stand once it has eased into place. */
@@ -1959,20 +2019,33 @@ export class SceneView {
     const lo = box.min.toArray() as Vec3;
     const hi = box.max.toArray() as Vec3;
     // A floating scene has no floor to square up to: it keeps the layout's own direction.
-    const style: FitStyle = this.mode === "ground" ? this.fitStyle : { ...this.fitStyle, turn: "layout", tilt: null };
+    const style: FitStyle = this.mode === "ground" ? { ...this.fitStyle, tilt: FIT.tilt } : { ...this.fitStyle, turn: "layout", tilt: null };
     const covers = style.avoidCovers ? { ...this.covers() } : { ...NO_COVERS };
     covers.bottom = Math.max(covers.bottom, this.insetBottom);
-    const view = frameBox({
-      lo,
-      hi,
-      direction: fitDirection(style, this.viewFrom, lo, hi),
-      fov: this.camera.fov,
-      width: this.host.clientWidth,
-      height: this.host.clientHeight,
-      covers,
-      margin: style.margin,
-    });
+    this.fitCovers = JSON.stringify(covers);
+    const [width, height] = [this.host.clientWidth, this.host.clientHeight];
+    const frame = (sides: Covers) => frameBox({ lo, hi, direction: fitDirection(style, this.viewFrom, lo, hi), fov: this.camera.fov, width, height, covers: sides, margin: style.margin });
+    let view = frame(covers);
+    // A corner box (the mini-map) counts only when the map would run under it: a wide strip that never reaches the corner keeps its width.
+    for (const corner of covers.corners ?? []) {
+      if (!hullHitsRect(this.screenPoints(view, lo, hi), corner)) continue;
+      const sides = withCorner(covers, corner, width, height);
+      Object.assign(covers, sides);
+      view = frame(covers);
+    }
     return { position: view.position, target: view.target };
+  }
+
+  /** Where a box's eight corners land on the page, in CSS pixels, seen from a view. */
+  private screenPoints(view: { position: Vec3; target: Vec3 }, lo: Vec3, hi: Vec3): { x: number; y: number }[] {
+    const camera = this.camera.clone();
+    camera.position.set(...view.position);
+    camera.lookAt(...view.target);
+    camera.updateMatrixWorld(true);
+    const project = this.projector(camera);
+    const out: { x: number; y: number }[] = [];
+    for (const x of [lo[0], hi[0]]) for (const y of [lo[1], hi[1]]) for (const z of [lo[2], hi[2]]) out.push(project([x, y, z]));
+    return out;
   }
 
   /**
@@ -2600,7 +2673,7 @@ export class SceneView {
     if (entity === this.hoverPinned) return;
     for (const id of [this.hoverPinned, entity]) {
       const record = id ? this.nodes.get(id) : null;
-      if (record) this.pins.set(record.pin, record.name, record.label || id === entity, record.glass, record.pin.selected);
+      if (record) this.pins.set(record.pin, record.name, this.named(id!, record.label, record.pin.selected) || id === entity, record.glass, record.pin.selected);
     }
     this.hoverPinned = entity;
     this.dirty = true;
@@ -2669,7 +2742,7 @@ export class SceneView {
       this.hovered = null;
       this.hoverRef = null;
       const record = this.hoverPinned ? this.nodes.get(this.hoverPinned) : null;
-      if (record) this.pins.set(record.pin, record.name, record.label, record.glass, record.pin.selected);
+      if (record) this.pins.set(record.pin, record.name, this.named(this.hoverPinned!, record.label, record.pin.selected), record.glass, record.pin.selected);
       this.hoverPinned = null;
       this.callbacks.onHover(null, 0, 0);
       this.invalidate();
@@ -2793,7 +2866,7 @@ export class SceneView {
     // Ease things towards where the layout put them.
     let moving = Boolean(this.drag);
     const calm = this.motion && !this.quiet;
-    let animated = this.motion && (Boolean(this.markerState) || this.clock.getElapsedTime() < this.revealUntil + 0.1 || this.overlays.some((o) => o.active) || (calm && (this.marks.moving || [...this.starts.values()].some((s) => s.primary && !s.glass))));
+    let animated = this.motion && (Boolean(this.markerState) || this.clock.getElapsedTime() < this.revealUntil + 0.1 || this.overlays.some((o) => o.active) || (calm && this.marks.moving));
     // Only what is still on its way is visited, however much the scene holds.
     if (!this.drag) {
       for (const record of this.unsettled) {
@@ -2810,7 +2883,7 @@ export class SceneView {
     // A part that moves only with live traffic keeps the scene drawing only while calls land on it.
     if (calm && !animated) for (const record of this.lively) {
       const tick = record.tick as { liveOnly?: boolean; busy?: () => boolean } | undefined;
-      if (!record.glass && (!tick?.liveOnly || tick.busy?.() || beatOf(record.key.slice(2), performance.now() / 1000))) { animated = true; break; }
+      if (!record.glass && (!tick || loopsAlone(tick) || tick.busy?.() || beatOf(record.key.slice(2), performance.now() / 1000))) { animated = true; break; }
     }
 
     let cameraMoved = false;
@@ -2848,6 +2921,9 @@ export class SceneView {
 
     const changed = this.dirty || moving || cameraMoved;
     let draw = changed;
+    // At rest, decide again what print reads and which links show at this view (scene/legible.ts). Never while the
+    // camera moves, and only when it came to rest somewhere new: a still map draws nothing.
+    if (!cameraMoved && !this.cameraMove && !this.drag && this.legibleDue() && this.legible()) draw = true;
     // Looping animations run at the screen's own rate while a frame is cheap, so they are as smooth as
     // turning the camera. On a map heavy enough that a frame costs real time they drop to about 30 a second.
     if (!draw && animated && started - this.lastAnimated >= (this.counters.frameMs > CHEAP_FRAME_MS ? 32 : 0)) draw = true;
@@ -2995,19 +3071,198 @@ export class SceneView {
    * few times a second.
    */
   private declutterPins(): void {
-    const rank = (el: HTMLElement) =>
-      el.classList.contains("is-selected") || el.classList.contains("pin-start") ? 0 : el.classList.contains("pin-enclosure") ? 2 : 1;
-    const pins = this.pins.visible().filter((pin) => pin.element?.isConnected && pin.element.style.display !== "none");
+    // The first view's names (landmarks and regions) take turns in their own order, after what the reader asked for.
+    const rank = (pin: Pin, el: HTMLElement) =>
+      el.classList.contains("is-selected") || el.classList.contains("pin-start") ? 0 : pin.order !== undefined && pin.selected === false ? 1 + pin.order / 1000 : el.classList.contains("pin-enclosure") ? 2 : 1;
+    const all = this.pins.visible().filter((pin) => pin.element?.isConnected && pin.element.style.display !== "none");
+    // A small screen keeps only the first few of them (FIRST.room): eight names fill an embedded frame.
+    const room = FIRST.room > 0 ? Math.max(6, Math.floor((this.host.clientWidth * this.host.clientHeight) / FIRST.room)) : Infinity;
+    const hovered = this.hoverPinned ? this.nodes.get(this.hoverPinned)?.pin : undefined;
+    const ranked = all.filter((pin) => pin.order !== undefined && pin !== hovered && !pin.selected).sort((a, b) => a.order! - b.order!);
+    const spare = new Set(ranked.slice(room));
+    for (const pin of spare) pin.element!.classList.add("is-crowded");
+    const pins = all.filter((pin) => !spare.has(pin));
     const names = pins.map((pin) => {
       const el = pin.element!;
       const rect = el.getBoundingClientRect();
-      return { x: pin.x, y: pin.y, width: rect.width, height: rect.height, rank: rank(el), was: el.classList.contains("is-crowded") ? -1 : pin.slot };
+      return { x: pin.x, y: pin.y, width: rect.width, height: rect.height, rank: rank(pin, el), was: el.classList.contains("is-crowded") ? -1 : pin.slot };
     });
     seat(names).forEach((slot, i) => {
       const pin = pins[i]!;
       pin.element!.classList.toggle("is-crowded", slot < 0);
       if (slot >= 0) this.pins.seat(pin, slot);
     });
+  }
+
+  // -- what reads at this view (round 22, scene/legible.ts) ------------------------------
+
+  /** Whether a thing's name pin shows: asked for by the frame, and not standing down for a print that reads (a picked one always shows). */
+  private named(id: string, label: boolean, selected: boolean): boolean {
+    return label && (selected || !this.printed.has(id));
+  }
+
+  /** A page projection for a camera, in CSS pixels of the view. */
+  private projector(camera: THREE.Camera): Project {
+    const w = this.host.clientWidth || 1;
+    const h = this.host.clientHeight || 1;
+    const v = new THREE.Vector3();
+    return (p) => {
+      v.set(p[0], p[1], p[2]).project(camera);
+      return { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h, ok: v.z > -1 && v.z < 1 };
+    };
+  }
+
+  /** Whether the camera rests somewhere new since print and links were last decided. Cheap: run on every tick. */
+  private legibleDue(): boolean {
+    const p = this.camera.position;
+    const t = this.controls.target;
+    const key = `${p.x.toFixed(3)},${p.y.toFixed(3)},${p.z.toFixed(3)},${t.x.toFixed(3)},${t.y.toFixed(3)},${t.z.toFixed(3)},${this.host.clientWidth}x${this.host.clientHeight}`;
+    if (key === this.legibleAt) return false;
+    this.legibleAt = key;
+    return true;
+  }
+
+  /**
+   * Decide again, for where the camera rests: which prints are drawn and at what height, which name pins
+   * stand down for a print that reads, and how wide each link is drawn. True when anything on screen changed.
+   */
+  private legible(): boolean {
+    const before = { printed: this.printed, drawn: this.drawn };
+    this.extras.reprint();
+    let changed = this.drawn.size !== before.drawn.size || [...this.drawn].some(([k, h]) => before.drawn.get(k) !== h);
+    // Pins whose print started or stopped reading.
+    const flipped = new Set<string>();
+    for (const id of this.printed) if (!before.printed.has(id)) flipped.add(id);
+    for (const id of before.printed) if (!this.printed.has(id)) flipped.add(id);
+    for (const id of flipped) {
+      const node = this.nodes.get(id);
+      if (node) this.pins.set(node.pin, node.name, this.named(id, node.label, node.pin.selected) || id === this.hoverPinned, node.glass, node.pin.selected);
+      const enclosure = this.enclosures.get(`entity:${id}`);
+      const drawn = this.frame?.enclosures.find((e) => e.key === `entity:${id}`);
+      if (enclosure && drawn) this.pins.set(enclosure.pin, drawn.name, this.named(id, drawn.label, drawn.selected), drawn.glass, drawn.selected);
+      changed = true;
+    }
+    if (this.relink()) changed = true;
+    if (changed) this.pinsDue = true;
+    return changed;
+  }
+
+  /**
+   * The frame's prints as this view can show them: map print smaller than FIRST.floor left out (it comes back
+   * as you zoom in), region titles grown to FIRST.titles at the Fit distance where they have room. Only the
+   * map's own print (names on parts, areas and floors) is judged; an X-ray card's labels are drawn as given.
+   * Notes which things are named by a print that reads, for their pins.
+   */
+  private legiblePrints(prints: Print[]): Print[] {
+    const floor = FIRST.floor;
+    const reads = Math.max(12, floor);
+    const judging = floor > 0 || FIRST.titles > 0 || FIRST.landmarks > 0;
+    this.printed = new Set();
+    this.drawn = new Map();
+    if (!judging || !prints.length) {
+      for (const p of prints) this.drawn.set(p.key, p.height);
+      return prints;
+    }
+    this.camera.updateMatrixWorld();
+    const now = this.projector(this.camera);
+    const atFit = this.fitCamera ? this.projector(this.fitCamera) : null;
+    const grown = new Set<string>();
+    const out: Print[] = [];
+    for (const print of prints) {
+      const judged = judgePrint(print, now, atFit, FIRST);
+      if (!judged) continue;
+      let shown = judged.print;
+      // A name cut short at a readable size ("EXPLORATI…") is noise, not a name: a grown title steps back down until the
+      // whole name fits, and one that never does is left to its pin and to zooming in, as print too small to read is.
+      if (floor > 0 && shown.names && !this.extras.namesFully(shown, shown.height)) {
+        let fits: Print | null = null;
+        if (judged.grown) {
+          for (let k = 1; k <= 8 && !fits; k++) {
+            const height = shown.height - ((shown.height - print.height) * k) / 8;
+            const tried = { ...print, at: [print.at[0], print.at[1], print.at[2] + (height - print.height) / 2] as Vec3, height: +height.toFixed(3) };
+            if (this.extras.namesFully(tried, tried.height)) fits = tried;
+          }
+        }
+        if (!fits || printPx(now, fits.at, fits.height) < floor) continue;
+        shown = fits;
+      }
+      if (shown.height > print.height + 1e-4) grown.add(shown.key);
+      out.push(shown);
+      this.drawn.set(shown.key, shown.height);
+      if (shown.names && judged.px >= reads && shown.ref.type === "entity" && this.extras.namesFully(shown, shown.height)) this.printed.add(shown.ref.id);
+    }
+    // A grown title takes the room its region's second line stood in.
+    if (!grown.size) return out;
+    return out.filter((p) => {
+      const crowded = p.key.endsWith(":d") && grown.has(p.key.slice(0, -2));
+      if (crowded) this.drawn.delete(p.key);
+      return !crowded;
+    });
+  }
+
+  /**
+   * How each link is drawn at this view (scene/legible.ts `linkRule`): trunks between regions widened to
+   * FIRST.trace at Fit, single links there dimmed, sub-pixel links inside one area left out until you zoom
+   * in. Links whose rule changed are built again, a few a frame like any other change. True if any changed.
+   */
+  private relink(): boolean {
+    const frame = this.frame;
+    const next = new Map<string, { scale: number; dim: number }>();
+    if (frame && (FIRST.trace > 0 || FIRST.hairlines === "hidden") && !frame.focus) {
+      this.camera.updateMatrixWorld();
+      const regions = regionsOf(frame.visible);
+      const scaleAt = (camera: THREE.PerspectiveCamera, at: THREE.Vector3): number => {
+        const depth = at.clone().applyMatrix4(camera.matrixWorldInverse).z;
+        return (this.host.clientHeight || 1) / (2 * Math.tan((camera.fov * Math.PI) / 360)) / Math.max(1e-3, -depth);
+      };
+      const judge = (key: string, edge: FrameEdge, center: THREE.Vector3, ends: string[], shared = false) => {
+        const width = linkWidth(edge.look.shape, Number(edge.look.params.width ?? 1), edge.bundle);
+        if (width == null) return;
+        const homes = new Set(ends.map((id) => regions.get(id) ?? id));
+        const rule = linkRule({
+          width,
+          between: homes.size > 1,
+          bundled: edge.bundle > 1.001 || shared,
+          fitPxPerUnit: this.fitCamera ? scaleAt(this.fitCamera, center) : 0,
+          nowPxPerUnit: scaleAt(this.camera, center),
+          trace: FIRST.trace,
+          hairlines: FIRST.hairlines,
+        });
+        // A link that is picked, or a selection's own, is always drawn as built.
+        if ((rule.scale !== 1 || rule.dim !== 1) && !edge.selected && !edge.role) next.set(key, rule);
+      };
+      for (const [key, record] of this.edges) if (record.visible && Number.isFinite(record.line.points[0]!.x)) judge(`l:${key}`, record.edge, record.line.center, [record.edge.a, record.edge.b]);
+      for (const [key, record] of this.trunks) {
+        if (!Number.isFinite(record.line.points[0]!.x)) continue;
+        judge(`t:${key}`, record.edge, record.line.center, [record.edge.a, record.edge.b], record.riders > 1);
+      }
+    }
+    const same = (a?: { scale: number; dim: number }, b?: { scale: number; dim: number }) => (a?.scale ?? 1) === (b?.scale ?? 1) && (a?.dim ?? 1) === (b?.dim ?? 1);
+    let changed = false;
+    for (const key of new Set([...this.linkRules.keys(), ...next.keys()])) {
+      if (same(this.linkRules.get(key), next.get(key))) continue;
+      changed = true;
+      const id = key.slice(2);
+      const record = key.startsWith("l:") ? this.edges.get(id) : this.trunks.get(id);
+      if (!record) continue;
+      this.dropConnector(record);
+      if (key.startsWith("l:")) this.staleEdges.add(id);
+      else this.staleTrunks.add(id);
+    }
+    this.linkRules = next;
+    if (changed) this.invalidate();
+    return changed;
+  }
+
+  /** For measuring (the first-view audit): the prints drawn now, by key, with the height each is drawn at. */
+  drawnPrints(): Map<string, number> {
+    return new Map(this.drawn);
+  }
+
+  /** For measuring: how much wider than built a link is drawn now, 0 when it is left out. */
+  linkScale(key: string): number {
+    const rule = this.linkRules.get(`l:${key}`);
+    return rule?.scale ?? 1;
   }
 
   /** Parts outlined for a panel beside the map (the matrix): its own colour, or the selection's two. */

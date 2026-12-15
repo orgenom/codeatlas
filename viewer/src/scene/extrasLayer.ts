@@ -261,6 +261,24 @@ export class ExtrasLayer {
   /** Lines of print are one mesh between them (scene/prints.ts), not an object each. */
   private readonly prints = new PrintLayer();
 
+  /** Every print of the frame, before `printFilter`. */
+  allPrints: Print[] = [];
+  /**
+   * What the view can show of them: the scene leaves out print too small to read where the camera is and
+   * grows region titles (scene/legible.ts). Null draws them all, as given.
+   */
+  printFilter: ((prints: Print[]) => Print[]) | null = null;
+
+  /** Draw the frame's prints again through the filter: the camera came to rest somewhere else. The mesh is rebuilt only if what is drawn changed. */
+  reprint(): void {
+    this.prints.update(this.printFilter ? this.printFilter(this.allPrints) : this.allPrints);
+  }
+
+  /** Whether a print shows its whole name at a height (a cut "SHOP SERV…" does not name the area). */
+  namesFully(print: Print, height: number): boolean {
+    return this.prints.namesFully(print, height);
+  }
+
   /** Turn the cut-out people towards the camera, and hand changed copies to the graphics card. Call before drawing. */
   place(eye: THREE.Vector3): void {
     if (!this.store.object.parent) this.object.add(this.store.object);
@@ -300,7 +318,8 @@ export class ExtrasLayer {
       else this.spots.set(key, box);
     }
     if (!this.prints.object.parent) this.object.add(this.prints.object);
-    this.prints.update(extras.filter((extra): extra is Print => extra.kind === "print"));
+    this.allPrints = extras.filter((extra): extra is Print => extra.kind === "print");
+    this.reprint();
     for (const extra of extras) {
       if (extra.kind === "print") continue;
       seen.add(extra.key);

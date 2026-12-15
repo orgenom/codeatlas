@@ -12,6 +12,14 @@ from __future__ import annotations
 
 from typing import Any
 
+
+def _role_tags() -> dict[str, str]:
+    from ..vocab import CORE, load_registry
+
+    core = load_registry(entry_points=False).packs[CORE]
+    return {name: tag.meaning for name, tag in core.tags.items() if tag.family == "role"}
+
+
 SIZED = ["repository", "package", "module"]
 #: The tags the default stylesheet gives a meaning to.
 TAGS = {
@@ -25,24 +33,8 @@ TAGS = {
     "tests": "Test code. Drawn faint.",
     "tooling": "Build and developer tooling. Drawn striped.",
     "ci": "Continuous integration. Drawn striped.",
-    # What a module is for. On the circuit layout each draws as its own part (viewer/src/circuit/role.ts).
-    "role:ui": "A user interface: pages, screens, views. Drawn as a display module, a screen per child.",
-    "role:config": "Settings, configuration, feature flags. Drawn as a row of DIP switches, one per setting.",
-    "role:client": "A client, gateway or adapter to something outside. Drawn as an isolator, a beam per thing "
-    "it talks to.",
-    "role:schema": "Models, schemas, contracts, protocol definitions. Drawn as an array of passive parts.",
-    "role:scheduler": "A loop, scheduler or queue consumer. Drawn as a relay that clicks per run.",
-    "role:telemetry": "Logging, metrics, tracing, health. Drawn as a bar-graph meter.",
-    "role:core": "The package a system is built around. Drawn as a carrier under a metal heat spreader, a gold pin "
-    "per link and a bond via per part it holds.",
-    "role:library": "Reusable code a system is built on. Drawn as a socketed memory package, a gold contact per part "
-    "it offers.",
-    "role:driver": "Code that drives a device or another system. Drawn as a power device on a finned metal tab that "
-    "runs warmer the hotter it is, a leg per link it drives.",
-    "role:storage": "Persistence: files, blobs, a local store. Drawn as a card socket with the card in it, a contact "
-    "per part it keeps.",
-    "role:tests": "Same as `tests`. Drawn as test probes, one per suite.",
-    "role:tooling": "Same as `tooling`. Drawn as a debug pod.",
+    # What a module is for, from the core pack's `role` tag family.
+    **_role_tags(),
 }
 
 

@@ -9,8 +9,9 @@
 // building reveals its machines where the model showed them.
 import type { World } from "../atlas/world";
 import { layoutSmall } from "../circuit/footprint";
+import { SMALL } from "../circuit/small";
 import { runLayout } from "../layout/engine";
-import { type Dress, type Footprints, heldPlans, measureOpen } from "../layout/held";
+import { type Dress, type Footprints, heldPlans, measureOpen, themeId } from "../layout/held";
 import { line } from "../layout/line";
 import { row } from "../layout/arrangements";
 import type { LayoutInput, Placement } from "../layout/types";
@@ -42,7 +43,8 @@ const held = heldPlans();
 /** Each container's outline when everything is open. Null unless the plan is held, and while it is being worked out. */
 export function footprints(world: World, dress: Dress): Footprints | null {
   if (FACTORY.plan === "line") return null;
-  const key = `${world.entities.size}|${world.revision}|${railRule()}|${factoryKey()}`;
+  // The flow plan lays boards out with the circuit's small-map placer, and miniatures wear the active theme's colours.
+  const key = `${world.entities.size}|${world.revision}|${railRule()}|${themeId(world.theme)}|${factoryKey()}|${JSON.stringify(SMALL)}`;
   return held.footprints(world, key, () => measureOpen(world, layoutFactory, dress));
 }
 

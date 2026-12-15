@@ -833,17 +833,20 @@ export const glasslid: NodeShape = {
     const base = floor + STANDOFF + tray;
     const byColor = new Map<string, Box[]>();
     const lines: Box[] = [];
+    // `quiet` (FIRST.minis): the model in one tone of the lid's colour, so from afar it reads as what the area holds, not as parts.
+    const quiet = flag(p, "quiet") ? mixHex(color, "#8a94a3", 0.55) : null;
     for (const item of items) {
       if (item.h <= 0) {
         lines.push(...outline(item.w, item.d, 0.02, 0.006, base + 0.003).map((b): Box => [b[0], b[1], b[2], b[3] + item.x, b[4], b[5] + item.z]));
         continue;
       }
       const tall = Math.max(0.03, Math.min(room, item.h * 0.4));
-      const list = byColor.get(item.color) ?? [];
+      const tint = quiet ?? item.color;
+      const list = byColor.get(tint) ?? [];
       list.push([Math.max(0.04, item.w - 0.08), tall, Math.max(0.04, item.d - 0.08), item.x, base + tall / 2, item.z]);
-      byColor.set(item.color, list);
+      byColor.set(tint, list);
     }
-    for (const [tint, list] of byColor) out.add(mesh(boxes(list), ctx.finish("solid", tint, opacity, 0.35)));
+    for (const [tint, list] of byColor) out.add(mesh(boxes(list), ctx.finish("solid", tint, opacity, quiet ? 0 : 0.35)));
     if (lines.length) out.add(mesh(boxes(lines), plain(p, ctx, mixHex(color, "#ffffff", 0.6))));
     // The glass: the area's own colour, thin enough to see through, with a bright rim.
     const glass = new THREE.BoxGeometry(w, h - STANDOFF, d);

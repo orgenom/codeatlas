@@ -21,7 +21,7 @@
 // reveals, and nothing moves.
 import type { World } from "../atlas/world";
 import { runLayout } from "../layout/engine";
-import { type Dress, type Footprints, heldPlans, measureOpen } from "../layout/held";
+import { type Dress, type Footprints, heldPlans, measureOpen, themeId } from "../layout/held";
 import { row } from "../layout/arrangements";
 import type { LayoutInput, Placement } from "../layout/types";
 import { treeOf } from "../view/layoutInput";
@@ -53,15 +53,6 @@ const held = heldPlans();
  * map (the floorplan decides there), when `SMALL.hold` is off, and while it is being worked out.
  * `dress` is the skin's own way of drawing a thing: sizes are measured on the parts as drawn.
  */
-const themes = new WeakMap<object, number>();
-let themeCount = 0;
-/** A number per theme object: a new theme (or the same one with an atlas's own colours) is a new number. */
-function themeId(theme: object): number {
-  let id = themes.get(theme);
-  if (id == null) themes.set(theme, (id = ++themeCount));
-  return id;
-}
-
 export function footprints(world: World, dress: Dress): Footprints | null {
   if (!SMALL.hold) return null;
   // Every knob that changes a part's size or a board's placing is in the key, so a tuner page's change is measured

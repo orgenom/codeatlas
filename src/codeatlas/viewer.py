@@ -523,6 +523,16 @@ def make_server(options: ViewOptions) -> tuple[ThreadingHTTPServer, App]:
 
 def serve(options: ViewOptions) -> int:
     server, app = make_server(options)
+    page = options.page.removesuffix(".html")
+    if page and not (app.viewer_dir / f"{page}.html").is_file():
+        if app.hub is not None:
+            app.hub.stop()
+        server.server_close()
+        raise SystemExit(
+            f"Page '{page}' is not in {app.viewer_dir}. Development pages (tuner, gallery) "
+            "are left out of the release wheel; run from a source checkout with "
+            "`cd viewer && npm run build`."
+        )
     url = f"http://127.0.0.1:{server.server_address[1]}/"
     print(f"Serving {app.atlas.name} at {url}")
     if options.keep_layout:
@@ -537,7 +547,6 @@ def serve(options: ViewOptions) -> int:
             f"  OpenTelemetry can also be sent to {url}v1/traces, /v1/logs and /v1/metrics"
             " (http/json or http/protobuf)."
         )
-    page = options.page.removesuffix(".html")
     if page:
         print(f"  {page} page: {url}{page}.html")
     if options.open_browser:

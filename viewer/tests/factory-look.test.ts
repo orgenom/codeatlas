@@ -53,8 +53,9 @@ describe("the factory's look", () => {
   });
 
   it("paints names on the floor and on the parts, and pins them when asked", () => {
-    expect(frameWith({ names: "painted" }).frame.nodes.some((n) => n.look.params.label === "never")).toBe(true);
-    expect(frameWith({ names: "pins" }).frame.nodes.every((n) => n.look.params.label !== "never")).toBe(true);
+    // Painted, a thing prints its name and keeps a pin only for when the print is too small to read (round 22: "print").
+    expect(frameWith({ names: "painted" }).frame.nodes.some((n) => n.look.params.label === "print")).toBe(true);
+    expect(frameWith({ names: "pins" }).frame.nodes.every((n) => n.look.params.label !== "never" && n.look.params.label !== "print")).toBe(true);
   });
 
   it("draws the factory as it was with the knobs at TODAY", () => {

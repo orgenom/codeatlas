@@ -40,29 +40,63 @@ export function nearestVisible(world: World, visible: Visible, id: string): stri
   return null;
 }
 
+/** Whether a reader looks for this first: where work enters, where data lives, what is outside, who uses it. */
+export function isSalient(world: World, id: string): boolean {
+  const raw = world.entities.get(id)?.raw;
+  if (!raw) return false;
+  return raw.kind === "datastore" || raw.kind === "external_service" || raw.kind === "actor" || (raw.tags ?? []).includes("entry-point");
+}
+
+/** The containers with something salient somewhere inside them (not counting themselves). */
+export function holdingSalient(world: World): Set<string> {
+  return world.keep("holding-salient", () => {
+    const out = new Set<string>();
+    for (const node of world.entities.values()) {
+      if (!isSalient(world, node.id)) continue;
+      for (const above of world.ancestors(node.id)) out.add(above);
+    }
+    return out;
+  });
+}
+
 /**
  * What to open on first load: containers are opened breadth first, most
  * important first, until opening another would put more than `budget` shapes on
  * screen. A small atlas opens fully, a large one stops at a readable level.
+ * With `salientFirst`, a first pass opens only containers that hide an entry point,
+ * a datastore, an outside service or a person, so the first view shows them; the
+ * usual pass then spends what is left of the budget.
  */
-export function defaultOpen(world: World, budget = 40): Set<string> {
+export function defaultOpen(world: World, budget = 40, salientFirst = false): Set<string> {
   const open = new Set<string>();
   let shown = world.roots.length;
   const importance = (id: string) => Number(world.entities.get(id)?.raw.layout?.importance ?? 0.5);
-  let frontier = [...world.roots];
-  while (frontier.length) {
-    const next: string[] = [];
-    for (const id of [...frontier].sort((a, b) => importance(b) - importance(a))) {
-      const children = world.entities.get(id)?.children ?? [];
-      if (!children.length) continue;
-      // Opening replaces one shape with its children.
-      if (shown - 1 + children.length > budget) continue;
-      open.add(id);
-      shown += children.length - 1;
-      next.push(...children);
+  const pass = (accept: (id: string) => boolean) => {
+    let frontier = [...world.roots];
+    while (frontier.length) {
+      const next: string[] = [];
+      for (const id of [...frontier].sort((a, b) => importance(b) - importance(a))) {
+        const children = world.entities.get(id)?.children ?? [];
+        if (!children.length) continue;
+        if (open.has(id)) {
+          next.push(...children);
+          continue;
+        }
+        if (!accept(id)) continue;
+        // Opening replaces one shape with its children.
+        if (shown - 1 + children.length > budget) continue;
+        open.add(id);
+        shown += children.length - 1;
+        next.push(...children);
+      }
+      frontier = next;
     }
-    frontier = next;
+  };
+  if (salientFirst) {
+    const holding = holdingSalient(world);
+    pass((id) => holding.has(id));
   }
+  pass(() => true);
   return open;
 }
 

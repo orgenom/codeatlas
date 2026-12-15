@@ -150,3 +150,31 @@ def test_the_viewer_lists_every_overlay_beside_the_atlas(tmp_path) -> None:
     (viewer / "index.html").write_text("<html></html>", encoding="utf-8")
     app = App(ViewOptions(atlas=atlas, viewer_dir=viewer, open_browser=False))
     assert app.overlay_kinds() == ["overlay", "metrics.overlay"]
+
+
+def test_partial_clone_reads_name_only_without_numstat(tmp_path, capsys, monkeypatch) -> None:
+    import subprocess
+
+    from codeatlas.history import _is_partial_clone, read_log
+
+    calls: list[list[str]] = []
+
+    def fake_run(cmd, **_kw):
+        calls.append(list(cmd))
+        if "config" in cmd:
+            if r"^remote\..*\.promisor$" in cmd:
+                return subprocess.CompletedProcess(cmd, 0, stdout="remote.origin.promisor true\n")
+            return subprocess.CompletedProcess(cmd, 1, stdout="")
+        return subprocess.CompletedProcess(
+            cmd,
+            0,
+            stdout="\x1eabc|a@x|2026-12-01T10:00:00+00:00|Ada\n\napp/api.py\n",
+        )
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    assert _is_partial_clone(tmp_path) is True
+    commits = read_log(tmp_path, 50)
+    assert len(commits) == 1 and commits[0].files == ["app/api.py"] and commits[0].changes == {}
+    log_cmd = next(c for c in calls if "log" in c)
+    assert "--name-only" in log_cmd and "--numstat" not in log_cmd
+    assert "partial clone" in capsys.readouterr().err

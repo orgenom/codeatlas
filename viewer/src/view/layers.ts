@@ -100,6 +100,13 @@ export type FrameExtra =
       bold?: boolean;
       /** Read bottom to top (along -z), for a name down the side of something narrow. */
       turned?: boolean;
+      /**
+       * What the line is: the thing's own `name`, or a region's `title` (an area, lid, board, bay or building).
+       * While either reads at the current view, the scene drops the thing's name pin; a title may grow for the far view.
+       */
+      names?: "name" | "title";
+      /** The tallest a title may grow, in scene units: the room its region keeps clear for it. */
+      room?: number;
     }
   /** A small person standing on `feet`: someone who uses the system, not code. */
   | {

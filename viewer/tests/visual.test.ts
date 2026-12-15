@@ -15,6 +15,7 @@ import { compose } from "../src/view/compose";
 import "../src/xray";
 import { initialState } from "../src/view/state";
 import { openToLevel } from "../src/view/visible";
+import { FIRST } from "../src/view/firstView";
 import { tinyWorld, factoryAsBefore } from "./helpers";
 
 factoryAsBefore();
@@ -101,14 +102,16 @@ describe("a board cut to fit", () => {
 });
 
 describe("names marked on the parts", () => {
-  it("prints each chip's name on the chip, inside its top, and gives it no pin", () => {
+  it("prints each chip's name on the chip, inside its top, and pins only the landmarks among them", () => {
     const { frame } = frameAt(9);
     const prints = frame.extras.filter((e) => e.kind === "print");
     const chips = frame.nodes.filter((n) => n.look.shape === "chip");
     expect(chips.length).toBeGreaterThan(3);
+    // A landmark keeps a pin for when its print is too small to read; the scene drops the pin while the print reads (round 22).
+    expect(chips.filter((c) => c.label).length).toBeLessThanOrEqual(FIRST.landmarks);
+    expect(chips.every((c) => c.look.params.label === "print")).toBe(true);
     let named = 0;
     for (const chip of chips) {
-      expect(chip.label, chip.id).toBe(false);
       const print = prints.find((p) => p.key === `mark:${chip.id}`);
       if (!print || print.kind !== "print") continue;
       named++;
@@ -127,7 +130,8 @@ describe("names marked on the parts", () => {
     const zones = frame.enclosures.filter((e) => e.look.shape === "zone");
     expect(zones.length).toBeGreaterThan(0);
     for (const zone of zones) {
-      expect(zone.label).toBe(false);
+      // The print names it; the pin stands by for when the print is too small to read at the current view (round 22).
+      expect(zone.look.params.label).toBe("print");
       const print = frame.extras.find((e) => e.key === `mark:${zone.id}`);
       expect(print?.kind, zone.id).toBe("print");
       if (print?.kind !== "print") continue;

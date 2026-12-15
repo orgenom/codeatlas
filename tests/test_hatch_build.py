@@ -63,3 +63,15 @@ def test_the_release_leaves_the_development_pages_out(
         "examples/tiny.atlas.json",
         "one/index.html",
     }
+
+
+def test_missing_dev_page_reports_clear_error(tmp_path: Path) -> None:
+    from codeatlas.viewer import ViewOptions, serve
+
+    atlas = tmp_path / "a.atlas.json"
+    atlas.write_text('{"atlas_version": "0.2.0", "meta": {"title": "a"}, "entities": []}')
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    (dist / "index.html").write_text("<html></html>")
+    with pytest.raises(SystemExit, match="Development pages"):
+        serve(ViewOptions(atlas=atlas, viewer_dir=dist, open_browser=False, page="tuner"))

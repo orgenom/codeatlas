@@ -16,7 +16,7 @@ An entry point is where work enters. Start from the survey's candidates. If the 
 | A developer pushes | a CI workflow, a release tag, a migration | the workflow or script |
 | A file is edited that others derive from | a contract, a schema | the artifact itself |
 
-Tag each with `entry-point` (an `interface` already counts). If the entry point is one file inside a package, make it a `module` entity and tag that, so the start is a visible thing and not lost inside a block. Add these to a fragment as `{"id": ..., "tags": ["entry-point"]}`.
+Tag each with `entry-point` (an `interface` already counts) and set `attrs.trigger` to one of `person`, `request`, `timer`, `event`, `pipeline`, `lifecycle` on every entry point when tagging `entry-point` or `minor-entry`. If the entry point is one file inside a package, make it a `module` entity and tag that, so the start is a visible thing and not lost inside a block. Add these to a fragment as `{"id": ..., "tags": ["entry-point"], "attrs": {"trigger": "request"}}`.
 
 Do not tag everything. Forty route handlers are one entry point: the API interface.
 

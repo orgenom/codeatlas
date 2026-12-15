@@ -11,6 +11,8 @@
  * the box is centred in that part.
  */
 
+import { knobs } from "../knobs";
+
 export type V3 = [number, number, number];
 
 /** How Fit chooses its viewing direction and how tight it frames. */
@@ -28,6 +30,8 @@ export interface FitStyle {
   margin: number;
   /** Leave the screen edges that panels and bars cover out of the frame. */
   avoidCovers: boolean;
+  /** Which page elements Fit keeps clear of: `bars` (top/bottom) or `all` (also corners and open tray). */
+  covers?: "bars" | "all";
 }
 
 /** Pixels of the view covered on each side by bars and panels. */
@@ -36,12 +40,98 @@ export interface Covers {
   right: number;
   bottom: number;
   left: number;
+  /**
+   * Boxes standing in a corner (the mini-map), in pixels from the view's top left. Fit keeps the map clear
+   * of one only when the map would otherwise run under it, so a wide strip of a board is not shrunk for a
+   * corner it never reaches (scene/SceneView.ts `fitView`).
+   */
+  corners?: { left: number; top: number; right: number; bottom: number }[];
+}
+
+type Side = "top" | "right" | "bottom" | "left";
+interface Rect {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+  width: number;
+  height: number;
+}
+
+/** The edge a box standing in a corner of `host` should count on: whichever takes less of the screen away. */
+export function cornerSide(r: Rect, host: Rect): Side {
+  const left = r.left + r.width / 2 < host.left + host.width / 2;
+  const top = r.top + r.height / 2 < host.top + host.height / 2;
+  const across = (left ? r.right - host.left : host.right - r.left) / host.width;
+  const down = (top ? r.bottom - host.top : host.bottom - r.top) / host.height;
+  return across <= down ? (left ? "left" : "right") : top ? "top" : "bottom";
+}
+
+/** Covers with a corner box counted on its cheaper edge, for a view `width` by `height`. */
+export function withCorner(covers: Covers, corner: { left: number; top: number; right: number; bottom: number }, width: number, height: number): Covers {
+  const host = { left: 0, top: 0, right: width, bottom: height, width, height };
+  const side = cornerSide({ ...corner, width: corner.right - corner.left, height: corner.bottom - corner.top }, host);
+  const out = { ...covers };
+  if (side === "top") out.top = Math.max(out.top, corner.bottom);
+  else if (side === "bottom") out.bottom = Math.max(out.bottom, height - corner.top);
+  else if (side === "right") out.right = Math.max(out.right, width - corner.left);
+  else out.left = Math.max(out.left, corner.right);
+  return out;
+}
+
+/**
+ * Whether the outline of some points on the screen (their convex hull: a box seen in perspective) runs under a
+ * rectangle. Separating axes: they miss each other when some side of either shape has all of the other beyond it.
+ */
+export function hullHitsRect(points: { x: number; y: number }[], rect: { left: number; top: number; right: number; bottom: number }): boolean {
+  if (!points.length) return false;
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
+  if (Math.max(...xs) <= rect.left || Math.min(...xs) >= rect.right || Math.max(...ys) <= rect.top || Math.min(...ys) >= rect.bottom) return false;
+  // The hull, so its sides can be tested (Andrew's monotone chain).
+  const sorted = [...points].sort((a, b) => a.x - b.x || a.y - b.y);
+  const cross = (o: { x: number; y: number }, a: { x: number; y: number }, b: { x: number; y: number }) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const half = (list: { x: number; y: number }[]) => {
+    const out: { x: number; y: number }[] = [];
+    for (const p of list) {
+      while (out.length >= 2 && cross(out[out.length - 2]!, out[out.length - 1]!, p) <= 0) out.pop();
+      out.push(p);
+    }
+    return out.slice(0, -1);
+  };
+  const hull = [...half(sorted), ...half([...sorted].reverse())];
+  const corners = [
+    { x: rect.left, y: rect.top },
+    { x: rect.right, y: rect.top },
+    { x: rect.right, y: rect.bottom },
+    { x: rect.left, y: rect.bottom },
+  ];
+  for (let i = 0; i < hull.length; i++) {
+    const a = hull[i]!;
+    const b = hull[(i + 1) % hull.length]!;
+    // Counter-clockwise in these coordinates means the outside of side a→b is where cross < 0.
+    if (corners.every((c) => cross(a, b, c) < 0)) return false;
+  }
+  return true;
 }
 
 export const NO_COVERS: Covers = { top: 0, right: 0, bottom: 0, left: 0 };
 
-/** The review picks, round 12: straight on to the long side, 50 degrees up, 7% margin. */
-export const DEFAULT_FIT: FitStyle = { turn: "long", tilt: 50, margin: 0.07, avoidCovers: true };
+export const FIT_TILTS = { today: 50, steep: 65 };
+/**
+ * Fit's knobs (round 22), a tuner row each; the scene reads them on every Fit. `tilt` is degrees above
+ * the floor: 50 is today's and stays the pick until the owner has seen `FIT_TILTS.steep` (65), which
+ * fills more of a desktop screen and shrinks the far edge less. `covers`: which page elements Fit keeps
+ * the map clear of: the `bars` (today: title, bottom bar, panels) or `all` (also the mini-map, an
+ * embed's corner controls and an open tray). The board is never turned to fit the screen: a map that
+ * turns per screen is not remembered.
+ */
+export const FIT_TODAY = { turn: "long" as const, tilt: 50, margin: 0.07, avoidCovers: true, covers: "bars" as "bars" | "all" };
+export const FIT_PICKED: typeof FIT_TODAY = { turn: "long" as const, tilt: FIT_TILTS.today, margin: 0.07, avoidCovers: true, covers: "all" };
+/** The knobs Fit reads: the picks, until a tuner changes them in place. */
+export const FIT: typeof FIT_TODAY = { ...FIT_PICKED };
+export const DEFAULT_FIT: FitStyle = FIT;
+knobs.register("fit", FIT as unknown as Record<string, unknown>);
 
 /** Steepest tilt the camera rigs accept (they stop just short of straight down). */
 const STEEPEST = 88.8;

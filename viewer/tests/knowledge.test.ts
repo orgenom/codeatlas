@@ -88,6 +88,13 @@ describe("questions, as codeatlas ask answers them", () => {
     expect(answer(world, "How do I run it?").then.some((t) => t.includes("pytest"))).toBe(true);
     expect(answer(world, "Where does a new spaceship go?").found).toBe(false);
   });
+
+  it("names a team once when its contact is its name (CODEOWNERS handles)", () => {
+    const named = tinyWorld();
+    const notify = named.root!.atlas.teams!.find((t) => t.id === "notify")!;
+    notify.contact = notify.name;
+    expect(answer(named, "Who owns the mailer?").ask).toEqual(["Notifications"]);
+  });
 });
 
 describe("role lenses", () => {

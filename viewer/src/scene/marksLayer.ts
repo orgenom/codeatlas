@@ -10,6 +10,7 @@
 import * as THREE from "three";
 import type { FrameMark } from "../view/marks";
 import type { DataRef } from "./dataref";
+import { livelyMark } from "./still";
 
 export interface MarkAnchors {
   /** Where a station is right now, or null if it is not drawn. */
@@ -139,7 +140,8 @@ export class MarksLayer {
     const byForm = new Map<Form, number[]>();
     for (let i = 0; i < marks.length; i++) {
       const m = marks[i]!;
-      const lively = ("edge" in m.on && Boolean(m.on.travel)) || m.swing !== undefined;
+      // Only what moves at a rate keeps the scene drawing: a crate parked on its belt (speed 0) does not.
+      const lively = livelyMark(m);
       this.lively[i] = lively ? 1 : 0;
       if (lively && !m.glass) this.moving = true;
       const form = m.form ?? "box";

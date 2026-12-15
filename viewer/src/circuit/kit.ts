@@ -76,10 +76,14 @@ export function plain(p: Params, ctx: BuildContext, color: string): Finish {
   return ctx.finish(color === GOLD || color === TIN || color === COPPER ? "metal" : "solid", color, num(p, "opacity", 1));
 }
 
-/** The dark moulded body of a package, tinted by the component's colour so colour still reads from the side. */
+/**
+ * The dark moulded body of a package, tinted by the component's colour so colour still reads from the side.
+ * Under a lens (`lens` param, view/facets.ts) the colour is the reading, so the body is darkened a third as much.
+ */
 export function bodyColor(p: Params, amount = 0.72): string {
   const surface = str(p, "surface", "solid");
   const color = str(p, "color", "#888888");
+  if (num(p, "lens", 0)) amount /= 3;
   // See-through surfaces keep their own colour: darkened they would vanish.
   return surface === "hologram" || surface === "wireframe" ? color : mixHex(color, PACKAGE, amount);
 }

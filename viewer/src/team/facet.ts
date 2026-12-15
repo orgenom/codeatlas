@@ -8,16 +8,57 @@ import { hasTeams, ownersOf, unowned } from "./model";
 
 export const NOBODY = "nobody";
 
+/** The team named for an entity itself (its largest share), `nobody` for code no one is named for, else null. */
+function ownTeam(entity: EntityNode, world: World): string | null {
+  const first = ownersOf(entity, world)[0];
+  if (first) return first.team.name;
+  return unowned(entity, world) ? NOBODY : null;
+}
+
+const ownerCache = new WeakMap<World, { size: number; docs: number; value: Map<string, string> }>();
+
+/**
+ * The team that looks after each entity. A container no one is named for takes the team with the largest share
+ * of what is inside it (each owner's share of each thing, `nobody` counting a whole thing), so a closed area wears
+ * the colour of the team that mostly looks after it, as `sensitivity` rolls up.
+ */
+function ownerTeams(world: World): Map<string, string> {
+  const hit = ownerCache.get(world);
+  if (hit && hit.size === world.entities.size && hit.docs === world.docs.length) return hit.value;
+  const value = new Map<string, string>();
+  const tally = new Map<string, Map<string, number>>();
+  for (const entity of world.entities.values()) {
+    const own = ownTeam(entity, world);
+    if (own == null) continue;
+    value.set(entity.id, own);
+    const owners = ownersOf(entity, world);
+    const shares: [string, number][] = owners.length ? owners.map((o) => [o.team.name, o.share]) : [[NOBODY, 1]];
+    for (const id of world.ancestors(entity.id)) {
+      const t = tally.get(id) ?? new Map<string, number>();
+      for (const [team, share] of shares) t.set(team, (t.get(team) ?? 0) + share);
+      tally.set(id, t);
+    }
+  }
+  for (const [id, t] of tally) {
+    if (value.has(id)) continue;
+    const [best] = [...t].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    if (best) value.set(id, best[0]);
+  }
+  ownerCache.set(world, { size: world.entities.size, docs: world.docs.length, value });
+  return value;
+}
+
 facets.register("owner", {
   label: "Team",
   kind: "category",
-  meaning: "The team that looks after most of it, from CODEOWNERS and the team file.",
-  value(entity, world) {
-    if (!hasTeams(world)) return null;
-    const first = ownersOf(entity, world)[0];
-    if (first) return first.team.name;
-    return unowned(entity, world) ? NOBODY : null;
-  },
+  meaning: "The team that looks after most of it, from CODEOWNERS and the team file. A container no one is named for takes the team with the largest share of what is inside it.",
+  empty: "No owners in this map.",
+  value: (entity, world) => (hasTeams(world) ? (ownerTeams(world).get(entity.id) ?? null) : null),
+});
+// `owner:` in the filter asks who is named for the thing itself, not the team a container rolls up to.
+registerFilterKey("owner", (entity, world) => {
+  const own = hasTeams(world) ? ownTeam(entity, world) : null;
+  return own ? [own] : [];
 });
 
 // -- stage and sensitivity ------------------------------------------------------------
@@ -65,6 +106,7 @@ facets.register("sensitivity", {
   label: "Sensitive data",
   kind: "category",
   meaning: "The most sensitive data it or anything inside it handles: secrets, payments, personal data...",
+  empty: "No sensitive data is marked in this map.",
   value: (entity, world) => sensitivityOf(entity, world),
 });
 

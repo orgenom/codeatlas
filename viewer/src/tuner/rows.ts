@@ -16,11 +16,13 @@ import { FEEDBACK, TRACE } from "../circuit/trace";
 import { PICKED as VARIETY_PICKED, TODAY as VARIETY_TODAY } from "../circuit/variety";
 import { PICKED as FACTORY_PICKED, TODAY as FACTORY_TODAY } from "../factory/knobs";
 import { XCARD_PICKED, XCARD_TODAY } from "../factory/xray";
-import { DEFAULT_FIT } from "../scene/framing";
+import { FIT_PICKED, FIT_TODAY } from "../scene/framing";
 import { PICKED as LOOK_PICKED, TODAY as LOOK_TODAY } from "../scene/look";
 import { PICKED as MOTION_PICKED, TODAY as MOTION_TODAY } from "../story/motion";
 import { PICKED as EMBED_PICKED, TODAY as EMBED_TODAY } from "../ui/embedLook";
 import { DOORS } from "../view/doors";
+import { PICKED as FIRST_PICKED, TODAY as FIRST_TODAY } from "../view/firstView";
+import { LANDMARK } from "../view/landmarks";
 import { REVEAL } from "../view/reveal";
 
 export type Value = string | number | boolean | null;
@@ -503,18 +505,70 @@ export const KNOB_SETS: KnobSet[] = [
     label: "Fit",
     about: "How Fit frames the map. A change shows the next time Fit is pressed, never by itself.",
     file: "viewer/src/scene/framing.ts",
-    constName: "DEFAULT_FIT",
+    constName: "FIT_PICKED",
     layouts: null,
     apply: "none",
     probe: "never",
     shows: "when Fit is pressed",
-    picked: copy(DEFAULT_FIT),
-    today: copy(DEFAULT_FIT),
+    picked: copy(FIT_PICKED),
+    today: copy(FIT_TODAY),
     rows: [
       { field: "tilt", label: "Camera tilt", hint: "How steeply the camera looks down, in degrees: 90 is straight down. A low tilt shows the sides of parts; a steep one fits a longer board.", kind: "range", min: 30, max: 85, step: 5, choices: choices([40, "40°"], [50, "50°"], [60, "60°"], [65, "65°"], [70, "70°"]) },
       amount("margin", "Room round the map", "The share of the screen left empty round the map on each side.", 0, 0.3, 0.01),
       pick("turn", "Which way it faces", "The layout's own direction, square to the board, or with the board's long side across the screen.", "layout:The layout's own", "square:Square on", "long:Long side across"),
       flag("avoidCovers", "Keep clear of panels", "Leave out the edges of the screen that bars and panels cover."),
+      pick("covers", "Corner boxes Fit clears", "Bars: Fit clears only the top and bottom bars. All: also clears the mini-map, embed corner controls and an open tray when overlapped.", "bars:Bars only", "all:Bars and corners"),
+    ],
+  },
+  {
+    name: "first-view",
+    label: "First view",
+    about: "What a first-time reader sees at Fit: legible landmarks, region titles, opening depth and calmer plates.",
+    file: "viewer/src/view/firstView.ts",
+    constName: "PICKED",
+    layouts: null,
+    apply: "layout",
+    probe: "always",
+    picked: copy(FIRST_PICKED),
+    today: copy(FIRST_TODAY),
+    rows: [
+      { field: "landmarks", label: "Landmarks kept named", hint: "How many top-ranked landmarks always keep a readable name pin at Fit. 0 keeps the older dozen pins.", kind: "number", min: 0, max: 16, step: 1, choices: choices([0, "0 (today)"], [4, "4"], [8, "8"], [12, "12"]) },
+      { field: "floor", label: "Minimum print size", hint: "Printed labels smaller than this many CSS pixels at the current view hide until you zoom in.", kind: "number", min: 0, max: 20, step: 1, choices: choices([0, "0 (today)"], [10, "10 px"], [12, "12 px"], [14, "14 px"]) },
+      { field: "titles", label: "Region title size", hint: "Minimum CSS pixel size a region's title grows toward at Fit where it has room.", kind: "number", min: 0, max: 24, step: 1, choices: choices([0, "0 (today)"], [12, "12 px"], [14, "14 px"], [16, "16 px"]) },
+      pick("open", "Opening depth rule", "Breadth opens by importance; salient opens containers hiding entry points, stores, outside services and people first.", "breadth:By importance", "salient:Salient parts first"),
+      pick("budget", "First-view shape budget", "Fixed keeps 40 shapes on every screen; screen scales the budget between 12 and 60 from free screen area.", "fixed:Fixed (40)", "screen:By screen area"),
+      flag("zoomAtFit", "Zoom-open at Fit", "Whether huge boards open zones while the camera rests at Fit."),
+      { field: "trace", label: "Cross-region trace width", hint: "Minimum CSS pixel width for bundled links between regions at Fit.", kind: "number", min: 0, max: 5, step: 0.5, choices: choices([0, "0 (today)"], [1.5, "1.5 px"], [2, "2 px"], [3, "3 px"]) },
+      pick("hairlines", "Inside-area hairlines", "Hide sub-pixel links inside one area at far views until you zoom in.", "drawn:Drawn", "hidden:Hidden until zoomed in"),
+      { field: "stores", label: "Datastore size floor", hint: "Minimum footprint of a circuit datastore relative to the median part.", kind: "number", min: 0, max: 3, step: 0.5, choices: choices([0, "0 (today)"], [1, "1× median"], [1.5, "1.5× median"]) },
+      { field: "trucks", label: "Outside-service truck cap", hint: "Maximum footprint of a factory truck relative to the median part.", kind: "number", min: 0, max: 4, step: 0.5, choices: choices([0, "0 (today)"], [2, "2× median"], [3, "3× median"]) },
+      pick("starts", "Start pin ranking", "Which entry points carry the Start pin when no flow is selected.", "flows:Most flows", "important:Most important"),
+      pick("embedLayout", "Default embed layout", "Which layout an embedded map opens in when no layout is specified.", "atlas:Atlas default", "circuit:Always Circuit"),
+      pick("minis", "Closed-lid mini-models", "Whether mini-models under a closed circuit lid use part colours or a quiet single tone.", "colour:Part colours", "quiet:Quiet single tone"),
+      pick("masks", "Board solder masks", "Calm replaces the red board colour with slate so normal boards do not look like errors.", "all:All colours", "calm:Calm (no red)"),
+      pick("header", "Header line", "Title only, a 60-character title and summary line, or that line plus a counts strip.", "title:Title only", "line:60-char line", "counts:Line and counts"),
+      flag("embedHeader", "Show header in embeds", "Show the one-line header inside embedded maps under the corner controls."),
+      { field: "room", label: "Screen room per name", hint: "Square CSS pixels required per first-view name pin (minimum 6 names kept). 0 disables the cap.", kind: "number", min: 0, max: 80000, step: 5000, choices: choices([0, "0 (no cap)"], [25000, "25k px²"], [40000, "40k px²"], [60000, "60k px²"]) },
+      flag("phone", "Phone chrome layout", "Give the title room, move depth first in the bar, and hide the mini-map under 600 px."),
+    ],
+  },
+  {
+    name: "landmarks",
+    label: "Landmarks",
+    about: "Weights that decide which parts keep a readable name pin at Fit.",
+    file: "viewer/src/view/landmarks.ts",
+    constName: "LANDMARK",
+    layouts: null,
+    apply: "layout",
+    probe: "frame",
+    picked: copy(LANDMARK),
+    today: copy(LANDMARK),
+    hidden: { role: "Per-role weights live in a nested object rather than a single row." },
+    rows: [
+      amount("importance", "Importance weight", "How strongly `layout.importance` boosts a part in landmark ranking.", 0, 10, 0.5),
+      amount("area", "Footprint area weight", "How strongly a part's footprint area boosts its landmark score.", 0, 10, 0.5),
+      amount("degree", "Link count weight", "How strongly incoming and outgoing link counts boost a part's landmark score.", 0, 10, 0.5),
+      amount("perRole", "Max per role", "Maximum landmarks allowed from any one role so datastores do not take every slot.", 1, 8, 1),
     ],
   },
 ];

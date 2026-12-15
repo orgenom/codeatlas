@@ -29,6 +29,11 @@ export interface Pin {
   /** A tab after the name ("Details"), pressed to run `onTab`. Empty for none. */
   tab: string;
   onTab: (() => void) | null;
+  /**
+   * Its place among the first view's names (landmarks and region titles, view/compose.ts), lower first, or
+   * undefined for a name the reader asked for (the selection, a hover, a start). A small screen shows only the first few.
+   */
+  order?: number;
   /** Which of SLOTS the pin sits in, and where on the page its anchor last was. */
   slot: number;
   x: number;

@@ -3,8 +3,8 @@
 // The shell is open wire, since you cannot see inside a service you do not
 // own. A solid band round its middle carries one lit socket per `endpoints`
 // you call, where belts plug in. One moon per caller (`callers`, counted by
-// the viewer from incoming links when the atlas does not say) orbits it, so
-// a widely used service is visibly busy. `ring` is kept for older atlases
+// the viewer from incoming links when the atlas does not say) stands round it,
+// so a widely used service is visibly busy; they orbit only with live calls. `ring` is kept for older atlases
 // and draws nothing: the moons say the same thing.
 import * as THREE from "three";
 import { at, group, halo, nodeFinish, part } from "../kit";
@@ -56,9 +56,11 @@ export const orb: NodeShape = {
       }
       moons.rotation.z = 0.22;
       out.add(moons);
-      out.userData.tick = (t: number) => {
-        moons.rotation.y = t * 0.4;
-      };
+      // The moons orbit only while live data says it is being called (`rate`); otherwise they stand still.
+      if (num(p, "rate", 0) > 0)
+        out.userData.tick = (t: number) => {
+          moons.rotation.y = t * 0.4;
+        };
     }
     return out;
   },

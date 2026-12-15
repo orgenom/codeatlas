@@ -315,6 +315,37 @@ def test_cli_round_trip(
     assert "Measured: 1 calls" in capsys.readouterr().out
 
 
+def test_apply_answers_validates_cleanly_and_sets_canonical_trigger(
+    tree: tuple[Path, dict], tmp_path: Path
+) -> None:
+    from codeatlas.explore.fragments import merge_fragments
+    from codeatlas.validate import validate
+
+    root, base_atlas = tree
+    sk = Skeleton.from_atlas(base_atlas, "k", root)
+    answer = {
+        **ANSWER,
+        "entries": [{"name": "toy", "file": "file.c", "trigger": "request"}],
+    }
+    applied = apply_answers(sk, {"fs/toy": {"answer": answer, "model": "haiku"}})
+    toy_folder = next(e for e in applied.fragment["entities"] if e["id"] == "k/fs/toy")
+    assert "origin" not in toy_folder
+    toy_entry = next(
+        e for e in applied.fragment["entities"] if "entry-point" in e.get("tags", [])
+    )
+    assert toy_entry["attrs"] == {"trigger": "request"}
+
+    merged, clashes = merge_fragments(
+        [("base.json", base_atlas), ("45-k.lazy.json", applied.fragment)]
+    )
+    assert clashes == []
+    merged["atlas_version"] = "0.2.0"
+    merged["meta"] = {"title": "k"}
+    merged["sources"] = [{"id": "k", "kind": "dir"}]
+    report = validate(merged)
+    assert [d for d in report.errors] == []
+
+
 def test_kbuild_pack_finds_units_and_entries(tree: tuple[Path, dict]) -> None:
     from codeatlas.explore.survey import survey_source
 

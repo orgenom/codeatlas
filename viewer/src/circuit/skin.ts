@@ -20,16 +20,19 @@ import { ACTOR_KIND, namesActor } from "../story/people";
 import type { EntityNode, World } from "../atlas/world";
 import type { EntityLook, Look } from "../style/looks";
 import type { Skin } from "../style/skins";
+import { shapes, type NodeShape } from "../shapes/types";
 import { railsOf } from "../view/rails";
 import { treeOf } from "../view/layoutInput";
 import { arrayCell, lidSize, planOf } from "./floorplan";
 import { footprints, interiorOf } from "./footprint";
-import { packMini } from "../shapes/mini";
+import { lensMini, packMini } from "../shapes/mini";
+import { lensColor } from "../view/facets";
 import { SMALL } from "./small";
 import { bundleScale } from "../view/edges";
 import { lanesFor, TRACE } from "./trace";
 import { entryLook, roleLook } from "./role";
 import { maskIndex, VARIETY, zonePattern } from "./variety";
+import { FIRST, printedLabel } from "../view/firstView";
 
 const NODE: Record<string, { shape: string; extra?: Record<string, boolean> }> = {
   block: { shape: "chip" },
@@ -75,6 +78,12 @@ const GROUP: Record<string, number> = { dome: 0.55, fence: 0, plate: 0 };
 /** Solder mask colours boards really come in. A system's boards take them in turn. */
 export const MASKS = ["#0e5a41", "#17437f", "#5a2270", "#7a2230", "#1d2026", "#806312"];
 const MASKS_LIGHT = ["#2f8f6b", "#3c6fc0", "#8a52a8", "#b54a5a", "#4a4f5a", "#b8952c"];
+/**
+ * The same palettes with the red swapped for a slate (FIRST.masks "calm"): red reads as "something is wrong", and a
+ * whole board in it was the first thing a reader saw. Swapped in place, so every other board keeps its colour.
+ */
+export const CALM_MASKS = MASKS.map((c) => (c === "#7a2230" ? "#2b4a58" : c));
+const CALM_MASKS_LIGHT = MASKS_LIGHT.map((c) => (c === "#b54a5a" ? "#4f7b8a" : c));
 
 const SERVICE_TAGS = new Set(["tests", "tooling", "ci"]);
 
@@ -94,7 +103,8 @@ export function isBoard(entity: EntityNode, world: World): boolean {
 
 function maskFor(entity: EntityNode, world: World): string {
   const siblings = (entity.parent ? world.entities.get(entity.parent)!.children : world.roots).filter((id) => isBoard(world.entities.get(id)!, world));
-  const palette = world.theme.dark ? MASKS : MASKS_LIGHT;
+  const calm = FIRST.masks === "calm";
+  const palette = world.theme.dark ? (calm ? CALM_MASKS : MASKS) : calm ? CALM_MASKS_LIGHT : MASKS_LIGHT;
   return palette[maskIndex(entity, siblings, palette.length)]!;
 }
 
@@ -135,6 +145,32 @@ export function linksOut(entity: EntityNode, world: World): number {
   return n;
 }
 
+/** The median footprint (top area, scene units) of a plain module drawn as a chip: what "median part" means for the floors. */
+export function medianChipArea(world: World): number {
+  return world.keep("median-chip-area", () => {
+    const areas: number[] = [];
+    for (const node of world.entities.values()) {
+      if (node.children.length || node.look.shape !== "block") continue;
+      const [w, , d] = (shapes.get("chip") as NodeShape | undefined)?.bounds(node.look.params) ?? [1, 1, 1];
+      areas.push(w * d);
+    }
+    areas.sort((a, b) => a - b);
+    return areas.length ? areas[Math.floor(areas.length / 2)]! : 0;
+  });
+}
+
+/** A memory part's `radius` so its footprint is at least `share` of the median chip's; its own when already that big. */
+function storeRadius(world: World, params: Look["params"], share: number): number {
+  const radius = Number(params.radius ?? 1);
+  const median = medianChipArea(world);
+  const memory = shapes.get("memory") as NodeShape | undefined;
+  if (!memory || !(median > 0)) return radius;
+  const [w, , d] = memory.bounds(params);
+  const area = w * d;
+  // Footprint grows with the square of the radius.
+  return area >= median * share ? radius : +(radius * Math.sqrt((median * share) / Math.max(1e-6, area))).toFixed(2);
+}
+
 function mountOf(entity: EntityNode): string | null {
   if (entity.raw.kind === "interface") return "in";
   if (entity.raw.kind === "external_service") return "out";
@@ -155,7 +191,7 @@ export const circuitSkin: Skin = {
         : planOf(treeOf(world))
           ? { shape: "zone", requested: null, params: { color: world.theme.tokens.ink ?? "#ffffff", opacity: 1, label, padding: SMALL.zonePad, thickness: 0.02 } }
           : // On a small board a zone is a copper pour in its area's colour, with its name printed in its corner (circuit/marking.ts): no pin.
-            { shape: "zone", requested: null, params: { color: zoneColor(entity, world), opacity: 1, label: "never", padding: SMALL.zonePad, thickness: 0.02, pour: true, floor: zonePattern(entity, world), stitch: VARIETY.stitch } };
+            { shape: "zone", requested: null, params: { color: look.params.lens ? (look.params.color ?? zoneColor(entity, world)) : zoneColor(entity, world), opacity: 1, label: printedLabel(), padding: SMALL.zonePad, thickness: 0.02, pour: true, floor: zonePattern(entity, world), stitch: VARIETY.stitch } };
 
     // On a big board the spine is drawn as a backplane, and a look-alike folder in a row of slots as a card.
     if (!system && !board && entity.children.length) {
@@ -177,7 +213,7 @@ export const circuitSkin: Skin = {
         deepest(entity.id, 1);
         // Each top zone of the board has a solder mask colour, and everything in it wears it, so a
         // zone reads as one area however far it is opened. A colour a lens set is kept.
-        const own = look.params.color === entity.look.params.color;
+        const own = !look.params.lens;
         const color = own ? zoneColor(entity, world) : (look.params.color ?? "#888888");
         return { shape: "package", requested: look.requested, params: { ...look.params, color, w: size[0], d: size[1], h: Math.round((0.3 + 0.22 * Math.log10(parts)) * 100) / 100, levels }, expanded };
       }
@@ -199,13 +235,13 @@ export const circuitSkin: Skin = {
         walk(entity.id, 1);
         const params: Look["params"] = { ...look.params, w: size[0], d: size[1], h: Math.round((0.3 + 0.22 * Math.log10(Math.max(1, parts))) * 100) / 100, levels: Math.min(4, levels), hold: true };
         // The lid wears the colour its area has when open, so a closed and an open area are the same place. A colour a lens set is kept.
-        if (board) params.color = maskFor(entity, world);
-        else if (look.params.color === entity.look.params.color) params.color = zoneColor(entity, world);
+        if (!look.params.lens) params.color = board ? maskFor(entity, world) : zoneColor(entity, world);
         const mount = mountOf(entity) ?? (board ? "board" : null);
         if (mount) params.mount = mount;
         // Under the glass: what is inside, where it stands when open. The name is printed on the glass.
-        params.mini = packMini(interiorOf(world, entity.id));
-        params.label = "never";
+        params.mini = packMini(lensMini(interiorOf(world, entity.id), (id) => lensColor(world, id)));
+        if (FIRST.minis === "quiet") params.quiet = true;
+        params.label = printedLabel();
         return { shape: "glasslid", requested: look.requested, params, expanded };
       }
     }
@@ -224,8 +260,10 @@ export const circuitSkin: Skin = {
     const part = NODE[look.shape];
     if (!part) return { ...look, expanded };
     const params: Look["params"] = { ...look.params, ...part.extra };
+    // A datastore is drawn no smaller than the median part (FIRST.stores), so where data lives can be found from afar.
+    if (part.shape === "memory" && !params.stick && FIRST.stores > 0) params.radius = storeRadius(world, params, FIRST.stores);
     // These carry their name in print (circuit/marking.ts), so no pin floats over them.
-    if (MARKED.has(part.shape) && !planOf(treeOf(world))) params.label = "never";
+    if (MARKED.has(part.shape) && !planOf(treeOf(world))) params.label = printedLabel();
     const mount = mountOf(entity) ?? (board ? "board" : null);
     if (mount) params.mount = mount;
     if (look.shape === "figure" && params.stories == null) params.stories = storiesOf(entity, world);
