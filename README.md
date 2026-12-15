@@ -4,6 +4,8 @@ CodeAtlas turns a codebase into an interactive 3D map in the browser.
 An LLM agent explores the code and writes an **atlas**, a versioned JSON description of what is there, how it connects, why it exists and how it behaves.
 A Three.js viewer renders any valid atlas.
 
+![CodeAtlas mapping its own repository: areas of the code as buildings on a board, wired by their dependencies](docs/images/overview.jpg)
+
 ## Try it
 
 No programming needed. You get an example map to look around in.
@@ -66,6 +68,8 @@ More in [the exploration skill](docs/skill.md).
 ## Develop
 
 You need [uv](https://docs.astral.sh/uv/) and, for the viewer, Node 22.
+The repository uses SHA-256 object names, so cloning it needs Git 2.29 or newer, and some Git tools cannot open it yet.
+To contribute, see [CONTRIBUTING.md](CONTRIBUTING.md); to report a security problem, [SECURITY.md](SECURITY.md).
 
 ```powershell
 uv sync
