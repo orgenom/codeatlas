@@ -276,7 +276,7 @@ export const sorter: NodeShape = {
   build(p, ctx) {
     const s = num(p, "size", 1);
     const spokes = Math.max(3, Math.round(num(p, "spokes", 6)));
-    const speed = num(p, "speed", 1);
+    const speed = num(p, "speed", 0);
     const color = str(p, "color", "#888888");
     const bottom = -s * 0.18;
     const out = group(halo(new THREE.CylinderGeometry(s * 0.9, s * 0.9, s * 0.36, 32), p) ?? new THREE.Group());
@@ -307,9 +307,11 @@ export const sorter: NodeShape = {
     }
     trays.add(mesh(boxes(tray), own(p, ctx, mixHex(color, "#ffffff", 0.3), 0.6)));
     out.add(trays);
-    out.userData.tick = (time: number) => {
-      trays.rotation.y = -time * speed * 0.6;
-    };
+    // Still unless something measured how fast it dispatches (live data sets `speed`).
+    if (speed > 0)
+      out.userData.tick = (time: number) => {
+        trays.rotation.y = -time * speed * 0.6;
+      };
     return out;
   },
 };

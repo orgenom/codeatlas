@@ -11,7 +11,8 @@
 // visit is the expensive one, going back to a level already seen is cached),
 // or when the frame costs what a big map must never cost: more than 200 draw
 // calls or objects, more than 6 ms of the viewer's own work per frame while
-// turning, a slow click, or any frame drawn while nothing changes. The limits
+// turning, a slow click, or any frame drawn while nothing changes (with motion off, and with motion on
+// and no live data: nothing may loop for ever without live data). The limits
 // are in the list near the end of this file.
 // For a synthetic atlas of a given size: `npm run bench:atlas -- 460 out.atlas.json`
 // (about 500 entities). `npm run bench` measures the same layout and routing in
@@ -94,6 +95,14 @@ try {
     out.geometries = info.memory.geometries;
     out.rendersPerSecondIdle = scene.stats ? await (async () => { const a = scene.stats().renders; await new Promise((r) => setTimeout(r, 2000)); return (scene.stats().renders - a) / 2; })() : "n/a";
     out.fpsIdle = Math.round(await frames(2000));
+    // With motion on but no live data, nothing may loop for ever (only short one-shot motion is allowed), so once
+    // what was opened has settled a still scene draws nothing either. Catches an endless animation coming back.
+    await new Promise((r) => setTimeout(r, 1500));
+    if (scene.stats) {
+      const a = scene.stats().renders;
+      await new Promise((r) => setTimeout(r, 1000));
+      out.rendersPerSecondStillMotionOn = scene.stats().renders - a;
+    }
     // With looping animations off, a still scene should draw nothing at all.
     d.store.set({ motion: false });
     await new Promise((r) => setTimeout(r, 600));
@@ -162,6 +171,7 @@ try {
       ["msPerSelect", result.entities >= 1500 ? 120 : 60, "ms for a click to take effect"],
       ["msPerPointerMove", 2, "ms per pointer move"],
       ["rendersPerSecondStill", 0, "frames a second drawn while nothing changes"],
+      ["rendersPerSecondStillMotionOn", 0, "frames a second drawn while nothing changes, with motion on and no live data"],
     ];
     for (const [name, limit, what] of limits) {
       if (typeof result[name] !== "number" || result[name] <= limit) continue;

@@ -2,6 +2,7 @@
 // (see view/compose.ts) and keeps three.js objects in step with them, building
 // only what changed and easing everything else into place.
 import { beatOf, type LiveBeat } from "../live/beats";
+import { loopsAlone } from "./still";
 import * as THREE from "three";
 import { CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js";
 import { pace } from "../story/pace";
@@ -1669,10 +1670,8 @@ export class SceneView {
       if (!box) continue;
       const y = this.mode === "ground" ? box.position.y - box.size[1] / 2 + 0.04 : box.position.y;
       record.root.position.set(box.position.x - box.size[0] / 2 - 0.3, y, box.position.z);
-      record.chevrons.forEach((mesh, i) => {
-        const wave = this.motion && !this.quiet ? 0.45 + 0.55 * Math.max(0, Math.sin(t * 3.2 - i * 0.9)) : 0.9;
-        (mesh.material as THREE.MeshBasicMaterial).opacity = record.glass ? 0.12 : record.primary ? wave : 0.4;
-      });
+      // Still: an entry point is a fact, but no rate is known for it, so nothing waves (no endless motion without live data).
+      for (const mesh of record.chevrons) (mesh.material as THREE.MeshBasicMaterial).opacity = record.glass ? 0.12 : record.primary ? 0.9 : 0.4;
     }
   }
 
@@ -2793,7 +2792,7 @@ export class SceneView {
     // Ease things towards where the layout put them.
     let moving = Boolean(this.drag);
     const calm = this.motion && !this.quiet;
-    let animated = this.motion && (Boolean(this.markerState) || this.clock.getElapsedTime() < this.revealUntil + 0.1 || this.overlays.some((o) => o.active) || (calm && (this.marks.moving || [...this.starts.values()].some((s) => s.primary && !s.glass))));
+    let animated = this.motion && (Boolean(this.markerState) || this.clock.getElapsedTime() < this.revealUntil + 0.1 || this.overlays.some((o) => o.active) || (calm && this.marks.moving));
     // Only what is still on its way is visited, however much the scene holds.
     if (!this.drag) {
       for (const record of this.unsettled) {
@@ -2810,7 +2809,7 @@ export class SceneView {
     // A part that moves only with live traffic keeps the scene drawing only while calls land on it.
     if (calm && !animated) for (const record of this.lively) {
       const tick = record.tick as { liveOnly?: boolean; busy?: () => boolean } | undefined;
-      if (!record.glass && (!tick?.liveOnly || tick.busy?.() || beatOf(record.key.slice(2), performance.now() / 1000))) { animated = true; break; }
+      if (!record.glass && (!tick || loopsAlone(tick) || tick.busy?.() || beatOf(record.key.slice(2), performance.now() / 1000))) { animated = true; break; }
     }
 
     let cameraMoved = false;

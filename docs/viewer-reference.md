@@ -96,7 +96,7 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | `states` | Lifecycle states | number |  | How many states the thing this looks after can be in. |
 | `inheritance` | Inheritance depth | number | levels | How many `extends` links lie between this and the top of its hierarchy. |
 | `coupled` | Change coupling | number |  | How many other things this keeps changing together with. Needs a history overlay. |
-| `owner` | Team | category |  | The team that looks after most of it, from CODEOWNERS and the team file. |
+| `owner` | Team | category |  | The team that looks after most of it, from CODEOWNERS and the team file. A container no one is named for takes the team with the largest share of what is inside it. |
 | `stage` | Stage | category |  | Experimental, production or deprecated, as the team file or the code says. |
 | `sensitivity` | Sensitive data | category |  | The most sensitive data it or anything inside it handles: secrets, payments, personal data... |
 
