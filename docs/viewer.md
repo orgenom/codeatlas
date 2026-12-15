@@ -38,6 +38,7 @@ These address options are for putting a published map on another site:
 |---|---|
 | `?embed=1` | The map alone, for a frame on another page: no bottom bar, breadcrumb or overview map. Dragging, zooming, cards, the details panel and a flow's strip stay. The depth control (− and + or the level buttons, as in the bar) stands in the top-left corner, and the layout switch (Circuit, Factory, and any layout a plugin adds) in the top-right. A **Full screen ↗** link above the switch opens the same view in a new tab (`&full=0` leaves it out, for a page that has its own). |
 | `?embed=1&stories=page` | The page around the frame draws the stories itself, beside the frame, and the map plays them as the full viewer does. The Stories dock stays out of the frame. The frame tells the page its stories and where the reader is, and takes play, pause, next, back, a chapter and close from it, with `postMessage` (see [Stories on the page](#stories-on-the-page)). |
+| `?ui=<stylesheet>` | The page that frames or links to the viewer dresses its panels, cards, buttons and labels in its own look (see [A page's own look](#a-pages-own-look)). The stylesheet must be on the viewer's own origin. The **Full screen ↗** link keeps it. Works with or without `embed=1`. |
 | `?reveal=1` | The map opens on the closed system and unfolds it a level at a time down to the deepest level, in about 3 s, while the camera flies in from straight above (view/reveal.ts). Each step's share of the time follows how many parts it adds, and a level that adds none goes with the one before. The first press, scroll or key ends it on the deepest level and leaves the camera where it is; anything else that changes the view (a story the page starts, the depth control) ends it there and then. Left out when the link already points somewhere (`open`, `sel`, `flow`, ...) or the reader asked for reduced motion. Works with or without `embed=1`. |
 | `?site=<address>` | Reads `site.json` from that address (same origin only) instead of beside `index.html`, with the atlas, vocabulary and layout it names read relative to it. One copy of the viewer can then open many published atlases, each folder holding only its `site.json`, `vocab.json` and `atlas/`. |
 
@@ -210,6 +211,25 @@ An embed opened with `?embed=1&stories=page` leaves the Stories dock out and let
 | Page | `{target: "codeatlas", type: "depth", level}` / `{..., type: "layout", layout}` | Open the map to a level (from 0), or switch to a layout named in `view`. |
 
 The order, the chapters and the blueprint are pure functions in `viewer/src/story/model.ts` (`sequence` with `fold`, `blueprint`, `componentOf`, `playSeconds`), and the dock is `viewer/src/story/dock.ts`. How a story moves is eleven knobs in `viewer/src/story/motion.ts` (`MOTION`, the `story` knobs in `debug().knobs`): the camera, what travels, the route, the landing, the names, the spotlight, stops inside a closed part, the beat, moments, chapter starts and the opening view. They play with `PICKED` (Chris's picks, story motion round 19); `TODAY` brings back how stories moved before, and each knob has the other options the tuner page offered. A story's place is not yet saved in the address bar.
+
+## A page's own look
+
+Every panel, card, button, tab and label reads a small set of **UI tokens**, declared at the top of ui/style.css; nothing in the UI reads the scene's colours directly. Unset, each token follows the atlas's theme, which is CodeAtlas's own look. A page that frames the viewer (or links to it full screen) can restyle all of it by naming its own stylesheet in the address, `?ui=/static/my-look.css` (ui/pageTheme.ts). The viewer adds that sheet after its own, marks `<html>` with `ui-page-theme`, and waits for it (at most 1.5 s) before drawing, so the first frame is already in the page's look. Only a page that asks gets it: a frame on any other site keeps the viewer's look. The sheet must be on the viewer's own origin, so a link cannot pull in a stranger's styles.
+
+| Token | Set on | What it is | Default |
+|---|---|---|---|
+| `--ui-font` | `:root` | Body text | system UI face |
+| `--ui-mono` | `:root` | Numbers, commands, code | system monospace |
+| `--ui-display` | `:root` | A panel's or card's name | `--ui-font` |
+| `--ui-label-font`, `--ui-label-case`, `--ui-label-spacing` | `:root` | Small labels: tab names, section heads, tile labels, note tags | body face, as written |
+| `--ui-round` | `:root` | Every rounded corner is its size times this; `0` squares them all (dots stay round) | `1` |
+| `--ui-shadow` | `:root` | The shadow under cards, panels and menus | soft dark shadow |
+| `--ui-ink`, `--ui-muted` | `#app` | Text, quiet text | the theme's `ink`, `muted` |
+| `--ui-panel`, `--ui-border` | `#app` | A surface's fill and edge | the theme's panel colours |
+| `--ui-accent`, `--ui-accent-ink` | `#app` | Focus, the picked thing, links, filled buttons; text on the accent | the theme's `accent-1`; the background |
+| `--ui-bg` | `#app` | Behind surfaces | the theme's background |
+
+The colour tokens are set on `#app` because their defaults follow the atlas's theme, which the app writes there; write `html.ui-page-theme #app { ... }` in the page's sheet so it wins. A sheet may restyle anything else too (the viewer is a separate document inside a frame, so declare any web fonts in it again); prefix such rules with `html.ui-page-theme` so they outrank the viewer's own, and keep them few, since class names can change between versions. The scene itself (shapes, prints on boards, the backdrop) never reads the UI tokens.
 
 ## Team
 

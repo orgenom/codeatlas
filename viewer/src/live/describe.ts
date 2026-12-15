@@ -432,7 +432,7 @@ panelSections.register(
       n && n.count > 0 && signal("Calls", liveSeries(api, id, (x) => x.rate), fmtRate(n.rate)),
       n && n.count > 0 && signal("Failing", liveSeries(api, id, (x) => (x.count ? x.errors * 100 : null)), fmtShare(n.errors), n.errors > (live.shown.error_threshold ?? 0.01) ? "var(--bad)" : "var(--good)"),
       n?.p95 != null && signal("Slowest 5%", liveSeries(api, id, (x) => x.p95), fmtMs(n.p95), "var(--accent-2)"),
-      n && signal("Log lines", liveSeries(api, id, (x) => x.logs[0] + x.logs[1] + x.logs[2]), `${logCount}${n.logs[2] ? `, ${n.logs[2]} errors` : ""}`, "var(--muted)"),
+      n && signal("Log lines", liveSeries(api, id, (x) => x.logs[0] + x.logs[1] + x.logs[2]), `${logCount}${n.logs[2] ? `, ${n.logs[2]} errors` : ""}`, "var(--ui-muted)"),
       h("p", { class: "hint" }, [inside.size > 1 && !own(live.shown, id, live.window) ? "Summed over what is inside. " : "", how ? `Placed by ${how}. ` : "", `Values now are over the last ${windowWords()}.`]),
       gauges,
       issues && h("h4", {}, "Errors"),
