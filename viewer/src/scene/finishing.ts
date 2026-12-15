@@ -27,6 +27,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { LOOK, plainDraw, type Look } from "./look";
 import { room } from "../shapes/surfaces";
 import { mixHex, type Theme } from "../style/themes";
+import { exempt } from "./dataref";
 
 /** An outline drawn where depth jumps: the silhouette of every shape against what is behind it. */
 const OutlineShader = {
@@ -395,6 +396,7 @@ export class Finishing {
       const material = new THREE.MeshBasicMaterial({ map: this.blob(), transparent: true, opacity: this.theme?.dark === false ? 0.45 : 0.75, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
       this.blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), material, Math.max(64, Math.ceil(footprints.length * 1.25)));
       this.blobs.name = "look-contact-shadows";
+      exempt(this.blobs, "shadow");
       this.blobs.raycast = () => {};
       this.blobs.frustumCulled = false;
       this.blobs.renderOrder = 1;
