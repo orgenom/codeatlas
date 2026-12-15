@@ -331,11 +331,12 @@ export function installRealtime(show: () => ReadonlySet<string>): void {
 
 // -- live numbers as facets, so they can colour, size and filter the map like any other fact ---
 
-const liveFacet = (label: string, unit: string | undefined, meaning: string, read: (n: NonNullable<ReturnType<typeof rolled>>) => number | null) => ({
+const liveFacet = (label: string, unit: string | undefined, meaning: string, read: (n: NonNullable<ReturnType<typeof rolled>>) => number | null, better?: "low") => ({
   label,
   kind: "number" as const,
   unit,
   meaning,
+  better,
   value: (entity: { id: string }, world: World) => {
     const state = live.shown;
     if (!state) return null;
@@ -345,15 +346,16 @@ const liveFacet = (label: string, unit: string | undefined, meaning: string, rea
 });
 
 facets.register("live_rate", liveFacet("Live requests", "a second", "Requests arriving here, from live data.", (n) => Math.round(n.rate * 1000) / 1000));
-facets.register("live_errors", liveFacet("Live errors", "%", "Share of requests here that fail, from live data.", (n) => (n.count ? Math.round(n.errors * 1000) / 10 : null)));
-facets.register("live_p95", liveFacet("Live slowest 5%", "ms", "95th percentile time spent here, from live data.", (n) => n.p95));
+facets.register("live_errors", liveFacet("Live errors", "%", "Share of requests here that fail, from live data.", (n) => (n.count ? Math.round(n.errors * 1000) / 10 : null), "low"));
+facets.register("live_p95", liveFacet("Live slowest 5%", "ms", "95th percentile time spent here, from live data.", (n) => n.p95, "low"));
 facets.register("live_logs", liveFacet("Live log lines", "lines", "Log lines placed here, from live data.", (n) => n.logs[0] + n.logs[1] + n.logs[2]));
-facets.register("live_warnings", liveFacet("Live warnings", "lines", "Warning and error log lines placed here.", (n) => n.logs[1] + n.logs[2]));
+facets.register("live_warnings", liveFacet("Live warnings", "lines", "Warning and error log lines placed here.", (n) => n.logs[1] + n.logs[2], "low"));
 facets.register("live_level", {
   label: "Live level",
   kind: "number",
   unit: "%",
   meaning: "How full: used over limit, from live gauges.",
+  better: "low",
   value: (entity, world) => {
     const state = live.shown;
     if (!state) return null;

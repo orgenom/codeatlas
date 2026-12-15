@@ -83,10 +83,11 @@ export function counts(world: World): Map<string, Counts> {
   return value;
 }
 
-const count = (label: string, meaning: string, read: (c: Counts) => number): Facet => ({
+const count = (label: string, meaning: string, read: (c: Counts) => number, better?: "low" | "high"): Facet => ({
   label,
   kind: "number",
   meaning,
+  better,
   value: (entity, world) => read(counts(world).get(entity.id)!),
 });
 
@@ -101,13 +102,13 @@ facets.register("source", {
     return id ? (world.source(e.doc, id)?.name ?? id) : null;
   },
 });
-facets.register("notes", count("Notes", "How much is explained here.", (c) => c.notes));
-facets.register("risks", count("Risks", "Known traps noted here.", (c) => c.byAspect.get("risk") ?? 0));
+facets.register("notes", count("Notes", "How much is explained here.", (c) => c.notes, "high"));
+facets.register("risks", count("Risks", "Known traps noted here.", (c) => c.byAspect.get("risk") ?? 0, "low"));
 facets.register("rules", count("Rules", "Constraints a reader must not break.", (c) => c.byAspect.get("rule") ?? 0));
 facets.register("fan_in", count("Links in", "How much depends on this.", (c) => c.fanIn));
 facets.register("fan_out", count("Links out", "How much this depends on.", (c) => c.fanOut));
 facets.register("flows", count("Flows", "How many flows pass through.", (c) => c.flows));
-facets.register("evidence", count("Source pointers", "How much of this is backed by cited code.", (c) => c.evidence));
+facets.register("evidence", count("Source pointers", "How much of this is backed by cited code.", (c) => c.evidence, "high"));
 facets.register("children", {
   label: "Things inside",
   kind: "number",

@@ -97,6 +97,7 @@ facets.register("cycle", {
   kind: "number",
   unit: "things",
   meaning: "How many things are in a dependency loop with this one. 0 means none.",
+  better: "low",
   value: (e, world) => health(world).cycleSize.get(e.id) ?? 0,
 });
 
@@ -104,6 +105,7 @@ facets.register("findings", {
   label: "Health findings",
   kind: "number",
   meaning: "Loops, wrong-way links and broken rules that touch this or anything inside it.",
+  better: "low",
   value(e, world) {
     const inside = new Set([e.id, ...world.descendants(e.id)]);
     return health(world).findings.filter((f) => f.entities.some((id) => inside.has(id))).length;
@@ -114,6 +116,7 @@ facets.register("tests", {
   label: "Tests",
   kind: "number",
   meaning: "How many `verifies` links point at this or anything inside it. 0 means nothing recorded checks it.",
+  better: "high",
   value(e, world) {
     const inside = new Set([e.id, ...world.descendants(e.id)]);
     return world.relationships.filter((r) => r.raw.kind === "verifies" && inside.has(r.to)).length;
@@ -132,6 +135,7 @@ facets.register("inheritance", {
   kind: "number",
   unit: "levels",
   meaning: "How many `extends` links lie between this and the top of its hierarchy.",
+  better: "low",
   value(e, world) {
     let depth = 0;
     const seen = new Set([e.id]);
@@ -148,6 +152,7 @@ facets.register("coupled", {
   label: "Change coupling",
   kind: "number",
   meaning: "How many other things this keeps changing together with. Needs a history overlay.",
+  better: "low",
   value(e, world) {
     if (!world.couplings.length) return null;
     const inside = new Set([e.id, ...world.descendants(e.id)]);
