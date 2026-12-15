@@ -51,11 +51,51 @@ viewer): `codeatlas live demo my.atlas.json --send http://localhost:4318`.
 | Red ring | share of failed requests over the threshold | span status, error events |
 | Issue mark | a grouped error, with its count and link | Sentry, error events, tracebacks in logs |
 | Spark | a log line, warnings and errors coloured | log records |
-| Tank | how full: used against limit. A drum shows it in its own tank; other shapes get a glass tank beside them | gauges (`db.used` and `db.limit`, or the `capacity` in the live file) |
-| Port lights, ribbon glow | an outside service's lights (orb) and a way in's ribbon (gate) blink at the calls a second reaching them | spans placed on them |
+| Tank | how full: used against limit. A drum, or a circuit memory carrier's capacitor, shows it in its own tank; other shapes get a glass tank beside them | gauges (`db.used` and `db.limit`, `redis.memory.used` and `redis.maxmemory`, or the `capacity` in the live file) |
+| Port lights, ribbon glow | an outside service's lights (orb, circuit jack) and a way in's ribbon (gate, circuit header) blink at the calls a second reaching them. On a circuit each **port** blinks for its own endpoint and each **wire** of a header glows for its own lane, red when that one fails | spans placed on them, by their route or endpoint (see [Parts of a thing](#parts-of-a-thing)) |
+| Chip faces on memory | one chip per table: it flashes cool for reads, warm for writes, red when failing | client spans placed on the table, with `db.operation.name` or `messaging.operation.type` |
+| Contact fingers on memory | the connection pool: one finger lit per eighth in use, yellow from 75%, red from 90% | `db.client.connection.count` (state `used`, `idle`) and `db.client.connection.max` |
+| Plug collars on a jack | an AI service's tokens a second: brighter as it spends more | `gen_ai.usage.input_tokens` and `.output_tokens` on spans |
+| LED flash, crystal beat, lighthouse pulse, turntable | an entry point's runs, a coordinator's dispatches, at the rate requests reach them. Still when nothing is measured | spans placed on them |
+| Small lights | a function's dot (smd), a person's story rings (standee), a file bundle's window lines (rom), a closed repository's chips (module) flash once per call | spans placed on them |
+| Short stripe on a chip | a chip failing more than the threshold: its stripe shortens and turns yellow, then red | span status |
 | Floor gauge | any number a backend gives a thing | Prometheus `queries`, metrics |
 
-Shapes with a gauge of their own take live numbers as params (drum `monitored` and `fill`, orb and gate `rate`), through the look feed in `viewer/src/live/layer.ts`; `viewer/src/view/feeds.ts` is the registry any other data source can use the same way. Values move in steps (5% for a level, whole calls a second for a rate), so a shape is rebuilt only when its number really changes.
+Shapes with a gauge of their own take live numbers as params (drum and memory `monitored`, `fill` and `pool`; orb, gate, jack, header, smd, standee, rom and module `rate`; beacon and LED `pulse_rate`; hub and crystal `speed`; header, jack and memory `activity`; jack `tokens`), through the look feed in `viewer/src/live/layer.ts` (`OWN_GAUGE` names which shape takes what). The feed runs after the layout's skin, so it sees the shape really drawn: a circuit's memory, jack and header as much as a factory's drum, orb and gate. `viewer/src/view/feeds.ts` is the registry any other data source can use the same way. Values move in steps (5% for a level, whole calls a second for a rate), so a shape is rebuilt only when its number really changes.
+
+### Parts of a thing
+
+The server also counts each thing's requests by the way in they used, and
+whether they wrote, and sends them as `parts` (`{key: [count, errors, writes]}`
+per window, at most 16 keys and `*` for the rest). The key is, first found:
+`rpc.service/rpc.method`, `gen_ai.operation.name`, `http.route`,
+`url.template`, `db.collection.name`, `messaging.destination.name`, and for a
+client call the first step of its URL's path (`/v1`). A call writes when its
+`db.operation.name` (or a database span's name) starts with INSERT, UPDATE,
+DELETE, SET and the like, or its `messaging.operation.type` is `publish` or
+`send`.
+
+The page turns parts into one `activity` string per shape (`shapes/activity.ts`:
+`"2,0.5w,0,4!"` is one token per lane, port or chip, `w` for mostly writes, `!`
+for failing):
+
+- **A header's lanes** come from the routes the atlas lists for it
+  (`runtime.routes`): the step of the path after what every route shares names
+  the lane, so `/api/cart` and `/api/products/{id}` are two lanes. The atlas
+  needs no lane names, and `lanes` defaults to how many there are. A call is
+  put in the lane of its route. Without routes, the keys are dealt to the
+  lanes in name order.
+- **A jack's ports** take the endpoints it was called on, dealt in name order,
+  so each endpoint keeps its port.
+- **A memory carrier's chips** are its tables, in the atlas's order. A store
+  that lists no tables deals the collections its calls named to its chips; a
+  table drawn as one stick lights all of its chips together.
+
+Stores send a few more numbers when their gauges say them, shown on the part's
+card and in the panel: `pool` (connections in use, of the most), `backlog`
+(messages waiting: `kafka.consumer_group.lag_sum` from the Collector's Kafka
+receiver), `hit_ratio` (`redis.keyspace.hits` against misses), and `tokens`
+for an AI service.
 
 A closed box stands for everything inside it. It counts what arrives from
 outside, so a request that passes through three of its parts is counted once,
@@ -89,6 +129,7 @@ ladder that matches; the rung is kept as its confidence.
 | Route | 0.85 | `http.route` or a span named `GET /todos/{id}`, against runtime hints |
 | Other attribute hint | 0.8 | any attribute named in an entity's hints |
 | Logger | 0.75 | the logger name, against runtime hints |
+| Peer | 0.7 | a client or producer span whose `server.address` (or `net.peer.name`, `peer.service`, the URL's host) matches an outside service's `runtime.hosts`, or whose `peer.service` is an outside service's name. Without it, a call to Stripe or an AI model lands on the service that made it |
 | Store | 0.7 | a client or producer span that names a system (`db.system.name`, `messaging.system`) lands on the datastore, table, queue or topic whose name, id or `tech` says it (`redis` also finds `valkey`). A destination, table or database name picks the part inside. Two stores of one system are told apart by which one the calling service is linked to |
 | Span name glob | 0.6 | runtime hints `spans` |
 | Service | 0.4 | `service.name`: lands on the whole service, coarse |
@@ -108,14 +149,21 @@ Each entity may carry a `runtime` object (see [atlas-format.md](atlas-format.md)
   "loggers": ["app.store"],
   "functions": ["app.store.Store"],
   "spans": ["db.*"],
-  "attributes": {"messaging.destination.name": "reminders"}
+  "attributes": {"messaging.destination.name": "reminders"},
+  "hosts": ["api.mailgun.net", "*.stripe.com"]
 }
 ```
+
+`hosts` is for an outside service: the hosts it answers on, as globs.
 
 They describe the code, so they belong in the atlas, and the exploration skill
 writes them. `codeatlas live hints my.atlas.json --write` reads logger, route
 and span names straight from the sources (Python, C#, JavaScript, Go, Java) and
-adds the ones it finds to the entities whose files they sit in.
+adds the ones it finds to the entities whose files they sit in. It also reads
+quoted `https://` URLs in code and config, and gives each host to the outside
+service whose name the host carries (`api.openai.com` to "OpenAI"), else to
+the only outside service the code holding the URL links to. Documentation and
+schema hosts (`github.com`, `w3.org`, `example.com` ...) are skipped.
 
 ### The live file
 
@@ -267,8 +315,21 @@ A few things the first guess reads from the atlas rather than assuming:
 | `spikes` | `every` seconds (0 for none), `length` seconds, `factor`: a burst at the end of each period. Under a spike, times stretch and a few more calls fail, as a real system queues |
 | `flows` | per flow: `share` (how often it runs, 0 for never) and `error_rate` |
 | `stations` | per thing: `ms` (typical time), `error_rate`, and `bytes` (what one call there carries; guessed from the kind of thing when left out) |
-| `stores` | per datastore: `used` (0 to 1), `limit` in bytes, `growth` (share of the limit an hour) |
+| `stores` | per datastore: `used` (0 to 1), `limit` in bytes, `growth` (share of the limit an hour), `pool` (most connections, 20 when left out) |
 | `seed` | the same traffic every run |
+
+Each simulated call says what it used, as real instrumentation would, so the
+small parts light up too: a way in's call names one of its `runtime.routes`
+(earlier ones more often), a call to a store reads or writes by the link it
+came along (`writes` writes, `reads` and `consumes` read, others write about
+one time in three), a call to an outside service names a host (its first
+`runtime.hosts`, else `<name>.example.com`) and an endpoint per link into it,
+and an AI service (a word such as `llm`, `openai` or `ai` in its id, name,
+`tech` or tags) spends tokens. Calls to stores and outside services are placed
+on them directly, not by the code file they cite. Each store sends a
+connection pool that fills with load, an in-memory store its cache hits and
+misses, and a broker (Kafka, RabbitMQ, a queue or topic) a backlog that grows
+under load and drains when it falls.
 
 **Tuning while it runs.** The Live bar's **Traffic** button opens sliders for
 load, errors, latency, the daily wave, spike size and how often spikes come,

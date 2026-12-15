@@ -33,14 +33,15 @@ Any failure leaves the window open with a plain message, until a key is pressed.
 ## The release zip
 
 `.github/workflows/release.yml` builds `CodeAtlas-windows.zip` on every `v*` tag:
-the wheel, `CodeAtlas.cmd` and `READ ME FIRST.txt`, side by side at the top of
-the zip, so Windows' "Extract All" makes one folder holding all three. To make
-it by hand:
+the wheel, `CodeAtlas.cmd`, `READ ME FIRST.txt`, `LICENSE` and
+`THIRD_PARTY_LICENSES.txt` (the licences of what the viewer bundles), side by
+side at the top of the zip, so Windows' "Extract All" makes one folder holding
+them all. To make it by hand:
 
 ```
 cd viewer && npm ci && npm run build && cd ..
 uv build
-zip -j dist/CodeAtlas-windows.zip dist/*.whl launch/CodeAtlas.cmd "launch/READ ME FIRST.txt"
+zip -j dist/CodeAtlas-windows.zip dist/*.whl launch/CodeAtlas.cmd "launch/READ ME FIRST.txt" LICENSE viewer/dist/THIRD_PARTY_LICENSES.txt
 ```
 
 ## Editing CodeAtlas.cmd

@@ -1,6 +1,7 @@
 // The scene stage: the only part of the viewer that draws. It is handed frames
 // (see view/compose.ts) and keeps three.js objects in step with them, building
 // only what changed and easing everything else into place.
+import { beatOf, type LiveBeat } from "../live/beats";
 import * as THREE from "three";
 import { CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js";
 import { pace } from "../story/pace";
@@ -31,6 +32,8 @@ import { InstanceStore, joinParts, partsOf, stillParts, type Parts } from "./ins
 import { FloorGrid } from "./floorGrid";
 import { readGraphics, type Graphics } from "./graphics";
 import { ProgramKeeper } from "./programs";
+import { Finishing } from "./finishing";
+import { LOOK } from "./look";
 import { PathLine } from "./pathline";
 import { PinLayer, type Pin } from "./pins";
 import { seat } from "./pinSlots";
@@ -152,7 +155,8 @@ interface NodeRecord {
   /** False for the `none` animation, so a still scene can stop drawing. */
   animated: boolean;
   speed: number;
-  tick?: (t: number) => void;
+  /** A self-moving shape's own motion; `live` when calls land on it (live/beats.ts). */
+  tick?: (t: number, live?: LiveBeat | null) => void;
   /** True when a self-moving shape's still pieces are drawn as copies beside its own objects. */
   still?: boolean;
   pin: Pin;
@@ -599,10 +603,8 @@ export class SceneView {
 
     this.setCamera(options.camera ?? "map");
 
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x334466, 1.15));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.5);
-    sun.position.set(6, 12, 8);
-    this.scene.add(sun, this.backLayer, this.edgeLayer, this.store.object, this.nodeLayer, this.startLayer, this.marks.object, this.extras.object, this.selectionBox, this.hoverBox, this.routeLight, ...this.routeEnds, this.relatedBoxes, this.litBox, this.routeLine, this.routeHead, this.marker, this.landRing);
+    this.finishing = new Finishing(this.renderer, this.scene, this.camera);
+    this.scene.add(this.backLayer, this.edgeLayer, this.store.object, this.nodeLayer, this.startLayer, this.marks.object, this.extras.object, this.selectionBox, this.hoverBox, this.routeLight, ...this.routeEnds, this.relatedBoxes, this.litBox, this.routeLine, this.routeHead, this.marker, this.landRing);
     this.selectionBox.visible = this.hoverBox.visible = this.litBox.visible = this.marker.visible = this.routeLine.visible = this.routeHead.visible = this.landRing.visible = false;
     this.landRing.renderOrder = 8;
     this.routeLine.renderOrder = this.routeHead.renderOrder = 8;
@@ -711,7 +713,19 @@ export class SceneView {
 
   private startingRatio(): number {
     const device = window.devicePixelRatio || 1;
-    return this.quality === "fast" ? Math.min(1, device) : Math.min(2, device);
+    // `aa: super` draws more pixels than the screen has, up to twice, and lets the browser shrink them.
+    const extra = Finishing.supersample();
+    return this.quality === "fast" ? Math.min(1, device) : Math.min(Math.max(2, device), device * extra);
+  }
+
+  /**
+   * The look knobs changed (scene/look.ts): lights, tone, shadows, passes, and every shape's materials are made
+   * again. The layout and the camera stay as they are.
+   */
+  restyle(): void {
+    this.setPixelRatio(this.startingRatio());
+    this.applyTheme();
+    this.rebuildAll();
   }
 
   setQuality(quality: Quality): void {
@@ -726,6 +740,8 @@ export class SceneView {
     this.renderer.setPixelRatio(ratio);
     this.resize();
   }
+
+  readonly finishing: Finishing;
 
   /**
    * In `auto`, a run of slow frames while the picture is moving trades
@@ -769,7 +785,9 @@ export class SceneView {
 
   private applyTheme(): void {
     const { theme } = this;
-    this.scene.background = new THREE.Color(theme.background);
+    this.finishing.apply(theme, this.mode);
+    this.shapeKey = ""; // Shadows and the mat find the map again on the next frame.
+    document.body.dataset.lookUi = LOOK.ui;
     this.haze = this.mode === "space" ? 0.009 : 0.004;
     this.scene.fog = new THREE.FogExp2(theme.background, this.haze);
     this.glass = buildContext(theme, this.mode).finish("glass", theme.glass, 1);
@@ -1157,7 +1175,7 @@ export class SceneView {
     const key = `n:${node.id}`;
     const ref: Pick = { type: "entity", id: node.id, part: "body" };
     const animation = String(params.animation ?? "none");
-    const tick = template.fresh ? (template.source.userData.tick as ((t: number) => void) | undefined) : undefined;
+    const tick = template.fresh ? (template.source.userData.tick as ((t: number, live?: LiveBeat | null) => void) | undefined) : undefined;
     const animated = (animation !== "none" && animations.has(animation)) || Boolean(tick);
     let root: THREE.Group | null = null;
     let inner: THREE.Object3D | null = null;
@@ -2470,6 +2488,7 @@ export class SceneView {
     const { clientWidth: w, clientHeight: h } = this.host;
     if (!w || !h) return;
     this.renderer.setSize(w, h);
+    this.finishing.setSize(w, h, this.pixelRatio);
     this.labels.setSize(w, h);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
@@ -2699,6 +2718,7 @@ export class SceneView {
   private scratchA = new THREE.Vector3();
   private scratchB = new THREE.Vector3();
   private pinsDue = false;
+  private shapeKey = "";
 
   /**
    * One turn of the loop. It runs every display frame but only draws when
@@ -2787,7 +2807,11 @@ export class SceneView {
         moving = true;
       }
     }
-    if (calm && !animated) for (const record of this.lively) if (!record.glass) { animated = true; break; }
+    // A part that moves only with live traffic keeps the scene drawing only while calls land on it.
+    if (calm && !animated) for (const record of this.lively) {
+      const tick = record.tick as { liveOnly?: boolean; busy?: () => boolean } | undefined;
+      if (!record.glass && (!tick?.liveOnly || tick.busy?.() || beatOf(record.key.slice(2), performance.now() / 1000))) { animated = true; break; }
+    }
 
     let cameraMoved = false;
     if (this.cameraMove) {
@@ -2837,10 +2861,12 @@ export class SceneView {
     this.lastAnimated = started;
 
     if (animated && calm) {
+      const now = performance.now() / 1000;
       for (const record of this.lively) {
         if (record.glass) continue;
         record.animate(record.inner!, t * record.speed);
-        record.tick?.(t);
+        // A part that moves with live traffic (two-argument tick) is told how the calls landing on it stand.
+        if (record.tick) record.tick(t, record.tick.length > 1 ? beatOf(record.key.slice(2), now) : undefined);
         if (!record.root || record.still) this.placeNode(record);
       }
     }
@@ -2877,6 +2903,22 @@ export class SceneView {
     this.placeStarts(t);
 
     this.reachFar();
+    // Shadows follow the map, not the camera: they are worked out again only when parts moved, came or went.
+    const shape = `${this.nodes.size}|${this.enclosures.size}|${this.store.copies}|${this.floorStore.copies}`;
+    if (moving || shape !== this.shapeKey) {
+      this.shapeKey = shape;
+      if (this.renderer.shadowMap.enabled || this.finishing.wantsBounds) this.finishing.changed(this.sceneBox());
+      if (this.finishing.wantsFootprints) {
+        // Parts drawn solid stand on something: a soft shadow under each (glass and faint parts cast none).
+        const feet: { x: number; z: number; w: number; d: number; y: number }[] = [];
+        for (const record of this.nodes.values()) {
+          if (record.glass || record.faint) continue;
+          const [w, h, d] = record.size;
+          feet.push({ x: record.position.x, z: record.position.z, w, d, y: record.position.y - h / 2 });
+        }
+        this.finishing.contacts(feet);
+      } else this.finishing.contacts([]);
+    }
     this.store.face(this.camera.position);
     this.extras.place(this.camera.position);
     this.syncDraws();
@@ -2889,7 +2931,7 @@ export class SceneView {
       this.lastFrameAt = 0;
       return;
     }
-    this.renderer.render(this.scene, this.camera);
+    this.finishing.draw();
     this.programs.keep();
     this.counters.drawMs += performance.now() - drawing;
     // Only the labels layers add are walked for (extras). Name pins place themselves.
@@ -3088,7 +3130,7 @@ export class SceneView {
   /** A PNG of the current view. */
   snapshot(): string {
     this.syncDraws();
-    this.renderer.render(this.scene, this.camera);
+    this.finishing.draw();
     return this.renderer.domElement.toDataURL("image/png");
   }
 

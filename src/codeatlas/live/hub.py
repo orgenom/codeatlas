@@ -47,7 +47,22 @@ LEVEL_PAIRS = (
     ("db.used", "db.limit"),
     ("disk.used", "disk.limit"),
     ("size", "capacity"),
+    # The OpenTelemetry Collector's Redis receiver.
+    ("redis.memory.used", "redis.maxmemory"),
 )
+#: A connection pool: connections in use, and the most it may open. Current names first.
+POOL_USED = ("db.client.connection.count.used", "db.client.connections.usage.used")
+POOL_MAX = (
+    "db.client.connection.max",
+    "db.client.connections.max",
+    "db.client.connection.limit",
+)
+POOL_IDLE = ("db.client.connection.count.idle", "db.client.connections.usage.idle")
+#: Messages waiting to be read (the Collector's Kafka receiver), summed over partitions first.
+BACKLOG = ("kafka.consumer_group.lag_sum", "kafka.consumer_group.lag", "messaging.lag", "backlog")
+#: A cache's lookups that found something, and those that did not (both running totals).
+HITS = ("redis.keyspace.hits", "cache.hits")
+MISSES = ("redis.keyspace.misses", "cache.misses")
 
 
 class Ingestor:
@@ -284,9 +299,11 @@ class Ingestor:
                 "configured": True,
             }
         for entry in snap["entities"].values():
-            level = level_of_gauges(entry.get("gauges") or {})
+            gauges = entry.get("gauges") or {}
+            level = level_of_gauges(gauges)
             if level is not None:
                 entry["level"] = level
+            entry.update(store_gauges(gauges))
         for ident, stats in self.stats.items():
             out: dict[str, float] = {}
             for stat, series in stats.items():
@@ -315,6 +332,38 @@ def level_of_gauges(gauges: dict[str, Any]) -> float | None:
             value = float(gauges[name]["value"])
             return round(value / 100 if value > 1.5 else value, 4)
     return None
+
+
+def _gauge(gauges: dict[str, Any], names: tuple[str, ...]) -> float | None:
+    for name in names:
+        if name in gauges:
+            return float(gauges[name]["value"])
+    return None
+
+
+def store_gauges(gauges: dict[str, Any]) -> dict[str, Any]:
+    """What a store's own gauges say beyond how full it is.
+
+    ``pool``: connections in use and the most it may open (in use plus idle when no limit
+    is sent). ``backlog``: messages waiting to be read. ``hit_ratio``: the share of cache
+    lookups that found something, over the cache's life.
+    """
+    out: dict[str, Any] = {}
+    used = _gauge(gauges, POOL_USED)
+    if used is not None:
+        top = _gauge(gauges, POOL_MAX)
+        if not top:
+            idle = _gauge(gauges, POOL_IDLE)
+            top = used + idle if idle is not None else None
+        if top:
+            out["pool"] = [round(used), round(top)]
+    backlog = _gauge(gauges, BACKLOG)
+    if backlog is not None:
+        out["backlog"] = round(backlog)
+    hits, misses = _gauge(gauges, HITS), _gauge(gauges, MISSES)
+    if hits is not None and misses is not None and hits + misses > 0:
+        out["hit_ratio"] = round(hits / (hits + misses), 4)
+    return out
 
 
 class Hub:

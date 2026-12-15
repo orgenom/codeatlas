@@ -31,7 +31,8 @@ FILE_SHARE = 0.35
 HEADERS = (".h", ".hpp", ".hh", ".hxx", ".mojom", ".pyi", ".d.ts")
 ROLES = (
     "core", "interface", "driver", "adapter", "library", "protocol", "storage", "scheduler",
-    "ui", "tooling", "tests", "docs", "glue", "generated", "other",
+    "ui", "tooling", "tests", "docs", "glue", "generated", "config", "schema", "client",
+    "telemetry", "other",
 )  # fmt: skip
 LINK_KINDS = ("depends_on", "calls", "implements", "extends", "notifies", "reads", "writes")
 

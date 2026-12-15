@@ -8,7 +8,7 @@
 :root {
   /* Type: body text, numbers and small labels, and names (a panel's or card's title). */
   --ui-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --ui-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --ui-mono: var(--ui-mono);
   --ui-display: var(--ui-font);
   /* Small labels (tab names, section heads, tile labels, note tags): their face, case and spacing. */
   --ui-label-font: var(--ui-font);
@@ -37,13 +37,13 @@ body {
   --panel-border: rgba(140, 160, 200, 0.22);
   /* UI colours: text, quiet text, a surface's fill and edge, the accent (focus, picked, links), text on
      the accent, and the colour behind surfaces. */
-  --ui-ink: var(--ink);
-  --ui-muted: var(--muted);
-  --ui-panel: var(--panel);
-  --ui-border: var(--panel-border);
+  --ui-ink: var(--ui-ink);
+  --ui-muted: var(--ui-muted);
+  --ui-panel: var(--ui-panel);
+  --ui-border: var(--ui-border);
   --ui-accent: var(--accent-1, #5aa9ff);
-  --ui-accent-ink: var(--bg);
-  --ui-bg: var(--bg);
+  --ui-accent-ink: var(--ui-bg);
+  --ui-bg: var(--ui-bg);
   /* Height of the bottom bar plus its margin. Everything else stands above it. */
   --bar-h: 60px;
   position: fixed;
@@ -2049,7 +2049,7 @@ kbd.menu-key {
   margin-top: -6px;
 }
 
-/* Opening-up study, round 14. The click card's head carries Details as a real button (Chris: "how am I
+/* Opening-up study, round 14. The click card's head carries Details as a real button (a reviewer: "how am I
    supposed to know how to open the Detail"); onward moves sit along its foot. */
 .card .card-head {
   display: flex;
@@ -2389,4 +2389,23 @@ kbd.menu-key {
   font-family: var(--ui-label-font);
   text-transform: var(--ui-label-case);
   letter-spacing: var(--ui-label-spacing);
+}
+/* Look knob `ui: glass` (scene/look.ts): frosted panels. The blur keeps the rule above (no scene name reads
+   through a panel's text) while the map's colour still shows round the edges; a light top edge and a deeper
+   shadow lift the panel off the map. Blur is redrawn by the browser whenever the map under a panel moves.
+   A page's own look (`?ui=`, ui/pageTheme.ts) keeps its panels as it drew them. */
+html:not(.ui-page-theme) body[data-look-ui="glass"] .surface {
+  background: color-mix(in srgb, var(--ui-panel) 68%, transparent);
+  backdrop-filter: blur(16px) saturate(1.35);
+  -webkit-backdrop-filter: blur(16px) saturate(1.35);
+  border-color: color-mix(in srgb, var(--ui-ink) 14%, transparent);
+  border-radius: calc(12px * var(--ui-round));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--ui-ink) 10%, transparent),
+    0 12px 32px rgba(0, 0, 0, 0.34);
+}
+html:not(.ui-page-theme) body[data-look-ui="glass"] .pin {
+  background: color-mix(in srgb, var(--ui-panel) 74%, transparent);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }

@@ -36,7 +36,8 @@ describe("the circuit layout", () => {
     const parts = new Set(["chip", "smd", "memory", "header", "jack", "rom", "module", "crystal", "led", "standee", "glasslid"]);
     for (const level of [1, 2, 9]) {
       const { frame } = frameAt(level);
-      for (const node of frame.nodes) expect(parts.has(node.look.shape), `${node.id} is a ${node.look.shape}`).toBe(true);
+      // `role-*` parts say what a module is for (circuit/role.ts).
+      for (const node of frame.nodes) expect(parts.has(node.look.shape) || node.look.shape.startsWith("role-"), `${node.id} is a ${node.look.shape}`).toBe(true);
       for (const edge of frame.edges) expect(edge.look.shape).toBe("trace");
       for (const e of frame.enclosures.filter((x) => x.type === "entity")) expect(["board", "zone", "chassis"]).toContain(e.look.shape);
     }

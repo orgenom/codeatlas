@@ -15,7 +15,9 @@ from typing import Any
 SIZED = ["repository", "package", "module"]
 #: The tags the default stylesheet gives a meaning to.
 TAGS = {
-    "entry-point": "Work starts here. Drawn as a beacon, named at all times. Needs a flow.",
+    "entry-point": "Work starts here. Drawn as a beacon, named at all times. Needs a flow. Set "
+    "`attrs.trigger` to how work comes in (person, request, timer, event, pipeline, lifecycle, data): "
+    "the circuit draws a button, a switch or a sensor by it.",
     "minor-entry": "Work can start here, and it is not worth a flow: an editor add-on, a "
     "prototype, a one-off script. Drawn as a small beacon. Needs a `when` note.",
     "standalone": "Linked to nothing on purpose. Needs a `why` note saying so.",
@@ -23,6 +25,16 @@ TAGS = {
     "tests": "Test code. Drawn faint.",
     "tooling": "Build and developer tooling. Drawn striped.",
     "ci": "Continuous integration. Drawn striped.",
+    # What a module is for. On the circuit layout each draws as its own part (viewer/src/circuit/role.ts).
+    "role:ui": "A user interface: pages, screens, views. Drawn as a display module, a screen per child.",
+    "role:config": "Settings, configuration, feature flags. Drawn as a row of DIP switches, one per setting.",
+    "role:client": "A client, gateway or adapter to something outside. Drawn as an isolator, a beam per thing "
+    "it talks to.",
+    "role:schema": "Models, schemas, contracts, protocol definitions. Drawn as an array of passive parts.",
+    "role:scheduler": "A loop, scheduler or queue consumer. Drawn as a relay that clicks per run.",
+    "role:telemetry": "Logging, metrics, tracing, health. Drawn as a bar-graph meter.",
+    "role:tests": "Same as `tests`. Drawn as test probes, one per suite.",
+    "role:tooling": "Same as `tooling`. Drawn as a debug pod.",
 }
 
 

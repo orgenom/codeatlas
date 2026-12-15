@@ -299,6 +299,7 @@ def cmd_view(args: argparse.Namespace) -> int:
             demo=args.sim,
             no_sim=args.no_sim,
             otlp_port=args.otlp_port,
+            allowed_hosts=args.allow_host,
         )
     )
 
@@ -312,6 +313,7 @@ def cmd_demo(args: argparse.Namespace) -> int:
         open_browser=not args.no_open,
         live=not args.no_live,
         viewer_dir=Path(args.viewer_dir) if args.viewer_dir else None,
+        allowed_hosts=args.allow_host,
     )
 
 
@@ -319,6 +321,17 @@ def cmd_plugins(args: argparse.Namespace) -> int:
     from .plugins import main
 
     return main(full=args.full, as_json=args.format == "json")
+
+
+def allow_host(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--allow-host",
+        action="append",
+        default=[],
+        metavar="NAME",
+        help="Another name the page may be opened by, such as a forwarded port's host. "
+        "127.0.0.1 and localhost always work; other names get 403.",
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -454,6 +467,7 @@ def register_core(sub: Any, ctx: CliContext) -> None:
         metavar="PORT",
         help="Port for the OTLP receiver (default 4318, 0 for none).",
     )
+    allow_host(w)
     packs(w)
     w.set_defaults(func=cmd_view)
 
@@ -471,6 +485,7 @@ def register_core(sub: Any, ctx: CliContext) -> None:
         help="Where a source's files are, for the source preview. Found in a checkout.",
     )
     dm.add_argument("--viewer-dir", help="Folder holding the built viewer. Found by default.")
+    allow_host(dm)
     dm.set_defaults(func=cmd_demo)
 
     he = sub.add_parser(

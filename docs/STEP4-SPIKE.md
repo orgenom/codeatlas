@@ -283,7 +283,7 @@ Conditions under which I would look at it again. All of them must hold:
 
 ## 7. Next steps
 
-1. **Chris judges the seven variants** in `gallery.html?proposals` and marks each `preferred` or `rejected` in `proposals.json`. Then promote one end to end (I would start with `gate--portal`) to prove the promote path on a real change.
+1. **The maintainer judges the seven variants** in `gallery.html?proposals` and marks each `preferred` or `rejected` in `proposals.json`. Then promote one end to end (I would start with `gate--portal`) to prove the promote path on a real change.
 2. **Fix the two core findings**:
    - draw `drum`'s bands inside its bounds, or widen `bounds`;
    - make `beacon`'s lamp take `ctx.finish`.

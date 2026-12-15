@@ -13,8 +13,11 @@
 // container a bay. A closed container is a shed over a model of its contents.
 // Every choice is a knob in factory/knobs.ts; with the knobs at `TODAY` this
 // draws exactly what the factory drew before (style/factorySkin.ts).
+import { entryLook, roleLook } from "../circuit/role";
+import { TWIN } from "./roles";
 import type { EntityNode, World } from "../atlas/world";
-import { isBoard } from "../circuit/skin";
+import { isBoard, linksOut } from "../circuit/skin";
+import { titleLine } from "../circuit/marking";
 import { packMini } from "../shapes/mini";
 import { shapes, type NodeShape, type Params } from "../shapes/types";
 import { factorySkin as hallSkin, hallModel } from "../style/factorySkin";
@@ -75,7 +78,8 @@ function openLook(look: EntityLook, entity: EntityNode, world: World): Look {
     return { shape: "yard", requested: null, params: { color: "#888888", opacity: 1, label, padding: 1.2, thickness: YARD.thickness } };
   }
   if (isBoard(entity, world) && FACTORY.building === "building") {
-    return { shape: "building", requested: null, params: { color: buildingColor(entity, world), opacity: 1, label, padding: 0.8, thickness: BUILDING.thickness } };
+    const dressed: Params = FACTORY.dressing ? { dressed: true, sign: entity.raw.name, facts: titleLine(entity, world), docks: linksOut(entity, world) } : {};
+    return { shape: "building", requested: null, params: { color: buildingColor(entity, world), opacity: 1, label, padding: 0.8, thickness: BUILDING.thickness, ...dressed } };
   }
   if (entity.raw.kind === "system" || isBoard(entity, world) || FACTORY.floor === "plate") return look.expanded;
   const painted = FACTORY.names === "painted";
@@ -133,10 +137,17 @@ export const factorySkin: Skin = {
       expanded,
     });
     switch (look.shape) {
-      case "block":
+      case "block": {
         if (FACTORY.machine === "bar") break;
-        // Height still carries the atlas's measure, but a tall bar becomes a tall machine, not a tower.
-        return to("machine", [w, Math.min(1.5, 0.3 + 0.34 * h), d], FACTORY.machine === "press" ? { press: true, gantry: 0.18 } : {});
+        const kit: Params = FACTORY.machine === "press" ? { press: true, gantry: 0.18 } : {};
+        // What it is for, how sensitive, generated or bought in, how hot: the circuit's choice, as its factory twin.
+        const role = FACTORY.roles ? roleLook(entity, world, look.params, { date: true }) : null;
+        if (role && TWIN[role.shape]) return { shape: TWIN[role.shape]!, requested: look.requested, params: stamp({ ...role.params, ...(mountOf(entity, world) ? { mount: mountOf(entity, world)! } : {}) }), expanded };
+        // Height still carries the atlas's measure, but a tall bar becomes a tall machine, not a tower. With roles on,
+        // a plain machine is finished, with the date code of its last change (the review's factory pick C).
+        const finish: Params = role ? { polish: true, ...(role.params.date != null ? { date: role.params.date, age: role.params.age } : {}) } : {};
+        return to("machine", [w, Math.min(1.5, 0.3 + 0.34 * h), d], { ...kit, ...finish });
+      }
       case "drum": {
         if (FACTORY.store === "drum") break;
         const tables = entity.children.length || Number(look.params.tables ?? 1) || 1;
@@ -158,6 +169,11 @@ export const factorySkin: Skin = {
           ? to("notices", [Math.max(0.5, w * 0.8), Math.min(h, 1), Math.max(0.3, d)])
           : to("cabinet", [Math.max(0.4, w * 0.7), Math.min(h, 1), Math.max(0.35, d)]);
       case "beacon":
+        // An entry point by how work comes in: a start button, a mains switch or a door sensor (factory/roles.ts).
+        if (FACTORY.roles) {
+          const entry = entryLook(entity, look.params);
+          return { shape: TWIN[entry.shape]!, requested: look.requested, params: stamp({ ...entry.params, ...(mountOf(entity, world) ? { mount: mountOf(entity, world)! } : {}) }), expanded };
+        }
         if (FACTORY.beacon === "beacon") break;
         return FACTORY.beacon === "arm" ? to("arm", [Math.max(w, 0.6), Math.min(h, 1.1), Math.max(w, 0.6)]) : to("clock", [w, Math.min(h, 1.3), w]);
       case "pebble":

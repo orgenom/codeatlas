@@ -15,7 +15,7 @@ from collections import deque
 from dataclasses import dataclass, field
 from typing import Any
 
-from .events import Event, payload_bytes
+from .events import MAX_PARTS, OTHER_PART, Event, is_write, part_key, payload_bytes, tokens_of
 from .resolve import Placement
 
 WINDOWS = (60, 300, 900)
@@ -28,6 +28,10 @@ LOG_SIZE = 3
 #: Most single calls one tick carries to the page. Past it, whole traces are thinned.
 CALLS_PER_TICK = 240
 LOG_SLOT = {"trace": 0, "debug": 0, "info": 0, "warn": 1, "error": 2, "fatal": 2}
+#: Per part of a thing (a route, an endpoint): count, errors, writes.
+PART_SIZE = 3
+#: Gauges whose attribute splits one name into several: a pool's used and idle connections.
+SPLIT_KEYS = ("db.client.connection.state", "db.client.connections.state", "state")
 
 
 def bucket(ms: float) -> int:
@@ -174,6 +178,11 @@ class Aggregator:
         self.issues: dict[str, Issue] = {}
         self.max_issues = issues
         self.gauges: dict[str, dict[str, Gauge]] = {}
+        #: Per entity, per way in (``part_key``): count, errors, writes. Unnamed calls count
+        #: under "", so the writes of a whole thing are the sum over its parts.
+        self.parts: dict[str, dict[str, Rolling]] = {}
+        #: Per entity: input and output tokens of the AI calls that arrived there.
+        self.tokens: dict[str, Rolling] = {}
         #: Since the last tick: what moved, for the beads.
         self.delta_edges: dict[tuple[str, str], list[int]] = {}
         self.delta_entities: dict[str, list[int]] = {}
@@ -205,6 +214,29 @@ class Aggregator:
         d = self.delta_entities.setdefault(entity, [0, 0])
         d[0] += 1
         d[1] += int(event.error)
+        self.part(entity, event, now)
+        used = tokens_of(event)
+        if used:
+            tokens = self.tokens.get(entity)
+            if tokens is None:
+                tokens = self.tokens[entity] = Rolling(2)
+            tokens.add(event.time, [(0, used[0]), (1, used[1])], now)
+
+    def part(self, entity: str, event: Event, now: float) -> None:
+        """Count a request under the way in it used, and whether it wrote."""
+        parts = self.parts.setdefault(entity, {})
+        key = part_key(event) or ""
+        if key not in parts and len(parts) >= MAX_PARTS:
+            key = OTHER_PART
+        roll = parts.get(key)
+        if roll is None:
+            roll = parts[key] = Rolling(PART_SIZE)
+        values = [(0, 1.0)]
+        if event.error:
+            values.append((1, 1.0))
+        if is_write(event):
+            values.append((2, 1.0))
+        roll.add(event.time, values, now)
 
     def edge(self, a: str, b: str, event: Event, now: float) -> None:
         key = (a, b)
@@ -299,14 +331,25 @@ class Aggregator:
         issue.total += int(count)
 
     def gauge(self, entity: str, event: Event) -> None:
-        self.gauges.setdefault(entity, {})[event.name] = Gauge(
+        name = event.name
+        for key in SPLIT_KEYS:
+            split = event.attrs.get(key)
+            if split:
+                name = f"{name}.{split}"
+                break
+        self.gauges.setdefault(entity, {})[name] = Gauge(
             float(event.value or 0), event.time, event.attrs.get("unit")
         )
 
     def advance(self, now: float) -> None:
-        for table in (self.entities, self.logs, self.edges):
+        for table in (self.entities, self.logs, self.edges, self.tokens):
             for key in [k for k, roll in table.items() if (roll.advance(now), roll.empty())[1]]:
                 del table[key]  # type: ignore[arg-type]
+        for entity, parts in list(self.parts.items()):
+            for key in [k for k, roll in parts.items() if (roll.advance(now), roll.empty())[1]]:
+                del parts[key]
+            if not parts:
+                del self.parts[entity]
         for issue in list(self.issues.values()):
             issue.counts.advance(now)
 
@@ -316,6 +359,14 @@ class Aggregator:
             entities.setdefault(ident, {})["w"] = [span_summary(t) for t in roll.totals]
         for ident, roll in self.logs.items():
             entities.setdefault(ident, {})["logs"] = [[round(v) for v in t] for t in roll.totals]
+        for ident, parts in self.parts.items():
+            # Only worth sending when a thing has named parts or writes: else it repeats ``w``.
+            if set(parts) != {""} or any(t[2] for t in parts[""].totals):
+                entities.setdefault(ident, {})["parts"] = {
+                    key: [[round(v) for v in t] for t in roll.totals] for key, roll in parts.items()
+                }
+        for ident, roll in self.tokens.items():
+            entities.setdefault(ident, {})["tokens"] = [[round(v) for v in t] for t in roll.totals]
         for ident, gauges in self.gauges.items():
             entities.setdefault(ident, {})["gauges"] = {
                 name: {

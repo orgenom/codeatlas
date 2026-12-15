@@ -14,7 +14,7 @@ import type { World } from "../atlas/world";
 import type { Placement, Vec3 } from "../layout/types";
 import { Registry } from "../registry";
 import type { DataRef } from "../scene/dataref";
-import type { EntityLook } from "../style/looks";
+import type { EntityLook, Look } from "../style/looks";
 import type { Api } from "../ui/api";
 import type { FrameStart } from "./compose";
 import type { Bundle } from "./edges";
@@ -121,7 +121,8 @@ export interface LayerContext {
   placement: Placement;
   bundles: Bundle[];
   /** Stations and open containers as drawn, by id. */
-  boxes: Map<string, { center: Vec3; size: Vec3; glass: boolean; station: boolean }>;
+  /** Where each thing stands. An enclosure carries its params as drawn (after the skin's fit, a board's cut). */
+  boxes: Map<string, { center: Vec3; size: Vec3; glass: boolean; station: boolean; params?: Look["params"] }>;
   /** The focus, when there is one: what is solid. */
   solid: ReadonlySet<string> | null;
   /** Where reading starts, as the scene would mark it. A layer that draws one itself takes the marker over. */
