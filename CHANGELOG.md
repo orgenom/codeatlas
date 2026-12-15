@@ -5,6 +5,8 @@ They moved together for 0.2.0. The 0.2.0 tools were never published, so the firs
 
 ## Unreleased
 
+- **CI runs only when started by hand, and costs less when it does** (2026-12-15). The `check` workflow had used about all of a free account's monthly Actions allowance in four days ($11.17 of $12 over 94 runs): every push to every branch ran, a branch with a pull request ran each commit twice, two Windows jobs (billed higher) were half of it, and the browser smoke test took 6 to 24 minutes per run on the 2-core runner. It now runs from the Actions tab (`smoke` and `windows` are tick boxes, both off), Linux on Python 3.11 and 3.13 otherwise, with a 10-minute limit. Setting the repository variable `CHECK_ON_PR` to `true` runs it on pull requests to main again, Linux only, without the smoke test.
+
 ## 0.3.0, 2026-12-15
 
 The first published release (GitHub release `v0.3.0`: the wheel with the viewer inside, the sdist and `CodeAtlas-windows.zip`). The tools are 0.3.0; the atlas format stays 0.2.0, and the format additions below are part of 0.2.0, which is first published here.
