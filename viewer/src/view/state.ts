@@ -3,7 +3,7 @@
 // It is also what the address bar and the sidecar's `view` block save.
 import type { Trace } from "./filter";
 
-/** Layers that are on until the reader says otherwise: none, so the map opens plain and the reader turns on what they want (Chris, 2026-12-12). */
+/** Layers that are on until the reader says otherwise: none, so the map opens plain and the reader turns on what they want (2026-12-12). */
 export const DEFAULT_SHOW: string[] = [];
 
 /** Put a layer in, or take it out of, what a fresh view shows: a role pick, a reset and a shared link all start from this. */

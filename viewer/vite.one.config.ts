@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
+import { notices } from "./notices";
 
 // The one-file viewer: `npm run build` also writes dist/one/index.html, the whole
 // viewer in a single page with no other files, which `codeatlas publish --one-file`
@@ -57,7 +58,7 @@ function inlineAll(): Plugin {
 export default defineConfig({
   base: "./",
   publicDir: false,
-  plugins: [inlineAll()],
+  plugins: [notices({ inline: true }), inlineAll()],
   build: {
     target: "es2022",
     outDir: "dist/one",

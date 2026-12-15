@@ -1,7 +1,7 @@
 // The components that stand on a board. Each takes the same params as the
 // core shape it replaces, so a look made for a `block` draws as a `chip`
 // without the atlas knowing. All are centred on the origin and fill `bounds`.
-// Chris picked each look in shape review round 6; every part carries the same
+// The maintainer picked each look in shape review round 6; every part carries the same
 // data as the factory shape it stands in for.
 //
 //   chip     a unit of code: a dark marked package. Its name is printed on the
