@@ -18,10 +18,11 @@ export default defineConfig({
   },
   server: {
     // During development, API calls go to a running `codeatlas view --no-open --port 8765`.
+    // changeOrigin sends Host 127.0.0.1:8765: the server answers only its own names.
     proxy: {
-      "/api": "http://127.0.0.1:8765",
-      "/atlas": "http://127.0.0.1:8765",
-      "/plugins": "http://127.0.0.1:8765",
+      "/api": { target: "http://127.0.0.1:8765", changeOrigin: true },
+      "/atlas": { target: "http://127.0.0.1:8765", changeOrigin: true },
+      "/plugins": { target: "http://127.0.0.1:8765", changeOrigin: true },
     },
   },
   test: { environment: "node", include: ["tests/**/*.test.ts"] },

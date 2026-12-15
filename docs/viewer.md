@@ -27,6 +27,7 @@ Installed from a release wheel, the built viewer comes with it, so no Node is ne
 | `--live` | Lays live data on the map, from the sources in `<name>.live.json` (OpenTelemetry on port 4318 when there is none). See [live.md](live.md). |
 | `--demo` | Live mode with made-up traffic along the atlas's flows. |
 | `--live-config FILE`, `--otlp-port N` | Another live file, and another OTLP port (0 for none). |
+| `--allow-host NAME` | Another name the page may be opened by, such as a forwarded port's host. Repeatable. |
 
 Without the server, `viewer/dist` is a plain static site. Host it anywhere, then drop an atlas file on the page or pass `?atlas=<address>`.
 To include child atlases when dropping, drop the parent and children together.
@@ -47,7 +48,7 @@ The page around a frame can point it somewhere by changing the frame's hash: `#f
 
 A `<name>.runtime.json` snapshot beside the atlas (or dropped with it) shows the live layer as it was, with no server.
 
-The server only listens on localhost. It serves JSON files from the atlas's folder, writes only the sidecar file, and opens only files inside a `--root` you passed.
+The server only listens on localhost. It serves JSON files from the atlas's folder, writes only the sidecar file, and opens only files inside a `--root` you passed. It answers only requests addressed to `127.0.0.1` or `localhost` on its port (and names given with `--allow-host`), so a web page that points its own name at your machine (DNS rebinding) cannot read the page's token or your source. OTLP sent to `/v1/` is the exception, because programs in containers address the machine by other names.
 
 ## What you see
 
