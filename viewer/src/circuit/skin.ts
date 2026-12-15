@@ -29,6 +29,7 @@ import { SMALL } from "./small";
 import { bundleScale } from "../view/edges";
 import { lanesFor, TRACE } from "./trace";
 import { entryLook, roleLook } from "./role";
+import { maskIndex, VARIETY, zonePattern } from "./variety";
 
 const NODE: Record<string, { shape: string; extra?: Record<string, boolean> }> = {
   block: { shape: "chip" },
@@ -94,7 +95,7 @@ export function isBoard(entity: EntityNode, world: World): boolean {
 function maskFor(entity: EntityNode, world: World): string {
   const siblings = (entity.parent ? world.entities.get(entity.parent)!.children : world.roots).filter((id) => isBoard(world.entities.get(id)!, world));
   const palette = world.theme.dark ? MASKS : MASKS_LIGHT;
-  return palette[Math.max(0, siblings.indexOf(entity.id)) % palette.length]!;
+  return palette[maskIndex(entity, siblings, palette.length)]!;
 }
 
 /** The mask colour of the top zone a container sits in: the board's children take the colours in turn. */
@@ -150,11 +151,11 @@ export const circuitSkin: Skin = {
       ? { shape: "chassis", requested: null, params: { color: world.theme.dark ? "#1a2029" : "#aeb7c6", opacity: 1, label, padding: 1.5, thickness: 0.12 } }
       : board
         ? // A planned board fills its rectangle (`whole`): it is not cut to fit (circuit/cut.ts).
-          { shape: "board", requested: null, params: { color: maskFor(entity, world), opacity: 1, label, padding: SMALL.boardPad, thickness: 0.55, ...(planOf(treeOf(world)) ? { whole: true } : SMALL.titleBlock ? { title: true, fingers: linksOut(entity, world) } : {}) } }
+          { shape: "board", requested: null, params: { color: maskFor(entity, world), opacity: 1, label, padding: SMALL.boardPad, thickness: 0.55, fiducial: VARIETY.fiducial, ...(planOf(treeOf(world)) ? { whole: true } : SMALL.titleBlock ? { title: true, fingers: linksOut(entity, world) } : {}) } }
         : planOf(treeOf(world))
           ? { shape: "zone", requested: null, params: { color: world.theme.tokens.ink ?? "#ffffff", opacity: 1, label, padding: SMALL.zonePad, thickness: 0.02 } }
           : // On a small board a zone is a copper pour in its area's colour, with its name printed in its corner (circuit/marking.ts): no pin.
-            { shape: "zone", requested: null, params: { color: zoneColor(entity, world), opacity: 1, label: "never", padding: SMALL.zonePad, thickness: 0.02, pour: true } };
+            { shape: "zone", requested: null, params: { color: zoneColor(entity, world), opacity: 1, label: "never", padding: SMALL.zonePad, thickness: 0.02, pour: true, floor: zonePattern(entity, world), stitch: VARIETY.stitch } };
 
     // On a big board the spine is drawn as a backplane, and a look-alike folder in a row of slots as a card.
     if (!system && !board && entity.children.length) {

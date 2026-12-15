@@ -66,6 +66,8 @@ class ViewOptions:
     #: More names the page may be reached by (``--allow-host``), such as a forwarded port's.
     #: 127.0.0.1 and localhost are always allowed.
     allowed_hosts: list[str] = field(default_factory=list)
+    #: A page of the built viewer to open instead of the map (``--page``): ``tuner`` or ``gallery``.
+    page: str = ""
 
 
 LOCAL_HOSTS = ("127.0.0.1", "localhost")
@@ -535,8 +537,11 @@ def serve(options: ViewOptions) -> int:
             f"  OpenTelemetry can also be sent to {url}v1/traces, /v1/logs and /v1/metrics"
             " (http/json or http/protobuf)."
         )
+    page = options.page.removesuffix(".html")
+    if page:
+        print(f"  {page} page: {url}{page}.html")
     if options.open_browser:
-        webbrowser.open(url)
+        webbrowser.open(f"{url}{page}.html" if page else url)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

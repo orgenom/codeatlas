@@ -15,6 +15,7 @@ export default defineConfig({
       input: {
         main: resolve(import.meta.dirname, "index.html"),
         gallery: resolve(import.meta.dirname, "gallery.html"),
+        tuner: resolve(import.meta.dirname, "tuner.html"),
       },
     },
   },

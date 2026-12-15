@@ -20,6 +20,7 @@ import { layers, type FrameExtra, type LayerContext } from "../view/layers";
 import { planOf } from "./floorplan";
 import { SILK, titleOf } from "./boards";
 import { chipFace, crystalFace, glassFace, memoryChips, memoryFace, type Face } from "./parts";
+import { coreFace, libraryFace, storageFace } from "./roles";
 
 type Print = Extract<FrameExtra, { kind: "print" }>;
 
@@ -83,6 +84,10 @@ export const FACES: Record<string, Marking> = {
   crystal: { face: crystalFace, detail: () => null, inline: true },
   memory: { face: memoryFace, detail: (entity) => (entity.children.length ? `${entity.children.length} ${entity.children.length === 1 ? "table" : "tables"}` : null), inline: true },
   glasslid: { face: glassFace, detail: holds, corner: true },
+  // The parts for what a module is for that carry a flat top of their own (circuit/roles.ts).
+  "role-core": { face: coreFace, detail: madeOf, inline: true },
+  "role-library": { face: libraryFace, detail: madeOf, inline: true },
+  "role-storage": { face: storageFace, detail: (entity) => (entity.children.length ? `${entity.children.length} ${entity.children.length === 1 ? "part" : "parts"}` : null), inline: true },
 };
 
 /** Sizes of print, in scene units. A name is never smaller than `least`: below that it is left to the pin. */

@@ -236,6 +236,10 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | `frole-heatsink` | node | no, drawn by a skin |  |
 | `frole-labelled` | node | no, drawn by a skin |  |
 | `frole-trigger` | node | no, drawn by a skin |  |
+| `frole-core` | node | no, drawn by a skin |  |
+| `frole-library` | node | no, drawn by a skin |  |
+| `frole-driver` | node | no, drawn by a skin |  |
+| `frole-storage` | node | no, drawn by a skin |  |
 | `chip` | node | no, drawn by a skin |  |
 | `smd` | node | no, drawn by a skin |  |
 | `memory` | node | no, drawn by a skin |  |
@@ -275,6 +279,10 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | `role-secure` | node | no, drawn by a skin |  |
 | `role-potted` | node | no, drawn by a skin |  |
 | `role-tainted` | node | no, drawn by a skin |  |
+| `role-core` | node | no, drawn by a skin |  |
+| `role-library` | node | no, drawn by a skin |  |
+| `role-driver` | node | no, drawn by a skin |  |
+| `role-storage` | node | no, drawn by a skin |  |
 
 ## Describers
 

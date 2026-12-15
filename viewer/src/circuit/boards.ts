@@ -55,32 +55,66 @@ function flat(color: string, opacity: number): THREE.Material {
   return new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, depthWrite: opacity >= 0.6, side: THREE.DoubleSide, forceSinglePass: true });
 }
 
-let pour: THREE.Texture | null = null;
-/** The hatched copper pour that shows through a solder mask. Greyscale, so it tints to any board colour. */
-function pourTexture(): THREE.Texture | null {
-  if (pour || typeof document === "undefined") return pour;
+/**
+ * The copper pour that shows through a solder mask, in one of the patterns an area can be poured with
+ * (circuit/variety.ts): a hatch (the board's, and today's areas), a grid, dots, dashes or none. Greyscale, so it
+ * tints to any colour. One texture per pattern, shared by everything that draws it.
+ */
+const POURS = new Map<string, THREE.Texture>();
+function pourTexture(pattern: string = "hatch"): THREE.Texture | null {
+  if (typeof document === "undefined" || pattern === "plain") return null;
+  const known = POURS.get(pattern);
+  if (known) return known;
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 128;
   const g = canvas.getContext("2d")!;
   g.fillStyle = "#e9e9e9";
   g.fillRect(0, 0, 128, 128);
-  g.strokeStyle = "#ffffff";
-  g.lineWidth = 3;
-  for (let i = -128; i < 256; i += 16) {
-    g.beginPath();
-    g.moveTo(i, 0);
-    g.lineTo(i + 128, 128);
-    g.moveTo(i + 128, 0);
-    g.lineTo(i, 128);
-    g.stroke();
+  if (pattern === "grid") {
+    g.strokeStyle = "#ffffff";
+    g.lineWidth = 3;
+    for (let i = 0; i <= 128; i += 32) {
+      g.beginPath();
+      g.moveTo(i, 0);
+      g.lineTo(i, 128);
+      g.moveTo(0, i);
+      g.lineTo(128, i);
+      g.stroke();
+    }
+  } else if (pattern === "dots") {
+    g.fillStyle = "#ffffff";
+    for (let x = 8; x < 128; x += 24) for (let y = 8; y < 128; y += 24) {
+      g.beginPath();
+      g.arc(x, y, 5, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.fillStyle = "#c4c4c4";
+    for (let x = 20; x < 128; x += 24) for (let y = 20; y < 128; y += 24) g.fillRect(x - 2, y - 2, 4, 4);
+  } else if (pattern === "dashes") {
+    g.fillStyle = "#ffffff";
+    for (let y = 8; y < 128; y += 24) {
+      for (let x = 0; x < 128; x += 32) g.fillRect(x + ((y / 24) % 2 ? 8 : 0), y, 20, 5);
+    }
+  } else {
+    // The hatch a board's mask carries, with stitching vias where its lines cross.
+    g.strokeStyle = "#ffffff";
+    g.lineWidth = 3;
+    for (let i = -128; i < 256; i += 16) {
+      g.beginPath();
+      g.moveTo(i, 0);
+      g.lineTo(i + 128, 128);
+      g.moveTo(i + 128, 0);
+      g.lineTo(i, 128);
+      g.stroke();
+    }
+    g.fillStyle = "#c4c4c4";
+    for (let x = 0; x < 128; x += 32) for (let y = 0; y < 128; y += 32) g.fillRect(x + 14, y + 14, 4, 4);
   }
-  // Stitching vias where the hatch lines cross.
-  g.fillStyle = "#c4c4c4";
-  for (let x = 0; x < 128; x += 32) for (let y = 0; y < 128; y += 32) g.fillRect(x + 14, y + 14, 4, 4);
-  pour = new THREE.CanvasTexture(canvas);
-  pour.wrapS = pour.wrapT = THREE.RepeatWrapping;
-  pour.colorSpace = THREE.SRGBColorSpace;
-  return pour;
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  POURS.set(pattern, texture);
+  return texture;
 }
 
 /** A rectangular frame of four bars lying on a floor. */
@@ -223,6 +257,19 @@ export const board: EnclosureShape = {
         if (post > 0.02) out.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, post, 6), lit("#b08a3c", opacity)), x, -h / 2 + post / 2, z));
       }
     }
+    // Fiducials: the gold marks a pick-and-place machine reads, in the corners the cut kept.
+    if (flag(p, "fiducial")) {
+      const mark = Math.max(0.18, inset * 0.3);
+      for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          const x = sx * (w / 2 - mark);
+          const z = sz * (d / 2 - mark);
+          if (!has(x, z)) continue;
+          out.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.008, 18), lit(GOLD, opacity)), x, top + 0.004, z));
+          out.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.01, 12), lit("#0b0f14", opacity)), x, top + 0.007, z));
+        }
+      }
+    }
     // Title block (the review's board pick B): a silkscreen frame in the bottom right corner, split in two rows; the
     // name and the facts are printed into it by circuit/marking.ts.
     const tb = titleOf(p, w, d);
@@ -281,20 +328,41 @@ export const zone: EnclosureShape = {
         new THREE.Mesh(boxes(marks), flat(color, 0.95)),
       );
     }
-    // A copper pour in the area's own colour: the hatch shows through, so areas read apart from far away
+    // A copper pour in the area's own colour: the pattern shows through, so areas read apart from far away
     // and the parts keep their contrast. A line of the same colour, lighter, closes it.
-    const texture = pourTexture();
+    const pattern = str(p, "floor", "hatch");
+    const texture = pourTexture(pattern);
     let map: THREE.Texture | null = null;
     if (texture) {
       map = texture.clone();
       const { tw, td } = tiling(w, d);
-      map.repeat.set(Math.max(1, Math.round(tw / 1.2)), Math.max(1, Math.round(td / 1.2)));
+      const repeat = pattern === "dots" ? 1 : pattern === "dashes" ? 1.6 : 1.2;
+      map.repeat.set(Math.max(1, Math.round(tw / repeat)), Math.max(1, Math.round(td / repeat)));
       map.needsUpdate = true;
     }
     const pourMaterial = new THREE.MeshBasicMaterial({ color: mixHex(color, "#000000", POUR.shade), transparent: true, opacity: POUR.tint * opacityOf(p), depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, ...(map ? { map } : {}) });
+    // Stitching: a row of small gold vias just inside the edge, tying the pour to the board's ground.
+    let vias: THREE.Mesh | null = null;
+    if (flag(p, "stitch")) {
+      const inset = 0.12;
+      const pitch = 0.6;
+      const nx = Math.max(2, Math.floor((w - inset * 2) / pitch));
+      const nz = Math.max(2, Math.floor((d - inset * 2) / pitch));
+      const marks: Box[] = [];
+      for (let i = 0; i <= nx; i++) {
+        const x = -w / 2 + inset + ((w - inset * 2) * i) / nx;
+        marks.push([0.07, 0.012, 0.07, x, y + 0.006, -d / 2 + inset], [0.07, 0.012, 0.07, x, y + 0.006, d / 2 - inset]);
+      }
+      for (let i = 1; i < nz; i++) {
+        const z = -d / 2 + inset + ((d - inset * 2) * i) / nz;
+        marks.push([0.07, 0.012, 0.07, -w / 2 + inset, y + 0.006, z], [0.07, 0.012, 0.07, w / 2 - inset, y + 0.006, z]);
+      }
+      vias = new THREE.Mesh(boxes(marks), flat(GOLD, 0.95));
+    }
     return group(
       slab(w, t, d, pourMaterial, -h / 2 + t / 2),
       new THREE.Mesh(boxes(frame(w, d, 0.03, 0.006, y + 0.003)), flat(mixHex(color, "#ffffff", 0.45), POUR.line)),
+      ...(vias ? [vias] : []),
     );
   },
 };

@@ -300,6 +300,7 @@ def cmd_view(args: argparse.Namespace) -> int:
             no_sim=args.no_sim,
             otlp_port=args.otlp_port,
             allowed_hosts=args.allow_host,
+            page=args.page,
         )
     )
 
@@ -435,6 +436,12 @@ def register_core(sub: Any, ctx: CliContext) -> None:
     w.add_argument("--plugin", action="append", default=[], metavar="FILE.js")
     w.add_argument("--port", type=int, default=0, help="Defaults to a free port.")
     w.add_argument("--no-open", action="store_true", help="Do not open a browser.")
+    w.add_argument(
+        "--page",
+        default="",
+        metavar="NAME",
+        help="Open this page of the viewer instead of the map: tuner or gallery.",
+    )
     w.add_argument("--viewer-dir", help="Folder holding the built viewer. Found by default.")
     w.add_argument(
         "--editor",

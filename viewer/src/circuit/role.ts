@@ -13,6 +13,7 @@
 // changed.
 import type { EntityNode, World } from "../atlas/world";
 import type { Look } from "../style/looks";
+import { linksOf, packageFamily, VARIETY } from "./variety";
 
 /** Role tag (without `role:`) or older tag, to the part it draws as. */
 export const ROLES: Record<string, string> = {
@@ -27,7 +28,14 @@ export const ROLES: Record<string, string> = {
   protocol: "role-passives",
   scheduler: "role-relay",
   telemetry: "role-bargraph",
+  // The roles a module's own name already says, so the lazy pipeline can write them without a part per folder.
+  core: "role-core",
+  library: "role-library",
+  driver: "role-driver",
+  storage: "role-storage",
 };
+/** The roles this round gave a part of their own (circuit/variety.ts `roleParts`); off, they stay chips. */
+export const NEW_ROLES = new Set(["core", "library", "driver", "storage"]);
 /** Sensitivity tags drawn on the part, and the part that draws them (the review's pick: D, the secure chip). */
 export const SENSITIVE = { tags: ["secret", "payment", "pii", "public-api"], part: "role-secure" };
 /**
@@ -102,8 +110,11 @@ export function roleLook(entity: EntityNode, world: World, params: Look["params"
     const version = (entity.raw as { attrs?: Record<string, unknown> }).attrs?.version;
     return { shape: "role-socketed", params: { ...params, opacity: 1, name: entity.raw.name, ...(version != null ? { version: String(version) } : {}) } };
   }
+  const max = maxHotspot(world);
+  const hot = max > 0 ? Number(metrics.hotspot ?? 0) / max : 0;
   const role = roleTag(entity);
-  if (role) {
+  // New roles (core, library, driver, storage) can be drawn as plain chips until the round's knobs pick them (circuit/variety.ts).
+  if (role && !(NEW_ROLES.has(role) && !VARIETY.roleParts)) {
     const shape = ROLES[role]!;
     const out: Look["params"] = { ...params, opacity: 1, surface: "solid" };
     const symbols = Number(metrics.symbols ?? 0);
@@ -115,15 +126,22 @@ export function roleLook(entity: EntityNode, world: World, params: Look["params"
       out.n = Math.max(1, Math.min(24, children || symbols || 4));
       if (symbols > 0 && metrics.public != null) out.level = Number(metrics.public) / symbols;
     }
+    // A core has a bond via per part it holds; a library a contact per part it offers; storage a contact per part it keeps.
+    if (shape === "role-core") out.n = Math.max(1, Math.min(16, children || 4));
+    if (shape === "role-library") out.n = Math.max(1, Math.min(20, children || symbols || 4));
+    if (shape === "role-storage") out.n = Math.max(1, Math.min(16, children || 1));
+    // The new parts carry their links too: one pin, pad or leg per thing they talk to.
+    if (shape === "role-core" || shape === "role-library" || shape === "role-driver" || shape === "role-storage") out.links = linksOf(entity, world);
+    // A driver is the power part, so its tab takes the heat the chip's heatsink would have shown.
+    if (shape === "role-driver") out.hot = hot;
     return { shape, params: out };
   }
-  const max = maxHotspot(world);
-  const hot = max > 0 ? Number(metrics.hotspot ?? 0) / max : 0;
   if (hot >= HOT_FROM) return { shape: "role-heatsink", params: { ...params, hot, n: Math.round(4 + hot * 6) } };
   // Still a chip (so its name is printed on it), finished (the review's pick B). `DATE_CODE` adds the date code of its
-  // last change from a history overlay (pick C).
+  // last change from a history overlay (pick C). Its package family says how busy it is (circuit/variety.ts).
   const date = (options.date ?? DATE_CODE) ? dated(entity) : null;
-  return { shape: "chip", params: { ...params, polish: true, ...(date ?? {}) } };
+  const family = typeof params.family === "string" ? params.family : packageFamily(entity, world);
+  return { shape: "chip", params: { ...params, polish: true, family, links: linksOf(entity, world), ...(date ?? {}) } };
 }
 
 /** The way work comes into an entry point: its `attrs.trigger`, else the first tag that says, else a person. */

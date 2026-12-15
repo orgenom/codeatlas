@@ -25,6 +25,8 @@ import "./router";
 import { finishedChip, ROLE_PARTS } from "./roles";
 import { circuitSkin } from "./skin";
 import { SMALL } from "./small";
+import { knobs } from "../knobs";
+import { VARIETY } from "./variety";
 import { trace } from "./trace";
 
 shapes
@@ -54,6 +56,10 @@ shapes
 for (const [name, part] of Object.entries(ROLE_PARTS)) shapes.register(`role-${name}`, part);
 
 skins.register("circuit", circuitSkin);
+// How one map of the circuit differs from the next (circuit/variety.ts) and how a small board is laid out
+// (circuit/small.ts): the tuner page drives both through the knobs registry.
+knobs.register("circuit-variety", VARIETY as unknown as Record<string, unknown>);
+knobs.register("circuit-small", SMALL as unknown as Record<string, unknown>);
 
 /** A board's look with its cut, kept per look it was made from. */
 const cutLooks = new WeakMap<object, { cut: string; look: Fitting["enclosures"][number]["look"] }>();

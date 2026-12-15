@@ -78,6 +78,13 @@ function chipBody(p: Params): [number, number, number] {
   return [num(p, "width", 1) * grow, Math.min(1.6, 0.16 + 0.17 * tall), num(p, "depth", 1) * grow];
 }
 
+/** The package a plain module is drawn as (circuit/variety.ts picks it from a fact). */
+const FAMILIES = new Set(["gull", "sop", "qfn", "bga"]);
+function familyOf(p: Params): string {
+  const family = str(p, "family", "gull");
+  return FAMILIES.has(family) ? family : "gull";
+}
+
 /** Good to bad for a 0 to 1 measure where more is better (health, coverage). */
 function gaugeColor(v: number, ctx: BuildContext): string {
   const t = ctx.theme.tokens;
@@ -180,6 +187,49 @@ export const chip: NodeShape = {
       const ticks: Box[] = [];
       for (let i = 0; i < inside; i++) ticks.push([pitch * 0.55, t, 0.03, w / 2 - 0.05 - pitch * (i + 0.5), top + t / 2, d / 2 - 0.035]);
       out.add(mesh(boxes(ticks), plain(p, ctx, TIN)));
+    }
+    // A package family other than the gull-wing chip: the feet are the package's, one per link the module has, so
+    // the part still says how busy it is when its role is unknown (circuit/variety.ts picks the family).
+    const family = familyOf(p);
+    if (family !== "gull") {
+      const links = clampInt(num(p, "links", 0), 0, 25);
+      const feet: Box[] = [];
+      if (family === "sop") {
+        // A small-outline package: two rows of gull-wing feet down its long sides, one a link.
+        const per = Math.ceil(links / 2);
+        const pitch = Math.min(0.22, (w - 0.2) / Math.max(1, per));
+        for (let i = 0; i < links; i++) {
+          const x = (Math.floor(i / 2) - (per - 1) / 2) * pitch;
+          feet.push([LEG_W, LEG_H, LEG, x, floor + LEG_H / 2, (i % 2 ? 1 : -1) * (d / 2 + LEG / 2 - 0.01)]);
+        }
+        // The dimple that marks pin one, on the top corner the stripe leaves free: a part with no links still reads
+        // as this package.
+        out.add(at(mesh(new THREE.SphereGeometry(0.032, 10, 8), plain(p, ctx, mixHex(bodyColor(p, 0.5), "#ffffff", 0.3))), w / 2 - 0.1, top + 0.008, -d / 2 + 0.09));
+      } else if (family === "qfn") {
+        // A quad flat no-lead package: a pad on each side just under the body edge, and one exposed pad beneath.
+        const per = Math.ceil(links / 4);
+        for (let i = 0; i < links; i++) {
+          const side = i % 4;
+          const k = Math.floor(i / 4);
+          const t = per <= 1 ? 0 : k / (per - 1) - 0.5;
+          const along = t * ((side % 2 === 0 ? w : d) - 0.2);
+          if (side === 0) feet.push([0.09, 0.02, 0.06, along, floor + 0.012, -d / 2 + 0.03]);
+          else if (side === 1) feet.push([0.06, 0.02, 0.09, w / 2 - 0.03, floor + 0.012, along]);
+          else if (side === 2) feet.push([0.09, 0.02, 0.06, along, floor + 0.012, d / 2 - 0.03]);
+          else feet.push([0.06, 0.02, 0.09, -w / 2 + 0.03, floor + 0.012, along]);
+        }
+        out.add(mesh(boxes([[Math.min(w, d) * 0.4, 0.02, Math.min(w, d) * 0.4, 0, floor + 0.012, 0]]), plain(p, ctx, GOLD)));
+        // The corner mark a QFN carries on top, at pin one.
+        out.add(mesh(boxes([[0.12, 0.01, 0.12, -w / 2 + 0.08, top + 0.004, -d / 2 + 0.08]]), plain(p, ctx, mixHex(bodyColor(p, 0.6), "#000000", 0.4))));
+      } else {
+        // A ball grid: a square of gold balls under the body, rounded up from the links, at most five a side.
+        const side = Math.max(2, Math.min(5, Math.ceil(Math.sqrt(links))));
+        const pitch = Math.min(0.2, (Math.min(w, d) - 0.3) / Math.max(1, side - 1));
+        for (let i = 0; i < side; i++) {
+          for (let k = 0; k < side; k++) feet.push([0.07, 0.02, 0.07, (i - (side - 1) / 2) * pitch, floor + 0.012, (k - (side - 1) / 2) * pitch]);
+        }
+      }
+      if (feet.length) out.add(mesh(boxes(feet), plain(p, ctx, GOLD)));
     }
     const glow = halo(body, p);
     if (glow) out.add(at(glow, 0, floor + STANDOFF + h / 2, 0));

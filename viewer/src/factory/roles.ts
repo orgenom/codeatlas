@@ -447,10 +447,148 @@ export const polishedMachine: NodeShape = {
   },
 };
 
+/** A core: a reactor vessel on a concrete pad. One pipe per link it serves (`links`), a lamp on the lid per part it
+ * holds (`n`), and a window on the glowing core that beats at the recorded rate. */
+export const f_core: NodeShape = {
+  category: "node",
+  bounds: () => [1.7, 1.6, 1.5],
+  build(p, ctx) {
+    const [w, h, d] = this.bounds(p);
+    const floor = -h / 2;
+    const links = clampInt(num(p, "links", 6), 0, 16);
+    const n = clampInt(num(p, "n", 4), 1, 12);
+    const rate = Math.max(0, num(p, "rate", 0));
+    const op = num(p, "opacity", 1);
+    const out = group();
+    out.add(mesh(boxes([[w, 0.06, d, 0, floor + 0.03, 0]]), plain(p, ctx, CONCRETE), true));
+    // Vessel: a banded cylinder in the part's colour, with a lid ring.
+    const R = Math.min(w, d) * 0.31;
+    const bodyH = h * 0.58;
+    out.add(at(mesh(new THREE.CylinderGeometry(R, R, bodyH, 24), own(p, ctx, bodyOf(p, ctx)), true), 0, floor + 0.06 + bodyH / 2, 0));
+    out.add(at(mesh(new THREE.CylinderGeometry(R * 1.06, R * 1.06, 0.07, 24), plain(p, ctx, STEEL_DARK), true), 0, floor + 0.06 + bodyH, 0));
+    out.add(at(mesh(new THREE.CylinderGeometry(R * 0.3, R * 0.3, 0.2, 16), plain(p, ctx, STEEL)), 0, floor + 0.18 + bodyH, 0));
+    // Pipes: one per link it serves, round the vessel.
+    const pipes: Box[] = [];
+    for (let i = 0; i < links; i++) {
+      const a = (i / Math.max(1, links)) * Math.PI * 2;
+      pipes.push([0.07, bodyH * 0.7, 0.07, Math.cos(a) * R * 1.12, floor + 0.08 + bodyH * 0.45, Math.sin(a) * R * 1.12]);
+    }
+    if (pipes.length) out.add(mesh(boxes(pipes), plain(p, ctx, SAFETY)));
+    // Gauge lamps on the lid: one per part it holds, in a row across the front of the lid.
+    const glow = lamp(new THREE.CylinderGeometry(R * 0.42, R * 0.42, 0.02, 20).rotateX(Math.PI / 2), "#ffb347", op * 0.85, ctx);
+    out.add(at(glow, 0, floor + 0.16 + bodyH, R * 1.005));
+    const pitch = Math.min(0.09, (R * 1.2) / Math.max(1, n - 1));
+    for (let i = 0; i < n; i++) out.add(at(lamp(new THREE.BoxGeometry(0.05, 0.05, 0.03), LAMPS.good, op, ctx), (i - (n - 1) / 2) * pitch, floor + 0.1 + bodyH, R * 0.55));
+    moves(out, { rate, beat: (ph) => setOpacity(glow, (0.35 + 0.6 * Math.max(0, 1 - ph * 2)) * op) });
+    out.add(stencil(p, w * 0.7, 0.14, floor + 0.061, d * 0.34));
+    return out;
+  },
+};
+
+/** A library: a shelving unit of parts bins, one bin per part offered (`n`), on a concrete pad with a counter. */
+export const f_library: NodeShape = {
+  category: "node",
+  bounds: () => [1.7, 1.3, 0.9],
+  build(p, ctx) {
+    const [w, h, d] = this.bounds(p);
+    const floor = -h / 2;
+    const n = clampInt(num(p, "n", 4), 1, 12);
+    const out = group();
+    out.add(mesh(boxes([[w, 0.05, d, 0, floor + 0.025, 0]]), plain(p, ctx, CONCRETE), true));
+    // Uprights and two shelves.
+    const frame: Box[] = [];
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) frame.push([0.06, h - 0.1, 0.06, sx * (w / 2 - 0.03), floor + (h - 0.1) / 2, sz * (d / 2 - 0.03)]);
+    for (const y of [floor + 0.42, floor + 0.82, floor + h - 0.06]) frame.push([w - 0.06, 0.04, d - 0.06, 0, y, 0]);
+    out.add(mesh(boxes(frame), plain(p, ctx, STEEL_DARK), true));
+    // Bins: `n` cubbies, the part's colour on the fronts.
+    const cols = Math.min(6, n);
+    const rows = Math.ceil(n / cols);
+    const bw = (w - 0.2) / cols;
+    const bh = Math.min(0.34, (h - 0.2) / Math.max(1, rows));
+    const bins: Box[] = [];
+    for (let i = 0; i < n; i++) {
+      const x = -w / 2 + 0.1 + bw * ((i % cols) + 0.5);
+      const y = floor + 0.44 + bh * (Math.floor(i / cols) + 0.5);
+      bins.push([bw * 0.88, bh * 0.9, d * 0.5, x, y, -d * 0.08]);
+    }
+    out.add(mesh(boxes(bins), own(p, ctx, bodyOf(p, ctx)), true));
+    out.add(stencil(p, w * 0.6, 0.12, floor + h - 0.038, d * 0.3));
+    return out;
+  },
+};
+
+/** A driver: a drive unit. A motor drives a pulley through a belt; the pulley turns at the recorded rate and one
+ * roller per link it drives (`links`) stands along the delivery side. A fin tinted by heat (`hot`) tops the motor. */
+export const f_driver: NodeShape = {
+  category: "node",
+  bounds: () => [1.5, 1.2, 1.0],
+  build(p, ctx) {
+    const [w, h, d] = this.bounds(p);
+    const floor = -h / 2;
+    const links = clampInt(num(p, "links", 3), 0, 8);
+    const hot = Math.max(0, Math.min(1, num(p, "hot", 0.5)));
+    const rate = Math.max(0, num(p, "rate", 0));
+    const out = group();
+    out.add(mesh(boxes([[w, 0.06, d, 0, floor + 0.03, 0]]), plain(p, ctx, CONCRETE), true));
+    // Motor: a ribbed block in the part's colour, with its terminal box.
+    out.add(mesh(boxes([[w * 0.5, h * 0.45, d * 0.55, -w * 0.18, floor + 0.06 + h * 0.225, 0]]), own(p, ctx, bodyOf(p, ctx)), true));
+    out.add(mesh(boxes([[w * 0.16, 0.12, d * 0.3, -w * 0.18, floor + 0.12 + h * 0.45, 0]]), plain(p, ctx, STEEL_DARK)));
+    // Belt guard and the driven pulley, which turns.
+    out.add(mesh(boxes([[0.05, h * 0.5, d * 0.6, w * 0.06, floor + 0.06 + h * 0.25, 0]]), plain(p, ctx, SAFETY)));
+    const wheel = new THREE.Group();
+    wheel.position.set(w * 0.24, floor + 0.06 + h * 0.3, 0);
+    wheel.add(mesh(new THREE.CylinderGeometry(Math.min(w, h) * 0.18, Math.min(w, h) * 0.18, d * 0.55, 20).rotateX(Math.PI / 2), plain(p, ctx, STEEL), true));
+    wheel.add(mesh(boxes([[0.03, w * 0.3, 0.03, 0, 0.0, 0]]), plain(p, ctx, STEEL_DARK)));
+    out.add(wheel);
+    // A fin over the motor, warmer the hotter it runs.
+    const fin = mixHex(STEEL, "#ff6a3d", hot * 0.7);
+    const fins: Box[] = [];
+    for (let i = 0; i < 5; i++) fins.push([w * 0.42, 0.02, 0.05, -w * 0.18, floor + 0.1 + h * 0.45 + i * 0.05, d * 0.12]);
+    out.add(mesh(boxes(fins), plain(p, ctx, fin)));
+    // Rollers along the delivery side: one per link it drives.
+    const rollers: Box[] = [];
+    for (let i = 0; i < links; i++) rollers.push([0.18, 0.05, d * 0.5, w * 0.38, floor + 0.09, (i - (links - 1) / 2) * (d * 0.55) / Math.max(1, links)]);
+    if (rollers.length) out.add(mesh(boxes(rollers), plain(p, ctx, STEEL_DARK)));
+    moves(out, { rate, spin: (angle) => (wheel.rotation.z = angle) });
+    out.add(stencil(p, w * 0.5, 0.12, floor + 0.06 + h * 0.225, d * 0.28));
+    return out;
+  },
+};
+
+/** Storage: a loaded pallet. One crate per part stored (`n`), stacked in rows on a pallet with straps and a bay
+ * number plate. */
+export const f_storage: NodeShape = {
+  category: "node",
+  bounds: () => [1.4, 1.1, 1.1],
+  build(p, ctx) {
+    const [w, h, d] = this.bounds(p);
+    const floor = -h / 2;
+    const n = clampInt(num(p, "n", 4), 1, 12);
+    const out = group();
+    // Pallet: deck boards on bearers.
+    const pallet: Box[] = [[w, 0.05, d, 0, floor + 0.1, 0]];
+    for (let i = 0; i < 3; i++) pallet.push([0.09, 0.1, d, (i - 1) * (w * 0.4), floor + 0.05, 0]);
+    out.add(mesh(boxes(pallet), plain(p, ctx, "#8a6a3f"), true));
+    // Crates: one per part, in rows of three.
+    const cols = Math.min(3, n);
+    const rows = Math.ceil(n / cols);
+    const cw = Math.min(0.4, (w - 0.2) / cols);
+    const ch = Math.min(0.32, (h - 0.3) / rows);
+    const crates: Box[] = [];
+    for (let i = 0; i < n; i++) crates.push([cw * 0.9, ch * 0.9, cw * 0.9, (i % cols - (cols - 1) / 2) * cw, floor + 0.13 + ch * (Math.floor(i / cols) + 0.5), 0]);
+    out.add(mesh(boxes(crates), own(p, ctx, bodyOf(p, ctx)), true));
+    // Straps over the load.
+    out.add(mesh(boxes([[0.03, 0.02 + ch * rows, d * 0.82, -w * 0.22, floor + 0.13 + (ch * rows) / 2, 0], [0.03, 0.02 + ch * rows, d * 0.82, w * 0.22, floor + 0.13 + (ch * rows) / 2, 0]]), plain(p, ctx, SAFETY)));
+    out.add(stencil(p, w * 0.5, 0.12, floor + 0.13, d * 0.34));
+    return out;
+  },
+};
+
 /** The factory's role parts by circuit name (`role-<name>` there, `frole-<name>` here). */
 export const FACTORY_ROLE_PARTS: Record<string, NodeShape> = {
   pogo: f_pogo, jtag: f_jtag, dip: f_dip, oled: f_oled, opto: f_opto, passives: f_passives, relay: f_relay,
   dial: f_dial, canmodule: f_canmodule, shieldcan: f_shieldcan, heatsink: f_heatsink, labelled: f_labelled, trigger: f_trigger,
+  core: f_core, library: f_library, driver: f_driver, storage: f_storage,
 };
 
 /**
@@ -463,4 +601,5 @@ export const TWIN: Record<string, string> = {
   "role-opto": "frole-opto", "role-passives": "frole-passives", "role-relay": "frole-relay", "role-bargraph": "frole-dial",
   "role-socketed": "frole-canmodule", "role-secure": "frole-shieldcan", "role-shieldcan": "frole-shieldcan",
   "role-ghost": "frole-labelled", "role-heatsink": "frole-heatsink", "role-trigger": "frole-trigger",
+  "role-core": "frole-core", "role-library": "frole-library", "role-driver": "frole-driver", "role-storage": "frole-storage",
 };

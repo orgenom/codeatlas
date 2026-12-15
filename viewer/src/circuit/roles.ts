@@ -11,7 +11,7 @@ import { at, group, halo } from "../shapes/kit";
 import { num, str, type BuildContext, type NodeShape, type Params } from "../shapes/types";
 import { mixHex } from "../style/themes";
 import { bodyColor, boxes, colored, COPPER, FR4, GOLD, mesh, PACKAGE, plain, TIN, type Box } from "./kit";
-import { chip } from "./parts";
+import { chip, type Face } from "./parts";
 import { printed } from "./print";
 
 const clampInt = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, Math.round(v)));
@@ -618,7 +618,8 @@ export const ghost: NodeShape = {
 /** The chip, finished when the skin asks for it (`polish`): what is registered as "chip". */
 export const finishedChip: NodeShape = {
   ...chip,
-  build: (p, ctx) => (p.polish === true ? polished.build(p, ctx) : chip.build(p, ctx)),
+  // The polished body is the gull-wing chip's; a package family draws its own feet (circuit/parts.ts).
+  build: (p, ctx) => (p.polish === true && (p.family == null || p.family === "gull") ? polished.build(p, ctx) : chip.build(p, ctx)),
 };
 
 export const polished: NodeShape = {
@@ -812,7 +813,158 @@ export const tainted: NodeShape = {
   },
 };
 
+/** A core: the package a system is built around. A ceramic carrier under a metal heat spreader, one gold pin per link
+ * round the rim (`links`), and one bond via on the lid per part it holds (`n`). */
+export const core: NodeShape = {
+  category: "node",
+  bounds: () => [1.9, 0.5, 1.9],
+  build(p, ctx) {
+    const [w, h, d] = this.bounds(p);
+    const floor = -h / 2;
+    const links = clampInt(num(p, "links", 8), 0, 24);
+    const n = clampInt(num(p, "n", 4), 1, 16);
+    const out = group();
+    // The carrier: a dark ceramic square in the part's colour, gold castellations round it.
+    out.add(at(mesh(new THREE.BoxGeometry(w, 0.2, d), colored(p, ctx, bodyColor(p, 0.4)), true), 0, floor + 0.1, 0));
+    const pins: Box[] = [];
+    const per = Math.ceil(links / 4);
+    for (let i = 0; i < links; i++) {
+      const side = i % 4;
+      const t = per <= 1 ? 0 : Math.floor(i / 4) / (per - 1) - 0.5;
+      if (side === 0) pins.push([0.07, 0.06, 0.05, t * (w - 0.3), floor + 0.03, -d / 2 + 0.025]);
+      else if (side === 1) pins.push([0.05, 0.06, 0.07, w / 2 - 0.025, floor + 0.03, t * (d - 0.3)]);
+      else if (side === 2) pins.push([0.07, 0.06, 0.05, t * (w - 0.3), floor + 0.03, d / 2 - 0.025]);
+      else pins.push([0.05, 0.06, 0.07, -w / 2 + 0.025, floor + 0.03, t * (d - 0.3)]);
+    }
+    if (pins.length) out.add(mesh(boxes(pins), plain(p, ctx, GOLD)));
+    // The heat spreader: a dark steel lid of the part's colour with a bright metal rim, and a pressed centre that
+    // catches the light. Dark enough for the name printed across it to read.
+    const lid = mixHex(bodyColor(p, 0.7), TIN, 0.14);
+    const lw = w * 0.74;
+    const ld = d * 0.74;
+    out.add(mesh(boxes([[lw, 0.13, ld, 0, floor + 0.265, 0]]), plain(p, ctx, lid), true));
+    const rim = 0.03;
+    out.add(mesh(boxes([
+      [lw, 0.01, rim, 0, floor + 0.334, -ld / 2 + rim / 2],
+      [lw, 0.01, rim, 0, floor + 0.334, ld / 2 - rim / 2],
+      [rim, 0.01, ld, -lw / 2 + rim / 2, floor + 0.334, 0],
+      [rim, 0.01, ld, lw / 2 - rim / 2, floor + 0.334, 0],
+    ]), plain(p, ctx, TIN)));
+    out.add(mesh(boxes([[w * 0.42, 0.012, d * 0.42, 0, floor + 0.336, 0]]), plain(p, ctx, mixHex(lid, "#ffffff", 0.18))));
+    // One via on the lid per part it holds.
+    const vias: Box[] = [];
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      vias.push([0.035, 0.01, 0.035, Math.cos(a) * w * 0.29, floor + 0.336, Math.sin(a) * d * 0.29]);
+    }
+    out.add(mesh(boxes(vias), plain(p, ctx, GOLD)));
+    const g = halo(new THREE.BoxGeometry(w, h, d), p);
+    if (g) out.add(at(g, 0, floor + h / 2, 0));
+    return out;
+  },
+};
+
+export function coreFace(_p: Params): Face {
+  return { x0: -0.6, x1: 0.6, z0: -0.6, z1: 0.6, y: 0.098 };
+}
+
+/** A library: a socketed memory package. A socket with one gold contact per part it offers (`n`), the chip sitting in
+ * it, a notch at pin one and a window for its label. */
+export const library: NodeShape = {
+  category: "node",
+  bounds: () => [1.6, 0.5, 1.1],
+  build(p, ctx) {
+    const [w, h, d] = this.bounds(p);
+    const floor = -h / 2;
+    const n = clampInt(num(p, "n", 4), 1, 20);
+    const out = group();
+    // Socket rails down the two long sides, one contact per part offered.
+    const contacts: Box[] = [];
+    const pitch = Math.min(0.16, (w - 0.4) / n);
+    for (let i = 0; i < n; i++) {
+      const x = (i - (n - 1) / 2) * pitch;
+      for (const s of [-1, 1]) contacts.push([0.06, 0.03, 0.08, x, floor + 0.07, s * (d / 2 - 0.08)]);
+    }
+    out.add(mesh(boxes([[w, 0.12, 0.14, 0, floor + 0.06, -d / 2 + 0.07], [w, 0.12, 0.14, 0, floor + 0.06, d / 2 - 0.07]]), plain(p, ctx, "#20242c"), true));
+    out.add(mesh(boxes(contacts), plain(p, ctx, GOLD)));
+    // The chip in the socket: a moulded body in the part's colour with a notch at pin one and a label window.
+    out.add(at(mesh(new THREE.BoxGeometry(w * 0.82, 0.2, d * 0.6), colored(p, ctx, bodyColor(p, 0.45)), true), 0, floor + 0.22, 0));
+    out.add(mesh(boxes([[0.1, 0.012, 0.1, -w * 0.32, floor + 0.326, -d * 0.18]]), plain(p, ctx, bodyColor(p, 0.62))));
+    out.add(mesh(boxes([[w * 0.4, 0.006, d * 0.3, w * 0.08, floor + 0.323, 0]]), plain(p, ctx, mixHex(bodyColor(p, 0.5), "#ffffff", 0.1))));
+    const g = halo(new THREE.BoxGeometry(w, h, d), p);
+    if (g) out.add(at(g, 0, floor + h / 2, 0));
+    return out;
+  },
+};
+
+export function libraryFace(_p: Params): Face {
+  return { x0: -0.5, x1: 0.5, z0: -0.16, z1: 0.16, y: 0.078 };
+}
+
+/** A driver: a power device on a metal tab. The tab and its fins take the heat (`hot`), one leg per link it drives
+ * (`links`), and its body sits on a moulded carrier. */
+export const driver: NodeShape = {
+  category: "node",
+  bounds: () => [1.1, 0.55, 0.9],
+  build(p, ctx) {
+    const [w, h, d] = this.bounds(p);
+    const floor = -h / 2;
+    const hot = Math.max(0, Math.min(1, num(p, "hot", 0.5)));
+    const links = clampInt(num(p, "links", 3), 0, 8);
+    const out = group();
+    // The body: a moulded DPAK block in the part's colour.
+    out.add(at(mesh(new THREE.BoxGeometry(w * 0.72, 0.24, d * 0.9), colored(p, ctx, bodyColor(p, 0.4)), true), -w * 0.08, floor + 0.16, 0));
+    // The tab: bright metal over the back, with fins that run warmer the hotter it runs.
+    const tabColor = mixHex(TIN, "#ff6a3d", hot * 0.6);
+    out.add(mesh(boxes([[w * 0.5, 0.06, d * 0.7, -w * 0.08, floor + 0.31, 0]]), plain(p, ctx, tabColor), true));
+    const fins: Box[] = [];
+    for (let i = 0; i < 5; i++) fins.push([0.02, 0.12, d * 0.6, -w * 0.26 + i * w * 0.09, floor + 0.39, 0]);
+    out.add(mesh(boxes(fins), plain(p, ctx, tabColor)));
+    // One leg per link it drives, off the far side.
+    const legs: Box[] = [];
+    const pitch = Math.min(0.16, (d * 0.8) / Math.max(1, links));
+    for (let i = 0; i < links; i++) legs.push([0.12, 0.05, 0.05, w * 0.28, floor + 0.025, (i - (links - 1) / 2) * pitch]);
+    if (legs.length) out.add(mesh(boxes(legs), plain(p, ctx, GOLD)));
+    // The gauge stripe down the near edge, in the part's colour.
+    out.add(mesh(boxes([[w * 0.72, 0.01, 0.04, -w * 0.08, floor + 0.282, d * 0.44]]), colored(p, ctx)));
+    const g = halo(new THREE.BoxGeometry(w, h, d), p);
+    if (g) out.add(at(g, 0, floor + h / 2, 0));
+    return out;
+  },
+};
+
+/** Storage: a card socket with the card in it. One gold contact per part stored (`n`), a write-protect notch and a
+ * label strip the name is printed on. */
+export const storage: NodeShape = {
+  category: "node",
+  bounds: () => [1.7, 0.4, 1.1],
+  build(p, ctx) {
+    const [w, h, d] = this.bounds(p);
+    const floor = -h / 2;
+    const n = clampInt(num(p, "n", 4), 1, 16);
+    const out = group();
+    // The socket: a low frame open at the front, with gold contact fingers on its floor.
+    out.add(mesh(boxes([[w, 0.08, d * 0.9, 0, floor + 0.04, -d * 0.02], [w * 0.12, 0.14, d * 0.9, -w / 2 + 0.06, floor + 0.07, 0], [w * 0.12, 0.14, d * 0.9, w / 2 - 0.06, floor + 0.07, 0]]), plain(p, ctx, "#1b1f26"), true));
+    const contacts: Box[] = [];
+    const pitch = Math.min(0.14, (w - 0.4) / n);
+    for (let i = 0; i < n; i++) contacts.push([0.06, 0.012, 0.1, (i - (n - 1) / 2) * pitch, floor + 0.086, d / 2 - 0.12]);
+    out.add(mesh(boxes(contacts), plain(p, ctx, GOLD)));
+    // The card, in the part's colour, with a write-protect notch cut at the back corner and a label strip.
+    out.add(at(mesh(new THREE.BoxGeometry(w * 0.8, 0.06, d * 0.68), colored(p, ctx, mixHex(str(p, "color", "#888888"), "#2e3440", 0.35)), true), 0, floor + 0.18, -d * 0.06));
+    out.add(mesh(boxes([[w * 0.06, 0.02, d * 0.1, w * 0.32, floor + 0.18, -d * 0.3]]), plain(p, ctx, "#0b0f14")));
+    out.add(mesh(boxes([[w * 0.5, 0.006, d * 0.2, -w * 0.05, floor + 0.213, 0]]), plain(p, ctx, mixHex(bodyColor(p, 0.55), "#ffffff", 0.14))));
+    const g = halo(new THREE.BoxGeometry(w, h, d), p);
+    if (g) out.add(at(g, 0, floor + h / 2, 0));
+    return out;
+  },
+};
+
+export function storageFace(_p: Params): Face {
+  return { x0: -0.42, x1: 0.42, z0: -0.1, z1: 0.1, y: 0.016 };
+}
+
 /** Every part by role, registered by circuit/index.ts. */
 export const ROLE_PARTS: Record<string, NodeShape> = {
   pogo, jtag, dip, oled, opto, passives, relay, bargraph, socketed, sealed, shieldcan, heatsink, ghost, polished, trigger, secure, potted, tainted,
+  core, library, driver, storage,
 };
