@@ -99,7 +99,7 @@ Only the smoke check needs Playwright with Chromium, once per machine: `npm inst
 ### Releases
 
 Pushing a tag `v<version>` (the version in `pyproject.toml`) runs `.github/workflows/release.yml`.
-It builds the viewer, then the wheel (which carries the built viewer, so users need no Node) and the sdist, and publishes them with `CodeAtlas-windows.zip`: the wheel, [`CodeAtlas.cmd`](launch/README.md) and a short note.
+It builds the viewer, then the wheel (which carries the built viewer, so users need no Node) and the sdist, and publishes them with `CodeAtlas-windows.zip`: the wheel, [`CodeAtlas.cmd`](launch/README.md), a short note and the licences.
 To build the same files locally:
 
 ```powershell
@@ -107,7 +107,8 @@ cd viewer; npm ci; npm run build; cd ..
 uv build                                  # dist/codeatlas-<version>-py3-none-any.whl and .tar.gz
 ```
 
-The zip is the wheel plus `launch/CodeAtlas.cmd` and `launch/READ ME FIRST.txt`; see [launch/README.md](launch/README.md).
+The zip is the wheel plus `launch/CodeAtlas.cmd`, `launch/READ ME FIRST.txt`, `LICENSE` and `viewer/dist/THIRD_PARTY_LICENSES.txt`; see [launch/README.md](launch/README.md).
+The viewer build writes `THIRD_PARTY_LICENSES.txt` (and a comment at the top of the one-file page) from the npm packages it bundles (`viewer/notices.ts`), so their licence notices travel with every copy.
 
 ## The idea in one screen
 

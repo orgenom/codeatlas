@@ -1,5 +1,6 @@
 # Publishes a GitHub release: the wheel (with the built viewer inside), the
-# sdist, and CodeAtlas-windows.zip (the wheel, CodeAtlas.cmd and a note), for
+# sdist, and CodeAtlas-windows.zip (the wheel, CodeAtlas.cmd, a note and the
+# licences), for
 # people who only want to look at a map.
 #
 # Runs on a pushed tag v<version>, where <version> must be the one in
@@ -79,6 +80,7 @@ jobs:
           viewer = find_viewer_dir()
           assert 'site-packages' in str(viewer), viewer
           assert (showcase_folder() / SHOWCASE_ATLAS).is_file()
+          assert (viewer / 'THIRD_PARTY_LICENSES.txt').is_file(), 'no licence notices in the wheel'
           print('viewer:', viewer)
           "
 
@@ -92,7 +94,9 @@ jobs:
           zip -j dist/CodeAtlas-windows.zip \
             "dist/codeatlas-$VERSION-py3-none-any.whl" \
             launch/CodeAtlas.cmd \
-            "launch/READ ME FIRST.txt"
+            "launch/READ ME FIRST.txt" \
+            LICENSE \
+            viewer/dist/THIRD_PARTY_LICENSES.txt
           unzip -l dist/CodeAtlas-windows.zip
 
       - name: Publish the release
