@@ -17,6 +17,7 @@
 // The draw-call count a frame costs is the scene's own: no pass draws the
 // scene again. Baking shadows draws it once more, when the map changes.
 import * as THREE from "three";
+import { exempt } from "./dataref";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
@@ -267,6 +268,7 @@ export class Finishing {
       const material = new THREE.MeshStandardMaterial({ color: mixHex(theme.background, theme.tokens.ink ?? "#ffffff", theme.dark ? 0.06 : 0.02), roughness: 0.95, metalness: 0 });
       this.mat = new THREE.Mesh(new THREE.CircleGeometry(1, 96).rotateX(-Math.PI / 2), material);
       this.mat.name = "look-mat";
+      exempt(this.mat, "shading");
       this.mat.receiveShadow = true;
       this.mat.raycast = () => {};
       this.mat.renderOrder = -1;
@@ -395,6 +397,7 @@ export class Finishing {
       const material = new THREE.MeshBasicMaterial({ map: this.blob(), transparent: true, opacity: this.theme?.dark === false ? 0.45 : 0.75, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
       this.blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), material, Math.max(64, Math.ceil(footprints.length * 1.25)));
       this.blobs.name = "look-contact-shadows";
+      exempt(this.blobs, "shading");
       this.blobs.raycast = () => {};
       this.blobs.frustumCulled = false;
       this.blobs.renderOrder = 1;
