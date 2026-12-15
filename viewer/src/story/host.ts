@@ -13,8 +13,9 @@
 //     type "play" | "pause" | "next" | "back" | "close"
 //     type "chapter"  `chapter` (from 0; -1 is the whole route)
 //
-// With the embed's corner controls left to the page (ui/embedLook.ts, EMBED.corner "page") the page can
-// draw the depth control and the layout switch too:
+// With the embed's corner controls left to the page (`corner=page` in the address, ui/embed.ts; or
+// EMBED.corner "page" in ui/embedLook.ts, small frames only) the page draws the depth control and the
+// layout switch itself:
 //   frame to page   type "view"     after every change: `levels` (each `{ label, count }`), `level`,
 //                                   `layouts` (each `{ name, label }`), `layout`
 //   page to frame   type "depth"    `level` (from 0)

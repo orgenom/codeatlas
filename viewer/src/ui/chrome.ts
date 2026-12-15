@@ -23,7 +23,7 @@ import { cameras } from "../scene/cameras";
 import { onEscape } from "./escape";
 import { depthControl } from "./depth";
 import { layoutSwitch } from "./layoutSwitch";
-import { isEmbedded } from "./embed";
+import { cornerOnPage, isEmbedded } from "./embed";
 import { EMBED, applyEmbedLook, narrowFrame } from "./embedLook";
 
 export interface Chrome {
@@ -104,6 +104,7 @@ export function createChrome(host: HTMLElement): Chrome {
   // ...and its layout switch in the other corner (ui/layoutSwitch.ts).
   const embedLayout = h("div", { class: "embed-layout surface", role: "toolbar", "aria-label": "Layout" });
   const embedded = isEmbedded();
+  const onPage = cornerOnPage();
   embedDepth.hidden = true;
   embedLayout.hidden = true;
   // In a small frame both can fold behind one "View" button (EMBED.corner "menu"); otherwise the box is not drawn
@@ -514,7 +515,8 @@ export function createChrome(host: HTMLElement): Chrome {
       const layouts = layoutSwitch(api);
       embedLayout.replaceChildren(...(layouts ? [layouts] : []));
       embedLayout.hidden = !layouts;
-      embedView.hidden = embedDepth.hidden && embedLayout.hidden;
+      // `corner=page`: the page around the frame draws both (ui/embed.ts), so the corners stay empty.
+      embedView.hidden = onPage || (embedDepth.hidden && embedLayout.hidden);
     }
     const colour = state.colorBy !== "atlas" ? facet(world, state.colorBy)?.label : null;
     const off = hiddenCount(state);

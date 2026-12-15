@@ -5,6 +5,8 @@ They moved together for 0.2.0. The 0.2.0 tools were never published, so the firs
 
 ## Unreleased
 
+- **A page can draw an embed's depth control and layout switch itself** (`?embed=1&corner=page`). The frame then leaves both out of its corners at every width, not only in a small frame, and the page steers it with the `depth` and `layout` messages it already took (story/host.ts). Tests in viewer/tests/embed.test.ts.
+
 ## 0.3.0, 2026-12-15
 
 The first published release (GitHub release `v0.3.0`: the wheel with the viewer inside, the sdist and `CodeAtlas-windows.zip`). The tools are 0.3.0; the atlas format stays 0.2.0, and the format additions below are part of 0.2.0, which is first published here.
