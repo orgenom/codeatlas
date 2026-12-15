@@ -18,7 +18,6 @@
 // scene again. Baking shadows draws it once more, when the map changes.
 import * as THREE from "three";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
-import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { GTAOPass } from "three/addons/postprocessing/GTAOPass.js";
@@ -301,7 +300,11 @@ export class Finishing {
     // every GPU (it reads as empty, and AO and outlines vanish). Those looks smooth by drawing more pixels instead.
     const readsDepth = look.ao === "on" || look.edges === "outline";
     const depthTexture = new THREE.DepthTexture(w * ratio, h * ratio);
-    this.target = new THREE.WebGLRenderTarget(w * ratio, h * ratio, { type: THREE.HalfFloatType, samples: readsDepth ? 0 : 4, depthTexture });
+    // The target holds screen colour, exactly what the canvas would get: three treats it like the screen (tone
+    // curve and sRGB written by every material, see-through plates blended in screen colour). A linear target
+    // would blend plates in linear light and shift them warmer and stronger than the map draws without passes.
+    this.target = new THREE.WebGLRenderTarget(w * ratio, h * ratio, { type: THREE.UnsignedByteType, colorSpace: THREE.SRGBColorSpace, samples: readsDepth ? 0 : 4, depthTexture });
+    (this.target as unknown as { isXRRenderTarget: boolean }).isXRRenderTarget = true;
     const composer = new EffectComposer(this.renderer);
     composer.setPixelRatio(ratio);
     composer.setSize(w, h);
@@ -325,10 +328,12 @@ export class Finishing {
     }
     let bloom: UnrealBloomPass | null = null;
     if (look.glow === "lights") {
-      bloom = new UnrealBloomPass(new THREE.Vector2(w * ratio, h * ratio), 0.35, 0.3, 1.1);
+      // Screen colour tops out at white: only what is lit to near white (picked, live, alerts) passes the threshold.
+      bloom = new UnrealBloomPass(new THREE.Vector2(w * ratio, h * ratio), 0.35, 0.3, 0.8);
       composer.addPass(bloom);
     }
-    composer.addPass(new OutputPass());
+    // The frame is already screen colour: the last pass only copies it out.
+    composer.addPass(new ShaderPass(CopyShader));
     let fxaa: FXAAPass | null = null;
     if (look.aa === "fast") {
       fxaa = new FXAAPass();

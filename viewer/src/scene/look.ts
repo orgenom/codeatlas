@@ -4,7 +4,8 @@
 // first value of each is how the map was drawn before that round (`TODAY`), so
 // the page can show today beside every option and the scene draws exactly as
 // it did while a knob holds its today value. `SUGGESTED` is the set the page
-// proposes; `PICKED` is what Chris chooses, which the map draws with.
+// proposes; `PICKED` is what Chris chose, which the map draws with (`PICKED_BY_LAYOUT`
+// where a layout differs, `lite` without a graphics card).
 //
 // `LOOK` is the live object everything reads: the scene's lights, renderer and
 // passes (scene/finishing.ts), and the surfaces every shape is made of
@@ -82,12 +83,66 @@ export const SUGGESTED: Look = {
   ui: "glass",
 };
 
-/** What Chris picked on the tuner page. Until he picks, the map draws as it did. */
-export const PICKED: Look = { ...TODAY };
+/** What Chris picked on the combined tuner page (2026-12-15), for every layout. */
+export const PICKED: Look = {
+  light: "room",
+  tone: "neutral",
+  finish: "matte",
+  metal: "metal",
+  shadow: "sun",
+  ao: "on",
+  edges: "outline",
+  glow: "lights",
+  aa: "super",
+  backdrop: "vignette",
+  ui: "glass",
+};
 
-/** The knobs everything reads: the picks, until a tuner or a test changes them in place. */
+/** Where a layout's picks differ from `PICKED`. None today: Chris asked for the outline in circuit as well. */
+export const PICKED_BY_LAYOUT: Record<string, Partial<Look>> = {};
+
+/**
+ * The look without a graphics card. Software drawing (a browser with graphics acceleration off) is many times
+ * slower per pixel, so what costs a screen pass or a shadow lookup per pixel steps down to its cheap cousin:
+ * contact shading and glow off, the shadow map becomes contact shadows, sharp smoothing becomes today's, the
+ * depth outline becomes ink lines. Light, colour, finish, metal, backdrop and panels stay as picked.
+ */
+export function lite(look: Look): Look {
+  return {
+    ...look,
+    ao: "off",
+    glow: "off",
+    shadow: look.shadow === "soft" || look.shadow === "sun" ? "contact" : look.shadow,
+    aa: look.aa === "super" ? "msaa" : look.aa,
+    edges: look.edges === "outline" ? "ink" : look.edges,
+  };
+}
+
+/** The look a layout draws with. */
+export function lookFor(layout: string, software: boolean): Look {
+  const look = { ...PICKED, ...(PICKED_BY_LAYOUT[layout] ?? {}) };
+  return software ? lite(look) : look;
+}
+
+/** The knobs everything reads: the picks for the layout on screen, until a tuner or a test sets them by hand. */
 export const LOOK: Look = { ...PICKED };
 knobs.register("look", LOOK as unknown as Record<string, unknown>);
+
+let byHand = false;
+/** A tuner page or a test set the knobs itself: layout changes leave them alone from now on. */
+export function lookByHand(): void {
+  byHand = true;
+}
+
+/** Put the layout's look in the knobs. True when anything changed (the scene must restyle). */
+export function useLayoutLook(layout: string, software: boolean): boolean {
+  if (byHand) return false;
+  const next = lookFor(layout, software);
+  const live = LOOK as unknown as Record<string, string>;
+  const changed = Object.entries(next).some(([k, v]) => live[k] !== v);
+  Object.assign(LOOK, next);
+  return changed;
+}
 
 /** True when every knob that needs passes after the scene is drawn is at today's value: then the scene is drawn straight to the screen. */
 export function plainDraw(look: Look = LOOK): boolean {
