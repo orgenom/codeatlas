@@ -45,6 +45,7 @@ import { DEFAULT_FIT, FIT, NO_COVERS, arcFlight, fitDirection, frameBox, straigh
 import { judgePrint, linkRule, linkWidth, printPx, regionsOf, type Project } from "./legible";
 import { hullHitsRect, withCorner } from "./framing";
 import { FIRST } from "../view/firstView";
+import { CUE, CueTracker } from "../view/cues";
 import type { Print } from "./prints";
 
 /**
@@ -556,6 +557,9 @@ export class SceneView {
   /** Whether a click on what is hovered does something new: the hand, the outline and the pin follow it. */
   private hoverActs = false;
   private hoverPinned: string | null = null;
+  private cues = new CueTracker();
+  private cueLifted = new Set<string>();
+  private waveForReveal = -1;
   private hoverEvent: PointerEvent | null = null;
   /** The last pointer move over the scene, so what is under a still pointer is asked again when the frame changes. */
   private lastHover: PointerEvent | null = null;
@@ -911,6 +915,7 @@ export class SceneView {
 
     // Nodes.
     const seen = new Set<string>();
+    const prevSelected = this.selected;
     this.selected = null;
     this.related = [];
     for (const node of frame.nodes) {
@@ -950,6 +955,10 @@ export class SceneView {
       this.pins.set(record.pin, node.name, this.named(node.id, node.label, node.selected) || node.id === this.hoverPinned, node.glass, node.selected);
     }
     if (this.nodes.size > seen.size) for (const id of [...this.nodes.keys()]) if (!seen.has(id)) this.removeNode(id);
+    if (this.selected && this.selected !== prevSelected && !first && this.motion && CUE.enabled && CUE.selectMs > 0) {
+      this.cues.trigger(this.selected, "select", this.clock.getElapsedTime(), CUE.selectMs / 1000);
+      this.dirty = true;
+    }
 
     // Enclosures.
     const seenEnclosures = new Set<string>();
@@ -1263,18 +1272,19 @@ export class SceneView {
   }
 
   /** Draw a node where its record says it is. */
-  private placeNode(record: NodeRecord): void {
+  private placeNode(record: NodeRecord, cueLift = 0): void {
     const p = record.position;
+    const y = p.y + cueLift;
     if (record.root) {
-      record.root.position.copy(p);
+      record.root.position.set(p.x, y, p.z);
       if (record.still) {
         record.inner!.updateMatrix();
-        this.store.transform(record.key, this.scratchM.makeTranslation(p.x, p.y, p.z).multiply(record.inner!.matrix));
+        this.store.transform(record.key, this.scratchM.makeTranslation(p.x, y, p.z).multiply(record.inner!.matrix));
       }
     } else if (record.inner) {
       record.inner.updateMatrix();
-      this.store.transform(record.key, this.scratchM.makeTranslation(p.x, p.y, p.z).multiply(record.inner.matrix));
-    } else this.store.place(record.key, p.x, p.y, p.z);
+      this.store.transform(record.key, this.scratchM.makeTranslation(p.x, y, p.z).multiply(record.inner.matrix));
+    } else this.store.place(record.key, p.x, y, p.z);
   }
 
   private placeEnclosure(record: EnclosureRecord): void {
@@ -1639,6 +1649,7 @@ export class SceneView {
     this.pins.remove(record.pin);
     this.unsettled.delete(record);
     this.lively.delete(record);
+    this.cueLifted.delete(id);
     this.nodes.delete(id);
   }
 
@@ -2670,6 +2681,9 @@ export class SceneView {
     this.dirty = true; // The box around what is hovered has to be redrawn. Nothing that can be pointed at changed.
     // A part whose click does nothing new (the opened part's own die) does not pop its name pin over itself.
     const entity = pick?.type === "entity" && this.hoverActs ? pick.id : null;
+    if (entity && entity !== this.hoverPinned && this.motion && CUE.enabled && CUE.hoverMs > 0) {
+      this.cues.trigger(entity, "hover", this.clock.getElapsedTime(), CUE.hoverMs / 1000);
+    }
     if (entity === this.hoverPinned) return;
     for (const id of [this.hoverPinned, entity]) {
       const record = id ? this.nodes.get(id) : null;
@@ -2866,7 +2880,17 @@ export class SceneView {
     // Ease things towards where the layout put them.
     let moving = Boolean(this.drag);
     const calm = this.motion && !this.quiet;
-    let animated = this.motion && (Boolean(this.markerState) || this.clock.getElapsedTime() < this.revealUntil + 0.1 || this.overlays.some((o) => o.active) || (calm && this.marks.moving));
+    if (this.revealUntil > 0 && t >= this.revealUntil && this.waveForReveal !== this.revealUntil) {
+      this.waveForReveal = this.revealUntil;
+      if (this.motion && CUE.enabled && CUE.bootWave) {
+        const waveIds = this.starts.size
+          ? [...this.starts.keys()]
+          : [...this.nodes.entries()].sort((a, b) => a[1].position.x - b[1].position.x).slice(0, 8).map(([id]) => id);
+        this.cues.triggerWave(waveIds, t, 0.045, 0.28);
+      }
+    }
+    const cueActive = calm && CUE.enabled && this.cues.active(t);
+    let animated = this.motion && (Boolean(this.markerState) || this.clock.getElapsedTime() < this.revealUntil + 0.1 || this.overlays.some((o) => o.active) || (calm && this.marks.moving) || cueActive);
     // Only what is still on its way is visited, however much the scene holds.
     if (!this.drag) {
       for (const record of this.unsettled) {
@@ -2927,7 +2951,7 @@ export class SceneView {
     // Looping animations run at the screen's own rate while a frame is cheap, so they are as smooth as
     // turning the camera. On a map heavy enough that a frame costs real time they drop to about 30 a second.
     if (!draw && animated && started - this.lastAnimated >= (this.counters.frameMs > CHEAP_FRAME_MS ? 32 : 0)) draw = true;
-    if (!draw && this.pinsDue) draw = true; // One last pass so name pins settle after motion stops.
+    if (!draw && (this.pinsDue || this.cueLifted.size > 0)) draw = true; // One last pass so name pins and expired cue nudges settle after motion stops.
     if (!draw) {
       this.lastFrameAt = 0;
       this.rollStats(started, 0, false);
@@ -2945,6 +2969,27 @@ export class SceneView {
         if (record.tick) record.tick(t, record.tick.length > 1 ? beatOf(record.key.slice(2), now) : undefined);
         if (!record.root || record.still) this.placeNode(record);
       }
+    }
+    if (cueActive || this.cueLifted.size) {
+      this.cues.prune(t);
+      const nextLifted = new Set<string>();
+      if (cueActive) {
+        for (const id of this.nodes.keys()) {
+          const phase = this.cues.phase(id, t);
+          if (!phase) continue;
+          const rec = this.nodes.get(id);
+          if (!rec || rec.glass) continue;
+          const amp = phase.kind === "hover" ? 0.08 : 0.14;
+          this.placeNode(rec, Math.sin(phase.t * Math.PI) * amp);
+          nextLifted.add(id);
+        }
+      }
+      for (const id of this.cueLifted) {
+        if (nextLifted.has(id)) continue;
+        const rec = this.nodes.get(id);
+        if (rec) this.placeNode(rec, 0);
+      }
+      this.cueLifted = nextLifted;
     }
     if (moving || this.routesStale) {
       this.routesStale = false;

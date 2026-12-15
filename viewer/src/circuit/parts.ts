@@ -354,6 +354,11 @@ export const memory: NodeShape = {
     const slab = 0.07 * s;
     const carrier = new THREE.BoxGeometry(w, slab, d);
     const out = group(at(mesh(carrier, colored(p, ctx, mixHex(color, PACKAGE, 0.55)), true), 0, floor + slab / 2, 0), halo(new THREE.BoxGeometry(w, h, d), p));
+    const subtype = str(p, "subtype", "generic");
+    if (subtype === "kv" || subtype === "queue" || subtype === "search" || subtype === "vector") {
+      const accent = subtype === "kv" ? TIN : subtype === "queue" ? COPPER : subtype === "search" ? GOLD : "#c58cff";
+      out.add(mesh(boxes([[w * 0.72, 0.015, 0.04, 0, floor + slab + 0.008, -d * 0.42]]), plain(p, ctx, accent)));
+    }
     // The gold edge links plug into. With a connection pool (`pool`, the share in use) it is a row of
     // contact fingers, one lit per eighth in use: yellow from 75%, red from 90%.
     const pool = num(p, "pool", -1);
@@ -429,6 +434,11 @@ export const header: NodeShape = {
       at(mesh(new THREE.BoxGeometry(w - 0.06, 0.02, socketD - 0.06), plain(p, ctx, "#07090c")), 0, floor + h * 0.87 + 0.005, z0),
       halo(new THREE.BoxGeometry(w, h, d), p),
     );
+    const proto = str(p, "subtype", "generic");
+    if (proto !== "generic" && proto !== "http") {
+      const keyColor = proto === "grpc" ? "#38bdf8" : proto === "graphql" ? "#e879f9" : proto === "mcp" ? "#c58cff" : GOLD;
+      out.add(mesh(boxes([[w * 0.5, 0.022, 0.05, 0, floor + h * 0.87 + 0.012, z0]]), plain(p, ctx, keyColor)));
+    }
     // The ribbon: one wire per lane, the first one red as on a real ribbon.
     const length = d - socketD - 0.16;
     const wires: Box[] = [];

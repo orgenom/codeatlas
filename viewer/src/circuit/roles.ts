@@ -965,8 +965,152 @@ export function storageFace(_p: Params): Face {
   return { x0: -0.42, x1: 0.42, z0: -0.1, z1: 0.1, y: 0.016 };
 }
 
+/** BEAM robot on a chip base: capacitor torso, visor head (faces only on AI agent/actors), gold antennae. */
+export const agent: NodeShape = {
+  category: "node",
+  bounds: () => [1.25, 0.92, 1.0],
+  build(p, ctx) {
+    const [w, h, d] = this.bounds(p);
+    const floor = -h / 2;
+    const style = str(p, "agentStyle", "beam");
+    const color = str(p, "color", "#888888");
+    const out = group();
+    // Chip base holding corner pads + torso capacitor + visor head.
+    out.add(at(mesh(new THREE.BoxGeometry(w, 0.14, d), colored(p, ctx, bodyColor(p, 0.42)), true), 0, floor + 0.07, 0));
+    out.add(mesh(boxes([[-w * 0.44, 0.03, d * 0.85, -w * 0.44, floor + 0.015, 0], [w * 0.44, 0.03, d * 0.85, w * 0.44, floor + 0.015, 0]].map((b) => [0.09, b[1]!, 0.09, b[3]!, b[4]!, 0])), plain(p, ctx, GOLD)));
+    if (style === "tower") {
+      out.add(mesh(boxes([[w * 0.34, 0.44, d * 0.42, -w * 0.2, floor + 0.36, 0], [w * 0.34, 0.44, d * 0.42, w * 0.2, floor + 0.36, 0]]), colored(p, ctx), true));
+      out.add(mesh(boxes([[w * 0.72, 0.12, d * 0.48, 0, floor + 0.64, 0]]), plain(p, ctx, "#161b24")));
+      out.add(mesh(boxes([[w * 0.54, 0.06, 0.02, 0, floor + 0.64, d * 0.245]]), glow(ctx, "#38bdf8")));
+    } else {
+      const torsoR = style === "visor" ? 0.24 : 0.2;
+      out.add(at(mesh(new THREE.CylinderGeometry(torsoR, torsoR, 0.34, 14), colored(p, ctx), true), 0, floor + 0.31, 0));
+      const legOffsets: Box[] = style === "beam"
+        ? [[-0.28, floor + 0.2, -0.2], [0.28, floor + 0.2, -0.2], [-0.28, floor + 0.2, 0.2], [0.28, floor + 0.2, 0.2]].map(([lx, ly, lz]) => [0.05, 0.26, 0.05, lx!, ly!, lz!])
+        : [[0, floor + 0.19, 0] as [number, number, number]].map(([lx, ly, lz]) => [0.36, 0.08, 0.36, lx, ly, lz]);
+      out.add(mesh(boxes(legOffsets), plain(p, ctx, GOLD)));
+      out.add(mesh(boxes([[0.46, 0.22, 0.38, 0, floor + 0.59, 0]]), plain(p, ctx, mixHex(color, "#1b2230", 0.7))));
+      // Visor + twin antennae.
+      out.add(mesh(boxes([[0.36, 0.09, 0.03, 0, floor + 0.6, 0.195]]), glow(ctx, "#38bdf8")));
+      out.add(mesh(boxes([[0.025, 0.18, 0.025, -0.14, floor + 0.79, 0], [0.025, 0.18, 0.025, 0.14, floor + 0.79, 0]]), plain(p, ctx, GOLD)));
+    }
+    const g = halo(new THREE.BoxGeometry(w, h, d), p);
+    if (g) out.add(at(g, 0, floor + h / 2, 0));
+    return out;
+  },
+};
+
+/** LLM/model provider: translucent neural-core jar on a gold-rimmed socket base. */
+export const model: NodeShape = {
+  category: "node",
+  bounds: () => [1.1, 0.9, 1.1],
+  build(p, ctx) {
+    const [w, h, d] = this.bounds(p);
+    const floor = -h / 2;
+    const out = group();
+    out.add(at(mesh(new THREE.BoxGeometry(w * 0.9, 0.12, d * 0.9), colored(p, ctx, bodyColor(p, 0.4)), true), 0, floor + 0.06, 0));
+    out.add(at(mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.06, 18), plain(p, ctx, GOLD)), 0, floor + 0.15, 0));
+    out.add(at(mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.54, 18), ctx.finish("solid", "#c58cff", 0.35, 0.4), true), 0, floor + 0.45, 0));
+    out.add(at(mesh(new THREE.SphereGeometry(0.18, 14, 10), glow(ctx, "#c58cff", 0.9)), 0, floor + 0.46, 0));
+    const g = halo(new THREE.BoxGeometry(w, h, d), p);
+    if (g) out.add(at(g, 0, floor + h / 2, 0));
+    return out;
+  },
+};
+
+/** Chat bot transceiver: angled dish plates + signal masts on a chip carrier. */
+export const bot: NodeShape = {
+  category: "node",
+  bounds: () => [1.2, 0.75, 0.9],
+  build(p, ctx) {
+    const [w, h, d] = this.bounds(p);
+    const floor = -h / 2;
+    const out = group();
+    out.add(at(mesh(new THREE.BoxGeometry(w, 0.16, d), colored(p, ctx, bodyColor(p, 0.4)), true), 0, floor + 0.08, 0));
+    out.add(mesh(boxes([[w * 0.65, 0.24, d * 0.55, 0, floor + 0.28, 0]]), colored(p, ctx), true));
+    out.add(mesh(boxes([[0.03, 0.32, 0.03, -0.28, floor + 0.52, -0.1], [0.03, 0.26, 0.03, 0.28, floor + 0.49, -0.1]]), plain(p, ctx, TIN)));
+    out.add(mesh(boxes([[0.1, 0.06, 0.1, -0.28, floor + 0.68, -0.1]]), glow(ctx, "#4fd18b")));
+    const g = halo(new THREE.BoxGeometry(w, h, d), p);
+    if (g) out.add(at(g, 0, floor + h / 2, 0));
+    return out;
+  },
+};
+
+/** Queue/event bus: multi-slot FIFO buffer rack on a copper carrier. */
+export const queue: NodeShape = {
+  category: "node",
+  bounds: () => [1.5, 0.48, 0.95],
+  build(p, ctx) {
+    const [w, h, d] = this.bounds(p);
+    const floor = -h / 2;
+    const out = group();
+    out.add(at(mesh(new THREE.BoxGeometry(w, 0.1, d), colored(p, ctx, bodyColor(p, 0.45)), true), 0, floor + 0.05, 0));
+    const slots: Box[] = [];
+    for (let i = 0; i < 4; i++) slots.push([0.22, 0.22, d * 0.66, -w * 0.33 + i * w * 0.22, floor + 0.21, 0]);
+    out.add(mesh(boxes(slots), colored(p, ctx), true));
+    out.add(mesh(boxes([[w * 0.88, 0.025, 0.04, 0, floor + 0.33, -d * 0.36], [w * 0.88, 0.025, 0.04, 0, floor + 0.33, d * 0.36]]), plain(p, ctx, COPPER)));
+    const g = halo(new THREE.BoxGeometry(w, h, d), p);
+    if (g) out.add(at(g, 0, floor + h / 2, 0));
+    return out;
+  },
+};
+
+/** Gateway/proxy: shielded bridge across inlet/outlet bus bars. */
+export const gateway: NodeShape = {
+  category: "node",
+  bounds: () => [1.4, 0.56, 1.0],
+  build(p, ctx) {
+    const [w, h, d] = this.bounds(p);
+    const floor = -h / 2;
+    const out = group();
+    out.add(at(mesh(new THREE.BoxGeometry(w, 0.1, d), plain(p, ctx, PACKAGE), true), 0, floor + 0.05, 0));
+    out.add(mesh(boxes([[w * 0.72, 0.28, d * 0.42, 0, floor + 0.24, 0]]), colored(p, ctx), true));
+    out.add(mesh(boxes([[0.08, 0.34, d * 0.78, -w * 0.4, floor + 0.27, 0], [0.08, 0.34, d * 0.78, w * 0.4, floor + 0.27, 0]]), plain(p, ctx, TIN)));
+    const g = halo(new THREE.BoxGeometry(w, h, d), p);
+    if (g) out.add(at(g, 0, floor + h / 2, 0));
+    return out;
+  },
+};
+
+/** Plugin host / extension: keyed cartridge bay with gold edge fingers. */
+export const plugin: NodeShape = {
+  category: "node",
+  bounds: () => [1.35, 0.5, 0.9],
+  build(p, ctx) {
+    const [w, h, d] = this.bounds(p);
+    const floor = -h / 2;
+    const out = group();
+    out.add(at(mesh(new THREE.BoxGeometry(w, 0.12, d), plain(p, ctx, PACKAGE), true), 0, floor + 0.06, 0));
+    out.add(mesh(boxes([[w * 0.68, 0.26, d * 0.62, 0, floor + 0.25, -0.04]]), colored(p, ctx), true));
+    const fingers: Box[] = [];
+    for (let i = 0; i < 4; i++) fingers.push([0.1, 0.02, 0.1, -0.3 + i * 0.2, floor + 0.13, d * 0.38]);
+    out.add(mesh(boxes(fingers), plain(p, ctx, GOLD)));
+    const g = halo(new THREE.BoxGeometry(w, h, d), p);
+    if (g) out.add(at(g, 0, floor + h / 2, 0));
+    return out;
+  },
+};
+
+/** Auth/identity: shielded key isolator with stepped wafer contacts. */
+export const auth: NodeShape = {
+  category: "node",
+  bounds: () => [1.25, 0.52, 0.9],
+  build(p, ctx) {
+    const [w, h, d] = this.bounds(p);
+    const floor = -h / 2;
+    const out = group();
+    out.add(at(mesh(new THREE.BoxGeometry(w, 0.12, d), plain(p, ctx, FR4), true), 0, floor + 0.06, 0));
+    out.add(mesh(boxes([[w * 0.72, 0.24, d * 0.68, 0, floor + 0.24, 0]]), colored(p, ctx, bodyColor(p, 0.3)), true));
+    out.add(mesh(boxes([[0.28, 0.08, 0.16, 0, floor + 0.4, 0]]), plain(p, ctx, GOLD)));
+    const g = halo(new THREE.BoxGeometry(w, h, d), p);
+    if (g) out.add(at(g, 0, floor + h / 2, 0));
+    return out;
+  },
+};
+
 /** Every part by role, registered by circuit/index.ts. */
 export const ROLE_PARTS: Record<string, NodeShape> = {
   pogo, jtag, dip, oled, opto, passives, relay, bargraph, socketed, sealed, shieldcan, heatsink, ghost, polished, trigger, secure, potted, tainted,
   core, library, driver, storage,
+  agent, model, bot, queue, gateway, plugin, auth,
 };

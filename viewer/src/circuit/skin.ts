@@ -33,6 +33,7 @@ import { lanesFor, TRACE } from "./trace";
 import { entryLook, roleLook } from "./role";
 import { maskIndex, VARIETY, zonePattern } from "./variety";
 import { FIRST, printedLabel } from "../view/firstView";
+import { dominantRelKind, HERO, heroesOf, interfaceSubtype, storeSubtype } from "../view/concepts";
 
 const NODE: Record<string, { shape: string; extra?: Record<string, boolean> }> = {
   block: { shape: "chip" },
@@ -304,6 +305,14 @@ export const circuitSkin: Skin = {
     const mount = mountOf(entity, world) ?? (board ? "board" : null);
     if (mount) params.mount = mount;
     if (look.shape === "figure" && params.stories == null) params.stories = storiesOf(entity, world);
+    if (HERO.subtypes && part.shape === "memory" && !params.stick) {
+      const subtype = storeSubtype(entity);
+      if (subtype) params.subtype = subtype;
+    }
+    if (HERO.subtypes && part.shape === "header") {
+      const subtype = interfaceSubtype(entity);
+      if (subtype) params.subtype = subtype;
+    }
     let shape = part.shape;
     // A crystal beats only at a rate something measured (live data sets `speed`). The hub's default of 1
     // would make every coordinator beat once a second, which reads as data and is not.
@@ -311,6 +320,8 @@ export const circuitSkin: Skin = {
     if (look.shape === "block" && (board || system)) {
       shape = "module";
       params.mask = maskFor(entity, world);
+    } else if (shape === "jack" && SMALL.roles && HERO.mode !== "off" && heroesOf(world).get(entity.id) === "model") {
+      return { shape: "role-model", requested: look.requested, params, expanded };
     } else if (shape === "chip" && SMALL.roles) {
       // What it is for, how sensitive, generated or bought in, how hot (circuit/role.ts).
       const role = roleLook(entity, world, params);
@@ -332,6 +343,8 @@ export const circuitSkin: Skin = {
     if (planned) params.width = busWidth(bundle!.rels.length);
     // A small board reads left to right, so a link that runs back is drawn as feedback (circuit/trace.ts).
     else if (SMALL.feedback) params.feedback = true;
+    const relKind = bundle ? (world ? dominantRelKind(bundle.rels, world) : undefined) ?? bundle.kind : undefined;
+    if (relKind && HERO.linkKinds) params.relKind = relKind;
     return { shape: "trace", requested: look.requested, params };
   },
 

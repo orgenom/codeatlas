@@ -27,6 +27,7 @@ import { unpackMini } from "../shapes/mini";
 import { flag, num, str, type NodeShape, type Params } from "../shapes/types";
 import { mixHex } from "../style/themes";
 import { moves } from "../circuit/roles";
+import { HERO } from "../view/concepts";
 import { bodyOf, boxes, clampInt, CONCRETE, lampOf, LAMPS, mesh, own, plain, ring, SAFETY, sized, STEEL, STEEL_DARK, tooth, type Box } from "./kit";
 
 const glowOf = (p: Params) => halo(new THREE.BoxGeometry(...sized(p)), p);
@@ -45,12 +46,26 @@ export const machine: NodeShape = {
     const floor = -h / 2;
     const press = flag(p, "press");
     const gantry = num(p, "gantry", 0);
+    const family = HERO.subtypes ? str(p, "family", "sop") : "sop";
     const body = h - gantry;
     const color = str(p, "color", "#888888");
     const plinth = Math.min(0.05, body * 0.12);
     const [bw, bd] = [w * 0.86, d * 0.8];
     const top = floor + body;
     const dark: Box[] = [[w, plinth, d * 0.92, 0, floor + plinth / 2, 0]];
+    if (family === "gull") {
+      // Gull-wing side skids along both flanks.
+      for (const s of [-1, 1]) {
+        for (let i = -1; i <= 1; i++) dark.push([w * 0.14, plinth * 1.4, d * 0.1, i * w * 0.3, floor + plinth * 0.7, s * (bd / 2 + d * 0.05)]);
+      }
+    } else if (family === "qfn") {
+      // Low-profile chamfered shoulder + corner pads.
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) dark.push([w * 0.12, plinth * 1.5, d * 0.12, sx * (w * 0.44), floor + plinth * 0.75, sz * (d * 0.4)]);
+    } else if (family === "bga") {
+      // Elevated pedestal feet + cooling louvers across the deck.
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) dark.push([w * 0.14, plinth * 1.6, d * 0.14, sx * (bw * 0.36), floor + plinth * 0.8, sz * (bd * 0.36)]);
+      for (let i = -1; i <= 1; i++) dark.push([bw * 0.65, 0.015, d * 0.06, 0, top + 0.008, i * bd * 0.22]);
+    }
     // Hopper on the intake side, chute on the far side.
     const hop = Math.min(bw * 0.22, bd * 0.5);
     const GUARD = 0.025;

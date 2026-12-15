@@ -27,6 +27,8 @@ import { finishedChip, ROLE_PARTS } from "./roles";
 import { circuitSkin } from "./skin";
 import { SMALL } from "./small";
 import { knobs } from "../knobs";
+import { HERO } from "../view/concepts";
+import { CUE } from "../view/cues";
 import { VARIETY } from "./variety";
 import { FEEDBACK, trace, TRACE } from "./trace";
 
@@ -61,6 +63,8 @@ skins.register("circuit", circuitSkin);
 // (circuit/small.ts): the tuner page drives both through the knobs registry.
 knobs.register("circuit-variety", VARIETY as unknown as Record<string, unknown>);
 knobs.register("circuit-small", SMALL as unknown as Record<string, unknown>);
+knobs.register("heroes", HERO as unknown as Record<string, unknown>);
+knobs.register("cues", CUE as unknown as Record<string, unknown>);
 // The numbers behind the board's shape and print, so the tuner page can try them on a real map. Each is read
 // where it is used, so a change shows on the next retune (`retune()`, or `restyle()` for what a builder reads).
 knobs.register("circuit-chassis", CHASSIS);

@@ -240,6 +240,13 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | `frole-library` | node | no, drawn by a skin |  |
 | `frole-driver` | node | no, drawn by a skin |  |
 | `frole-storage` | node | no, drawn by a skin |  |
+| `frole-agent` | node | no, drawn by a skin |  |
+| `frole-model` | node | no, drawn by a skin |  |
+| `frole-bot` | node | no, drawn by a skin |  |
+| `frole-queue` | node | no, drawn by a skin |  |
+| `frole-gateway` | node | no, drawn by a skin |  |
+| `frole-plugin` | node | no, drawn by a skin |  |
+| `frole-auth` | node | no, drawn by a skin |  |
 | `chip` | node | no, drawn by a skin |  |
 | `smd` | node | no, drawn by a skin |  |
 | `memory` | node | no, drawn by a skin |  |
@@ -283,6 +290,13 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | `role-library` | node | no, drawn by a skin |  |
 | `role-driver` | node | no, drawn by a skin |  |
 | `role-storage` | node | no, drawn by a skin |  |
+| `role-agent` | node | no, drawn by a skin |  |
+| `role-model` | node | no, drawn by a skin |  |
+| `role-bot` | node | no, drawn by a skin |  |
+| `role-queue` | node | no, drawn by a skin |  |
+| `role-gateway` | node | no, drawn by a skin |  |
+| `role-plugin` | node | no, drawn by a skin |  |
+| `role-auth` | node | no, drawn by a skin |  |
 
 ## Describers
 

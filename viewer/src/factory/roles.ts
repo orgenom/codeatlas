@@ -584,11 +584,133 @@ export const f_storage: NodeShape = {
   },
 };
 
+/** Autonomous gantry bot on a steel plinth: articulated arm head + status visor. */
+export const f_agent: NodeShape = {
+  category: "node",
+  bounds: () => [1.35, 1.1, 1.0],
+  build(p, ctx) {
+    const [w, h, d] = this.bounds(p);
+    const floor = -h / 2;
+    const style = str(p, "agentStyle", "beam");
+    const out = group();
+    out.add(mesh(boxes([[w, 0.06, d, 0, floor + 0.03, 0]]), plain(p, ctx, CONCRETE), true));
+    out.add(mesh(boxes([[w * 0.72, 0.16, d * 0.72, 0, floor + 0.14, 0]]), own(p, ctx, bodyOf(p, ctx)), true));
+    if (style === "tower") {
+      out.add(mesh(boxes([[w * 0.28, h * 0.62, d * 0.42, -w * 0.18, floor + 0.22 + h * 0.31, 0], [w * 0.28, h * 0.62, d * 0.42, w * 0.18, floor + 0.22 + h * 0.31, 0]]), plain(p, ctx, STEEL)));
+      out.add(mesh(boxes([[w * 0.56, 0.07, 0.04, 0, floor + 0.22 + h * 0.55, d * 0.22]]), plain(p, ctx, "#38bdf8", 0.85)));
+    } else {
+      const col = style === "visor" ? 0.34 : 0.24;
+      out.add(at(mesh(new THREE.CylinderGeometry(col, col, h * 0.36, 14), plain(p, ctx, STEEL), true), 0, floor + 0.22 + h * 0.18, 0));
+      out.add(mesh(boxes([[w * 0.44, h * 0.2, d * 0.38, 0, floor + 0.22 + h * 0.48, 0]]), plain(p, ctx, STEEL_DARK)));
+      out.add(mesh(boxes([[w * 0.32, 0.07, 0.04, 0, floor + 0.22 + h * 0.48, d * 0.2]]), plain(p, ctx, "#38bdf8", 0.85)));
+      out.add(mesh(boxes([[0.04, 0.14, 0.04, -0.14, floor + h - 0.1, 0], [0.04, 0.14, 0.04, 0.14, floor + h - 0.1, 0]]), plain(p, ctx, SAFETY)));
+    }
+    return out;
+  },
+};
+
+/** Model reactor bay: pressure vessel with glass sight cylinder and glowing core. */
+export const f_model: NodeShape = {
+  category: "node",
+  bounds: () => [1.2, 1.05, 1.2],
+  build(p, ctx) {
+    const [w, h, d] = this.bounds(p);
+    const floor = -h / 2;
+    const out = group();
+    out.add(mesh(boxes([[w, 0.06, d, 0, floor + 0.03, 0]]), plain(p, ctx, CONCRETE), true));
+    out.add(at(mesh(new THREE.CylinderGeometry(w * 0.36, w * 0.38, 0.18, 16), own(p, ctx, bodyOf(p, ctx)), true), 0, floor + 0.15, 0));
+    out.add(at(mesh(new THREE.CylinderGeometry(w * 0.28, w * 0.28, h * 0.56, 16), ctx.finish("solid", "#c58cff", 0.35, 0.4), true), 0, floor + 0.24 + h * 0.28, 0));
+    out.add(at(mesh(new THREE.SphereGeometry(w * 0.16, 12, 10), plain(p, ctx, "#c58cff", 0.85)), 0, floor + 0.24 + h * 0.28, 0));
+    return out;
+  },
+};
+
+/** Messaging relay station: gantry frame with dual signal masts and lamp indicator. */
+export const f_bot: NodeShape = {
+  category: "node",
+  bounds: () => [1.3, 0.9, 1.0],
+  build(p, ctx) {
+    const [w, h, d] = this.bounds(p);
+    const floor = -h / 2;
+    const out = group();
+    out.add(mesh(boxes([[w, 0.06, d, 0, floor + 0.03, 0]]), plain(p, ctx, CONCRETE), true));
+    out.add(mesh(boxes([[w * 0.7, h * 0.36, d * 0.6, 0, floor + 0.06 + h * 0.18, 0]]), own(p, ctx, bodyOf(p, ctx)), true));
+    out.add(mesh(boxes([[0.05, h * 0.4, 0.05, -w * 0.22, floor + h * 0.62, 0], [0.05, h * 0.34, 0.05, w * 0.22, floor + h * 0.59, 0]]), plain(p, ctx, STEEL)));
+    out.add(mesh(boxes([[0.12, 0.08, 0.12, -w * 0.22, floor + h * 0.85, 0]]), plain(p, ctx, LAMPS.good, 0.8)));
+    return out;
+  },
+};
+
+/** Buffer hopper row: serial staging bins on a safety-yellow rail bed. */
+export const f_queue: NodeShape = {
+  category: "node",
+  bounds: () => [1.6, 0.65, 1.0],
+  build(p, ctx) {
+    const [w, h, d] = this.bounds(p);
+    const floor = -h / 2;
+    const out = group();
+    out.add(mesh(boxes([[w, 0.06, d, 0, floor + 0.03, 0]]), plain(p, ctx, CONCRETE), true));
+    const bins: Box[] = [];
+    for (let i = 0; i < 4; i++) bins.push([w * 0.18, h * 0.52, d * 0.64, -w * 0.33 + i * w * 0.22, floor + 0.06 + h * 0.26, 0]);
+    out.add(mesh(boxes(bins), own(p, ctx, bodyOf(p, ctx)), true));
+    out.add(mesh(boxes([[w * 0.88, 0.04, 0.05, 0, floor + 0.08 + h * 0.52, -d * 0.35], [w * 0.88, 0.04, 0.05, 0, floor + 0.08 + h * 0.52, d * 0.35]]), plain(p, ctx, SAFETY)));
+    return out;
+  },
+};
+
+/** Loading bridge / gateway manifold: steel pass-through portal with side bollards. */
+export const f_gateway: NodeShape = {
+  category: "node",
+  bounds: () => [1.45, 0.8, 1.05],
+  build(p, ctx) {
+    const [w, h, d] = this.bounds(p);
+    const floor = -h / 2;
+    const out = group();
+    out.add(mesh(boxes([[w, 0.06, d, 0, floor + 0.03, 0]]), plain(p, ctx, CONCRETE), true));
+    out.add(mesh(boxes([[w * 0.68, h * 0.55, d * 0.5, 0, floor + 0.06 + h * 0.275, 0]]), own(p, ctx, bodyOf(p, ctx)), true));
+    out.add(mesh(boxes([[0.09, h * 0.72, d * 0.78, -w * 0.38, floor + 0.06 + h * 0.36, 0], [0.09, h * 0.72, d * 0.78, w * 0.38, floor + 0.06 + h * 0.36, 0]]), plain(p, ctx, STEEL)));
+    return out;
+  },
+};
+
+/** Tool-changer magazine: keyed bay with indexed docking fingers. */
+export const f_plugin: NodeShape = {
+  category: "node",
+  bounds: () => [1.4, 0.72, 0.95],
+  build(p, ctx) {
+    const [w, h, d] = this.bounds(p);
+    const floor = -h / 2;
+    const out = group();
+    out.add(mesh(boxes([[w, 0.06, d, 0, floor + 0.03, 0]]), plain(p, ctx, CONCRETE), true));
+    out.add(mesh(boxes([[w * 0.72, h * 0.55, d * 0.62, 0, floor + 0.06 + h * 0.275, -0.04]]), own(p, ctx, bodyOf(p, ctx)), true));
+    const fingers: Box[] = [];
+    for (let i = 0; i < 4; i++) fingers.push([0.1, 0.05, 0.12, -w * 0.24 + i * w * 0.16, floor + 0.085, d * 0.36]);
+    out.add(mesh(boxes(fingers), plain(p, ctx, SAFETY)));
+    return out;
+  },
+};
+
+/** Security checkpoint booth: armored steel enclosure with access reader cap. */
+export const f_auth: NodeShape = {
+  category: "node",
+  bounds: () => [1.3, 0.78, 0.95],
+  build(p, ctx) {
+    const [w, h, d] = this.bounds(p);
+    const floor = -h / 2;
+    const out = group();
+    out.add(mesh(boxes([[w, 0.06, d, 0, floor + 0.03, 0]]), plain(p, ctx, CONCRETE), true));
+    out.add(mesh(boxes([[w * 0.7, h * 0.54, d * 0.68, 0, floor + 0.06 + h * 0.27, 0]]), own(p, ctx, bodyOf(p, ctx)), true));
+    out.add(mesh(boxes([[w * 0.32, 0.1, d * 0.22, 0, floor + 0.11 + h * 0.54, 0]]), plain(p, ctx, SAFETY)));
+    return out;
+  },
+};
+
 /** The factory's role parts by circuit name (`role-<name>` there, `frole-<name>` here). */
 export const FACTORY_ROLE_PARTS: Record<string, NodeShape> = {
   pogo: f_pogo, jtag: f_jtag, dip: f_dip, oled: f_oled, opto: f_opto, passives: f_passives, relay: f_relay,
   dial: f_dial, canmodule: f_canmodule, shieldcan: f_shieldcan, heatsink: f_heatsink, labelled: f_labelled, trigger: f_trigger,
   core: f_core, library: f_library, driver: f_driver, storage: f_storage,
+  agent: f_agent, model: f_model, bot: f_bot, queue: f_queue, gateway: f_gateway, plugin: f_plugin, auth: f_auth,
 };
 
 /**
@@ -602,4 +724,6 @@ export const TWIN: Record<string, string> = {
   "role-socketed": "frole-canmodule", "role-secure": "frole-shieldcan", "role-shieldcan": "frole-shieldcan",
   "role-ghost": "frole-labelled", "role-heatsink": "frole-heatsink", "role-trigger": "frole-trigger",
   "role-core": "frole-core", "role-library": "frole-library", "role-driver": "frole-driver", "role-storage": "frole-storage",
+  "role-agent": "frole-agent", "role-model": "frole-model", "role-bot": "frole-bot", "role-queue": "frole-queue",
+  "role-gateway": "frole-gateway", "role-plugin": "frole-plugin", "role-auth": "frole-auth",
 };

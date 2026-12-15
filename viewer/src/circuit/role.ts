@@ -13,6 +13,7 @@
 // changed.
 import type { EntityNode, World } from "../atlas/world";
 import type { Look } from "../style/looks";
+import { HERO, heroesOf } from "../view/concepts";
 import { linksOf, packageFamily, VARIETY } from "./variety";
 
 /** Role tag (without `role:`) or older tag, to the part it draws as. */
@@ -33,7 +34,16 @@ export const ROLES: Record<string, string> = {
   library: "role-library",
   driver: "role-driver",
   storage: "role-storage",
+  // Hero wave 1 concepts.
+  agent: "role-agent",
+  model: "role-model",
+  bot: "role-bot",
+  queue: "role-queue",
+  gateway: "role-gateway",
+  plugin: "role-plugin",
+  auth: "role-auth",
 };
+const HERO_ROLES = new Set(["agent", "model", "bot", "queue", "gateway", "plugin", "auth"]);
 /** The roles this round gave a part of their own (circuit/variety.ts `roleParts`); off, they stay chips. */
 export const NEW_ROLES = new Set(["core", "library", "driver", "storage"]);
 /** Sensitivity tags drawn on the part, and the part that draws them (the review's pick: D, the secure chip). */
@@ -115,9 +125,22 @@ export function roleLook(entity: EntityNode, world: World, params: Look["params"
   }
   const max = maxHotspot(world);
   const hot = max > 0 ? Number(metrics.hotspot ?? 0) / max : 0;
+  // Hero wave 1 (landmarks or all) upgrades eligible concepts with distinctive silhouettes.
+  const hero = heroesOf(world).get(entity.id);
+  if (hero) {
+    return {
+      shape: `role-${hero}`,
+      params: {
+        ...params,
+        opacity: 1,
+        surface: "solid",
+        ...(hero === "agent" ? { agentStyle: HERO.agentStyle } : {}),
+      },
+    };
+  }
   const role = roleTag(entity);
-  // New roles (core, library, driver, storage) can be drawn as plain chips until the round's knobs pick them (circuit/variety.ts).
-  if (role && !(NEW_ROLES.has(role) && !VARIETY.roleParts)) {
+  // New roles (core, library, driver, storage) and hero roles off under HERO.mode==="off" fall through cleanly.
+  if (role && !(NEW_ROLES.has(role) && !VARIETY.roleParts) && !(HERO_ROLES.has(role) && HERO.mode === "off")) {
     const shape = ROLES[role]!;
     const out: Look["params"] = { ...params, opacity: 1, surface: "solid" };
     const symbols = Number(metrics.symbols ?? 0);
@@ -144,7 +167,20 @@ export function roleLook(entity: EntityNode, world: World, params: Look["params"
   // last change from a history overlay (pick C). Its package family says how busy it is (circuit/variety.ts).
   const date = (options.date ?? DATE_CODE) ? dated(entity) : null;
   const family = typeof params.family === "string" ? params.family : packageFamily(entity, world);
-  return { shape: "chip", params: { ...params, polish: true, family, links: linksOf(entity, world), ...(date ?? {}) } };
+  let balance: { width?: number; depth?: number } = {};
+  if (HERO.subtypes && params.width == null && params.depth == null) {
+    let inDeg = 0;
+    let outDeg = 0;
+    for (const rel of world.relationshipsOf(entity.id)) {
+      if (rel.to === entity.id && rel.from !== entity.id) inDeg++;
+      if (rel.from === entity.id && rel.to !== entity.id) outDeg++;
+    }
+    if (inDeg + outDeg > 0) {
+      const bal = Math.max(-1, Math.min(1, (outDeg - inDeg) / (inDeg + outDeg)));
+      balance = { width: +(1 + 0.12 * bal).toFixed(2), depth: +(1 - 0.12 * bal).toFixed(2) };
+    }
+  }
+  return { shape: "chip", params: { ...params, polish: true, family, links: linksOf(entity, world), ...balance, ...(date ?? {}) } };
 }
 
 /** The way work comes into an entry point: its `attrs.trigger`, else the first tag that says, else a person. */

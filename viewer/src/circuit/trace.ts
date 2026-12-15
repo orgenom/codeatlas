@@ -21,6 +21,7 @@ import { aim, pointAlong } from "../shapes/polyline";
 import { mixHex } from "../style/themes";
 import { keep } from "../shapes/connectorKit";
 import { flag, num, str, type ConnectorShape } from "../shapes/types";
+import { HERO, linkTreatment } from "../view/concepts";
 import { COPPER, GOLD } from "./kit";
 
 /** Most lanes drawn for one bundle. A bigger bundle is still this wide. */
@@ -146,19 +147,22 @@ export const trace: ConnectorShape = {
     // `rail` is a colour a layer puts on the link (health); a trace has no rails, so it takes it whole.
     const color = str(p, "color", "#888888");
     const health = str(p, "rail", "");
+    const relKind = str(p, "relKind", "");
+    const treatment = !health && HERO.linkKinds && relKind ? linkTreatment(relKind) : {};
+    const accent = health || treatment.accent || color;
     const opacity = num(p, "opacity", 1);
     const lanes = lanesFor(ctx.bundle);
     const width = TRACE.lane * num(p, "width", 1);
     const pitch = width * TRACE.pitch;
-    const dashed = Boolean(ctx.inferred);
+    const dashed = Boolean(ctx.inferred) || Boolean(treatment.dashed);
     const height = Math.max(0.016, width * 0.25); // A wide bus stands proud enough to be seen from across a big board.
     const wire = 0.022; // Each ribbon wire's radius.
     const ribbon = wire * 2.3; // Wire to wire.
 
     const copper = ctx.finish(health ? "solid" : "metal", health || COPPER, opacity, health ? 0.45 : 0.1).fill;
     const tinned = flag(p, "feedback") && ctx.directed && !health ? ctx.finish("solid", FEEDBACK.color, opacity, 0.1).fill : null;
-    const own = ctx.finish("solid", health || color, opacity, 0.6).fill; // The link's colour: pads and arrow.
-    const jacket = ctx.finish("solid", mixHex(health || color, "#000000", 0.3), opacity).fill;
+    const own = ctx.finish("solid", accent, opacity, 0.6).fill; // The link's colour: pads and arrow.
+    const jacket = ctx.finish("solid", mixHex(accent, "#000000", 0.3), opacity).fill;
     const object = new THREE.Group();
     const make = (geometry: THREE.BufferGeometry, material: THREE.Material, count: number) => {
       const m = new THREE.InstancedMesh(geometry, material, count);

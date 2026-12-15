@@ -59,6 +59,8 @@ export const SUGGESTED = {
   roles: true,
   /** Round 21: a building has a floor plan sign by the door, a dock door per link that leaves it, and bollards and walkway lines. */
   dressing: true,
+  /** Round 22: scale module footprint modestly by LOC when enabled (off by default to keep fits tight). */
+  footprintBySize: false,
 };
 
 export type Factory = typeof SUGGESTED;
@@ -88,6 +90,7 @@ export const TODAY: Factory = {
   arrows: false,
   roles: false,
   dressing: false,
+  footprintBySize: false,
 };
 
 /** The review picks on the tuner page (round 16): the suggestions, with a gatehouse for interfaces and a main from 4 users. */

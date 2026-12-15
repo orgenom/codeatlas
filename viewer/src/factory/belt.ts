@@ -20,6 +20,7 @@ import { keep } from "../shapes/connectorKit";
 import { flag, num, str, type Connector, type ConnectorContext, type ConnectorShape, type Params } from "../shapes/types";
 import { mixHex } from "../style/themes";
 import { STEEL, STEEL_DARK } from "./kit";
+import { HERO, linkTreatment } from "../view/concepts";
 
 export const BELT = { width: 0.12, lift: 0.85, arrowEvery: 1.6, tag: 0.35 };
 
@@ -75,16 +76,20 @@ export function buildBelt(p: Params, ctx: ConnectorContext, overhead: boolean): 
   const fill = (tone: string, glow = 0) => ctx.finish("solid", tone, opacity, glow).fill;
   const object = new THREE.Group();
   const guess = Boolean(ctx.inferred) || flag(p, "dash");
-  const totes = was === "arc";
+  const relKind = str(p, "relKind", "");
+  const treatment = relKind && HERO.linkKinds ? linkTreatment(relKind) : null;
+  const dashed = guess || Boolean(treatment?.dashed);
+  const totes = was === "arc" || Boolean(treatment?.tote);
+  const accent = treatment?.accent ?? color;
   const rail = Math.max(0.012, width * 0.16);
   const strips: Strip[] = [];
   const add = (s: Omit<Strip, "mesh" | "overrun"> & { overrun?: number }) => strips.push({ overrun: s.dash || s.every ? 0 : width, ...s, mesh: null });
   // The bed, the side rails, the tag in the link's colour.
-  add({ geometry: unitBox(), material: fill(mixHex(color, STEEL_DARK, 0.82)), width: width - rail, height: height * 0.7, side: 0, lift: height * 0.35, dash: guess ? [0.3, 0.2] : totes ? [0.16, 0.06] : null });
+  add({ geometry: unitBox(), material: fill(mixHex(color, STEEL_DARK, 0.82)), width: width - rail, height: height * 0.7, side: 0, lift: height * 0.35, dash: dashed ? [0.3, 0.2] : totes ? [0.16, 0.06] : null });
   const rails = fill(mixHex(STEEL, color, 0.25));
-  for (const side of [-1, 1]) add({ geometry: unitBox(), material: rails, width: rail, height, side: (side * (width - rail)) / 2, lift: height / 2, dash: guess ? [0.3, 0.2] : null });
-  if (riders === 1) add({ geometry: unitBox(), material: fill(color, 0.4), width: width * 1.04, height: height * 1.05, side: 0, lift: height * 0.52, dash: null, first: BELT.tag, overrun: 0 });
-  if (flag(p, "arrows") && !guess) add({ geometry: unitChevron(), material: fill(mixHex(color, "#ffffff", 0.45), 0.3), width: width * 0.62, height: width * 0.5, side: 0, lift: height * 0.72, dash: null, every: BELT.arrowEvery });
+  for (const side of [-1, 1]) add({ geometry: unitBox(), material: rails, width: rail, height, side: (side * (width - rail)) / 2, lift: height / 2, dash: dashed ? [0.3, 0.2] : null });
+  if (riders === 1) add({ geometry: unitBox(), material: fill(accent, 0.4), width: width * 1.04, height: height * 1.05, side: 0, lift: height * 0.52, dash: null, first: BELT.tag, overrun: 0 });
+  if (flag(p, "arrows") && !dashed) add({ geometry: unitChevron(), material: fill(mixHex(accent, "#ffffff", 0.45), 0.3), width: width * 0.62, height: width * 0.5, side: 0, lift: height * 0.72, dash: null, every: BELT.arrowEvery });
   // Overhead: a post under every corner.
   const posts: THREE.Vector3[] = [];
   const postMaterial = fill(STEEL_DARK);

@@ -29,6 +29,7 @@ import { BAY, BUILDING, YARD } from "./floors";
 import { footprints, insideOf } from "./footprint";
 import { FACTORY } from "./knobs";
 import { FIRST, printedLabel } from "../view/firstView";
+import { dominantRelKind, HERO, heroesOf, storeSubtype } from "../view/concepts";
 
 /** Colours each top area of the map takes in turn: its bay floor and the panels of what stands in it. */
 const AREAS = ["#2f6fd0", "#8a48b0", "#c0445a", "#3f9a76", "#b8862a", "#2c8f98", "#c2622c", "#6a7386"];
@@ -160,13 +161,24 @@ export const factorySkin: Skin = {
         if (role && TWIN[role.shape]) return { shape: TWIN[role.shape]!, requested: look.requested, params: stamp({ ...role.params, ...(mountOf(entity, world) ? { mount: mountOf(entity, world)! } : {}) }), expanded };
         // Height still carries the atlas's measure, but a tall bar becomes a tall machine, not a tower. With roles on,
         // a plain machine is finished, with the date code of its last change (the review's factory pick C).
-        const finish: Params = role ? { polish: true, ...(role.params.date != null ? { date: role.params.date, age: role.params.age } : {}) } : {};
-        return to("machine", [w, Math.min(1.5, 0.3 + 0.34 * h), d], { ...kit, ...finish });
+        const finish: Params = role
+          ? {
+              polish: true,
+              ...(role.params.date != null ? { date: role.params.date, age: role.params.age } : {}),
+              ...(role.params.family != null ? { family: role.params.family } : {}),
+              ...(role.params.links != null ? { links: role.params.links } : {}),
+            }
+          : {};
+        const loc = Number(entity.raw.metrics?.loc ?? 0);
+        const locScale = FACTORY.footprintBySize && loc > 0 ? Math.min(1.45, Math.max(0.85, 0.8 + 0.14 * Math.log10(loc))) : 1;
+        return to("machine", [+(w * locScale).toFixed(2), Math.min(1.5, 0.3 + 0.34 * h), +(d * locScale).toFixed(2)], { ...kit, ...finish });
       }
       case "drum": {
         if (FACTORY.store === "drum") break;
         const tables = entity.children.length || Number(look.params.tables ?? 1) || 1;
-        return to(FACTORY.store === "racks" ? "racks" : "tanks", [Math.max(w, 0.5), Math.max(0.5, Math.min(1.4, h)), Math.max(d, 0.5)], { tables });
+        const sub = HERO.subtypes ? storeSubtype(entity) : null;
+        const storeShape = FACTORY.store === "racks" || sub === "kv" || sub === "queue" ? "racks" : "tanks";
+        return to(storeShape, [Math.max(w, 0.5), Math.max(0.5, Math.min(1.4, h)), Math.max(d, 0.5)], { tables });
       }
       case "shelf":
         if (FACTORY.table === "shelf") break;
@@ -176,6 +188,9 @@ export const factorySkin: Skin = {
         if (FACTORY.gate === "arch") break;
         return to(FACTORY.gate, [w, Math.min(h, 1), d]);
       case "orb": {
+        if (FACTORY.roles && HERO.mode !== "off" && heroesOf(world).get(entity.id) === "model") {
+          return { shape: "frole-model", requested: look.requested, params: stamp({ ...look.params, ...(mountOf(entity, world) ? { mount: mountOf(entity, world)! } : {}) }), expanded };
+        }
         if (FACTORY.orb === "globe") break;
         const size: [number, number, number] = [Math.max(w, 1.2), Math.min(h, 0.8), Math.max(0.5, d * 0.6)];
         // An outside service is not the biggest thing on the floor (FIRST.trucks): at most so many median machines.
@@ -214,13 +229,16 @@ export const factorySkin: Skin = {
     return { ...look, expanded };
   },
 
-  edge(look): Look {
+  edge(look, bundle, world): Look {
     const belt = FACTORY.belt;
     const goods: Params = FACTORY.goods === "trains" ? {} : { goods: FACTORY.goods };
+    const relKind = bundle ? (world ? dominantRelKind(bundle.rels, world) : undefined) ?? bundle.kind : undefined;
+    const relParam: Params = relKind && HERO.linkKinds ? { relKind } : {};
+    const extra: Params = { ...goods, ...relParam };
     if (belt === "railed" || (look.shape !== "pipe" && look.shape !== "arc")) {
-      return FACTORY.goods === "trains" ? look : { ...look, params: { ...look.params, ...goods } };
+      return Object.keys(extra).length === 0 ? look : { ...look, params: { ...look.params, ...extra } };
     }
     const shape = belt === "overhead" && look.shape === "pipe" ? "overhead" : "roller";
-    return { shape, requested: look.requested, params: { ...look.params, ...goods, was: look.shape, arrows: FACTORY.arrows, ends: "own" } };
+    return { shape, requested: look.requested, params: { ...look.params, ...extra, was: look.shape, arrows: FACTORY.arrows, ends: "own" } };
   },
 };

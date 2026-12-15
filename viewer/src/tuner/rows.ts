@@ -24,6 +24,8 @@ import { DOORS } from "../view/doors";
 import { PICKED as FIRST_PICKED, TODAY as FIRST_TODAY } from "../view/firstView";
 import { LANDMARK } from "../view/landmarks";
 import { REVEAL } from "../view/reveal";
+import { HERO_PICKED, HERO_TODAY } from "../view/concepts";
+import { CUE_PICKED, CUE_TODAY } from "../view/cues";
 
 export type Value = string | number | boolean | null;
 export type Kind = "enum" | "boolean" | "number" | "range";
@@ -407,6 +409,7 @@ export const KNOB_SETS: KnobSet[] = [
       flag("arrows", "Aisle arrows", "Arrows painted down the aisles in the direction work goes."),
       flag("roles", "Parts by role", "A machine is the station for what its module is for."),
       flag("dressing", "Dressing", "A floor-plan sign by the door, a dock door per connection that leaves, bollards and walkway lines."),
+      flag("footprintBySize", "Size by code volume", "Scale module footprints modestly by lines of code instead of uniform slots."),
     ],
   },
   {
@@ -575,6 +578,43 @@ export const KNOB_SETS: KnobSet[] = [
       amount("area", "Footprint area weight", "How strongly a part's footprint area boosts its landmark score.", 0, 10, 0.5),
       amount("degree", "Link count weight", "How strongly incoming and outgoing link counts boost a part's landmark score.", 0, 10, 0.5),
       amount("perRole", "Max per role", "Maximum landmarks allowed from any one role so datastores do not take every slot.", 1, 8, 1),
+    ],
+  },
+  {
+    name: "heroes",
+    label: "Semantic hero shapes",
+    about: "How architecture concepts (agents, models, queues, gateways, plugins, auth) and link types are drawn.",
+    file: "viewer/src/view/concepts.ts",
+    constName: "HERO_PICKED",
+    layouts: null,
+    apply: "build",
+    probe: "frame",
+    picked: copy(HERO_PICKED),
+    today: copy(HERO_TODAY),
+    rows: [
+      pick("mode", "Hero shapes", "Use hero shapes on key landmarks, on every matching part, or turn them off.", "landmarks:Landmarks only", "all:All matching parts", "off:Off"),
+      amount("max", "Hero budget", "Maximum number of parts per scene upgraded to hero shapes.", 0, 12, 1),
+      flag("linkKinds", "Link treatments", "Give call, event, store, and auth links distinct accents and dash patterns."),
+      flag("subtypes", "Subtype accents", "Show IC package families, datastore subtypes, and interface protocols."),
+      pick("agentStyle", "Agent silhouette", "Silhouette style for AI agent parts: BEAM robot, visor pedestal, or dual-core tower.", "beam:BEAM bot", "visor:Visor head", "tower:Dual-core tower"),
+    ],
+  },
+  {
+    name: "cues",
+    label: "One-shot motion cues",
+    about: "Brief one-shot motion cues on hover, selection, and after opening reveals.",
+    file: "viewer/src/view/cues.ts",
+    constName: "CUE_PICKED",
+    layouts: null,
+    apply: "none",
+    probe: "never",
+    picked: copy(CUE_PICKED),
+    today: copy(CUE_TODAY),
+    rows: [
+      flag("enabled", "Motion cues", "Allow brief one-shot hover, select, and boot-wave motion cues while idle."),
+      amount("hoverMs", "Hover pulse (ms)", "Duration of the brief upward nudge when pointing at a part.", 0, 600, 20),
+      amount("selectMs", "Select pulse (ms)", "Duration of the brief settle bounce when selecting a part.", 0, 800, 20),
+      flag("bootWave", "Reveal boot wave", "Ripple a gentle wave across start parts once an opening reveal finishes."),
     ],
   },
 ];
