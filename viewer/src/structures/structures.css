@@ -68,7 +68,7 @@
 .matrix h3 {
   margin: 0;
   font-size: 12px;
-  color: var(--muted);
+  color: var(--ui-muted);
   font-weight: 600;
 }
 .matrix-grid {
@@ -98,7 +98,7 @@
 }
 .matrix-row .n,
 .matrix-col {
-  color: var(--muted);
+  color: var(--ui-muted);
   font-variant-numeric: tabular-nums;
 }
 .matrix-row .n {
@@ -112,7 +112,7 @@
 }
 .matrix-row.on,
 .matrix-col.on {
-  color: var(--accent-1);
+  color: var(--ui-accent);
   font-weight: 700;
 }
 .matrix-cell {
@@ -120,7 +120,7 @@
   height: 16px;
   line-height: 16px;
   text-align: center;
-  border-radius: 2px;
+  border-radius: calc(2px * var(--ui-round));
   background: rgba(128, 140, 170, 0.08);
 }
 .matrix-cell.upper {
@@ -130,7 +130,7 @@
   background: rgba(128, 140, 170, 0.3);
 }
 .matrix-cell.full {
-  background: var(--accent-1);
+  background: var(--ui-accent);
   color: #0b1020;
   font-weight: 700;
 }
@@ -143,7 +143,7 @@
   color: #fff;
 }
 .matrix-cell.on {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--ui-ink);
   outline-offset: -1px;
 }
 
@@ -154,7 +154,7 @@
   gap: 8px;
 }
 .lifecycle .state {
-  border-left: 2px solid var(--panel-border);
+  border-left: 2px solid var(--ui-border);
   padding-left: 8px;
 }
 .lifecycle .state.initial {
@@ -169,14 +169,14 @@
 .lifecycle .lamp {
   width: 8px;
   height: 8px;
-  border-radius: 2px;
-  background: var(--accent-1);
+  border-radius: calc(2px * var(--ui-round));
+  background: var(--ui-accent);
 }
 .lifecycle .state.initial .lamp {
   background: var(--good, #3fb950);
 }
 .lifecycle .state.final .lamp {
-  background: var(--muted);
+  background: var(--ui-muted);
 }
 .lifecycle p {
   margin: 2px 0;
@@ -190,7 +190,7 @@
 .lifecycle .move .when,
 .lifecycle .move .refs {
   grid-column: 2;
-  color: var(--muted);
+  color: var(--ui-muted);
 }
 .finding {
   border-left: 2px solid var(--warn);
@@ -209,7 +209,7 @@
 }
 details.cite summary {
   cursor: pointer;
-  font-family: ui-monospace, monospace;
+  font-family: var(--ui-mono);
   font-size: 12px;
 }
 pre.code {
@@ -220,7 +220,7 @@ pre.code {
   font-size: 11px;
   line-height: 1.45;
   background: rgba(0, 0, 0, 0.28);
-  border-radius: 6px;
+  border-radius: calc(6px * var(--ui-round));
   white-space: pre;
 }
 pre.code .ln {
@@ -228,7 +228,7 @@ pre.code .ln {
   width: 3.2em;
   margin-right: 10px;
   text-align: right;
-  color: var(--muted);
+  color: var(--ui-muted);
   user-select: none;
 }
 
@@ -244,7 +244,7 @@ pre.code .ln {
 .matrix-grid .matrix-cell.wide {
   color: inherit;
   font-weight: 500;
-  background: color-mix(in srgb, var(--accent-1) calc(var(--weight, 0.5) * 70%), transparent);
+  background: color-mix(in srgb, var(--ui-accent) calc(var(--weight, 0.5) * 70%), transparent);
   font-variant-numeric: tabular-nums;
   height: 16px;
   line-height: 16px;
@@ -258,10 +258,10 @@ pre.code .ln {
 
 /* The matrix beside the map: the hovered row and column light here as on the map. */
 .matrix-grid .is-cross {
-  background-color: color-mix(in srgb, var(--accent-1) 16%, transparent);
+  background-color: color-mix(in srgb, var(--ui-accent) 16%, transparent);
 }
 .matrix-grid .matrix-cell.full.is-cross {
-  outline: 1px solid var(--accent-1);
+  outline: 1px solid var(--ui-accent);
 }
 .has-outline .matrix {
   left: 304px;

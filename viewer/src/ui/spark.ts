@@ -28,7 +28,7 @@ export function sparkline(values: (number | null)[], options: SparkOptions = {})
   if (nums.length < 2) return null;
   const w = options.width ?? 120;
   const h = options.height ?? 22;
-  const color = options.color ?? "var(--accent-1)";
+  const color = options.color ?? "var(--ui-accent)";
   const max = Math.max(...nums);
   const min = Math.min(0, ...nums);
   const x = (i: number) => (values.length < 2 ? w / 2 : (i / (values.length - 1)) * (w - 4) + 2);

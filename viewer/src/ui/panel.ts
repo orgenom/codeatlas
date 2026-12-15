@@ -525,7 +525,7 @@ function bowtie(api: Api, entity: EntityNode, list: Neighbour[]): SVGSVGElement 
       const x2 = isLeft ? box.x : W - 96;
       const [a, b] = isLeft ? [x1, x2] : [x1, x2];
       const p = el("path", { d: `M${a},${isLeft ? y : cy} C${(a + b) / 2},${isLeft ? y : cy} ${(a + b) / 2},${isLeft ? cy : y} ${b},${isLeft ? cy : y}`, fill: "none", "stroke-width": 1.2, opacity: 0.75 });
-      p.style.stroke = VERB_COLOUR[n.kind] ?? "var(--muted)";
+      p.style.stroke = VERB_COLOUR[n.kind] ?? "var(--ui-muted)";
       svg.append(p);
       const name = api.world.entities.get(n.id)?.raw.name ?? n.id;
       const via = n.via ? api.world.entities.get(n.via)?.raw.name : null;
@@ -576,7 +576,7 @@ panelSections.register("relationships", (target, api) => {
     h(
       "p",
       { class: "hint bow-key" },
-      kinds.map((k) => h("span", {}, h("i", { style: `background:${VERB_COLOUR[k] ?? "var(--muted)"}` }), k.replace(/_/g, " "))),
+      kinds.map((k) => h("span", {}, h("i", { style: `background:${VERB_COLOUR[k] ?? "var(--ui-muted)"}` }), k.replace(/_/g, " "))),
       " · left reaches it, right it reaches",
     ),
     h("details", { class: "link-list", ...(hidden ? { open: "" } : {}) } as never, h("summary", {}, hidden ? "All of them, as a list" : "As a list"), words),

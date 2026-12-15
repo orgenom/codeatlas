@@ -1,25 +1,23 @@
 # Runs scripts/check.py: lint, types, tests, drift checks and the viewer build.
 #
-# Paused (2026-12-15): it runs only when started by hand, from the Actions tab
-# ("check", then "Run workflow") or with `gh workflow run check.yml -f smoke=true`.
-# Pick a branch there; tick "smoke" for the browser smoke test and "windows" for
-# the Windows job. Run `python scripts/check.py` (add --smoke) locally instead.
+# Pull requests to main run the two Linux jobs (Python 3.11 and 3.13, about 4
+# minutes) without the smoke test. Started by hand, from the Actions tab
+# ("check", then "Run workflow") or with `gh workflow run check.yml -f smoke=true`,
+# it can also run the browser smoke test and a Windows job (tick boxes, both off).
+# Branch pushes never run it. Run `python scripts/check.py` (add --smoke) locally.
 #
-# What it cost before the pause, measured over its 94 runs (2026-12-12..15,
-# Linux $0.006 and Windows $0.010 a minute, each job rounded up): $11.17, about
-# all of the $12 a month a free account includes for private repositories.
-#   - The browser smoke test took 6 to 24 minutes on the 2-core runner (41 s on
-#     a desktop); it is now opt-in.
-#   - Windows was half the bill ($5.40) for two Python versions; it is now
-#     opt-in, one version.
-#   - Every commit to a branch with a pull request ran twice (push and
-#     pull_request, $3.89 of it), and every push to every branch ran.
+# Why it is shaped this way: while the repository was private, its 94 runs over
+# 2026-12-12..15 cost $11.17 (Linux $0.006 and Windows $0.010 a minute, each job
+# rounded up), about all of the $12 a month a free account includes, and Actions
+# stopped. The browser smoke test took 6 to 24 minutes a run on the 2-core runner;
+# the two Windows jobs were half the bill ($5.40); every commit to a branch with a
+# pull request ran twice (push and pull_request, $3.89 of it); every push to every
+# branch ran. Public repositories run on standard runners for free, but the smoke
+# test and Windows stay opt-in for the wait they add.
 #
-# To turn automatic runs back on, set the repository variable CHECK_ON_PR to
-# true (Settings, Secrets and variables, Actions, Variables). Pull requests to
-# main then run the two Linux jobs without the smoke test, about 4 minutes, and
-# nothing runs on plain branch pushes. While it is unset, a pull request shows
-# this workflow as skipped, which costs nothing.
+# To pause the pull request runs again, set the repository variable CHECK_ON_PR to
+# false (Settings, Secrets and variables, Actions, Variables). A paused pull request
+# shows this workflow as skipped, which costs nothing.
 name: check
 
 on:
@@ -45,7 +43,7 @@ concurrency:
 
 jobs:
   check:
-    if: github.event_name == 'workflow_dispatch' || vars.CHECK_ON_PR == 'true'
+    if: github.event_name == 'workflow_dispatch' || vars.CHECK_ON_PR != 'false'
     name: ${{ matrix.os }}, Python ${{ matrix.python }}
     runs-on: ${{ matrix.os }}
     # check.py alone takes 1.5 to 3 minutes; the smoke test 6 to 24.

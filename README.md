@@ -88,7 +88,7 @@ uv run codeatlas view examples/tiny/tiny.atlas.json --root tinytodo=examples/tin
 
 The map shows simulated traffic along its flows (from `tiny.sim.json`, which `assemble` writes for every atlas; tune it from the Live bar). With a real program that speaks OpenTelemetry: `--live` (see [docs/live.md](docs/live.md)).
 
-Every check at once, the same way CI runs them (`.github/workflows/check.yml`, which for now runs only when started by hand from the Actions tab):
+Every check at once, the same way CI runs them (`.github/workflows/check.yml`, on pull requests to main, Linux only; the smoke test and Windows run when started by hand from the Actions tab):
 
 ```powershell
 cd viewer; npm ci; cd ..
