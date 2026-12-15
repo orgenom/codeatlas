@@ -223,7 +223,7 @@ export const board: EnclosureShape = {
         if (post > 0.02) out.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, post, 6), lit("#b08a3c", opacity)), x, -h / 2 + post / 2, z));
       }
     }
-    // Title block (Chris's board pick B): a silkscreen frame in the bottom right corner, split in two rows; the
+    // Title block (the review's board pick B): a silkscreen frame in the bottom right corner, split in two rows; the
     // name and the facts are printed into it by circuit/marking.ts.
     const tb = titleOf(p, w, d);
     if (tb) {

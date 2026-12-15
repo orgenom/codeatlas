@@ -141,7 +141,7 @@ export class Finishing {
     r.toneMapping = { none: THREE.NoToneMapping, neutral: THREE.NeutralToneMapping, filmic: THREE.ACESFilmicToneMapping, agx: THREE.AgXToneMapping }[look.tone];
     r.toneMappingExposure = look.tone === "filmic" ? 1.05 : look.tone === "agx" ? 1.25 : 1;
     this.scene.environment = look.light === "room" ? this.envMap : null;
-    // Chris's pick on the shape library page (light C): a sky at 0.75, a key at 1.4 and the room. On a whole map
+    // The pick on the shape library page (light C): a sky at 0.75, a key at 1.4 and the room. On a whole map
     // the room at full strength washed boards and chips pale, so plastic takes half of it; metal mirrors all of it.
     this.scene.environmentIntensity = 0.5;
     // Shadows: one map, re-worked only when the map changes.

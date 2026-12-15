@@ -1,7 +1,7 @@
 // Parts by role (shape library round 21): what a module becomes on the board
 // when the atlas says what it is for (a role:* tag, or tests, tooling, ci),
 // how sensitive it is, how hot, whether it was generated or bought in.
-// Picked by Chris on the shape library tuner; the skin chooses them
+// Picked on the shape library tuner; the skin chooses them
 // (circuit/skin.ts `roleOf`). Every visible piece maps to a fact; the comment
 // above each builder says which. A part whose fact is unknown stands still
 // and dark rather than guess.

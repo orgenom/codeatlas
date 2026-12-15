@@ -14,6 +14,7 @@ import shutil
 import subprocess
 import threading
 import webbrowser
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -62,6 +63,29 @@ class ViewOptions:
     otlp_port: int | None = None
     #: False when the atlas sits in a throwaway folder (``codeatlas demo``).
     keep_layout: bool = True
+    #: More names the page may be reached by (``--allow-host``), such as a forwarded port's.
+    #: 127.0.0.1 and localhost are always allowed.
+    allowed_hosts: list[str] = field(default_factory=list)
+
+
+LOCAL_HOSTS = ("127.0.0.1", "localhost")
+
+
+def host_allowed(header: str | None, port: int, extra: Iterable[str] = ()) -> bool:
+    """Whether a request's ``Host`` header names this server.
+
+    A web page can point a name it owns at 127.0.0.1 (DNS rebinding) and then read
+    ``/api/config`` as if it were the viewer. Its requests still carry its own name in
+    ``Host``, so answering only the local names keeps the token and the files to this page.
+    """
+    if not header:
+        return True  # Only old or hand-made clients leave it out; a browser always sends it.
+    host = header.strip().lower()
+    names = {name.lower() for name in (*LOCAL_HOSTS, *extra)}
+    if host in names:
+        return True
+    name, _, given = host.rpartition(":")
+    return name in names and given == str(port)
 
 
 def find_viewer_dir(explicit: Path | None = None) -> Path:
@@ -115,6 +139,8 @@ class App:
         self.viewer_dir = find_viewer_dir(options.viewer_dir)
         self.registry = load_registry(options.packs)
         self.token = secrets.token_urlsafe(24)
+        #: The port the server listens on, once make_server has bound it.
+        self.port = options.port
         self.sidecar = sidecar_path(self.atlas)
         self.plugins = {f"{i}-{p.name}": p.resolve() for i, p in enumerate(options.plugins)}
         for plugin in self.plugins.values():
@@ -314,6 +340,13 @@ def make_handler(app: App) -> type[BaseHTTPRequestHandler]:
             kind = TYPES.get(path.suffix.lower(), "application/octet-stream")
             self._send(200, path.read_bytes(), kind)
 
+        def _host_ok(self) -> bool:
+            if host_allowed(self.headers.get("Host"), app.port, app.options.allowed_hosts):
+                return True
+            refusal = {"error": "unknown host; see codeatlas view --allow-host"}
+            self._json(refusal, HTTPStatus.FORBIDDEN)
+            return False
+
         def _authorised(self) -> bool:
             """Writes need the token from /api/config, which only this page can read."""
             return secrets.compare_digest(self.headers.get("X-CodeAtlas-Token", ""), app.token)
@@ -330,6 +363,8 @@ def make_handler(app: App) -> type[BaseHTTPRequestHandler]:
         # -- routes -----------------------------------------------------------------
 
         def do_GET(self) -> None:  # noqa: N802
+            if not self._host_ok():
+                return
             path = unquote(urlsplit(self.path).path)
             if path.startswith("/api/live/"):
                 self._live(path[len("/api/live/") :])
@@ -351,7 +386,7 @@ def make_handler(app: App) -> type[BaseHTTPRequestHandler]:
                     start = end = 1
                 # Reading source needs the page's token,
                 # like the other calls that touch local files.
-                if one("token") != app.token:
+                if not secrets.compare_digest(one("token"), app.token):
                     self._json({"error": "forbidden"}, HTTPStatus.FORBIDDEN)
                 else:
                     self._json(app.read_lines(one("source"), one("path"), start, end))
@@ -422,6 +457,8 @@ def make_handler(app: App) -> type[BaseHTTPRequestHandler]:
             self._json(data, status)
 
         def do_PUT(self) -> None:  # noqa: N802
+            if not self._host_ok():
+                return
             if urlsplit(self.path).path != "/api/layout" or not self._authorised():
                 self._json({"error": "forbidden"}, HTTPStatus.FORBIDDEN)
                 return
@@ -434,7 +471,11 @@ def make_handler(app: App) -> type[BaseHTTPRequestHandler]:
 
         def do_POST(self) -> None:  # noqa: N802
             if urlsplit(self.path).path.startswith("/v1/"):
+                # OTLP comes from programs, often in containers that name this machine their
+                # own way (host.docker.internal), so it is not held to the local names.
                 self._otlp(urlsplit(self.path).path)
+                return
+            if not self._host_ok():
                 return
             if urlsplit(self.path).path.startswith("/api/live/"):
                 from .live.serve import change
@@ -472,6 +513,7 @@ def make_server(options: ViewOptions) -> tuple[ThreadingHTTPServer, App]:
     app = App(options)
     server = ThreadingHTTPServer(("127.0.0.1", options.port), make_handler(app))
     server.daemon_threads = True
+    app.port = int(server.server_address[1])
     if app.hub is not None:
         app.hub.start()
     return server, app

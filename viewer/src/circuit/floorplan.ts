@@ -41,7 +41,7 @@ import type { Affinity, LayoutInput, LayoutNode, Placement, Tree, Vec3 } from ".
 /** A map with fewer parts than this keeps the line arrangement. */
 export const FLOORPLAN_FROM = 2000;
 
-/** The knobs. Chris picked these on the tuner page (2026-12-12). */
+/** The knobs. The maintainer picked these on the tuner page (2026-12-12). */
 export const PLAN = {
   /** Part of the board covered by chips. */
   share: 0.3,

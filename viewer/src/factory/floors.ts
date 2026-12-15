@@ -77,7 +77,7 @@ export const building: EnclosureShape = {
 export const DOCKS = { max: 8, pitch: 0.6 };
 
 /**
- * The building's furniture (Chris's factory board pick C, round 21): a floor plan sign by the door with the name and
+ * The building's furniture (the review's factory board pick C, round 21): a floor plan sign by the door with the name and
  * the facts (`sign`, `facts`), a dock door in the right-hand kerb per link that leaves the building (`docks`), yellow
  * bollards at the corners and painted walkway lines along the front.
  */

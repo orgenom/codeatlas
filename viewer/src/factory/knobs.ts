@@ -6,7 +6,7 @@
 // params of what it draws, so a change here gives new looks and the scene
 // rebuilds exactly what changed.
 //
-// `SUGGESTED` is the set the tuner page proposed; `PICKED` is what Chris chose
+// `SUGGESTED` is the set the tuner page proposed; `PICKED` is what the maintainer chose
 // on it (2026-12-13), and the factory draws with it.
 export const SUGGESTED = {
   /** Open areas (packages, clusters): glass `plate`s, painted `bays`, or bays with low `partitions`. */
@@ -90,7 +90,7 @@ export const TODAY: Factory = {
   dressing: false,
 };
 
-/** Chris's picks on the tuner page (round 16): the suggestions, with a gatehouse for interfaces and a main from 4 users. */
+/** The review picks on the tuner page (round 16): the suggestions, with a gatehouse for interfaces and a main from 4 users. */
 export const PICKED: Factory = { ...SUGGESTED, gate: "gatehouse", mains: 4 };
 
 /** The knobs the factory draws with. Plugins and the tuner page change them through the `knobs` registry. */

@@ -144,7 +144,7 @@ export const factorySkin: Skin = {
         const role = FACTORY.roles ? roleLook(entity, world, look.params, { date: true }) : null;
         if (role && TWIN[role.shape]) return { shape: TWIN[role.shape]!, requested: look.requested, params: stamp({ ...role.params, ...(mountOf(entity, world) ? { mount: mountOf(entity, world)! } : {}) }), expanded };
         // Height still carries the atlas's measure, but a tall bar becomes a tall machine, not a tower. With roles on,
-        // a plain machine is finished, with the date code of its last change (Chris's factory pick C).
+        // a plain machine is finished, with the date code of its last change (the review's factory pick C).
         const finish: Params = role ? { polish: true, ...(role.params.date != null ? { date: role.params.date, age: role.params.age } : {}) } : {};
         return to("machine", [w, Math.min(1.5, 0.3 + 0.34 * h), d], { ...kit, ...finish });
       }

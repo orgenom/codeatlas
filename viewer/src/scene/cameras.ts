@@ -58,7 +58,7 @@ export const cameras = new Registry<CameraScheme>("camera scheme");
 
 /**
  * What the hands do. Each field is one row of the camera study (round 13);
- * the tuner page that let Chris feel each value is in the project files
+ * the tuner page that let a reviewer feel each value is in the project files
  * (camera-study/), with the same names.
  */
 export interface MoveStyle {
@@ -100,7 +100,7 @@ export const touchGestures = { oneFinger: "move" as "move" | "page", twoFingers:
 /** Sent on `window` when one finger tried to move a map that wants two: whoever shows the hint listens. */
 export const TWO_FINGERS_EVENT = "codeatlas:two-fingers";
 
-/** Chris's picks, camera study round 13: 1C 2B 3C 4C 5B 6B 7B 8B (9C, 11B live in the scene and the app; 10A is no pivot mark). */
+/** The review picks, camera study round 13: 1C 2B 3C 4C 5B 6B 7B 8B (9C, 11B live in the scene and the app; 10A is no pivot mark). */
 export const MAP_STYLE: MoveStyle = {
   turn: "middle",
   pan: "ground",
