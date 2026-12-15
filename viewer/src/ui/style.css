@@ -2209,6 +2209,16 @@ kbd.menu-key {
   .embed .panel .panel-pin {
     padding-top: 14px;
   }
+  /* Four tabs in a 300 to 400 px drawer: they share the row, and scroll sideways rather than cut the last one off. */
+  .embed .panel-tabs {
+    flex-shrink: 0; /* overflow lets a flex item shrink to nothing in the scrolling panel */
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .embed .panel-tabs button {
+    flex: 1 0 auto;
+    padding: 6px 4px;
+  }
   .embed .has-panel .details-tab {
     display: none;
   }
