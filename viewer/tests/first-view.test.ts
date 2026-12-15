@@ -203,7 +203,7 @@ describe("the layout a map opens in", () => {
 
 describe("links at Fit", () => {
   it("draws a trace's width from its lanes", () => {
-    expect(linkWidth("trace", 1, 1)).toBeCloseTo(0.035, 6);
+    expect(linkWidth("trace", 1, 1)).toBeCloseTo(0.045, 6);
     expect(linkWidth("line", 1, 1)).toBeNull();
   });
 

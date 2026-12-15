@@ -96,7 +96,7 @@ const lanes = (bundle: number) => Math.max(1, Math.min(5, Math.round(2 ** ((bund
  */
 export function linkWidth(shape: string, width: number, bundle: number): number | null {
   if (shape === "trace") {
-    const lane = 0.035 * width;
+    const lane = 0.045 * width;
     return (lanes(bundle) - 1) * lane * 2.6 + lane;
   }
   if (shape === "roller" || shape === "overhead") return 0.12 * width * bundle;

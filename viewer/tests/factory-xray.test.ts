@@ -60,7 +60,7 @@ describe("the factory's opened part", () => {
   it("is reachable through the knobs registry, opens with the picks, and keeps the old stack of floors as today", () => {
     expect(knobs.get("factory-xray")).toBe(XCARD);
     expect(SAVED).toEqual(XCARD_PICKED);
-    expect(XCARD_PICKED).toMatchObject({ card: "floor", tie: "chains", files: "station", symbols: "list", links: "pipe", route: "conveyor", notes: "sign", name: "plate", children: "part", plain: "board" });
+    expect(XCARD_PICKED).toMatchObject({ card: "deck", tie: "scissor", files: "station", symbols: "list", links: "belt", route: "conveyor", notes: "beacon", name: "plate", children: "part", plain: "board" });
     expect(XCARD_TODAY.card).toBe("stack");
     const { extras } = opened(PARTS.files, XCARD_TODAY);
     expect(extras.some((e) => e.key.endsWith(":tray"))).toBe(false);

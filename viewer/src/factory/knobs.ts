@@ -94,7 +94,7 @@ export const TODAY: Factory = {
 };
 
 /** The review picks on the tuner page (round 16): the suggestions, with a gatehouse for interfaces and a main from 4 users. */
-export const PICKED: Factory = { ...SUGGESTED, gate: "gatehouse", mains: 4 };
+export const PICKED: Factory = { ...SUGGESTED, gate: "gatehouse", mains: 4, store: "racks", belt: "overhead", footprintBySize: true };
 
 /** The knobs the factory draws with. Plugins and the tuner page change them through the `knobs` registry. */
 export const FACTORY: Factory = { ...PICKED };

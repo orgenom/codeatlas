@@ -27,14 +27,14 @@ import { COPPER, GOLD } from "./kit";
 /** Most lanes drawn for one bundle. A bigger bundle is still this wide. */
 export const LANES = 5;
 /** One lane's width per unit of the `width` parameter, and the lane pitch as a multiple of that width. */
-export const TRACE = { lane: 0.035, pitch: 2.6 };
+export const TRACE = { lane: 0.045, pitch: 2.6 };
 /**
  * Feedback. A board that asks for it (`feedback`, set by the skin on small boards) reads left to
  * right, so a link whose target stands this far or more to the left of its source runs against
  * the reading direction: something answering back, or a loop. Its copper is tinned, a pale steel,
  * so the few links that go back are told at a glance from the many that go forward.
  */
-export const FEEDBACK = { from: 0.5, color: "#a9c4dc" };
+export const FEEDBACK = { from: 0.5, color: "#d9d4c7" };
 /** A level change smaller than this is a step between zones, not a drop off the board. */
 /** The leg a lane ends on: how far it reaches out over the board and in to the part, and the coloured foot beyond it. */
 export const PIN = { width: 0.05, height: 0.045, out: 0.07, in: 0.1, foot: 0.05 };

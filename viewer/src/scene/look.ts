@@ -85,7 +85,7 @@ export const SUGGESTED: Look = {
 
 /** What was picked on the combined tuner page (2026-12-15), for every layout. */
 export const PICKED: Look = {
-  light: "room",
+  light: "studio",
   tone: "neutral",
   finish: "matte",
   metal: "metal",

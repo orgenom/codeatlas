@@ -39,7 +39,7 @@ export const HERO_TODAY: HeroKnobs = {
   agentStyle: "beam",
 };
 
-export const HERO_PICKED: HeroKnobs = { ...HERO_SUGGESTED };
+export const HERO_PICKED: HeroKnobs = { ...HERO_SUGGESTED, mode: "all", max: 10 };
 export const HERO: HeroKnobs = { ...HERO_PICKED };
 
 knobs.register("heroes", HERO as unknown as Record<string, unknown>);

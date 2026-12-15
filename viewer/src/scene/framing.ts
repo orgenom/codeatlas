@@ -126,8 +126,8 @@ export const FIT_TILTS = { today: 50, steep: 65 };
  * embed's corner controls and an open tray). The board is never turned to fit the screen: a map that
  * turns per screen is not remembered.
  */
-export const FIT_TODAY = { turn: "long" as const, tilt: 50, margin: 0.07, avoidCovers: true, covers: "bars" as "bars" | "all" };
-export const FIT_PICKED: typeof FIT_TODAY = { turn: "long" as const, tilt: FIT_TILTS.today, margin: 0.07, avoidCovers: true, covers: "all" };
+export const FIT_TODAY = { turn: "long" as FitStyle["turn"], tilt: 50, margin: 0.07, avoidCovers: true, covers: "bars" as "bars" | "all" };
+export const FIT_PICKED: typeof FIT_TODAY = { turn: "layout", tilt: FIT_TILTS.today, margin: 0.03, avoidCovers: true, covers: "all" };
 /** The knobs Fit reads: the picks, until a tuner changes them in place. */
 export const FIT: typeof FIT_TODAY = { ...FIT_PICKED };
 export const DEFAULT_FIT: FitStyle = FIT;

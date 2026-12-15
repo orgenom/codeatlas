@@ -109,7 +109,7 @@ describe("saved picks", () => {
 
   it("drops rows that are gone, values a row does not offer, and values back at the pick", () => {
     const store = new Memory();
-    store.setItem(PICKS_KEY, JSON.stringify({ "nowhere.field": 1, "circuit-variety.package": "sideways", "circuit-variety.zone": "dots", "circuit-small.gap": 99, "circuit-small.aisle": 1.5, "look.light": "room" }));
+    store.setItem(PICKS_KEY, JSON.stringify({ "nowhere.field": 1, "circuit-variety.package": "sideways", "circuit-variety.zone": "dots", "circuit-small.gap": 99, "circuit-small.aisle": 1.5, "look.light": "studio" }));
     expect(readPicks(store)).toEqual({ "circuit-variety.zone": "dots", "circuit-small.aisle": 1.5 });
   });
 

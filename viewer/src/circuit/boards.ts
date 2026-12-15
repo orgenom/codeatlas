@@ -302,7 +302,7 @@ export const board: EnclosureShape = {
 };
 
 /** How strongly a zone's colour lies over the board's mask. Nested zones lie on each other, so the inner one reads a step stronger. */
-export const POUR = { tint: 0.5, shade: 0.25, line: 0.85 };
+export const POUR = { tint: 0.5, shade: 0.4, line: 0.7 };
 
 export const zone: EnclosureShape = {
   category: "enclosure",
