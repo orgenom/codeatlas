@@ -45,6 +45,7 @@ export const EXEMPT = {
   related: "The boxes around what the selection uses and what uses it.",
   "flow-highlight": "The pulsing box around the current step.",
   backdrop: "Far points that give a floating scene depth.",
+  shadow: "The soft shadow under a part, from the light. The part above it answers for it.",
 } as const;
 
 export type ExemptReason = keyof typeof EXEMPT;
