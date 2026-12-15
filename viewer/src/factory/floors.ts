@@ -15,9 +15,10 @@
 // children stand. The layout engine and the router read the same number.
 import * as THREE from "three";
 import { at, group } from "../shapes/kit";
-import { flag, num, str, type EnclosureShape } from "../shapes/types";
+import { flag, num, str, type BuildContext, type EnclosureShape, type Params } from "../shapes/types";
+import { printed } from "../circuit/print";
 import { mixHex } from "../style/themes";
-import { ASPHALT, boxes, CONCRETE, CONCRETE_LIGHT, mesh, plain, ring, SAFETY, type Box } from "./kit";
+import { ASPHALT, boxes, CONCRETE, CONCRETE_LIGHT, mesh, plain, ring, SAFETY, STEEL_DARK, type Box } from "./kit";
 
 export const YARD = { thickness: 0.06, road: 0.5 };
 export const BUILDING = { thickness: 0.14, wall: 1.1, grid: 4 };
@@ -67,9 +68,52 @@ export const building: EnclosureShape = {
     const feet: Box[] = [];
     for (let x = -w / 2 + step; x < w / 2 - 0.5; x += step) for (let z = -d / 2 + step; z < d / 2 - 0.5; z += step) feet.push([0.1, 0.006, 0.1, x, floor + t + 0.003, z]);
     if (feet.length) out.add(mesh(boxes(feet), plain(p, ctx, mixHex(slab, "#ffffff", 0.18))));
+    if (flag(p, "dressed")) dress(out, p, ctx, w, d, floor + t);
     return out;
   },
 };
+
+/** Most dock doors drawn on a building's kerb, and how far apart. */
+export const DOCKS = { max: 8, pitch: 0.6 };
+
+/**
+ * The building's furniture (Chris's factory board pick C, round 21): a floor plan sign by the door with the name and
+ * the facts (`sign`, `facts`), a dock door in the right-hand kerb per link that leaves the building (`docks`), yellow
+ * bollards at the corners and painted walkway lines along the front.
+ */
+function dress(out: THREE.Group, p: Params, ctx: BuildContext, w: number, d: number, top: number): void {
+  const sign = str(p, "sign", "");
+  if (sign && w > 5 && d > 3) {
+    const sw = Math.min(2.4, w * 0.3);
+    const board = new THREE.Group();
+    for (const sx of [-1, 1]) board.add(at(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.7, 0.06), plain(p, ctx, STEEL_DARK).fill), sx * (sw / 2 - 0.2), 0.35, 0));
+    const face = new THREE.Group();
+    face.position.set(0, 0.95, 0);
+    face.rotation.x = -0.35;
+    face.add(new THREE.Mesh(new THREE.BoxGeometry(sw, 0.7, 0.05), plain(p, ctx, "#1d3b66").fill));
+    face.add(at(printed(sign, sw * 0.9, 0.22, "#e8edf6", { bold: true, align: "left" }), 0, 0.14, 0.027).rotateX(Math.PI / 2));
+    const facts = str(p, "facts", "");
+    if (facts) face.add(at(printed(facts, sw * 0.9, 0.15, "#b9c2d3", { align: "left", mono: true }), 0, -0.1, 0.027).rotateX(Math.PI / 2));
+    board.add(face);
+    board.position.set(w / 2 - sw / 2 - 0.5, top, d / 2 - 0.45);
+    out.add(board);
+  }
+  const docks = Math.min(DOCKS.max, Math.max(0, Math.round(num(p, "docks", 0))));
+  if (docks) {
+    const frames: Box[] = [];
+    const aprons: Box[] = [];
+    for (let i = 0; i < docks; i++) {
+      const z = -d * 0.12 + (i - (docks - 1) / 2) * DOCKS.pitch;
+      frames.push([0.06, 0.02, 0.46, w / 2 - 0.05, top + 0.012, z]);
+      aprons.push([0.4, 0.008, 0.46, w / 2 - 0.3, top + 0.005, z]);
+    }
+    out.add(mesh(boxes(frames), plain(p, ctx, SAFETY)), mesh(boxes(aprons), plain(p, ctx, mixHex(SAFETY, "#1b1f25", 0.55))));
+  }
+  if (w > 3 && d > 3) {
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) out.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.5, 14), plain(p, ctx, SAFETY).fill), sx * (w / 2 - 0.4), top + 0.25, sz * (d / 2 - 0.4)));
+    out.add(mesh(boxes([[w - 1.4, 0.004, 0.05, 0, top + 0.004, d / 2 - 0.9], [w - 1.4, 0.004, 0.05, 0, top + 0.004, d / 2 - 1.3]]), plain(p, ctx, "#e8c33a")));
+  }
+}
 
 export const bay: EnclosureShape = {
   category: "enclosure",

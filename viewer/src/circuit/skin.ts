@@ -127,7 +127,7 @@ function storiesOf(entity: EntityNode, world: World): number {
 }
 
 /** Links with one end on this board and the other off it: one edge finger each (circuit/boards.ts). */
-function linksOut(entity: EntityNode, world: World): number {
+export function linksOut(entity: EntityNode, world: World): number {
   const inside = new Set([entity.id, ...world.descendants(entity.id)]);
   let n = 0;
   for (const rel of world.relationships) if (inside.has(rel.from) !== inside.has(rel.to)) n++;

@@ -4,6 +4,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import "../src/circuit";
+import "../src/factory";
 import { board, FINGER, titleBlock, titleOf } from "../src/circuit/boards";
 import { entryLook, roleLook, triggerOf } from "../src/circuit/role";
 import { World } from "../src/atlas/world";
@@ -12,8 +13,10 @@ import { beatOf, CALM, clearBeats, land } from "../src/live/beats";
 import { buildContext, shapes, type EnclosureShape, type NodeShape } from "../src/shapes";
 import { ctx } from "./helpers";
 
+const ENTRY_STYLE = [{ match: { kind: ["module"], tags: "entry-point" }, visual: { shape: "beacon" } }];
+
 function worldOf(entities: Record<string, unknown>[]): World {
-  const loaded = loadAtlas({ atlas_version: "0.2.0", meta: { title: "roles" }, entities: [{ id: "r", kind: "repository", name: "r" }, ...entities.map((e) => ({ kind: "module", parent: "r", ...e }))] });
+  const loaded = loadAtlas({ atlas_version: "0.2.0", meta: { title: "roles" }, styles: ENTRY_STYLE, entities: [{ id: "r", kind: "repository", name: "r" }, ...entities.map((e) => ({ kind: "module", parent: "r", ...e }))] });
   if (!loaded.atlas) throw new Error(JSON.stringify(loaded.problems));
   const world = new World(ctx);
   world.addDoc(loaded.atlas);
@@ -127,5 +130,42 @@ describe("live traffic moves the parts, calmly", () => {
     expect(tick.busy()).toBe(true);
     tick(5);
     expect(tick.busy()).toBe(false);
+  });
+});
+
+describe("the factory draws the same roles with its own twins (Chris's factory picks)", () => {
+  it("maps each role to its factory part, and a plain module to a finished machine", async () => {
+    const { compose } = await import("../src/view/compose");
+    const { initialState } = await import("../src/view/state");
+    const { openToLevel } = await import("../src/view/visible");
+    await import("../src/layout/strategies");
+    const world = worldOf([
+      { id: "r/ui", name: "web", tags: ["role:ui"] },
+      { id: "r/metrics", name: "metrics", tags: ["role:telemetry"] },
+      { id: "r/keys", name: "keys", tags: ["pii"] },
+      { id: "r/lib", name: "lib", origin: "vendored" },
+      { id: "r/gen", name: "gen", origin: "generated" },
+      { id: "r/plain", name: "plain" },
+      { id: "r/cli", name: "cli", tags: ["entry-point"], attrs: { trigger: "person" } },
+    ]);
+    const frame = compose(world, initialState({ open: openToLevel(world, 9), strategy: "factory" }), { seed: 7, pinned: new Map() });
+    const by = new Map(frame.nodes.map((n) => [n.id, n.look]));
+    expect(by.get("r/ui")?.shape).toBe("frole-oled");
+    expect(by.get("r/metrics")?.shape).toBe("frole-dial");
+    expect(by.get("r/keys")?.shape).toBe("frole-shieldcan");
+    expect(by.get("r/lib")?.shape).toBe("frole-canmodule");
+    expect(by.get("r/gen")?.shape).toBe("frole-labelled");
+    expect(by.get("r/plain")).toMatchObject({ shape: "machine", params: { polish: true } });
+    expect(by.get("r/cli")).toMatchObject({ shape: "frole-trigger", params: { trigger: "person" } });
+    const building = frame.enclosures.find((e) => e.id === "r");
+    expect(building?.look).toMatchObject({ shape: "building", params: { dressed: true, sign: "r" } });
+  });
+  it("every factory twin builds", () => {
+    const build = buildContext(ctx.theme, "ground");
+    for (const name of ["pogo", "jtag", "dip", "oled", "opto", "passives", "relay", "dial", "canmodule", "shieldcan", "heatsink", "labelled", "trigger"]) {
+      const shape = shapes.get(`frole-${name}`) as NodeShape;
+      expect(shape, name).toBeTruthy();
+      expect(shape.build({ color: "#3388ff", n: 3, name: "x" }, build).children.length, name).toBeGreaterThan(0);
+    }
   });
 });

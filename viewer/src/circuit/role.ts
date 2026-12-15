@@ -86,13 +86,18 @@ function dated(entity: EntityNode, now = Date.now()): { date: string; age: numbe
  * The part a module or package drawn as a chip becomes, with its params, or null to stay a chip as it is.
  * `params` is the look's params so far; what comes back replaces them.
  */
-export function roleLook(entity: EntityNode, world: World, params: Look["params"]): { shape: string; params: Look["params"] } | null {
+export function roleLook(entity: EntityNode, world: World, params: Look["params"], options: { date?: boolean } = {}): { shape: string; params: Look["params"] } | null {
   const tags = tagsOf(entity);
   const metrics = entity.raw.metrics ?? {};
   const children = entity.children.length;
   const sens = tags.filter((t) => SENSITIVE.tags.includes(t));
   if (sens.length) return { shape: SENSITIVE.part, params: { ...params, sens: sens.join(",") } };
-  if (entity.raw.origin === "generated" || tags.includes("role:generated")) return { shape: "role-ghost", params: { ...params, surface: "solid" } };
+  if (entity.raw.origin === "generated" || tags.includes("role:generated")) {
+    // What it is generated from, when a `generates` link says so (the factory's stamping press prints it).
+    const source = world.relationships.find((rel) => rel.to === entity.id && rel.raw.kind === "generates");
+    const from = source ? world.entities.get(source.from)?.raw.name : undefined;
+    return { shape: "role-ghost", params: { ...params, surface: "solid", ...(from ? { from } : {}) } };
+  }
   if (entity.raw.origin === "vendored") {
     const version = (entity.raw as { attrs?: Record<string, unknown> }).attrs?.version;
     return { shape: "role-socketed", params: { ...params, opacity: 1, name: entity.raw.name, ...(version != null ? { version: String(version) } : {}) } };
@@ -117,7 +122,7 @@ export function roleLook(entity: EntityNode, world: World, params: Look["params"
   if (hot >= HOT_FROM) return { shape: "role-heatsink", params: { ...params, hot, n: Math.round(4 + hot * 6) } };
   // Still a chip (so its name is printed on it), finished (Chris's pick B). `DATE_CODE` adds the date code of its
   // last change from a history overlay (pick C).
-  const date = DATE_CODE ? dated(entity) : null;
+  const date = (options.date ?? DATE_CODE) ? dated(entity) : null;
   return { shape: "chip", params: { ...params, polish: true, ...(date ?? {}) } };
 }
 
