@@ -49,6 +49,7 @@ import { zoomOpen } from "./view/zoomOpen";
 import { planOf } from "./circuit/floorplan";
 import { treeOf } from "./view/layoutInput";
 import { readCovers } from "./ui/covers";
+import { lookByHand, useLayoutLook } from "./scene/look";
 import { later, notLater } from "./ui/later";
 
 /** Seconds each step stays up during autoplay. Slow on purpose: the point is to follow along. */
@@ -433,6 +434,8 @@ export class App {
     const state = store.state;
     const has = (...keys: (keyof ViewState)[]) => !changed || keys.some((k) => changed.has(k));
 
+    // Each layout draws with its own picked look (scene/look.ts), the cheap version without a graphics card.
+    if (has("strategy") && useLayoutLook(state.strategy, scene.graphics().software)) scene.restyle();
     if (has("theme")) {
       const theme = this.theme(state.theme);
       world.restyle(this.lookContext(theme));
@@ -1049,6 +1052,11 @@ export class App {
       stories: () => storyDock(),
       /** What Esc would put away, in order (ui/escape.ts). */
       escapes: () => openOverlays(),
+      /** After the look knobs (`knobs("look")`, scene/look.ts) changed in place: lights, passes and materials again, nothing moves. */
+      restyle: () => {
+        lookByHand();
+        this.scene?.restyle();
+      },
       /** Look choices a layout keeps in one object (knobs.ts), by name: change in place, then `retune()`. */
       knobs: (name: string) => knobs.get(name),
       /**

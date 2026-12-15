@@ -13,21 +13,22 @@
 import { strategies, type Fitting } from "../layout/types";
 import { shapes } from "../shapes/types";
 import { skins } from "../style/skins";
-import { backplane, board, card, chassis, shield, zone } from "./boards";
-import { cutBoard, packRects } from "./cut";
+import { backplane, board, card, chassis, FINGER, shield, titleBlock, zone } from "./boards";
+import { cutBoard, packRects, type Rect } from "./cut";
 import { floorplan } from "./floorplan";
 import { layoutSmall } from "./footprint";
-import { cell, chip, crystal, glasslid, header, jack, led, lid, memory, module, rail, rom, smd, standee } from "./parts";
+import { cell, crystal, glasslid, header, jack, led, lid, memory, module, rail, rom, smd, standee } from "./parts";
 import "./decap";
 import "./marking";
 import "./seam";
 import "./router";
+import { finishedChip, ROLE_PARTS } from "./roles";
 import { circuitSkin } from "./skin";
 import { SMALL } from "./small";
 import { trace } from "./trace";
 
 shapes
-  .register("chip", chip)
+  .register("chip", finishedChip)
   .register("smd", smd)
   .register("memory", memory)
   .register("header", header)
@@ -48,6 +49,9 @@ shapes
   .register("chassis", chassis)
   .register("shield", shield)
   .register("trace", trace);
+
+// Parts by role (round 21), chosen by circuit/role.ts.
+for (const [name, part] of Object.entries(ROLE_PARTS)) shapes.register(`role-${name}`, part);
 
 skins.register("circuit", circuitSkin);
 
@@ -78,13 +82,36 @@ strategies.register("circuit", {
       const inner = [...frame.nodes.filter(on), ...frame.enclosures.filter((e) => e !== board && e.type === "entity" && e.look.shape !== "chassis" && on(e) && e.size[0] < board.size[0] && e.size[2] < board.size[2])];
       const top = board.center[1] - board.size[1] / 2 + Number(board.look.params.thickness ?? 0.5);
       const pad = Number(board.look.params.padding ?? 0.7);
-      // The corner the name is printed in stays.
-      const rects = cutBoard(board, inner, paths.filter((path) => path.some((p) => Math.abs(p[1] - top) < 0.3 && p[0] > x0 && p[0] < x1 && p[2] > z0 && p[2] < z1)), [{ x0, z0, x1: x0 + Math.min(board.size[0], 5), z1: z0 + pad }]);
+      // The corner the name is printed in stays, and so do the title block and the edge fingers.
+      const keep = [{ x0, z0, x1: x0 + Math.min(board.size[0], 5), z1: z0 + pad }];
+      const cx = board.center[0];
+      const routed = paths.filter((path) => path.some((p) => Math.abs(p[1] - top) < 0.3 && p[0] > x0 && p[0] < x1 && p[2] > z0 && p[2] < z1));
+      let rects = cutBoard(board, inner, routed, keep);
       if (!rects) continue;
+      const inside = (list: Rect[], x: number, z: number) => list.some((r) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1);
+      // The title block goes in the bottom right corner when the cut keeps it; else on the top strip after the name's
+      // corner, kept with it, so it is never an island of board on its own.
+      let titleAt = "corner";
+      const tb = board.look.params.title === true ? titleBlock(board.size[0], board.size[2], pad) : null;
+      if (tb && !inside(rects, (tb.x0 + tb.x1) / 2, (tb.z0 + tb.z1) / 2)) {
+        const up = titleBlock(board.size[0], board.size[2], pad, "top");
+        if (up) {
+          rects = cutBoard(board, inner, routed, [...keep, { x0: cx + up.x0 - 0.1, z0, x1: cx + up.x1 + 0.1, z1: z0 + pad }]) ?? rects;
+          titleAt = "top";
+        }
+      }
+      // (The cut is relative to the board's centre; `keep` is in world space.)
+      // Edge fingers on the right edge of what is kept, centred on that piece, as many as fit on it.
+      let fingersAt = "";
+      if (Number(board.look.params.fingers ?? 0) > 0) {
+        const right = rects.reduce((a, r) => (r.x1 > a.x1 ? r : a));
+        fingersAt = [right.x1, (right.z0 + right.z1) / 2, Math.max(0, Math.floor((right.z1 - right.z0 - 0.3) / FINGER.pitch))].map((v) => +v.toFixed(2)).join(",");
+      }
       // The same cut gives the same look object, so a frame in which nothing moved hands the scene what it already drew.
       const cut = packRects(rects);
+      const key = `${cut}|${titleAt}|${fingersAt}`;
       let worn = cutLooks.get(board.look);
-      if (worn?.cut !== cut) cutLooks.set(board.look, (worn = { cut, look: { ...board.look, params: { ...board.look.params, cut } } }));
+      if (worn?.cut !== key) cutLooks.set(board.look, (worn = { cut: key, look: { ...board.look, params: { ...board.look.params, cut, titleAt, fingersAt } } }));
       board.look = worn.look;
     }
   },

@@ -3,7 +3,7 @@
 // Each knob is a row on the story animation tuner page (round 19). The first
 // value of each is how a story played before that round (`TODAY`), so the page
 // can show today beside each option. `SUGGESTED` is the set the page proposed
-// and `PICKED` is what Chris chose, which a story plays with.
+// and `PICKED` is what the maintainer chose, which a story plays with.
 // `MOTION` is the live object everything reads: the dock, the scene's camera
 // and marker, and the story comet. A tuner (or a test) changes it in place and
 // replays; nothing here needs the map to be laid out again.
@@ -63,7 +63,7 @@ export const SUGGESTED: Motion = {
   overview: "draw",
 };
 
-/** What Chris picked on the tuner page (2026-12-14). */
+/** What the maintainer picked on the tuner page (2026-12-14). */
 export const PICKED: Motion = {
   camera: "glide",
   mover: "comet",

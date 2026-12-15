@@ -20,6 +20,7 @@
 // What cannot be drawn as copies (a sprite, a shape that redraws itself each
 // frame, a mesh with several materials) is reported by `partsOf` returning
 // null, and the scene draws that one thing the old way.
+import { probeBeat, type LiveBeat } from "../live/beats";
 import * as THREE from "three";
 import type { Finish } from "../shapes/surfaces";
 import type { DataRef } from "./dataref";
@@ -491,7 +492,7 @@ const HIDDEN = 0;
  * move is found by running `tick` at a spread of times and watching what
  * changes. Null when nothing can be taken out.
  */
-export function stillParts(source: THREE.Object3D, tick: (t: number) => void): Parts | null {
+export function stillParts(source: THREE.Object3D, tick: (t: number, live?: LiveBeat | null) => void): Parts | null {
   const drawn: THREE.Object3D[] = [];
   source.traverse((object) => {
     const o = object as THREE.Mesh & THREE.Line & THREE.Points & THREE.Sprite;
@@ -517,7 +518,9 @@ export function stillParts(source: THREE.Object3D, tick: (t: number) => void): P
   const moves = new Array<boolean>(drawn.length).fill(false);
   // Uneven steps, so a blink that is on for a sliver of each second is still caught.
   for (let i = 1; i <= 48; i++) {
-    tick(i * 0.0731 + (i % 7) * 0.013);
+    const t = i * 0.0731 + (i % 7) * 0.013;
+    // Odd steps as live traffic would drive it, so a piece that moves only with traffic keeps objects of its own.
+    tick(t, i % 2 ? probeBeat(t) : undefined);
     const now = state();
     for (let k = 0; k < drawn.length; k++) if (now[k] !== first[k]) moves[k] = true;
   }

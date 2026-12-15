@@ -1,5 +1,6 @@
 # Publishes a GitHub release: the wheel (with the built viewer inside), the
-# sdist, and CodeAtlas-windows.zip (the wheel, CodeAtlas.cmd and a note), for
+# sdist, and CodeAtlas-windows.zip (the wheel, CodeAtlas.cmd, a note and the
+# licences), for
 # people who only want to look at a map.
 #
 # Runs on a pushed tag v<version>, where <version> must be the one in
@@ -48,7 +49,7 @@ jobs:
           echo "VERSION=$version" >> "$GITHUB_ENV"
           echo "TAG=$tag" >> "$GITHUB_ENV"
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -60,7 +61,7 @@ jobs:
           npm ci
           npm run build
 
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6.8.0
 
       - name: Build the wheel and the sdist
         run: uv build
@@ -79,6 +80,7 @@ jobs:
           viewer = find_viewer_dir()
           assert 'site-packages' in str(viewer), viewer
           assert (showcase_folder() / SHOWCASE_ATLAS).is_file()
+          assert (viewer / 'THIRD_PARTY_LICENSES.txt').is_file(), 'no licence notices in the wheel'
           print('viewer:', viewer)
           "
 
@@ -92,7 +94,9 @@ jobs:
           zip -j dist/CodeAtlas-windows.zip \
             "dist/codeatlas-$VERSION-py3-none-any.whl" \
             launch/CodeAtlas.cmd \
-            "launch/READ ME FIRST.txt"
+            "launch/READ ME FIRST.txt" \
+            LICENSE \
+            viewer/dist/THIRD_PARTY_LICENSES.txt
           unzip -l dist/CodeAtlas-windows.zip
 
       - name: Publish the release

@@ -8,8 +8,9 @@
 //
 // Everything it needs is in this folder and is added through the same
 // registries a plugin uses: a layout strategy, a skin, shapes and a layer.
-// Every look is a knob in factory/knobs.ts: it draws with Chris's `PICKED` set, and the knobs at `TODAY` draw the
+// Every look is a knob in factory/knobs.ts: it draws with the `PICKED` set, and the knobs at `TODAY` draw the
 // factory as it was before round 16. docs/viewer.md has the mapping.
+import { FACTORY_ROLE_PARTS, polishedMachine } from "./roles";
 import { knobs } from "../knobs";
 import { strategies } from "../layout/types";
 import { shapes } from "../shapes/types";
@@ -20,12 +21,12 @@ import { layoutFactory } from "./footprint";
 import { FACTORY } from "./knobs";
 import { XCARD } from "./xray";
 import { arm, bin, board, container, gatehouse, sorter, totes, worker } from "./items";
-import { cabinet, clock, crate, dock, machine, main, racks, shed, tanks, truck } from "./parts";
+import { cabinet, clock, crate, dock, main, racks, shed, tanks, truck } from "./parts";
 import { factorySkin } from "./skin";
 import "./signs";
 
 shapes
-  .register("machine", machine)
+  .register("machine", polishedMachine)
   .register("shed", shed)
   .register("tanks", tanks)
   .register("racks", racks)
@@ -49,6 +50,8 @@ shapes
   .register("roller", roller)
   .register("overhead", overhead);
 
+// The parts for what a module is for (round 21), as `frole-<name>`.
+for (const [name, part] of Object.entries(FACTORY_ROLE_PARTS)) shapes.register(`frole-${name}`, part);
 skins.register("factory", factorySkin);
 knobs.register("factory", FACTORY);
 // How a part opens up (factory/xray.ts): its own knobs, so the x-ray tuner page can change them alone.

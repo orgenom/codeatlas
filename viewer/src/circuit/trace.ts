@@ -2,13 +2,13 @@
 //
 // The router hands over one path. Where it runs flat on a board it is drawn
 // as thin flat traces, one lane per relationship in the bundle (up to LANES),
-// side by side like a bus, with the router's sharp 45 degree bends (Chris's
+// side by side like a bus, with the router's sharp 45 degree bends (the
 // round 7 call; `BEND` rounds them instead). The lanes are plain copper, as on a real board;
 // the link's colour is in the pads at its ends, its arrow and the comets of
 // traffic that ride it. A health layer's `rail` colour still recolours the
 // copper, since that is the point of turning it on. A link nobody cited a source for is dashed copper
 // (`drawsInferred`), not a see-through ghost. Live traffic rides it as comets. Where it leaves a board, drops to the chassis and runs
-// to another board, it is drawn as a ribbon cable (Chris's round 6 pick): one
+// to another board, it is drawn as a ribbon cable (the round 6 review pick): one
 // round wire per relationship, the first one red as on a real ribbon, with a
 // plug at each board edge it crosses. Live traffic rides it as pulses (load
 // marks, see view/marks.ts). So a link that stays inside a repository and one that
@@ -85,7 +85,7 @@ export function offsetPath(points: THREE.Vector3[], offset: number): THREE.Vecto
 
 /**
  * How far a bend's curve starts before the corner. 0 keeps the router's sharp
- * 45 degree bends, which Chris chose over rounded ones; raise it to round them.
+ * 45 degree bends, which the maintainer chose over rounded ones; raise it to round them.
  */
 const BEND = 0;
 /** Dash and gap along an inferred trace. */
@@ -155,7 +155,7 @@ export const trace: ConnectorShape = {
     const wire = 0.022; // Each ribbon wire's radius.
     const ribbon = wire * 2.3; // Wire to wire.
 
-    const copper = ctx.finish("solid", health || COPPER, opacity, health ? 0.45 : 0.1).fill;
+    const copper = ctx.finish(health ? "solid" : "metal", health || COPPER, opacity, health ? 0.45 : 0.1).fill;
     const tinned = flag(p, "feedback") && ctx.directed && !health ? ctx.finish("solid", FEEDBACK.color, opacity, 0.1).fill : null;
     const own = ctx.finish("solid", health || color, opacity, 0.6).fill; // The link's colour: pads and arrow.
     const jacket = ctx.finish("solid", mixHex(health || color, "#000000", 0.3), opacity).fill;
@@ -170,7 +170,7 @@ export const trace: ConnectorShape = {
     let strips = make(FLAT, copper, MAX_POINTS * lanes);
     const cable = make(ROUND, jacket, MAX_POINTS * lanes);
     const first = lanes > 1 ? make(ROUND, ctx.finish("solid", ctx.theme.tokens.bad ?? "#ff6b6b", opacity).fill, MAX_POINTS) : null;
-    const plugs = make(FLAT, ctx.finish("solid", GOLD, opacity).fill, MAX_PLUGS);
+    const plugs = make(FLAT, ctx.finish("metal", GOLD, opacity).fill, MAX_PLUGS);
     const pads = make(FLAT, own, LANES * 2);
     // The leg each lane lands on. It belongs to the link, so every leg on a part is a link and sits exactly where its copper ends.
     const pins = make(FLAT, plugs.material as THREE.Material, LANES * 2);

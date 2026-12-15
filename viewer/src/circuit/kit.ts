@@ -73,7 +73,7 @@ export function colored(p: Params, ctx: BuildContext, color = str(p, "color", "#
 
 /** The finish for a part that is the same on every component, such as a gold leg. It still fades with its owner. */
 export function plain(p: Params, ctx: BuildContext, color: string): Finish {
-  return ctx.finish("solid", color, num(p, "opacity", 1));
+  return ctx.finish(color === GOLD || color === TIN || color === COPPER ? "metal" : "solid", color, num(p, "opacity", 1));
 }
 
 /** The dark moulded body of a package, tinted by the component's colour so colour still reads from the side. */

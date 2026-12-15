@@ -2049,7 +2049,7 @@ kbd.menu-key {
   margin-top: -6px;
 }
 
-/* Opening-up study, round 14. The click card's head carries Details as a real button (Chris: "how am I
+/* Opening-up study, round 14. The click card's head carries Details as a real button (a reviewer: "how am I
    supposed to know how to open the Detail"); onward moves sit along its foot. */
 .card .card-head {
   display: flex;
@@ -2370,6 +2370,24 @@ kbd.menu-key {
   font-weight: 600;
 }
 
+/* Look knob `ui: glass` (scene/look.ts): frosted panels. The blur keeps the rule above (no scene name reads
+   through a panel's text) while the map's colour still shows round the edges; a light top edge and a deeper
+   shadow lift the panel off the map. Blur is redrawn by the browser whenever the map under a panel moves. */
+body[data-look-ui="glass"] .surface {
+  background: color-mix(in srgb, var(--ui-panel) 68%, transparent);
+  backdrop-filter: blur(16px) saturate(1.35);
+  -webkit-backdrop-filter: blur(16px) saturate(1.35);
+  border-color: color-mix(in srgb, var(--ui-ink) 14%, transparent);
+  border-radius: calc(12px * var(--ui-round));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--ui-ink) 10%, transparent),
+    0 12px 32px rgba(0, 0, 0, 0.34);
+}
+body[data-look-ui="glass"] .pin {
+  background: color-mix(in srgb, var(--ui-panel) 74%, transparent);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
 /* -- Faces: where the type tokens apply (see the UI tokens at the top) ------------------- */
 /* Names take the display face; small labels take the label face, case and spacing. Unset, both are the body face. */
 .panel h2,

@@ -223,6 +223,19 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | `bay` | enclosure | no, drawn by a skin |  |
 | `roller` | connector | no, drawn by a skin |  |
 | `overhead` | connector | no, drawn by a skin |  |
+| `frole-pogo` | node | no, drawn by a skin |  |
+| `frole-jtag` | node | no, drawn by a skin |  |
+| `frole-dip` | node | no, drawn by a skin |  |
+| `frole-oled` | node | no, drawn by a skin |  |
+| `frole-opto` | node | no, drawn by a skin |  |
+| `frole-passives` | node | no, drawn by a skin |  |
+| `frole-relay` | node | no, drawn by a skin |  |
+| `frole-dial` | node | no, drawn by a skin |  |
+| `frole-canmodule` | node | no, drawn by a skin |  |
+| `frole-shieldcan` | node | no, drawn by a skin |  |
+| `frole-heatsink` | node | no, drawn by a skin |  |
+| `frole-labelled` | node | no, drawn by a skin |  |
+| `frole-trigger` | node | no, drawn by a skin |  |
 | `chip` | node | no, drawn by a skin |  |
 | `smd` | node | no, drawn by a skin |  |
 | `memory` | node | no, drawn by a skin |  |
@@ -244,6 +257,24 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | `chassis` | enclosure | no, drawn by a skin |  |
 | `shield` | enclosure | no, drawn by a skin |  |
 | `trace` | connector | no, drawn by a skin |  |
+| `role-pogo` | node | no, drawn by a skin |  |
+| `role-jtag` | node | no, drawn by a skin |  |
+| `role-dip` | node | no, drawn by a skin |  |
+| `role-oled` | node | no, drawn by a skin |  |
+| `role-opto` | node | no, drawn by a skin |  |
+| `role-passives` | node | no, drawn by a skin |  |
+| `role-relay` | node | no, drawn by a skin |  |
+| `role-bargraph` | node | no, drawn by a skin |  |
+| `role-socketed` | node | no, drawn by a skin |  |
+| `role-sealed` | node | no, drawn by a skin |  |
+| `role-shieldcan` | node | no, drawn by a skin |  |
+| `role-heatsink` | node | no, drawn by a skin |  |
+| `role-ghost` | node | no, drawn by a skin |  |
+| `role-polished` | node | no, drawn by a skin |  |
+| `role-trigger` | node | no, drawn by a skin |  |
+| `role-secure` | node | no, drawn by a skin |  |
+| `role-potted` | node | no, drawn by a skin |  |
+| `role-tainted` | node | no, drawn by a skin |  |
 
 ## Describers
 
@@ -297,5 +328,5 @@ The smaller registries a shape, layout or plugin draws on.
 |---|---|---|
 | Routers (how links are routed) | `src/layout/routing.ts` | `direct`, `conveyor` (`factory`), `trace` (`circuit`) |
 | Scales (metric to param) | `src/style/scales.ts` | `linear`, `sqrt`, `log`, `categorical` |
-| Surfaces (materials) | `src/shapes/surfaces.ts` | `solid`, `striped`, `wireframe`, `hologram`, `glass` |
+| Surfaces (materials) | `src/shapes/surfaces.ts` | `solid`, `metal`, `striped`, `wireframe`, `hologram`, `glass` |
 | Animations | `src/shapes/animations.ts` | `none`, `pulse`, `spin`, `bob` |

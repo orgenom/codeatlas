@@ -851,8 +851,9 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
   strategy.fit?.({ nodes, enclosures, edges, routed: !routesPending });
 
   // Layers: the optional things drawn over the map.
-  const boxes = new Map<string, { center: Vec3; size: Vec3; glass: boolean; station: boolean }>();
-  for (const e of enclosures) if (e.type === "entity") boxes.set(e.id, { center: e.center, size: e.size, glass: e.glass, station: false });
+  const boxes = new Map<string, { center: Vec3; size: Vec3; glass: boolean; station: boolean; params?: Look["params"] }>();
+  // An enclosure hands on its params as drawn (after the skin's fit, such as a board's cut), for print that must agree with it.
+  for (const e of enclosures) if (e.type === "entity") boxes.set(e.id, { center: e.center, size: e.size, glass: e.glass, station: false, params: e.look.params });
   for (const n of nodes) boxes.set(n.id, { center: n.center, size: n.size, glass: n.glass, station: true });
   const layered = composeLayers({ world, state, visible, placement, bundles, boxes, solid: focus ? solid : null, tokens: world.theme.tokens, lookOf, nameOf: (id) => sceneName(world, id, state), starts: [...starts.values()] });
   // A layer that draws a start itself (the story walker) takes it over, so the scene draws no marker there.

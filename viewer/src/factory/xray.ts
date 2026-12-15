@@ -55,7 +55,7 @@ export type XCard = typeof XCARD_TODAY;
 
 /** The tuner page's suggestion for every row. */
 export const XCARD_SUGGESTED: XCard = { ...XCARD_TODAY, card: "floor", tie: "scissor", files: "station", symbols: "valves", links: "belt", route: "lanes", notes: "stack", name: "stencil", children: "part", plain: "board" };
-/** Chris's picks (round 18): the workshop floor on crane chains, stations with a parts list, pipes and a little conveyor, signs on posts, a name plate. */
+/** The review picks (round 18): the workshop floor on crane chains, stations with a parts list, pipes and a little conveyor, signs on posts, a name plate. */
 export const XCARD_PICKED: XCard = { ...XCARD_SUGGESTED, tie: "chains", symbols: "list", links: "pipe", route: "conveyor", notes: "sign", name: "plate" };
 /** The look in use: the picks. Change in place (or through the `knobs` registry, "factory-xray") and retune. */
 export const XCARD: XCard = { ...XCARD_PICKED };

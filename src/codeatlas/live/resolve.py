@@ -12,6 +12,7 @@ another, from the most precise to the least, and the first that matches wins:
     attribute an attribute hint                               0.8
     logger    logger name or module prefix                    0.75
     store     a client span that names a database or broker   0.7
+    peer      a client span to a host an outside service has  0.7
     span      span name glob                                  0.6
     service   service.name only: lands on the deployable      0.4
 
@@ -32,7 +33,7 @@ from typing import Any
 
 from ..paths import is_glob
 from .config import Rule
-from .events import Event
+from .events import Event, peer_of
 
 CONFIDENCE = {
     "rule": 1.0,
@@ -43,6 +44,7 @@ CONFIDENCE = {
     "attribute": 0.8,
     "logger": 0.75,
     "store": 0.7,
+    "peer": 0.7,
     "span": 0.6,
     "service": 0.4,
 }
@@ -255,6 +257,10 @@ class Resolver:
         self._implicit_services: dict[str, str] = {}
         self._routes: list[tuple[str | None, str, re.Pattern[str], str]] = []
         self._attributes: list[tuple[str, re.Pattern[str], str]] = []
+        #: Hosts outside services answer on (``runtime.hosts``), and their names, for client
+        #: calls that leave the system.
+        self._hosts: list[tuple[re.Pattern[str], str]] = []
+        self._outside: dict[str, str] = {}
         #: Stores and their parts, by the words in their id, name and technology.
         self._stores: list[tuple[str, frozenset[str]]] = []
         #: What each entity is linked to, for telling two stores of one system apart.
@@ -327,6 +333,12 @@ class Resolver:
                 self._attributes.append(
                     (str(key), re.compile(fnmatch.translate(str(pattern))), ident)
                 )
+            for host in runtime.get("hosts") or []:
+                self._hosts.append((re.compile(fnmatch.translate(str(host).lower())), ident))
+            if raw.get("kind") == "external_service":
+                for name in (raw["id"].rsplit("/", 1)[-1], raw.get("name", "")):
+                    if name:
+                        self._outside.setdefault(slug(str(name)), ident)
             if raw.get("kind") in STORE_KINDS:
                 words = [ident.rsplit("/", 1)[-1], str(raw.get("name", ""))]
                 words += [str(t) for t in raw.get("tech") or []]
@@ -388,6 +400,26 @@ class Resolver:
                 if store in self.ancestors(ident) and (leaf in tokens or slug(str(part)) in tokens):
                     return ident, f"{why} {part}"
         return store, why
+
+    def by_peer(self, event: Event) -> tuple[str, str] | None:
+        """The outside service a client call went to: by the hosts it answers on, else by name.
+
+        ``server.address=api.stripe.com`` lands on the service whose ``runtime.hosts`` holds
+        ``*.stripe.com``. ``peer.service=stripe`` lands on the outside service called stripe.
+        """
+        peer = peer_of(event)
+        if not peer:
+            return None
+        host = peer.lower()
+        for regex, ident in self._hosts:
+            if regex.match(host):
+                return ident, peer
+        named = event.get("peer.service")
+        if named:
+            ident = self._outside.get(slug(str(named)))
+            if ident:
+                return ident, f"peer.service={named}"
+        return None
 
     def depth(self, ident: str) -> int:
         depth = 0
@@ -537,7 +569,11 @@ class Resolver:
                     if event.get(k) is not None
                 )
             ),
-            tuple(str(event.get(k)) for k in STORE_SYSTEM_KEYS + STORE_PART_KEYS)
+            (
+                *(str(event.get(k)) for k in STORE_SYSTEM_KEYS + STORE_PART_KEYS),
+                peer_of(event),
+                event.get("peer.service"),
+            )
             if event.span_kind in ("client", "producer")
             else None,
         )
@@ -652,6 +688,9 @@ class Resolver:
             hit = self.by_store(event)
             if hit:
                 return Placement(hit[0], CONFIDENCE["store"], "store", hit[1])
+            hit = self.by_peer(event)
+            if hit:
+                return Placement(hit[0], CONFIDENCE["peer"], "peer", hit[1])
 
         if event.kind == "span" and event.name:
             hit = self._spans.find(event.name)
