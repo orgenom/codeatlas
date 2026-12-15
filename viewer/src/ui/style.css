@@ -2303,3 +2303,22 @@ kbd.menu-key {
   border-radius: 22px;
   font-weight: 600;
 }
+
+/* Look knob `ui: glass` (scene/look.ts): frosted panels. The blur keeps the rule above (no scene name reads
+   through a panel's text) while the map's colour still shows round the edges; a light top edge and a deeper
+   shadow lift the panel off the map. Blur is redrawn by the browser whenever the map under a panel moves. */
+body[data-look-ui="glass"] .surface {
+  background: color-mix(in srgb, var(--panel) 68%, transparent);
+  backdrop-filter: blur(16px) saturate(1.35);
+  -webkit-backdrop-filter: blur(16px) saturate(1.35);
+  border-color: color-mix(in srgb, var(--ink) 14%, transparent);
+  border-radius: 12px;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--ink) 10%, transparent),
+    0 12px 32px rgba(0, 0, 0, 0.34);
+}
+body[data-look-ui="glass"] .pin {
+  background: color-mix(in srgb, var(--panel) 74%, transparent);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}

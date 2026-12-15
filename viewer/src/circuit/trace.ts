@@ -155,7 +155,7 @@ export const trace: ConnectorShape = {
     const wire = 0.022; // Each ribbon wire's radius.
     const ribbon = wire * 2.3; // Wire to wire.
 
-    const copper = ctx.finish("solid", health || COPPER, opacity, health ? 0.45 : 0.1).fill;
+    const copper = ctx.finish(health ? "solid" : "metal", health || COPPER, opacity, health ? 0.45 : 0.1).fill;
     const tinned = flag(p, "feedback") && ctx.directed && !health ? ctx.finish("solid", FEEDBACK.color, opacity, 0.1).fill : null;
     const own = ctx.finish("solid", health || color, opacity, 0.6).fill; // The link's colour: pads and arrow.
     const jacket = ctx.finish("solid", mixHex(health || color, "#000000", 0.3), opacity).fill;
@@ -170,7 +170,7 @@ export const trace: ConnectorShape = {
     let strips = make(FLAT, copper, MAX_POINTS * lanes);
     const cable = make(ROUND, jacket, MAX_POINTS * lanes);
     const first = lanes > 1 ? make(ROUND, ctx.finish("solid", ctx.theme.tokens.bad ?? "#ff6b6b", opacity).fill, MAX_POINTS) : null;
-    const plugs = make(FLAT, ctx.finish("solid", GOLD, opacity).fill, MAX_PLUGS);
+    const plugs = make(FLAT, ctx.finish("metal", GOLD, opacity).fill, MAX_PLUGS);
     const pads = make(FLAT, own, LANES * 2);
     // The leg each lane lands on. It belongs to the link, so every leg on a part is a link and sits exactly where its copper ends.
     const pins = make(FLAT, plugs.material as THREE.Material, LANES * 2);

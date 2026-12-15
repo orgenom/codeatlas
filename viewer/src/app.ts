@@ -1049,6 +1049,8 @@ export class App {
       stories: () => storyDock(),
       /** What Esc would put away, in order (ui/escape.ts). */
       escapes: () => openOverlays(),
+      /** After the look knobs (`knobs("look")`, scene/look.ts) changed in place: lights, passes and materials again, nothing moves. */
+      restyle: () => this.scene?.restyle(),
       /** Look choices a layout keeps in one object (knobs.ts), by name: change in place, then `retune()`. */
       knobs: (name: string) => knobs.get(name),
       /**
