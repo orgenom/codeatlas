@@ -49,6 +49,8 @@ import { zoomOpen } from "./view/zoomOpen";
 import { planOf } from "./circuit/floorplan";
 import { treeOf } from "./view/layoutInput";
 import { readCovers } from "./ui/covers";
+import { isEmbedded } from "./ui/embed";
+import { depthBudget, FIRST, openingLayout } from "./view/firstView";
 import { lookByHand, useLayoutLook } from "./scene/look";
 import { later, notLater } from "./ui/later";
 
@@ -173,12 +175,12 @@ export class App {
     const atlas = loaded.atlas;
     const saved = (this.sidecar.view ?? {}) as Partial<ViewState>;
     const preferences: Partial<ViewState> = {};
-    if (strategies.has(atlas.layout?.strategy)) preferences.strategy = atlas.layout!.strategy!;
     if (themes.has(atlas.theme?.name)) preferences.theme = atlas.theme!.name!;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) preferences.motion = false;
     // A "factory" saved before circuit became the default (no `layouts: 2`) was the old default, not a choice.
-    const layout = savedLayout(this.sidecar.view);
-    if (layout && strategies.has(layout)) preferences.strategy = layout;
+    // An embed opens in circuit unless its address or a saved pick names a layout (view/firstView.ts).
+    const opening = openingLayout({ atlas: atlas.layout?.strategy, saved: savedLayout(this.sidecar.view), asked: new URLSearchParams(location.search).get("layout"), embedded: isEmbedded(), has: (name) => strategies.has(name) });
+    if (opening) preferences.strategy = opening;
     if (typeof saved.theme === "string" && themes.has(saved.theme)) preferences.theme = saved.theme;
     if (saved.labels === "off" || saved.labels === "few" || saved.labels === "more") preferences.labels = saved.labels;
     if (saved.edges === "all" || saved.edges === "focus") preferences.edges = saved.edges;
@@ -227,7 +229,10 @@ export class App {
     // already points somewhere, or the reader asked for less motion. The deepest level is then the view the hash is
     // written against, so the address stays short once the reveal is over.
     const revealed = wantsReveal() && state.motion && !STEERED.some((k) => fromLink[k] != null) && levels(world) > 0;
-    this.initialOpen = revealed ? openToLevel(world, levels(world)) : defaultOpen(world);
+    // How much opens on load (view/firstView.ts): a fixed budget, or one from the free screen; containers that hide where work
+    // enters, where data lives, what is outside and who uses it first. Only what is open depends on the screen, never a position.
+    const screen = this.freeScreen();
+    this.initialOpen = revealed ? openToLevel(world, levels(world)) : defaultOpen(world, depthBudget(screen[0], screen[1]), FIRST.open === "salient");
     state.open = revealed ? openToLevel(world, 0) : new Set(this.initialOpen);
     Object.assign(state, fromLink);
     this.history = new History<Place>((a, b) => placeKey(a) === placeKey(b));
@@ -294,6 +299,9 @@ export class App {
     mountTeam(this.chrome.root, this.api, state.role != null);
     // Live data, from `codeatlas view --live` or a snapshot beside the atlas. Its numbers change without the view changing.
     void mountLive(this.chrome.root, this.api, this.scene, file, () => this.onChange(new Set(["live" as keyof ViewState])));
+    // The first Fit ran with the first frame, before the title, the mini-map and the corner controls were laid out:
+    // frame again for what they cover, unless the reader has already moved (FIT.covers).
+    if (!revealed) this.scene.refit();
     if (revealed) this.reveal();
   }
 
@@ -350,6 +358,13 @@ export class App {
       );
     });
     scene.flyIn(plan.seconds + 0.4);
+  }
+
+  /** The screen the map has, in CSS pixels, less the bar and title an unembedded viewer stands them in. Read before the chrome is laid out. */
+  private freeScreen(): [number, number] {
+    const width = this.sceneHost.clientWidth || innerWidth;
+    const height = this.sceneHost.clientHeight || innerHeight;
+    return isEmbedded() ? [width, height] : [width, Math.max(0, height - 92)];
   }
 
   /** Drop anything in a shared link that this atlas does not have. */
@@ -631,6 +646,21 @@ export class App {
         return;
       }
       if (++this.zoom.still !== 2) return;
+      // Resting at Fit, the first view stays at the named packages (FIRST.zoomAtFit): zooming opened thousands of
+      // cells two or three pixels wide there. Pressing Fit gives back what zooming opened.
+      if (!FIRST.zoomAtFit && scene.atFit()) {
+        if (!this.zoom.opened.size) return;
+        const opened = this.zoom.opened;
+        this.zoom.opened = new Set();
+        this.zoom.own = true;
+        try {
+          store.set({ open: new Set([...store.state.open].filter((id) => !opened.has(id))) });
+          store.flush();
+        } finally {
+          this.zoom.own = false;
+        }
+        return;
+      }
       const tree = treeOf(world);
       const plan = planOf(tree)!;
       // The plan's outlines are in board coordinates; one drawn zone says where the board stands in the scene.

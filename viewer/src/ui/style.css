@@ -2409,3 +2409,76 @@ html:not(.ui-page-theme) body[data-look-ui="glass"] .pin {
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
 }
+
+/* -- The first view (round 22, view/firstView.ts) -------------------------------------------------- */
+/* The header: the title, what it is, and the counts under it. Quiet, in the UI's own tokens. */
+.crumb {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+.crumb-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  min-width: 0;
+}
+.crumb-name {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.crumb-about {
+  color: var(--ui-muted);
+  font-size: 13px;
+}
+.crumb-counts {
+  margin-top: 1px;
+  color: var(--ui-muted);
+  font-size: 12px;
+}
+.crumb.has-header strong {
+  font-size: 18px;
+}
+/* Names that must be read: landmarks at 12.5 px, region names at 14 px in ink on a backing that keeps them 4.5:1 over any board. */
+.first-legible .pin {
+  font-size: 12.5px;
+}
+.first-legible .pin-enclosure {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ui-ink);
+  background: color-mix(in srgb, var(--ui-bg) 72%, transparent);
+  border-color: transparent;
+  text-shadow: 0 0 2px var(--ui-bg);
+}
+/* An embed shows the header's one line under its corner control (FIRST.embedHeader). */
+.embed.first-embed-header .crumb {
+  display: flex !important;
+  top: 52px;
+  left: 12px;
+  max-width: calc(100% - 24px);
+}
+.embed.first-embed-header .crumb-counts {
+  display: none;
+}
+.embed.first-embed-header .crumb.has-header strong {
+  font-size: 15px;
+}
+@media (max-width: 599px) {
+  .embed-corner-menu.first-embed-header .crumb {
+    top: 12px;
+    max-width: calc(100% - 110px);
+  }
+  /* A phone (FIRST.phone): the title keeps the width of the screen, and the depth control comes first in the bar. */
+  .first-phone .crumb {
+    max-width: calc(100% - 28px);
+  }
+  .first-phone .bar > .stepper,
+  .first-phone .bar > .segmented.depth {
+    order: -2;
+  }
+}

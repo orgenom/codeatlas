@@ -76,6 +76,18 @@ export class PrintLayer {
     return width;
   }
 
+  /**
+   * Whether a print at `height` shows the whole of the name it carries: not cut, or cut only after the
+   * name (an area's "VIEWER · 12 PA…" still names it). Squeezed counts as whole.
+   */
+  namesFully(print: Print, height: number): boolean {
+    const fitted = fitLine(print.text, print.width, height, (text) => this.measure(text, print));
+    if (!fitted.text) return false;
+    if (!fitted.text.endsWith("…") || fitted.text === print.text) return true;
+    const name = print.text.split(" · ")[0]!;
+    return fitted.text.slice(0, -1).length >= name.length;
+  }
+
   update(prints: Print[]): void {
     const signature = JSON.stringify(prints);
     if (signature === this.signature) return;

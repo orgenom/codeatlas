@@ -20,6 +20,8 @@ import { findTrunks, type FrameTrunk } from "./trunks";
 import { feed } from "./feeds";
 import type { ViewState } from "./state";
 import { computeVisible, nearestVisible, type Visible } from "./visible";
+import { FIRST } from "./firstView";
+import { rankLandmarks, roleOf, type LandmarkFacts } from "./landmarks";
 import { railUsers, smallRails } from "./rails";
 import { applyVisibility, hiddenEntities, type Inventory } from "./visibility";
 
@@ -45,6 +47,8 @@ export interface FrameNode {
   inside: number;
   /** With a part selected: this part is one it uses, or one that uses it. Drawn as an outline in that colour. */
   role?: Related;
+  /** Its place among the first view's names (view/landmarks.ts), lower first: a small screen shows only the first few. */
+  order?: number;
 }
 
 /** How a part or link stands to the selected part: it is used by the selection, or it uses the selection. */
@@ -67,6 +71,8 @@ export interface FrameEnclosure {
   depth?: number;
   /** For a layer drawn as a terrace: how high its raised floor stands. Its members stand on top. */
   terrace?: number;
+  /** Its place among the first view's names, lower first (see FrameNode.order). */
+  order?: number;
 }
 
 export interface FrameEdge {
@@ -680,6 +686,9 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
   const budget = state.info ? INFO_NAMES : (options.labelBudget ?? (state.labels === "more" ? 48 : 12));
   const importance = (id: string) => Number(world.entities.get(id)?.raw.layout?.importance ?? 0.5);
   const hidden = hiddenEntities(world, state);
+  // With nothing in focus, a few landmarks ranked from facts are named, in place of the most important dozen (view/landmarks.ts).
+  // A thing that prints its own name (`label: "print"`) may be one: the scene drops its pin while the print reads.
+  const landmarks = !focus && !state.info && state.labels === "few" && FIRST.landmarks > 0 ? landmarksOf(world, nodes, enclosures, bundles, hidden) : null;
   if (state.labels !== "off" || state.info) {
     const wants = (n: FrameNode): number => {
       if (hidden?.(n.id)) return -1;
@@ -688,6 +697,8 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
       if (n.selected || n.lit) return 3;
       if (focus?.entities.has(n.id)) return 2;
       if (n.look.params.label === "never" && !state.info) return -1;
+      if (landmarks) return landmarks.has(n.id) ? 1 + 0.5 / (1 + landmarks.get(n.id)!) : -1;
+      if (n.look.params.label === "print" && !state.info) return -1;
       if (n.look.params.label === "always") return 1;
       // With nothing in focus, the most important things are named so the scene is not anonymous.
       return focus && !state.info ? -1 : 0.5;
@@ -699,13 +710,29 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
       .slice(0, budget)
       .forEach((x) => (x.n.label = true));
     // Open containers are landmarks: the shallowest ones are named so the reader can orient.
-    const containers = enclosures.filter((e) => e.type === "entity" && e.look.params.label !== "never");
+    // One that prints its own title keeps a pin for when the print is too small to read (the scene decides).
+    // With the header on, a region named like the atlas is named there already (view/firstView.ts).
+    const title = FIRST.header !== "title" ? String((world.root?.atlas.meta as { title?: string } | undefined)?.title ?? "").toLowerCase() : "";
+    const containers = enclosures.filter((e) => e.type === "entity" && e.look.params.label !== "never" && !(title && e.name.toLowerCase() === title && !e.selected));
     const depthOf = (id: string) => visible.get(id)?.depth ?? 0;
     containers
       .sort((a, b) => depthOf(a.id) - depthOf(b.id) || importance(b.id) - importance(a.id))
       .slice(0, state.info ? INFO_NAMES : state.labels === "more" ? 24 : 8)
-      .forEach((e) => (e.label = !e.glass || e.selected));
+      .forEach((e, i) => {
+        e.label = !e.glass || e.selected;
+        // Regions and landmarks take turns in the first view's order, so a small screen keeps some of each.
+        if (landmarks && e.label) e.order = 2 * i;
+      });
     for (const e of containers) if (e.selected || e.lit) e.label = true;
+    // An open datastore or outside area that is a landmark is named whatever its depth.
+    if (landmarks) {
+      for (const e of enclosures) {
+        if (e.type !== "entity" || !landmarks.has(e.id) || e.look.params.label === "never" || e.glass) continue;
+        e.label = true;
+        e.order = Math.min(e.order ?? Infinity, 2 * landmarks.get(e.id)! + 1);
+      }
+      for (const n of nodes) if (n.label && landmarks.has(n.id) && !n.selected && !n.lit) n.order = 2 * landmarks.get(n.id)! + 1;
+    }
   }
 
   const selectedEdge = state.selection?.type === "edge" ? state.selection.key : null;
@@ -829,8 +856,11 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
     const at = playing.steps[0] && nearestVisible(world, visible, playing.steps[0].at);
     for (const start of starts.values()) start.primary = start.id === at;
   } else {
+    // By the flows that begin there (today), or by how important the atlas says the place is, then its flows: on a kernel-scale
+    // map most starts are inferred (no flows), and flow counts picked arbitrary files.
+    const byImportance = FIRST.starts === "important";
     [...starts.values()]
-      .sort((a, b) => b.flows.length - a.flows.length)
+      .sort((a, b) => (byImportance ? importance(b.id) - importance(a.id) : 0) || b.flows.length - a.flows.length || (byImportance ? (a.id < b.id ? -1 : a.id > b.id ? 1 : 0) : 0))
       .slice(0, PRIMARY_STARTS)
       .forEach((start) => (start.primary = true));
   }
@@ -883,6 +913,31 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
   }
 
   return applyVisibility(world, state, { routesPending, trunks, extras: layered.extras, marks, encoding, info: state.info, focus: focus ? (why ?? null) : null, matched: matched ?? null, mode: strategy.mode, starts: [...starts.values()], routing: strategy.routing ?? "direct", floor: Boolean(strategy.floor), viewFrom: strategy.viewFrom, nodes, enclosures, edges, marker, visible, placement, layout: laidOut, bundles });
+}
+
+/**
+ * The landmarks on screen (view/landmarks.ts), each with its place in the ranking: the parts, and the
+ * open containers that are themselves a datastore, an outside service, a person or an entry. Other open
+ * containers are regions, named by their titles.
+ */
+function landmarksOf(world: World, nodes: FrameNode[], enclosures: FrameEnclosure[], bundles: Bundle[], hidden: ((id: string) => boolean) | null): Map<string, number> {
+  const degree = new Map<string, number>();
+  for (const b of bundles) {
+    if (b.a === b.b) continue;
+    degree.set(b.a, (degree.get(b.a) ?? 0) + 1);
+    degree.set(b.b, (degree.get(b.b) ?? 0) + 1);
+  }
+  const facts: LandmarkFacts[] = [];
+  const add = (id: string, size: Vec3, label: unknown, needsRole: boolean) => {
+    const raw = world.entities.get(id)?.raw;
+    if (!raw || label === "never" || hidden?.(id)) return;
+    const fact: LandmarkFacts = { id, kind: raw.kind, tags: raw.tags ?? [], importance: Number(raw.layout?.importance ?? 0.5), area: size[0] * size[2], degree: degree.get(id) ?? 0 };
+    if (needsRole && !roleOf(fact)) return;
+    facts.push(fact);
+  };
+  for (const n of nodes) if (!n.glass) add(n.id, n.size, n.look.params.label, false);
+  for (const e of enclosures) if (e.type === "entity" && !e.glass) add(e.id, e.size, e.look.params.label, true);
+  return new Map(rankLandmarks(facts, FIRST.landmarks).map((id, i) => [id, i]));
 }
 
 /** How long a routed belt is, or undefined for a link drawn straight between its ends. */

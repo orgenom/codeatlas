@@ -1,9 +1,13 @@
 import type { Covers } from "../scene/framing";
 
+type Side = "top" | "right" | "bottom" | "left";
+
 /**
  * How far in from each edge of `host` the page's bars and panels reach. An
  * element says which edge it sits on with `data-cover="top|right|bottom|left"`;
  * Fit then frames the map in what is left. A plugin's own panel can do the same.
+ * `data-cover="corner"` is a box in a corner (the mini-map): it is listed in `corners`, and Fit counts it on whichever
+ * of its edges costs less (`withCorner`) only when the map would run under it.
  */
 export function readCovers(host: HTMLElement): Covers {
   const covers: Covers = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -12,6 +16,10 @@ export function readCovers(host: HTMLElement): Covers {
     if (el.closest("[hidden]")) continue;
     const r = el.getBoundingClientRect();
     if (r.width === 0 || r.height === 0 || r.right <= box.left || r.left >= box.right || r.bottom <= box.top || r.top >= box.bottom) continue;
+    if (el.dataset.cover === "corner") {
+      (covers.corners ??= []).push({ left: r.left - box.left, top: r.top - box.top, right: r.right - box.left, bottom: r.bottom - box.top });
+      continue;
+    }
     const side = el.dataset.cover;
     if (side === "top") covers.top = Math.max(covers.top, r.bottom - box.top);
     else if (side === "bottom") covers.bottom = Math.max(covers.bottom, box.bottom - r.top);
@@ -19,4 +27,12 @@ export function readCovers(host: HTMLElement): Covers {
     else if (side === "left") covers.left = Math.max(covers.left, r.right - box.left);
   }
   return covers;
+}
+
+/** Say which edge an element covers, or that it covers none (null). */
+export function setCover(el: HTMLElement, side: Side | "corner" | null): void {
+  // Only when it changes: callers run this on every draw, and setting an attribute is a change to the page even when equal.
+  if (side) {
+    if (el.dataset.cover !== side) el.dataset.cover = side;
+  } else if (el.dataset.cover !== undefined) delete el.dataset.cover;
 }

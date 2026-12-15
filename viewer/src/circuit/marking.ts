@@ -108,14 +108,17 @@ function partPrints(id: string, name: string, center: Vec3, marking: Marking, pa
     // A lid: the name big at the top-left, readable from far, and what it holds beside it.
     const height = Math.min(MARK.lidMax, Math.max(MARK.lidMin, Math.min(w, d) * MARK.lid), d * 0.5);
     const z = center[2] + face.z0 + height * 0.6;
-    out.push({ kind: "print", key: `mark:${id}`, ref, at: [center[0] + face.x0, y, z], text: name.toUpperCase(), height, width: w, color: INK, opacity: 0.92 * fade, bold: true });
+    // It may grow for the far view to half the lid's depth, where only the model under the glass is covered.
+    out.push({ kind: "print", key: `mark:${id}`, ref, at: [center[0] + face.x0, y, z], text: name.toUpperCase(), height, width: w, color: INK, opacity: 0.92 * fade, bold: true, names: "title", room: d * 0.5 });
     if (detail && d > height * 2.2) out.push({ kind: "print", key: `mark:${id}:d`, ref, at: [center[0] + face.x0, y, z + height * 0.95], text: detail, height: height * 0.5, width: w, color: DIM, opacity: 0.9 * fade, mono: true });
     return out;
   }
   if (marking.inline) {
     const height = Math.min(MARK.name, d * 0.8);
     const z = center[2] + (face.z0 + face.z1) / 2;
-    out.push({ kind: "print", key: `mark:${id}`, ref, at: [center[0] + face.x0, y, z], text: name, height, width: detail ? w * 0.62 : w, color: INK, opacity: 0.95 * fade });
+    // A closed container (a factory shed's roof) carries a region's title: it may grow for the far view, from its top edge to the face's far side.
+    const region = entity.children.length > 0;
+    out.push({ kind: "print", key: `mark:${id}`, ref, at: [center[0] + face.x0, y, z], text: name, height, width: detail ? w * 0.62 : w, color: INK, opacity: 0.95 * fade, ...(region ? { names: "title" as const, room: d * 0.5 + height * 0.5 } : { names: "name" as const }) });
     if (detail) out.push({ kind: "print", key: `mark:${id}:d`, ref, at: [center[0] + face.x1, y, z], text: detail, height: height * 0.7, width: w * 0.36, color: DIM, opacity: 0.9 * fade, mono: true, align: "right" });
     return out;
   }
@@ -124,7 +127,7 @@ function partPrints(id: string, name: string, center: Vec3, marking: Marking, pa
   const height = Math.min(MARK.name, two ? d * 0.36 : d * 0.6, w * 0.32);
   if (height < MARK.least) return [];
   const mid = center[2] + (face.z0 + face.z1) / 2;
-  out.push({ kind: "print", key: `mark:${id}`, ref, at: [center[0] + face.x0, y, two ? mid - height * 0.42 : mid], text: name, height, width: w, color: INK, opacity: 0.95 * fade });
+  out.push({ kind: "print", key: `mark:${id}`, ref, at: [center[0] + face.x0, y, two ? mid - height * 0.42 : mid], text: name, height, width: w, color: INK, opacity: 0.95 * fade, names: "name" });
   if (two) out.push({ kind: "print", key: `mark:${id}:d`, ref, at: [center[0] + face.x0, y, mid + height * 0.6], text: detail!, height: height * MARK.detail, width: w, color: DIM, opacity: 0.9 * fade, mono: true });
   return out;
 }
@@ -168,7 +171,7 @@ function compose(ctx: LayerContext): { extras: FrameExtra[] } {
         const row = (tb.z1 - tb.z0) / 2;
         const x = box.center[0] + tb.x0 + 0.08;
         const width = tb.x1 - tb.x0 - 0.16;
-        extras.push({ kind: "print", key: `mark:${id}:title`, ref: { type: "entity", id }, at: [x, y, box.center[2] + tb.z0 + row / 2], text: name, height: row * 0.55, width, color: SILK, opacity: 0.95 * fade, bold: true });
+        extras.push({ kind: "print", key: `mark:${id}:title`, ref: { type: "entity", id }, at: [x, y, box.center[2] + tb.z0 + row / 2], text: name, height: row * 0.55, width, color: SILK, opacity: 0.95 * fade, bold: true, names: "title" });
         const facts = titleLine(entity, world);
         if (facts) extras.push({ kind: "print", key: `mark:${id}:facts`, ref: { type: "entity", id }, at: [x, y, box.center[2] + tb.z0 + row * 1.5], text: facts, height: row * 0.45, width, color: "#b9c2d3", opacity: 0.9 * fade, mono: true });
       }
@@ -193,6 +196,9 @@ function compose(ctx: LayerContext): { extras: FrameExtra[] } {
       color: mixHex(tint, "#ffffff", 0.78),
       opacity: 0.95 * fade,
       bold: true,
+      // A title in the strip the zone keeps clear: it may grow to fill that strip, never into the parts below it.
+      names: "title",
+      room: pad * 0.75,
     });
   }
   return { extras };

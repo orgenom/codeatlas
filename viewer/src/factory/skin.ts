@@ -27,6 +27,7 @@ import { railsOf } from "../view/rails";
 import { BAY, BUILDING, YARD } from "./floors";
 import { footprints, insideOf } from "./footprint";
 import { FACTORY } from "./knobs";
+import { FIRST, printedLabel } from "../view/firstView";
 
 /** Colours each top area of the map takes in turn: its bay floor and the panels of what stands in it. */
 const AREAS = ["#2f6fd0", "#8a48b0", "#c0445a", "#3f9a76", "#b8862a", "#2c8f98", "#c2622c", "#6a7386"];
@@ -66,7 +67,21 @@ function mountOf(entity: EntityNode, world: World): string | null {
 }
 
 /** The knobs a look was made under, so a change of knob gives a new look and the scene rebuilds it. */
-const stamp = (params: Params): Params => ({ ...params, safety: FACTORY.colour === "safety", ...(FACTORY.names === "painted" ? { label: "never" } : {}) });
+const stamp = (params: Params): Params => ({ ...params, safety: FACTORY.colour === "safety", ...(FACTORY.names === "painted" ? { label: printedLabel() } : {}) });
+
+/** The median footprint of the parts the factory draws from a module (a block): what "median part" means for FIRST.trucks. */
+function medianArea(world: World): number {
+  return world.keep("factory-median-area", () => {
+    const areas: number[] = [];
+    for (const node of world.entities.values()) {
+      if (node.children.length || node.look.shape !== "block") continue;
+      const [w, , d] = boundsOf(node.look);
+      areas.push(w * d);
+    }
+    areas.sort((a, b) => a - b);
+    return areas.length ? areas[Math.floor(areas.length / 2)]! : 0;
+  });
+}
 
 function partsUnder(entity: EntityNode, world: World): number {
   return world.descendants(entity.id).length;
@@ -86,7 +101,7 @@ function openLook(look: EntityLook, entity: EntityNode, world: World): Look {
   return {
     shape: "bay",
     requested: null,
-    params: { color: areaColor(entity, world), opacity: 1, label: painted ? "never" : label, padding: painted ? 0.45 : 0.35, thickness: BAY.thickness, partitions: FACTORY.floor === "partitions" },
+    params: { color: areaColor(entity, world), opacity: 1, label: painted ? printedLabel() : label, padding: painted ? 0.45 : 0.35, thickness: BAY.thickness, partitions: FACTORY.floor === "partitions" },
   };
 }
 
@@ -160,9 +175,18 @@ export const factorySkin: Skin = {
       case "gate":
         if (FACTORY.gate === "arch") break;
         return to(FACTORY.gate, [w, Math.min(h, 1), d]);
-      case "orb":
+      case "orb": {
         if (FACTORY.orb === "globe") break;
-        return to(FACTORY.orb, [Math.max(w, 1.2), Math.min(h, 0.8), Math.max(0.5, d * 0.6)]);
+        const size: [number, number, number] = [Math.max(w, 1.2), Math.min(h, 0.8), Math.max(0.5, d * 0.6)];
+        // An outside service is not the biggest thing on the floor (FIRST.trucks): at most so many median machines.
+        const cap = FIRST.trucks > 0 ? FIRST.trucks * medianArea(world) : 0;
+        if (cap > 0 && size[0] * size[2] > cap) {
+          const k = Math.sqrt(cap / (size[0] * size[2]));
+          size[0] = +(size[0] * k).toFixed(2);
+          size[2] = +(size[2] * k).toFixed(2);
+        }
+        return to(FACTORY.orb, size);
+      }
       case "tablet":
         if (FACTORY.tablet === "tablet") break;
         return FACTORY.tablet === "board"

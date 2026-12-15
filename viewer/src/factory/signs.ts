@@ -23,9 +23,10 @@ function madeOf(entity: EntityNode): string | null {
   return pieces.length ? pieces.join(" · ") : null;
 }
 
-/** No face, so no print, unless the skin chose painted names (it then hides the pin). */
+/** No face, so no print, unless the skin chose painted names (it then hides the pin, or keeps it for when the print is too small to read). */
+const painted = (p: Params) => p.label === "never" || p.label === "print";
 const only = (face: (p: Params) => { x0: number; x1: number; z0: number; z1: number; y: number }) => (p: Params) =>
-  p.label === "never" ? face(p) : { x0: 0, x1: 0, z0: 0, z1: 0, y: 0 };
+  painted(p) ? face(p) : { x0: 0, x1: 0, z0: 0, z1: 0, y: 0 };
 
 FACES.machine = { face: only(machineFace), detail: madeOf };
 FACES.shed = { face: only(shedFace), detail: holds, inline: true };
@@ -44,7 +45,7 @@ function compose(ctx: LayerContext): { extras: FrameExtra[] } {
     if (!entity) continue;
     const open = lookOf(id).expanded;
     if (open.shape !== "bay" && open.shape !== "building") continue;
-    if (open.shape === "bay" && open.params.label !== "never") continue;
+    if (open.shape === "bay" && !painted(open.params)) continue;
     const building = open.shape === "building";
     const pad = Number(open.params.padding ?? 0.4);
     const height = building ? SIGN.building : Math.min(SIGN.bay, pad * 0.6);
@@ -66,6 +67,9 @@ function compose(ctx: LayerContext): { extras: FrameExtra[] } {
       color: building ? "#eef2f7" : mixHex(tint, "#ffffff", 0.7),
       opacity: (box.glass ? 0.3 : 1) * 0.95,
       bold: true,
+      // A title in the strip the area keeps clear along its front: it may grow to fill that strip.
+      names: "title",
+      room: pad * 0.75,
     });
   }
   return { extras };

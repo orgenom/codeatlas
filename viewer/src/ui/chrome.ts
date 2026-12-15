@@ -17,7 +17,7 @@ import { levels, openLevel } from "../view/visible";
 import { storyDock } from "../story/dock";
 import { fillShow, hiddenCount } from "./show";
 import { refKey, type DataRef } from "../scene/dataref";
-import { readCovers } from "./covers";
+import { readCovers, setCover } from "./covers";
 import { channelGlyphs, familyOf, isTileValue, noticesOf, splitLabel, TILES } from "./cardLook";
 import { cameras } from "../scene/cameras";
 import { onEscape } from "./escape";
@@ -25,6 +25,8 @@ import { depthControl } from "./depth";
 import { layoutSwitch } from "./layoutSwitch";
 import { cornerOnPage, isEmbedded } from "./embed";
 import { EMBED, applyEmbedLook, narrowFrame } from "./embedLook";
+import { FIRST, applyFirstView, countsLine, headerLine } from "../view/firstView";
+import { FIT } from "../scene/framing";
 
 export interface Chrome {
   root: HTMLElement;
@@ -84,6 +86,7 @@ export function createChrome(host: HTMLElement): Chrome {
   // a trace, a playing flow) shows just above the bar, each with a way out.
   const crumb = h("nav", { class: "crumb", "aria-label": "Where you are", "data-cover": "top" });
   const bar = h("div", { class: "bar surface", role: "toolbar", "aria-label": "Viewer", "data-cover": "bottom" });
+  // An open tray stands over the map's foot, so Fit with one open keeps the map clear of it (FIT.covers "all").
   const tray = h("div", { class: "tray surface" });
   const chips = h("div", { class: "in-force" });
   const strip = h("div", { class: "strip surface" });
@@ -101,6 +104,7 @@ export function createChrome(host: HTMLElement): Chrome {
   const detailsTab = h("button", { class: "details-tab surface", title: "Details (D)" }, "‹ Details");
   // An embedded map has no bar, so its depth control stands in a corner of the frame (ui/embed.ts).
   const embedDepth = h("div", { class: "embed-depth surface", role: "toolbar", "aria-label": "Depth" });
+  // The corner controls stand over the map's top edge, so Fit frames the map below them (FIT.covers "all").
   // ...and its layout switch in the other corner (ui/layoutSwitch.ts).
   const embedLayout = h("div", { class: "embed-layout surface", role: "toolbar", "aria-label": "Layout" });
   const embedded = isEmbedded();
@@ -518,6 +522,10 @@ export function createChrome(host: HTMLElement): Chrome {
       // `corner=page`: the page around the frame draws both (ui/embed.ts), so the corners stay empty.
       embedView.hidden = onPage || (embedDepth.hidden && embedLayout.hidden);
     }
+    const covering = FIT.covers === "all";
+    for (const el of [embedDepth, embedLayout, embedViewButton]) setCover(el, covering ? "top" : null);
+    // A tray stands over one stretch of the bar, so it counts like a corner box: only when the map would run under it.
+    setCover(tray, covering ? "corner" : null);
     const colour = state.colorBy !== "atlas" ? facet(world, state.colorBy)?.label : null;
     const off = hiddenCount(state);
     const hasStories = root.classList.contains("has-stories");
@@ -549,7 +557,8 @@ export function createChrome(host: HTMLElement): Chrome {
     add(bar,
       sep(),
       total > 0 && label("Depth"),
-      depthControl(api),
+      // On a phone the bar scrolls sideways: the depth control comes first, as − and + (FIRST.phone).
+      depthControl(api, FIRST.phone && narrowFrame() ? "stepper" : undefined),
       sep(),
       label("Look"),
       trayButton(api, "look", () => fillLook(api), [h("i", { class: "swatch", "aria-hidden": "true" }), colour ? `Colour: ${colour}` : "Colour"], {
@@ -610,13 +619,33 @@ export function createChrome(host: HTMLElement): Chrome {
     // A root part named like the atlas itself is the title: say it once, and the title goes there.
     const top = path[0] !== undefined && api.world.entities.get(path[0])?.raw.name === title ? path.shift() : undefined;
     clear(crumb);
-    add(crumb,
+    applyFirstView();
+    // The header (view/firstView.ts): what this is, in one line, until something is picked and the line becomes the path to it.
+    const line = FIRST.header !== "title" && !path.length ? headerLine(title, meta?.description) : null;
+    const tip = line?.full ?? meta?.description ?? undefined;
+    const name = line ? [h("strong", {}, line.title), line.rest ? h("span", { class: "crumb-about" }, line.rest) : null] : h("strong", {}, title);
+    const row = h("div", { class: "crumb-row" },
       top !== undefined
-        ? h("button", { class: "ghost crumb-title", title: meta?.description ?? undefined, onclick: () => api.reveal(top) }, h("strong", {}, title))
-        : h("strong", { title: meta?.description ?? undefined }, title),
+        ? h("button", { class: "ghost crumb-title", title: tip, onclick: () => api.reveal(top) }, name)
+        : h("span", { class: "crumb-name", title: tip }, name),
       path.map((at, i) => [hop(api, i ? path[i - 1]! : (top ?? null)), h("button", { class: `ghost${at === id ? " is-here" : ""}`, onclick: () => api.reveal(at) }, api.world.entities.get(at)?.raw.name ?? at)]),
       id && api.world.entities.get(id)?.children.length ? hop(api, id) : null,
     );
+    add(crumb, row);
+    crumb.classList.toggle("has-header", Boolean(line));
+    if (FIRST.header === "counts") {
+      const counts = countsOf(api);
+      if (counts) add(crumb, h("div", { class: "crumb-counts" }, counts));
+    }
+  }
+
+  /** The counts line, worked out once per atlas: it walks every entity. */
+  let tallied: { world: unknown; size: number; text: string } | null = null;
+  function countsOf(api: Api): string {
+    const world = api.world;
+    if (tallied?.world !== world || tallied.size !== world.entities.size)
+      tallied = { world, size: world.entities.size, text: countsLine([...world.entities.values()].map((e) => ({ kind: e.raw.kind, tags: e.raw.tags, leaf: !e.children.length }))) };
+    return tallied.text;
   }
 
   /**
