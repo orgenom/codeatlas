@@ -19,6 +19,7 @@ from .packet import LINK_KINDS, ROLES
 from .skeleton import Skeleton
 
 ASPECTS = ("why", "how", "when", "rule", "risk")
+TRIGGERS = ("person", "request", "timer", "event", "pipeline", "lifecycle")
 
 
 @dataclass
@@ -48,7 +49,7 @@ def apply_answers(sk: Skeleton, answers: dict[str, dict[str, Any]]) -> Applied:
             dropped.append(f"{folder}: not in the skeleton")
             continue
         names = {p.rpartition("/")[2]: p for p in sk.files.get(folder, [])}
-        entity: dict[str, Any] = {"id": folder_id, "origin": "inferred"}
+        entity: dict[str, Any] = {"id": folder_id}
         if summary := _cut(answer.get("summary"), 160):
             entity["summary"] = summary
         tags = []
@@ -100,10 +101,17 @@ def apply_answers(sk: Skeleton, answers: dict[str, dict[str, Any]]) -> Applied:
             if not path:
                 dropped.append(f"{folder}: entry '{entry.get('name')}' names no file here")
                 continue
-            entities.append({
-                "id": sk.ids[path], "tags": ["entry-point"],
-                "notes": [{"aspect": "when", "text": _cut(
-                    f"{entry.get('name')}: {entry.get('trigger')}", 240),
-                    "evidence": [{"source": sk.source, "path": path}]}],
-            })  # fmt: skip
+            added: dict[str, Any] = {
+                "id": sk.ids[path],
+                "tags": ["entry-point"],
+                "notes": [{
+                    "aspect": "when",
+                    "text": _cut(f"{entry.get('name')}: {entry.get('trigger')}", 240),
+                    "evidence": [{"source": sk.source, "path": path}],
+                }],
+            }
+            trigger = str(entry.get("trigger") or "").strip().lower()
+            if trigger in TRIGGERS:
+                added["attrs"] = {"trigger": trigger}
+            entities.append(added)
     return Applied({"entities": entities, "relationships": relationships}, dropped)

@@ -26,7 +26,7 @@ Work from the survey's build units and folder table, then open code to confirm.
 - **`source` may overlap.** A module's file can sit inside its parent package's folder. Coverage counts a file once.
 - **At most 12 children under one parent.** If a level is busier, either group siblings under a `cluster` entity (a grouping with no code of its own) or ask whether some are really one thing.
 - **`origin`**: `generated` for code a tool writes, `vendored` for copied-in third-party code, `external` for things outside. Leave it off for hand-written code.
-- **Tags** with a meaning: `entry-point`, `minor-entry`, `hub`, `tests`, `tooling`, `ci`, `standalone`, and one `role:*` per module that is plainly for one thing (`role:ui`, `role:config`, `role:client`, `role:schema`, `role:scheduler`, `role:telemetry`, `role:core`, `role:library`, `role:driver`, `role:storage`). A role tag is only for what the code shows: leave plain logic untagged. Tag a `hub` only when many things really do route through it. Leave `entry-point` and `minor-entry` for phase 4.
+- **Tags** with a meaning: `entry-point`, `minor-entry`, `hub`, `tests`, `tooling`, `ci`, `standalone`, and one `role:*` tag on each `package` and `module` from the role list in {{reference}} (use `role:none` when nothing fits or two fit equally). Tag a `hub` only when many things really do route through it. Leave `entry-point` and `minor-entry` for phase 4.
 - **Do not set** `visual`, `metrics.loc` or coordinates. Line counts are added from the survey when the atlas is assembled.
 - **`layout.importance`** (0 to 1): set it to 1 on the two or three things a newcomer must see first. Leave the rest alone.
 

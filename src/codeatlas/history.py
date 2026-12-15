@@ -20,6 +20,7 @@ import json
 import math
 import re
 import subprocess
+import sys
 from bisect import bisect_right
 from collections import Counter
 from dataclasses import dataclass, field
@@ -120,11 +121,42 @@ def parse_log(text: str) -> list[Commit]:
 _COUNT = re.compile(r"\d+|-")
 
 
+def _is_partial_clone(root: Path) -> bool:
+    """True when ``root`` is a promisor / partial clone where ``--numstat`` would fetch blobs."""
+    for args in (
+        ["config", "--get-regexp", r"^remote\..*\.promisor$"],
+        ["config", "--get", "extensions.partialclone"],
+        ["config", "--get-regexp", r"^remote\..*\.partialclonefilter$"],
+    ):
+        try:
+            done = subprocess.run(  # noqa: S603 - fixed program and arguments
+                ["git", "-C", str(root), *args],  # noqa: S607
+                capture_output=True, text=True, check=False,
+            )  # fmt: skip
+        except OSError:
+            return False
+        if done.returncode == 0:
+            lines = [ln.strip() for ln in done.stdout.splitlines() if ln.strip()]
+            if "promisor" in args[-1]:
+                if any(ln.lower().endswith("true") for ln in lines):
+                    return True
+            elif lines:
+                return True
+    return False
+
+
 def read_log(root: Path, limit: int) -> list[Commit]:
+    partial = _is_partial_clone(root)
+    if partial:
+        print(
+            f"{root}: partial clone detected; reading --name-only to skip network blob fetches.",
+            file=sys.stderr,
+        )
+    stat_flag = "--name-only" if partial else "--numstat"
     try:
         done = subprocess.run(  # noqa: S603 - fixed program and arguments
             ["git", "-C", str(root), "log", f"-n{limit}", "--no-merges",  # noqa: S607
-             "--numstat", "--no-renames",
+             stat_flag, "--no-renames",
              f"--format={_MARK}%H|%ae|%aI|%an", "--relative", "--", "."],
             capture_output=True, text=True, check=True, encoding="utf-8", errors="replace",
         )  # fmt: skip

@@ -986,6 +986,118 @@
           "meaning": "Sends usage or crash data somewhere.",
           "family": "sensitivity",
           "rank": 5
+        },
+        "role:ui": {
+          "meaning": "User interface: pages, screens, views, components, or the code that draws them.",
+          "family": "role"
+        },
+        "role:bot": {
+          "meaning": "Chat bot that answers in Discord, Slack, Teams, or similar.",
+          "family": "role"
+        },
+        "role:client": {
+          "meaning": "Client, adapter, or wrapper for an outside service or SDK.",
+          "family": "role"
+        },
+        "role:gateway": {
+          "meaning": "Proxy or API gateway that receives outside calls and routes them on.",
+          "family": "role"
+        },
+        "role:notify": {
+          "meaning": "Sends mail, push notifications, SMS, or webhooks.",
+          "family": "role"
+        },
+        "role:scheduler": {
+          "meaning": "Loop, timer, or cron job that decides when work runs.",
+          "family": "role"
+        },
+        "role:worker": {
+          "meaning": "Background worker taking jobs from a queue, topic, event, or worker thread.",
+          "family": "role"
+        },
+        "role:storage": {
+          "meaning": "Persistence: reads and writes the system's own files, blobs, or local store.",
+          "family": "role"
+        },
+        "role:cache": {
+          "meaning": "Caches copies of data to answer faster.",
+          "family": "role"
+        },
+        "role:search": {
+          "meaning": "Builds or queries a search index.",
+          "family": "role"
+        },
+        "role:migration": {
+          "meaning": "Changes a schema or moves data between versions.",
+          "family": "role"
+        },
+        "role:queue": {
+          "meaning": "Message queue or broker itself.",
+          "family": "role"
+        },
+        "role:agent": {
+          "meaning": "AI agent loop where a model picks the next action.",
+          "family": "role"
+        },
+        "role:model": {
+          "meaning": "Trains or runs an ML model.",
+          "family": "role"
+        },
+        "role:tools": {
+          "meaning": "Functions or MCP tools an AI agent may call.",
+          "family": "role"
+        },
+        "role:prompts": {
+          "meaning": "Prompt texts and templates.",
+          "family": "role"
+        },
+        "role:core": {
+          "meaning": "The package or module the system is built around.",
+          "family": "role"
+        },
+        "role:library": {
+          "meaning": "Reusable shared code with no state of its own.",
+          "family": "role"
+        },
+        "role:schema": {
+          "meaning": "Models, schemas, contracts, protocols, or generated types.",
+          "family": "role"
+        },
+        "role:config": {
+          "meaning": "Settings, configuration, feature flags, or wiring.",
+          "family": "role"
+        },
+        "role:plugin": {
+          "meaning": "Extension or plugin a host loads by name.",
+          "family": "role"
+        },
+        "role:driver": {
+          "meaning": "Drives a device, OS service, or hardware.",
+          "family": "role"
+        },
+        "role:capture": {
+          "meaning": "Records screen, audio, video, or input.",
+          "family": "role"
+        },
+        "role:auth": {
+          "meaning": "Sign-in, tokens, or permissions.",
+          "family": "role"
+        },
+        "role:telemetry": {
+          "meaning": "Logging, metrics, tracing, or health checks.",
+          "family": "role"
+        },
+        "role:tests": {
+          "meaning": "Tests and test fixtures (same as `tests`).",
+          "family": "role"
+        },
+        "role:tooling": {
+          "meaning": "Build scripts, developer tools, or examples (same as `tooling`).",
+          "family": "role"
+        },
+        "role:none": {
+          "meaning": "Plain business logic, a request handler, a service's main module, or a module with several equal jobs.",
+          "family": "role"
         }
       },
       "lenses": {

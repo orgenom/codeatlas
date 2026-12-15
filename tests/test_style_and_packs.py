@@ -122,3 +122,20 @@ def test_cli(capsys) -> None:
     assert main(["shapes", "list"]) == 0
     root = f"tinytodo={EXAMPLES / 'tiny' / 'project'}"
     assert main(["coverage", tiny, "--root", root, "--fail-under", "100"]) == 0
+
+
+def test_role_vocabulary_is_shared_and_checked() -> None:
+    from codeatlas.explore.lazy.packet import ROLES
+    from codeatlas.explore.stylesheet import TAGS
+
+    core = load_registry(entry_points=False).packs["core"]
+    pack_roles = {name for name, tag in core.tags.items() if tag.family == "role"}
+    assert len(pack_roles) == 28
+    assert {name for name in TAGS if name.startswith("role:")} == pack_roles
+    assert {f"role:{r}" for r in ROLES} == pack_roles
+
+    base = json.loads((EXAMPLES / "invalid" / "valid-base.atlas.json").read_text())
+    base["entities"][2]["tags"] = ["role:none"]
+    assert "W483" not in validate(base).codes()
+    base["entities"][2]["tags"] = ["role:bogus"]
+    assert "W483" in validate(base).codes()

@@ -12,7 +12,7 @@ import "../src/factory";
 import "../src/circuit";
 import { OWN_GAUGE } from "../src/live/layer";
 import { livelyMark, loopsAlone } from "../src/scene/still";
-import { buildContext, shapes, type NodeShape } from "../src/shapes";
+import { buildContext, shapes, type NodeShape, type Params } from "../src/shapes";
 import { compose } from "../src/view/compose";
 import { initialState } from "../src/view/state";
 import { defaultOpen, levels, openToLevel } from "../src/view/visible";
@@ -54,7 +54,7 @@ describe("a still map with motion on and no live data", () => {
 
   it("a sorter, a turntable and an orb's moons move once live data gives a rate", () => {
     const build = buildContext(ctx.theme, "ground");
-    const loops = (name: string, params: Record<string, unknown>) => restless((shapes.get(name) as NodeShape).build(params, build)).length > 0;
+    const loops = (name: string, params: Params) => restless((shapes.get(name) as NodeShape).build(params, build)).length > 0;
     expect(loops("sorter", { speed: 0 })).toBe(false);
     expect(loops("sorter", { speed: 2 })).toBe(true);
     expect(loops("hub", {})).toBe(false);

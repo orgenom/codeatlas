@@ -67,10 +67,13 @@ function maxHotspot(world: World): number {
 
 const tagsOf = (entity: EntityNode): string[] => entity.raw.tags ?? [];
 
-/** The role an entity says it has: a `role:*` tag first, else an older tag the default stylesheet knows. */
+/** The role an entity says it has: a `role:*` tag first, else an older tag the default stylesheet knows. `role:none` falls through to plain chip. */
 export function roleTag(entity: EntityNode): string | null {
   const tags = tagsOf(entity);
-  for (const tag of tags) if (tag.startsWith("role:") && ROLES[tag.slice(5)]) return tag.slice(5);
+  for (const tag of tags) {
+    if (tag === "role:none") continue;
+    if (tag.startsWith("role:") && ROLES[tag.slice(5)]) return tag.slice(5);
+  }
   for (const tag of tags) if (ROLES[tag]) return tag;
   return null;
 }
