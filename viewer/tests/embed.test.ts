@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { siteAddress } from "../src/host";
-import { fullAddress, isEmbedded, showsFullLink } from "../src/ui/embed";
+import { cornerOnPage, fullAddress, isEmbedded, showsFullLink } from "../src/ui/embed";
 import { decodeView } from "../src/view/url";
 
 describe("embed mode", () => {
@@ -22,6 +22,13 @@ describe("embed mode", () => {
     expect(showsFullLink("https://x.test/v/index.html?embed=1")).toBe(true);
     expect(showsFullLink("https://x.test/v/index.html?embed=1&full=0")).toBe(false);
     expect(fullAddress("https://x.test/v/index.html?embed=1&full=0&site=a.json")).toBe("https://x.test/v/index.html?site=a.json");
+  });
+
+  it("leaves its corner controls to the page for corner=page", () => {
+    expect(cornerOnPage("https://x.test/v/index.html?embed=1&corner=page")).toBe(true);
+    expect(cornerOnPage("https://x.test/v/index.html?embed=1")).toBe(false);
+    expect(cornerOnPage("https://x.test/v/index.html?corner=page")).toBe(false);
+    expect(fullAddress("https://x.test/v/index.html?embed=1&corner=page&site=a.json")).toBe("https://x.test/v/index.html?site=a.json");
   });
 
   it("starts a flow playing only when the link names one", () => {

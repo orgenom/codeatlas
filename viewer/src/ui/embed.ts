@@ -21,11 +21,21 @@ export function showsFullLink(href: string = location.href): boolean {
   return value !== "0" && value !== "false";
 }
 
+/**
+ * Whether the page around the frame draws the depth control and the layout switch itself: `corner=page`.
+ * The frame then leaves its own corner controls out, at every width, and tells the page the levels and
+ * layouts instead (story/host.ts `view`, which needs `stories=page` too).
+ */
+export function cornerOnPage(href: string = location.href): boolean {
+  return isEmbedded(href) && new URL(href).searchParams.get("corner") === "page";
+}
+
 /** The same address without embed mode, keeping the view in its hash. */
 export function fullAddress(href: string): string {
   const url = new URL(href);
   url.searchParams.delete("embed");
   url.searchParams.delete("full");
+  url.searchParams.delete("corner");
   return url.href;
 }
 
