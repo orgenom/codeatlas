@@ -61,15 +61,16 @@ describe("overlays beside the atlas", () => {
     expect(world.timeline?.dates.length).toBeGreaterThan(5);
   });
 
-  it("offers derived metrics and facts as facets, with polarity", () => {
+  it("offers derived metrics as facets, with polarity, but not the main author", () => {
     const world = withOverlays();
     const names = facetNames(world);
     expect(names).toContain("change_risk");
-    expect(names).toContain("owner");
+    // The history's main author is a person: never a colour (responsibility, not surveillance; tests/person-facts.test.ts).
+    expect(names).not.toContain("owner");
     const risk = facet(world, "change_risk")!;
     expect(risk.better).toBe("low");
     expect(risk.value(world.entities.get("todo/server/store")!, world)).toBeGreaterThan(0);
-    expect(facet(world, "owner")!.kind).toBe("category");
+    expect(facet(world, "owner")).toBeNull();
   });
 });
 
