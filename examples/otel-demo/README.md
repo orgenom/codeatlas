@@ -106,4 +106,10 @@ uv run codeatlas history out/otel-demo.atlas.json --work work --counts-only
 The generators check that every quoted phrase still occurs exactly once in the
 file it cites, so on a newer commit of the demo they list what moved.
 
-The demo is Apache-2.0 licensed. This folder holds a description of it, not its code.
+The [OpenTelemetry Demo](https://github.com/open-telemetry/opentelemetry-demo) is
+copyright the OpenTelemetry Authors and licensed under
+[Apache-2.0](https://github.com/open-telemetry/opentelemetry-demo/blob/main/LICENSE).
+This folder describes it: the atlas, its fragments and `otelcol-config-extras.yml`
+quote short excerpts of the demo's code and configuration (each `x-quote` and
+`find`) under that licence, to cite where each fact comes from. The reviewer
+handles in `work/team/` come from its public `.github/component_owners.yml`.

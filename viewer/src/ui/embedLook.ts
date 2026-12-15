@@ -2,7 +2,7 @@
 //
 // Each knob is a row on the embed-on-phones tuner page (round 20). The first value of each is how an
 // embed behaved before that round (`TODAY`), so the page can show today beside each option.
-// `SUGGESTED` is the set the page proposed, `PICKED` the set Chris chose; `EMBED` is the live object everything reads. A tuner (or a
+// `SUGGESTED` is the set the page proposed, `PICKED` the set the maintainer chose; `EMBED` is the live object everything reads. A tuner (or a
 // test) changes it in place and calls `debug().retune(true)`; nothing here needs the map laid out again.
 //
 // Most knobs are classes on <html> (`embed-corner-menu`, `embed-chip-short`, ...) that ui/style.css
@@ -61,7 +61,7 @@ export const SUGGESTED: EmbedLook = {
   touch: "two",
 };
 
-/** Chris's picks (2026-12-14): as suggested, but the chip is left out while the page draws the story. */
+/** The review picks (2026-12-14): as suggested, but the chip is left out while the page draws the story. */
 export const PICKED: EmbedLook = {
   corner: "menu",
   depth: "stepper",
