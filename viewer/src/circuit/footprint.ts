@@ -23,21 +23,37 @@ import type { World } from "../atlas/world";
 import { runLayout } from "../layout/engine";
 import { type Dress, type Footprints, heldPlans, measureOpen, themeId } from "../layout/held";
 import { row } from "../layout/arrangements";
-import type { LayoutInput, Placement } from "../layout/types";
+import { setChosenAspect, type LayoutInput, type Placement } from "../layout/types";
 import { treeOf } from "../view/layoutInput";
 import { railRule } from "../view/rails";
-import { pcb } from "./arrange";
+import { pcb, pcbOf } from "./arrange";
 import { planOf } from "./floorplan";
 import { CHASSIS } from "./chassis";
 import { SMALL } from "./small";
 import { VARIETY } from "./variety";
 
-/** The small-map layout: boards and zones by the board arrangement, an order the atlas gave kept as a row. */
-export function layoutSmall(input: LayoutInput, gap = SMALL.gap): Placement {
-  return runLayout(input, {
+const BLOCK = pcbOf("block");
+const BANDS = pcbOf("bands");
+const STRIP = pcbOf("strip");
+const GRID = pcbOf("grid");
+
+/** The small-map layout: boards and zones by the board arrangement, archetypes honoured from assemble. */
+export function layoutSmall(input: LayoutInput, gap = SMALL.gap, aspect?: number): Placement {
+  const withAspect = aspect != null ? { ...input, aspect } : input;
+  return runLayout(withAspect, {
     mode: "ground",
-    // As in the factory, an order the atlas gave is kept, and everything else is placed by how work passes.
-    arrangements: { grid: pcb, free: pcb, ring: pcb, pcb, row, layers: row },
+    arrangements: {
+      grid: GRID,
+      free: pcb,
+      ring: BLOCK,
+      pcb,
+      flow: pcb,
+      block: BLOCK,
+      bands: BANDS,
+      layers: BANDS,
+      strip: STRIP,
+      row,
+    },
     fallback: "pcb",
     rootArrangement: "pcb",
     gap,
@@ -47,6 +63,11 @@ export function layoutSmall(input: LayoutInput, gap = SMALL.gap): Placement {
 export type { Footprints, Interiors } from "../layout/held";
 
 const held = heldPlans();
+const aspectCache = new WeakMap<World, { key: string; aspect: number }>();
+const BAND_CANDIDATES = [1.3, 2.0, 1.0, 2.6] as const;
+
+const ratioOf = (outline: readonly [number, number]): number =>
+  outline[1] > 1e-6 ? outline[0] / outline[1] : 1;
 
 /**
  * The outline every container of a small map has when everything is open, by entity id. Null on a big
@@ -54,11 +75,41 @@ const held = heldPlans();
  * `dress` is the skin's own way of drawing a thing: sizes are measured on the parts as drawn.
  */
 export function footprints(world: World, dress: Dress): Footprints | null {
-  if (!SMALL.hold) return null;
+  if (!SMALL.hold) {
+    setChosenAspect(world, undefined);
+    return null;
+  }
   // Every knob that changes a part's size or a board's placing is in the key, so a tuner page's change is measured
   // again; so is the theme, whose colours the miniatures under a closed lid are painted in.
   const key = `${world.entities.size}|${railRule()}|${themeId(world.theme)}|${JSON.stringify(SMALL)}|${JSON.stringify(VARIETY)}|${JSON.stringify(CHASSIS)}`;
-  return held.footprints(world, key, () => (planOf(treeOf(world)) ? null : measureOpen(world, layoutSmall, dress)));
+  const cachedAspect = aspectCache.get(world);
+  if (cachedAspect && cachedAspect.key === key) setChosenAspect(world, cachedAspect.aspect);
+  return held.footprints(world, key, () => {
+    if (planOf(treeOf(world))) return null;
+    const pinnedAspect = world.docs[0]?.atlas.layout?.aspect;
+    const baseAspect = pinnedAspect ?? SMALL.aspect;
+    let best = baseAspect;
+    let plan = measureOpen(world, (inp) => layoutSmall(inp, SMALL.gap, baseAspect), dress);
+    const inBand = (r: number) => r >= SMALL.bandMin && r <= SMALL.bandMax;
+    if (pinnedAspect == null && SMALL.bandGuard && !inBand(ratioOf(plan.outline))) {
+      for (const candidate of BAND_CANDIDATES) {
+        const tried = measureOpen(world, (inp) => layoutSmall(inp, SMALL.gap, candidate), dress);
+        if (inBand(ratioOf(tried.outline))) {
+          best = candidate;
+          plan = tried;
+          break;
+        }
+      }
+    }
+    aspectCache.set(world, { key, aspect: best });
+    setChosenAspect(world, best);
+    return plan;
+  });
+}
+
+/** The aspect chosen by the band guard for this world, or SMALL.aspect when unguarded/default. */
+export function chosenAspect(world: World): number {
+  return aspectCache.get(world)?.aspect ?? world.docs[0]?.atlas.layout?.aspect ?? SMALL.aspect;
 }
 
 /** What stands inside a container of a small map when everything is open. Empty until `footprints` has run for this world. */

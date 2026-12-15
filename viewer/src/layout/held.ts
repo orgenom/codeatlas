@@ -13,7 +13,7 @@ import type { MiniItem } from "../shapes/mini";
 import type { EntityLook } from "../style/looks";
 import { buildLayoutInput } from "../view/layoutInput";
 import { computeVisible } from "../view/visible";
-import type { LayoutInput, Placement } from "./types";
+import { bounds, type LayoutInput, type Placement } from "./types";
 
 /** Each open container's outline, width and depth, by entity id. */
 export type Footprints = Map<string, readonly [w: number, d: number]>;
@@ -36,7 +36,11 @@ export function themeId(theme: object): number {
 const INSIDE_MAX = 90;
 
 /** Lay `world` out with every container open, and measure every outline and what stands inside it. */
-export function measureOpen(world: World, layout: (input: LayoutInput) => Placement, dress: Dress): { sizes: Footprints; inside: Interiors } {
+export function measureOpen(
+  world: World,
+  layout: (input: LayoutInput) => Placement,
+  dress: Dress,
+): { sizes: Footprints; inside: Interiors; outline: readonly [number, number] } {
   const open = new Set<string>();
   for (const entity of world.entities.values()) if (entity.children.length) open.add(entity.id);
   const looks = new Map<string, EntityLook>();
@@ -48,6 +52,9 @@ export function measureOpen(world: World, layout: (input: LayoutInput) => Placem
   const placement = layout(buildLayoutInput(world, computeVisible(world, open, null), { seed: 1, pinned: new Map(), lookOf }));
   const sizes: Footprints = new Map();
   const inside: Interiors = new Map();
+  const roots = [...placement.values()].filter((p) => p.parent === null);
+  const [min, max] = bounds(roots);
+  const outline: readonly [number, number] = [max[0] - min[0], max[2] - min[2]];
   for (const placed of placement.values()) if (placed.expanded) sizes.set(placed.id, [Math.round(placed.size[0] * 1000) / 1000, Math.round(placed.size[2] * 1000) / 1000]);
   for (const placed of placement.values()) {
     const color = String(lookOf(placed.id).params.color ?? "#888888");
@@ -60,7 +67,7 @@ export function measureOpen(world: World, layout: (input: LayoutInput) => Placem
     }
   }
   for (const [id, list] of inside) if (list.length > INSIDE_MAX) inside.set(id, list.sort((a, b) => b.w * b.d - a.w * a.d).slice(0, INSIDE_MAX));
-  return { sizes, inside };
+  return { sizes, inside, outline };
 }
 
 /**

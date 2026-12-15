@@ -419,8 +419,14 @@ def carry_forward(
         if not prev:
             continue
         if "layout" not in entity and "layout" in prev:
-            entity["layout"] = prev["layout"]
+            entity["layout"] = copy.deepcopy(prev["layout"])
             report.carried_fields.append(f"{eid}.layout")
+        elif "layout" in entity and isinstance(prev.get("layout"), dict):
+            ent_layout = entity["layout"]
+            for lkey in ("order", "rows", "importance"):
+                if lkey not in ent_layout and lkey in prev["layout"]:
+                    ent_layout[lkey] = prev["layout"][lkey]
+                    report.carried_fields.append(f"{eid}.layout.{lkey}")
         prev_roles = [
             t for t in prev.get("tags", []) if isinstance(t, str) and t.startswith("role:")
         ]
@@ -435,6 +441,11 @@ def carry_forward(
                 report.carried_fields.append(f"{eid}.attrs.{key}")
             if not entity.get("attrs"):
                 entity.pop("attrs", None)
+
+    old_aspect = (old_doc.get("layout") or {}).get("aspect")
+    if old_aspect is not None and "aspect" not in (out.get("layout") or {}):
+        out.setdefault("layout", {})["aspect"] = old_aspect
+        report.carried_fields.append("layout.aspect")
 
     new_ids = {str(e.get("id")) for e in out.get("entities", []) if e.get("id")}
     kept_old_ids = set(matches.values())

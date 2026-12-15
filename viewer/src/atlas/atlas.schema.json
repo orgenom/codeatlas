@@ -104,6 +104,20 @@
           "description": "Makes a layout reproducible.",
           "title": "Seed"
         },
+        "aspect": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Stored board target aspect from the band guard, carried across re-runs.",
+          "title": "Aspect"
+        },
         "explode": {
           "anyOf": [
             {
@@ -890,6 +904,26 @@
           "description": "How this entity's children sit.",
           "title": "Arrangement"
         },
+        "archetype": {
+          "anyOf": [
+            {
+              "enum": [
+                "flow",
+                "block",
+                "bands",
+                "strip",
+                "grid"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Computed structural archetype (overridden by `arrangement`).",
+          "title": "Archetype"
+        },
         "order": {
           "anyOf": [
             {
@@ -902,6 +936,20 @@
           "default": null,
           "description": "Position among siblings.",
           "title": "Order"
+        },
+        "rows": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Pinned row count for wrapped flow or strip containers.",
+          "title": "Rows"
         },
         "importance": {
           "anyOf": [

@@ -376,7 +376,7 @@ Layout is a setting with two choices, Circuit (the default) and Factory. Both ar
 
 A layout can name a **skin** (`viewer/src/style/skins.ts`): a function from look to look that runs after the atlas's style rules and the facet controls, and swaps each shape for one in the layout's idiom. The circuit layout is the only one that has a skin today. A plugin registers a skin or a router the same way it registers a shape. Arrangements are not a registry: a plugin's own strategy can use the built-in ones from `viewer.layout.arrangements`, or pass functions of its own to `runLayout` (see [Extending](extending.md#a-layout)).
 
-An entity's `layout.arrangement` keeps its meaning where it has one: `row` is a line in the listed order and `layers` is a run of sheets in `order`. In the factory, `ring`, `grid` and `free` say nothing about order, so the line decides.
+An entity's `layout.arrangement` (or the structural `layout.archetype` computed at `assemble`) selects per-container placement on small circuit boards: `layers` draws declared layer groups as vertical `bands` columns in `order`, `block` packs cyclic modules together, `strip` lays long pipelines horizontally, `grid` orders unlinked catalogs alphabetically by name, and `row` lines items up in listed order. Homogeneous non-board zones (at least 70% external services, datastores, entry points, or tests/tooling) mount automatically along the perimeter via the whole-zone compass, `CHASSIS.aspect` tunes multi-board chassis proportions separately from individual boards, and `SMALL.bandGuard` keeps open boards within `[0.95, 2.2]`. In the factory, `ring` and `free` keep the line order while `flow` shares the circuit's board and zone placement.
 
 ## Speed
 

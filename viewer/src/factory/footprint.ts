@@ -8,6 +8,7 @@
 // on its children's sizes and links, and those do not change, so opening a
 // building reveals its machines where the model showed them.
 import type { World } from "../atlas/world";
+import { CHASSIS } from "../circuit/chassis";
 import { layoutSmall } from "../circuit/footprint";
 import { SMALL } from "../circuit/small";
 import { runLayout } from "../layout/engine";
@@ -44,7 +45,7 @@ const held = heldPlans();
 export function footprints(world: World, dress: Dress): Footprints | null {
   if (FACTORY.plan === "line") return null;
   // The flow plan lays boards out with the circuit's small-map placer, and miniatures wear the active theme's colours.
-  const key = `${world.entities.size}|${world.revision}|${railRule()}|${themeId(world.theme)}|${factoryKey()}|${JSON.stringify(SMALL)}`;
+  const key = `${world.entities.size}|${world.revision}|${railRule()}|${themeId(world.theme)}|${factoryKey()}|${JSON.stringify(SMALL)}|${JSON.stringify(CHASSIS)}`;
   return held.footprints(world, key, () => measureOpen(world, layoutFactory, dress));
 }
 

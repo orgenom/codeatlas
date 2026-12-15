@@ -1,7 +1,8 @@
 // Builds what a layout strategy needs from the world and what is visible.
 import { isAside } from "./aside";
 import type { World } from "../atlas/world";
-import type { LayoutInput, LayoutNode, Tree, Vec3 } from "../layout/types";
+import { getChosenAspect, type LayoutInput, type LayoutNode, type Tree, type Vec3 } from "../layout/types";
+import { SMALL } from "../circuit/small";
 import { shapes, type NodeShape } from "../shapes";
 import { computeAffinities, computeFlows } from "./affinity";
 import { railRule } from "./rails";
@@ -47,11 +48,43 @@ export function shapeSize(world: World, id: string, look: Look = world.entities.
   return shape?.category === "node" ? shape.bounds(look.params) : [1, 1, 1];
 }
 
+/** Layer group index per entity id (direct member first, else majority of descendants). */
+function bandsOf(world: World): Map<string, number> {
+  const layers = [...world.groups.values()]
+    .filter((g) => g.raw.kind === "layer")
+    .sort((a, b) => (a.raw.order ?? 0) - (b.raw.order ?? 0) || a.id.localeCompare(b.id));
+  const direct = new Map<string, number>();
+  layers.forEach((g, idx) => {
+    for (const m of g.members) if (!direct.has(m)) direct.set(m, idx);
+  });
+  if (!layers.length) return direct;
+  const out = new Map<string, number>(direct);
+  for (const entity of world.entities.values()) {
+    if (out.has(entity.id) || !entity.children.length) continue;
+    const counts = new Map<number, number>();
+    for (const id of world.descendants(entity.id)) {
+      const band = direct.get(id);
+      if (band != null) counts.set(band, (counts.get(band) ?? 0) + 1);
+    }
+    let best: number | undefined;
+    let bestCount = 0;
+    for (const [band, count] of counts) {
+      if (count > bestCount || (count === bestCount && (best == null || band < best))) {
+        best = band;
+        bestCount = count;
+      }
+    }
+    if (best != null) out.set(entity.id, best);
+  }
+  return out;
+}
+
 export function buildLayoutInput(
   world: World,
   visible: Visible,
   options: { seed: number; pinned: Map<string, Vec3>; lookOf?: (id: string) => EntityLook },
 ): LayoutInput {
+  const bands = bandsOf(world);
   const node = (id: string): LayoutNode => {
     const entity = world.entities.get(id)!;
     const v = visible.get(id)!;
@@ -59,17 +92,24 @@ export function buildLayoutInput(
     const padding = look.expanded.params.padding;
     const plate = look.expanded.params.thickness;
     const mount = look.params.mount;
+    const rawLayout = entity.raw.layout;
+    const rawArch = rawLayout?.archetype;
+    const arch =
+      rawArch === "block" && entity.raw.kind === "repository" && !SMALL.blockAtRoots ? "flow" : rawArch;
     return {
       id,
       size: shapeSize(world, id, look),
       expanded: v.expanded,
       children: v.children.map(node),
-      arrangement: entity.raw.layout?.arrangement ?? null,
-      importance: Number(entity.raw.layout?.importance ?? 0.5),
+      arrangement: rawLayout?.arrangement ?? arch ?? null,
+      importance: Number(rawLayout?.importance ?? 0.5),
       padding: typeof padding === "number" ? padding : 0.5,
       plate: typeof plate === "number" ? plate : undefined,
       mount: typeof mount === "string" ? mount : undefined,
       hold: look.params.hold === true ? true : undefined,
+      name: entity.raw.name,
+      band: bands.get(id),
+      rows: rawLayout?.rows ?? undefined,
     };
   };
   const { affinities, flows } = links(world);
@@ -81,5 +121,6 @@ export function buildLayoutInput(
     seed: options.seed,
     tree: treeOf(world),
     pinned: options.pinned,
+    aspect: world.docs[0]?.atlas.layout?.aspect ?? getChosenAspect(world) ?? undefined,
   };
 }

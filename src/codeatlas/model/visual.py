@@ -96,6 +96,11 @@ class AtlasLayout(AtlasModel):
 
     strategy: str | None = Field(default=None, description="Name in the viewer's layout registry.")
     seed: int | None = Field(default=None, description="Makes a layout reproducible.")
+    aspect: float | None = Field(
+        default=None,
+        gt=0,
+        description="Stored board target aspect from the band guard, carried across re-runs.",
+    )
     explode: Explode | None = Field(
         default=None,
         description="Deprecated since 0.2.0 and ignored. Validators report it as W103.",
@@ -109,7 +114,16 @@ class EntityLayout(AtlasModel):
     arrangement: Literal["grid", "ring", "row", "layers", "free"] | None = Field(
         default=None, description="How this entity's children sit."
     )
+    archetype: Literal["flow", "block", "bands", "strip", "grid"] | None = Field(
+        default=None,
+        description="Computed structural archetype (overridden by `arrangement`).",
+    )
     order: int | None = Field(default=None, description="Position among siblings.")
+    rows: int | None = Field(
+        default=None,
+        ge=1,
+        description="Pinned row count for wrapped flow or strip containers.",
+    )
     importance: float | None = Field(
         default=None, ge=0, le=1, description="Drives prominence and what is hidden first."
     )

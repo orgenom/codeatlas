@@ -95,7 +95,7 @@ Used as `source` on entities and `evidence` on notes, relationships and flow ste
 | `attrs` | Free-form bag. Never validated. |
 | `source` | Where it lives. Also what coverage is measured from. |
 | `visual` | Per-entity look. See Visual. |
-| `layout` | `arrangement` (`grid`, `ring`, `row`, `layers`, `free`) for its children, `order`, `importance` (0 to 1), `near`. |
+| `layout` | `arrangement` (`grid`, `ring`, `row`, `layers`, `free`) for its children, `archetype` (`flow`, `block`, `bands`, `strip`, `grid`, written by `assemble`), `order`, `rows`, `importance` (0 to 1), `near`. |
 | `child_atlas` | `{ "href": "other.atlas.json" }`, a complete atlas loaded when the entity is opened. |
 | `lifecycle` | The states something this entity keeps moves through. See Lifecycle. |
 | `runtime` | Names it goes by when running, so live data can find it: `service`, `routes`, `loggers`, `functions`, `spans` (globs), `attributes`, and for an outside service `hosts` (globs over `server.address`). See [live.md](live.md#runtime-hints-in-the-atlas). |
@@ -322,7 +322,7 @@ Rules merge by param.
 
 ## Layout
 
-`layout.strategy` names an entry in the viewer's layout registry and `layout.seed` makes it reproducible.
+`layout.strategy` names an entry in the viewer's layout registry, `layout.seed` makes it reproducible, and `layout.aspect` stores the chosen board target aspect across re-runs.
 `layout.explode.by` is deprecated since 0.2.0: it is still accepted, but the viewer's explode now opens one more level per notch and ignores it, and the validator reports it as W103.
 There are no coordinates in an atlas. Positions a viewer computes or a person drags belong in a sidecar `<name>.layout.json`.
 

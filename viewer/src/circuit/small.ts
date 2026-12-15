@@ -14,7 +14,7 @@
 //   - Connectors and sockets on the edges stand level with what they serve.
 //
 // `SMALL` holds every number. The tuner page (docs) drives the same object.
-import { grid } from "../layout/arrangements";
+import { grid, row } from "../layout/arrangements";
 import { line, lineOrder, netEdges } from "../layout/line";
 import type { ArrangeContext, Item, Vec3 } from "../layout/types";
 
@@ -73,6 +73,12 @@ export const SMALL = {
   roles: true,
   /** A small board carries a title block (name, version, date, parts, revision) and a gold edge finger per link off it. */
   titleBlock: true,
+  /** Guard the achieved open board outline into [bandMin, bandMax] using layout-only aspect candidates. */
+  bandGuard: true,
+  bandMin: 0.95,
+  bandMax: 2.2,
+  /** Allow the topology block archetype at repository roots (default false keeps roots in flow/regions). */
+  blockAtRoots: false,
 };
 export type Small = typeof SMALL;
 export const SMALL_DEFAULT: Small = { ...SMALL };
@@ -114,10 +120,11 @@ export function flow(items: Item[], ctx: ArrangeContext, knobs: Small = SMALL): 
   const edges = netEdges(items, ctx.flows);
   const lean = items.map((item) => ctx.bias.get(item.id) ?? 0);
 
-  // How deep a column may be: the container aims for `aspect`.
+  // How deep a column may be: the container aims for `aspect` (pinned by ctx.aspect when guarded).
+  const targetAspect = ctx.aspect ?? knobs.aspect;
   const area = items.reduce((sum, item) => sum + (item.size[0] + knobs.aisle) * (item.size[2] + gap), 0);
   const deepest = Math.max(...items.map((item) => item.size[2]));
-  const limit = Math.max(deepest, Math.sqrt(area / knobs.aspect) * 1.15);
+  const limit = Math.max(deepest, Math.sqrt(area / targetAspect) * 1.15);
 
   // Stages, as in the production line: as far left as inputs allow, then pulled right against what they feed.
   const stage = new Array<number>(n).fill(0);
@@ -142,7 +149,7 @@ export function flow(items: Item[], ctx: ArrangeContext, knobs: Small = SMALL): 
     // Nothing says which way work passes: as many columns as the shape asks for.
     const total = items.reduce((sum, item) => sum + item.size[2] + gap, 0);
     last = Math.max(0, Math.min(n, Math.round(total / limit)) - 1);
-    if (last === 0 && !ctx.links.length) return grid(items, ctx);
+    if (last === 0 && !ctx.links.length) return catalogGrid(items, ctx);
   }
   const load = new Array<number>(last + 1).fill(0);
   for (let i = 0; i < n; i++) if (linked[i]) load[stage[i]!]! += depth(i) + gap;
@@ -245,7 +252,8 @@ export function flow(items: Item[], ctx: ArrangeContext, knobs: Small = SMALL): 
     const length = widest.reduce((sum, w, k) => sum + w + (k < lanes.length - 1 ? channel[k]! : 0), 0);
     const rowGap = knobs.aisle + knobs.lane * 2;
     const span = Math.max(...far0) - Math.min(...near0) + rowGap;
-    const rowCount = knobs.wrap ? Math.max(1, Math.round(Math.sqrt(length / (knobs.aspect * span)))) : 1;
+    const autoRows = Math.max(1, Math.round(Math.sqrt(length / (targetAspect * span))));
+    const rowCount = ctx.rows != null ? Math.max(1, Math.round(ctx.rows)) : knobs.wrap ? autoRows : 1;
     // Where the rows break: between stages, so that the longest row is as short as it can be. Rows of
     // about the same length leave no bare corner beside a short last row.
     const blocks: number[][] = [];
@@ -316,7 +324,7 @@ export function flow(items: Item[], ctx: ArrangeContext, knobs: Small = SMALL): 
         if (side(c, d, a) * side(c, d, b) < -1e-9 && side(a, b, c) * side(a, b, d) < -1e-9) crossing++;
       }
     }
-    const shape = 1 + 0.25 * Math.abs(Math.log((x1 - x0) / (z1 - z0) / knobs.aspect));
+    const shape = 1 + 0.25 * Math.abs(Math.log((x1 - x0) / (z1 - z0) / targetAspect));
     return (x1 - x0) * (z1 - z0) * shape * (1 + knobs.tangle * (crossing / Math.max(1, forward.length)));
   };
   let chosen = build(limit);
@@ -331,5 +339,153 @@ export function flow(items: Item[], ctx: ArrangeContext, knobs: Small = SMALL): 
   return chosen;
 }
 
+/** Catalog grid ordered alphabetically by display name (stable across regenerations). */
+export function catalogGrid(items: Item[], ctx: ArrangeContext): Vec3[] {
+  if (items.length <= 1) return grid(items, ctx);
+  const sorted = items
+    .map((item, i) => ({ item, i, key: (item.name ?? item.id).toLowerCase() }))
+    .sort((a, b) => a.key.localeCompare(b.key) || a.item.id.localeCompare(b.item.id));
+  const placed = grid(sorted.map((s) => s.item), ctx);
+  const out: Vec3[] = new Array(items.length);
+  sorted.forEach((s, k) => (out[s.i] = placed[k]!));
+  return out;
+}
+
+/** Declared layer groups placed as ordered columns left to right, aligned by barycentre. */
+export function bands(items: Item[], ctx: ArrangeContext): Vec3[] {
+  const n = items.length;
+  if (n <= 1) return row(items, ctx);
+  const distinct = new Set(items.map((it) => it.band).filter((b): b is number => b != null));
+  if (distinct.size < 2) return row(items, ctx);
+
+  const index = new Map(items.map((it, i) => [it.id, i]));
+  const adj: { other: number; weight: number }[][] = Array.from({ length: n }, () => []);
+  for (const e of ctx.flows) {
+    const [a, b] = [index.get(e.from), index.get(e.to)];
+    if (a != null && b != null && a !== b) {
+      adj[a]!.push({ other: b, weight: e.weight });
+      adj[b]!.push({ other: a, weight: e.weight });
+    }
+  }
+  for (const l of ctx.links) {
+    const [a, b] = [index.get(l.a), index.get(l.b)];
+    if (a != null && b != null && a !== b) {
+      adj[a]!.push({ other: b, weight: l.weight * 0.25 });
+      adj[b]!.push({ other: a, weight: l.weight * 0.25 });
+    }
+  }
+
+  const fallbackBand = Math.max(...distinct);
+  const bandOf = new Array<number>(n);
+  items.forEach((it, i) => {
+    if (it.band != null) {
+      bandOf[i] = it.band;
+      return;
+    }
+    let [sum, total] = [0, 0];
+    for (const nb of adj[i]!) {
+      const b = items[nb.other]!.band;
+      if (b != null) {
+        sum += b * nb.weight;
+        total += nb.weight;
+      }
+    }
+    bandOf[i] = total ? Math.round(sum / total) : fallbackBand;
+  });
+
+  const bandIds = [...new Set(bandOf)].sort((a, b) => a - b);
+  const gap = ctx.gap;
+  const targetAspect = ctx.aspect ?? SMALL.aspect;
+  const area = items.reduce((s, it) => s + (it.size[0] + SMALL.aisle) * (it.size[2] + gap), 0);
+  const deepest = Math.max(...items.map((it) => it.size[2]));
+  const limit = Math.max(deepest, Math.sqrt(area / targetAspect) * 1.15);
+
+  interface Lane { members: number[]; band: number }
+  const lanes: Lane[] = [];
+  const laneOf = new Array<number>(n).fill(0);
+  const z = new Array<number>(n).fill(0);
+  const depth = (i: number) => items[i]!.size[2];
+  const width = (i: number) => items[i]!.size[0];
+
+  for (const b of bandIds) {
+    const col = items.map((_, i) => i).filter((i) => bandOf[i] === b);
+    const total = col.reduce((s, i) => s + depth(i) + gap, -gap);
+    const count = Math.max(1, Math.ceil(total / limit - 0.15));
+    const per = Math.ceil(col.length / count);
+    for (let l = 0; l < count; l++) {
+      const members = col.slice(l * per, (l + 1) * per);
+      if (!members.length) continue;
+      members.forEach((i) => (laneOf[i] = lanes.length));
+      lanes.push({ members, band: b });
+      let cursor = 0;
+      members.forEach((i) => {
+        z[i] = (cursor += depth(i) + gap) - depth(i) / 2;
+      });
+      members.forEach((i) => (z[i]! -= cursor / 2));
+    }
+  }
+
+  const settle = (lane: Lane) => {
+    const wanted = new Map<number, number>();
+    for (const i of lane.members) {
+      let [sum, total] = [0, 0];
+      for (const { other, weight } of adj[i]!) {
+        if (laneOf[other] === laneOf[i]) continue;
+        sum += z[other]! * weight;
+        total += weight;
+      }
+      wanted.set(i, total ? sum / total : z[i]! * 0.9);
+    }
+    lane.members.sort((a, b) => wanted.get(a)! - wanted.get(b)! || a - b);
+    const placed = spread(
+      lane.members.map((i) => wanted.get(i)!),
+      lane.members.map((i, k) => (k ? (depth(lane.members[k - 1]!) + depth(i)) / 2 + gap : 0)),
+    );
+    lane.members.forEach((i, k) => (z[i] = placed[k]!));
+  };
+  for (let sweep = 0; sweep < 9; sweep++) {
+    for (const lane of sweep % 2 === 0 ? lanes : [...lanes].reverse()) settle(lane);
+  }
+
+  const aisle = SMALL.aisle * 1.6;
+  const widest = lanes.map((lane) => Math.max(...lane.members.map(width)));
+  const channel = lanes.map((lane, k) => (lanes[k + 1]?.band === lane.band ? gap : aisle));
+  const near0 = lanes.map((lane) => Math.min(...lane.members.map((i) => z[i]! - depth(i) / 2)));
+  const far0 = lanes.map((lane) => Math.max(...lane.members.map((i) => z[i]! + depth(i) / 2)));
+
+  // Group lanes by band so wrapping (when total aspect > 2.5 or pinned rows) never splits a band.
+  const blocks: number[][] = [];
+  lanes.forEach((lane, k) =>
+    k === 0 || lanes[k - 1]!.band !== lane.band ? blocks.push([k]) : blocks[blocks.length - 1]!.push(k),
+  );
+  const fullW = widest.reduce((s, w, k) => s + w + (k < lanes.length - 1 ? channel[k]! : 0), 0);
+  const fullD = Math.max(...far0) - Math.min(...near0);
+  const wantRows = ctx.rows != null ? Math.min(blocks.length, Math.max(1, Math.round(ctx.rows))) : fullD > 0 && fullW / fullD > 2.5 && blocks.length >= 4 ? 2 : 1;
+  const rows: number[][] = [];
+  const perRow = Math.ceil(blocks.length / wantRows);
+  for (let r = 0; r < wantRows; r++) {
+    const slice = blocks.slice(r * perRow, (r + 1) * perRow).flat();
+    if (slice.length) rows.push(slice);
+  }
+
+  const out: Vec3[] = new Array(n);
+  let front = 0;
+  for (const r of rows) {
+    const near = Math.min(...r.map((k) => near0[k]!));
+    const far = Math.max(...r.map((k) => far0[k]!));
+    let x = 0;
+    for (const k of r) {
+      for (const i of lanes[k]!.members) out[i] = [x + widest[k]! / 2, 0, front + z[i]! - near];
+      x += widest[k]! + channel[k]!;
+    }
+    front += far - near + aisle;
+  }
+  return out;
+}
+
 PLACERS.line = line;
 PLACERS.flow = (items, ctx) => flow(items, ctx);
+PLACERS.grid = catalogGrid;
+PLACERS.bands = bands;
+PLACERS.strip = (items, ctx) =>
+  flow(items, ctx, { ...SMALL, aspect: 4, wrap: ctx.rows || items.length > 7 ? "left" : false });

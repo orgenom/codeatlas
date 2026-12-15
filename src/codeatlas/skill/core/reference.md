@@ -50,7 +50,7 @@ Do not write `teams`, `owner_rules` or an entity's `owners`: `assemble` reads th
 | `tech` | Language first, then runtime and frameworks: `["python", "fastapi"]`. |
 | `tags` | See below. |
 | `source` | Source references saying what the entity accounts for. May name more than one source. For a system, cite each source root (`"path": "."`). |
-| `layout` | `{ "importance": 0..1, "order": n, "near": ["id"], "arrangement": "row" }`. Rarely needed. |
+| `layout` | `{ "importance": 0..1, "order": n, "rows": n, "near": ["id"], "arrangement": "row" }`. Leave `arrangement` unset unless overruling assemble's `archetype`. |
 | `attrs` | Extra facts and canonical optional metadata: `trigger` (`person`, `request`, `timer`, `event`, `pipeline`, `lifecycle`), `schedule`, `engine` (OTel store/broker name), `family`, `protocol`, `provider`. |
 | `x-prov` | Tier-0/1 provenance map written by `codeatlas propose`, `enrich`, and `lazy apply`. |
 | `child_atlas` | `{ "href": "other.atlas.json" }` |

@@ -181,6 +181,10 @@ export const KNOB_SETS: KnobSet[] = [
       flag("shortFirst", "Short wires first", "Wire short connections first, so they are straight and long ones go round."),
       flag("roles", "Parts by role", "A module is drawn as the part for what it is for. Off: every module is the same chip."),
       flag("titleBlock", "Title block", "A small board carries a title block and a gold edge finger for each connection that leaves it."),
+      flag("bandGuard", "Keep board proportions readable", "When the default layout would draw a thin strip or tall tower, step through candidate shapes until the board sits in band."),
+      amount("bandMin", "Narrowest board ratio", "Minimum width-over-depth ratio before Fit would turn the map sideways.", 0.5, 1.2, 0.05),
+      amount("bandMax", "Widest board ratio", "Maximum width-over-depth ratio before the band guard tries squarer layouts.", 1.6, 3.2, 0.1),
+      flag("blockAtRoots", "Pack cyclic roots as blocks", "Allow the block archetype at repository roots instead of keeping top-level regions left to right."),
     ],
   },
   {
@@ -201,6 +205,8 @@ export const KNOB_SETS: KnobSet[] = [
       amount("against", "Cost of backward work", "How much work running right to left between boards counts against a placement.", 0, 3, 0.1),
       amount("size", "Cost of a big chassis", "How much the chassis's size counts against cable length.", 0, 8, 0.25),
       amount("shape", "Cost of an odd shape", "How much missing the aimed-for chassis shape counts.", 0, 3, 0.1),
+      amount("aspect", "Chassis shape", "Width-over-depth target for the chassis holding multiple boards, independent of each board's own aspect.", 0.7, 2.0, 0.1),
+      amount("sticky", "Order stickiness margin", "Fraction by which a new board order must beat the listed atlas order before boards swap places.", 0, 0.25, 0.05),
     ],
   },
   {

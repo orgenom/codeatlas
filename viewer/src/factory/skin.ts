@@ -16,7 +16,7 @@
 import { entryLook, roleLook } from "../circuit/role";
 import { TWIN } from "./roles";
 import type { EntityNode, World } from "../atlas/world";
-import { isBoard, linksOut } from "../circuit/skin";
+import { isBoard, linksOut, zoneMount } from "../circuit/skin";
 import { titleLine } from "../circuit/marking";
 import { lensMini, packMini } from "../shapes/mini";
 import { lensColor } from "../view/facets";
@@ -61,10 +61,8 @@ const SERVICE_TAGS = new Set(["tests", "tooling", "ci"]);
 /** Where a thing stands in its building on the `flow` plan (circuit/arrange.ts): receiving, shipping, the service strip. */
 function mountOf(entity: EntityNode, world: World): string | null {
   if (FACTORY.plan !== "flow") return null;
-  if (entity.raw.kind === "interface") return "in";
-  if (entity.raw.kind === "external_service") return "out";
-  if ((entity.raw.tags ?? []).some((tag) => SERVICE_TAGS.has(tag))) return "service";
-  return isBoard(entity, world) ? "board" : null;
+  if (isBoard(entity, world)) return "board";
+  return zoneMount(entity, world, false, SERVICE_TAGS);
 }
 
 /** The knobs a look was made under, so a change of knob gives a new look and the scene rebuilds it. */

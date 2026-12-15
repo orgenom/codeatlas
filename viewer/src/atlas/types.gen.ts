@@ -147,9 +147,17 @@ export type Shape1 = string | null;
  */
 export type Arrangement = ("grid" | "ring" | "row" | "layers" | "free") | null;
 /**
+ * Computed structural archetype (overridden by `arrangement`).
+ */
+export type Archetype = ("flow" | "block" | "bands" | "strip" | "grid") | null;
+/**
  * Position among siblings.
  */
 export type Order = number | null;
+/**
+ * Pinned row count for wrapped flow or strip containers.
+ */
+export type Rows = number | null;
 /**
  * Drives prominence and what is hidden first.
  */
@@ -799,6 +807,10 @@ export type Strategy = string | null;
  */
 export type Seed = number | null;
 /**
+ * Stored board target aspect from the band guard, carried across re-runs.
+ */
+export type Aspect1 = number | null;
+/**
  * Deprecated since 0.2.0 and ignored: the viewer's explode opens one more level per notch. Was: what an exploded view separates (`layer`, `tier` or a group kind).
  */
 export type By = string;
@@ -1037,7 +1049,9 @@ export interface Params1 {
  */
 export interface EntityLayout {
   arrangement?: Arrangement;
+  archetype?: Archetype;
   order?: Order;
+  rows?: Rows;
   importance?: Importance;
   near?: Near;
   /**
@@ -1742,6 +1756,7 @@ export interface Match {
 export interface AtlasLayout {
   strategy?: Strategy;
   seed?: Seed;
+  aspect?: Aspect1;
   /**
    * @deprecated
    * Deprecated since 0.2.0 and ignored. Validators report it as W103.

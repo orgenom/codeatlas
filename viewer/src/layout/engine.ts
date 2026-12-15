@@ -38,7 +38,12 @@ interface Measured {
 export function runLayout(input: LayoutInput, options: EngineOptions): Placement {
   const ground = options.mode === "ground";
 
-  const arrange = (containerId: string, name: string | null, children: Measured[]): Vec3[] => {
+  const arrange = (
+    containerId: string,
+    name: string | null,
+    children: Measured[],
+    rows?: number,
+  ): Vec3[] => {
     const arrangement =
       options.arrangements[name ?? options.fallback] ?? options.arrangements[options.fallback]!;
     const items: Item[] = children.map((c) => ({
@@ -46,6 +51,8 @@ export function runLayout(input: LayoutInput, options: EngineOptions): Placement
       size: c.size,
       importance: c.node.importance,
       mount: c.node.mount,
+      name: c.node.name,
+      band: c.node.band,
     }));
     const locals = arrangement(items, {
       links: input.affinities.get(containerId) ?? [],
@@ -53,6 +60,8 @@ export function runLayout(input: LayoutInput, options: EngineOptions): Placement
       bias: input.bias ?? NO_BIAS,
       random: mulberry32(input.seed ^ hash(containerId)),
       gap: options.gap,
+      rows,
+      aspect: input.aspect,
     });
     let pinned = false;
     children.forEach((child, i) => {
@@ -79,7 +88,7 @@ export function runLayout(input: LayoutInput, options: EngineOptions): Placement
       return { node, size: node.size, children: [], locals: [] };
     }
     const children = node.children.map(measure);
-    const locals = arrange(node.id, node.arrangement, children);
+    const locals = arrange(node.id, node.arrangement, children, node.rows);
     const [min, max] = bounds(children.map((c, i) => ({ center: locals[i]!, size: c.size })));
     const pad = node.padding;
     // A symmetric box around the origin keeps the centre stable when children are pinned.

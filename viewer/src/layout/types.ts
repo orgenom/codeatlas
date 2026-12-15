@@ -22,6 +22,12 @@ export interface LayoutNode {
   hold?: boolean;
   /** Where the entity wants to sit in its container, for arrangements that know the word. See `Item.mount`. */
   mount?: string;
+  /** Display name, used by catalog grids that sort by name. */
+  name?: string;
+  /** Ordered layer band index when declared via `layer` groups. */
+  band?: number;
+  /** Pinned row count for wrapped flow or strip containers. */
+  rows?: number;
 }
 
 /** Two siblings that should sit close: they talk, share a group, or name each other in `near`. */
@@ -72,6 +78,8 @@ export interface LayoutInput {
   tree?: Tree;
   /** Positions a person dragged, relative to the parent's centre. They win over the strategy. */
   pinned: Map<string, Vec3>;
+  /** Target board width-over-depth aspect from atlas layout or band guard. */
+  aspect?: number;
 }
 
 export interface Placed {
@@ -97,6 +105,10 @@ export interface Item {
    * arrives at). Only arrangements that know the word act on it.
    */
   mount?: string;
+  /** Display name for name-ordered grids. */
+  name?: string;
+  /** Ordered layer band index when declared via `layer` groups. */
+  band?: number;
 }
 
 export interface ArrangeContext {
@@ -108,7 +120,18 @@ export interface ArrangeContext {
   /** Deterministic random numbers in [0, 1), seeded per container. */
   random: () => number;
   gap: number;
+  /** Pinned row count if supplied by the container's layout hints. */
+  rows?: number;
+  /** Target width-over-depth aspect if supplied by atlas layout or band guard. */
+  aspect?: number;
 }
+
+const chosenAspects = new WeakMap<object, number>();
+export const getChosenAspect = (world: object): number | undefined => chosenAspects.get(world);
+export const setChosenAspect = (world: object, aspect: number | undefined): void => {
+  if (aspect == null) chosenAspects.delete(world);
+  else chosenAspects.set(world, aspect);
+};
 
 /** Places the children of one container. Returns one centre per item, in the same order. */
 export type Arrangement = (items: Item[], ctx: ArrangeContext) => Vec3[];

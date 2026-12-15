@@ -37,9 +37,19 @@ export const CHASSIS = {
   /** Price of chassis size, and of missing the aimed-for shape, against cable length. */
   size: 2.5,
   shape: 0.6,
+  /** Target width-over-depth aspect for the chassis (independent from board aspect). */
+  aspect: 1.0,
+  /** Minimum fractional cost improvement needed to abandon the atlas board order. */
+  sticky: 0.05,
 };
 
-export function traffic(items: Item[], ctx: ArrangeContext): Vec3[] {
+export interface TrafficOptions {
+  aspect?: number;
+  against?: number;
+  sticky?: number;
+}
+
+export function traffic(items: Item[], ctx: ArrangeContext, opts?: TrafficOptions): Vec3[] {
   const n = items.length;
   if (n < 3 || !ctx.links.length) return flow(items, ctx);
   const index = new Map(items.map((item, i) => [item.id, i]));
@@ -124,6 +134,10 @@ export function traffic(items: Item[], ctx: ArrangeContext): Vec3[] {
     }
   };
 
+  const targetAspect = opts?.aspect ?? CHASSIS.aspect;
+  const againstCost = opts?.against ?? CHASSIS.against;
+  const stickyMargin = opts?.sticky ?? CHASSIS.sticky;
+
   const price = (): number => {
     let [x0, x1, z0, z1] = [Infinity, -Infinity, Infinity, -Infinity];
     for (let i = 0; i < n; i++) {
@@ -141,10 +155,10 @@ export function traffic(items: Item[], ctx: ArrangeContext): Vec3[] {
       const apart = Math.max(0, dx - (size[0]![p.a]! + size[0]![p.b]!) / 2) + Math.max(0, dz - (size[1]![p.a]! + size[1]![p.b]!) / 2);
       cost += p.weight * (apart + CHASSIS.centre * (dx + dz));
       // `net` above zero: work runs from a to b, so b should be to the right of a, or below it.
-      if (p.net) cost += CHASSIS.against * Math.abs(p.net) * (Math.max(0, ax * Math.sign(p.net)) + 0.5 * Math.max(0, az * Math.sign(p.net)));
+      if (p.net) cost += againstCost * Math.abs(p.net) * (Math.max(0, ax * Math.sign(p.net)) + 0.5 * Math.max(0, az * Math.sign(p.net)));
     }
     const [w, d] = [x1 - x0, z1 - z0];
-    return cost + total * (CHASSIS.size * Math.sqrt(w * d) + CHASSIS.shape * footprint * Math.abs(Math.log(w / d / SMALL.aspect)));
+    return cost + total * (CHASSIS.size * Math.sqrt(w * d) + CHASSIS.shape * footprint * Math.abs(Math.log(w / d / targetAspect)));
   };
 
   // Chassis widths to try: from the widest board alone to every board in one row.
@@ -154,12 +168,12 @@ export function traffic(items: Item[], ctx: ArrangeContext): Vec3[] {
   let found = Infinity;
   const kept: Vec3[] = items.map(() => [0, 0, 0]);
   /** Try every chassis width for one order of the boards, and keep the cheapest seen so far. */
-  const tryOrder = (order: number[]): boolean => {
+  const tryOrder = (order: number[], gate = 0): boolean => {
     let better = false;
     for (const wide of widths) {
       lay(order, wide);
       const cost = price();
-      if (cost < found - 1e-9) {
+      if (cost < found * (1 - gate) - 1e-9) {
         found = cost;
         better = true;
         for (let i = 0; i < n; i++) kept[i] = [at[0]![i]!, 0, at[1]![i]!];
@@ -173,15 +187,16 @@ export function traffic(items: Item[], ctx: ArrangeContext): Vec3[] {
   const save = () => (best = kept.map((p) => [...p] as Vec3));
   const restore = () => best.forEach((p, i) => (kept[i] = [...p] as Vec3));
   if (n <= CHASSIS.exhaustive) {
-    // Every order, in a fixed sequence (Heap's algorithm), so ties always fall the same way.
+    // Seed with the atlas order first so small edits only reorder when clearly better (`sticky`).
     tryOrder(order);
+    let gated = stickyMargin;
     const count = new Array<number>(n).fill(0);
     let i = 0;
     while (i < n) {
       if (count[i]! < i) {
         const j = i % 2 === 0 ? 0 : count[i]!;
         [order[j], order[i]] = [order[i]!, order[j]!];
-        tryOrder(order);
+        if (tryOrder(order, gated)) gated = 0;
         count[i]!++;
         i = 0;
       } else {
@@ -234,3 +249,9 @@ export function traffic(items: Item[], ctx: ArrangeContext): Vec3[] {
 }
 
 PLACERS.traffic = traffic;
+PLACERS.block = (items, ctx) =>
+  traffic(
+    items,
+    { ...ctx, gap: Math.max(ctx.gap, SMALL.aisle) },
+    { aspect: ctx.aspect ?? SMALL.aspect, against: Math.max(1.0, CHASSIS.against), sticky: 0 },
+  );

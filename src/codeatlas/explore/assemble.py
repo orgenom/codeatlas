@@ -10,6 +10,7 @@ from .. import ATLAS_VERSION, __version__
 from ..paths import covers
 from ..schema_export import schema_id
 from ..team import apply as apply_team
+from .archetype import assign_archetypes
 from .cite import resolve_quotes
 from .fragments import Clash, merge_fragments
 from .rerun import CarryReport, carry_forward
@@ -166,12 +167,15 @@ def assemble(
     doc["entities"] = _parents_first(doc.get("entities", []))
     _add_loc(doc, workspace)
     _add_team(doc, workspace, team_report)
+    old_doc: dict[str, Any] | None = None
     if workspace.previous is not None and workspace.previous.is_file():
         try:
-            old_doc = json.loads(workspace.previous.read_text(encoding="utf-8"))
+            loaded = json.loads(workspace.previous.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                old_doc = loaded
         except (OSError, ValueError):
             old_doc = None
-        if isinstance(old_doc, dict):
+        if old_doc is not None:
             doc, report = carry_forward(old_doc, doc, keep_ids=keep_ids)
             if report.proposed_renames and not keep_ids:
                 (workspace.path / "renames.proposed.json").write_text(
@@ -183,6 +187,7 @@ def assemble(
                 carry_report.proposed_renames.update(report.proposed_renames)
                 carry_report.carried_fields.extend(report.carried_fields)
                 carry_report.dropped.extend(report.dropped)
+    assign_archetypes(doc, previous=old_doc)
     if default_stylesheet:
         doc["styles"] = default_styles(doc) + doc.get("styles", [])
     doc["layout"] = {**DEFAULT_LAYOUT, **doc.get("layout", {})}

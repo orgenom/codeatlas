@@ -110,9 +110,15 @@ def test_fragments_of_tiny_assemble_back_to_tiny(work: Workspace) -> None:
     ):
         assert built[section] == tiny[section], section
     theirs = {e["id"]: e for e in tiny["entities"]}
-    for entity in built["entities"]:  # line counts are added where the hand-written atlas has none
+    for entity in built["entities"]:  # line counts and computed archetypes are added automatically
         if "metrics" not in theirs[entity["id"]]:
             assert set(entity.pop("metrics", {"loc": 0})) == {"loc"}
+        if "archetype" not in (theirs[entity["id"]].get("layout") or {}):
+            layout = entity.get("layout")
+            if isinstance(layout, dict):
+                layout.pop("archetype", None)
+                if not layout:
+                    entity.pop("layout")
     assert {e["id"]: e for e in built["entities"]} == theirs
     assert built["meta"]["generator"]["name"] == tiny["meta"]["generator"]["name"]
 

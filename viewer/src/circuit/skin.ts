@@ -171,11 +171,48 @@ function storeRadius(world: World, params: Look["params"], share: number): numbe
   return area >= median * share ? radius : +(radius * Math.sqrt((median * share) / Math.max(1e-6, area))).toFixed(2);
 }
 
-function mountOf(entity: EntityNode): string | null {
+/** Whole-zone compass: mount a leaf or homogeneous container by >= 70% of its leaf descendants. */
+export function zoneMount(
+  entity: EntityNode,
+  world: World,
+  storesBelow: boolean,
+  serviceTags: Set<string>,
+): string | null {
   if (entity.raw.kind === "interface") return "in";
   if (entity.raw.kind === "external_service") return "out";
-  if (SMALL.storesBelow && (entity.raw.kind === "datastore" || entity.raw.kind === "asset_set")) return "store";
-  return (entity.raw.tags ?? []).some((tag) => SERVICE_TAGS.has(tag)) ? "service" : null;
+  if (storesBelow && (entity.raw.kind === "datastore" || entity.raw.kind === "asset_set")) return "store";
+  if ((entity.raw.tags ?? []).some((tag) => serviceTags.has(tag))) return "service";
+  if (
+    !entity.children.length ||
+    entity.raw.kind === "system" ||
+    entity.raw.kind === "repository" ||
+    isBoard(entity, world)
+  ) {
+    return null;
+  }
+  const leaves: EntityNode[] = [];
+  const stack = [...entity.children];
+  const seen = new Set<string>([entity.id]);
+  while (stack.length) {
+    const id = stack.pop()!;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const node = world.entities.get(id);
+    if (!node) continue;
+    if (node.children.length) stack.push(...node.children);
+    else leaves.push(node);
+  }
+  if (!leaves.length) return null;
+  const share = (pred: (n: EntityNode) => boolean) => leaves.filter(pred).length / leaves.length;
+  if (share((n) => n.raw.kind === "external_service") >= 0.7) return "out";
+  if (storesBelow && share((n) => n.raw.kind === "datastore" || n.raw.kind === "asset_set") >= 0.7) return "store";
+  if (share((n) => (n.raw.tags ?? []).some((tag) => serviceTags.has(tag))) >= 0.7) return "service";
+  if (share((n) => n.raw.kind === "interface" || n.raw.kind === "actor") >= 0.7) return "in";
+  return null;
+}
+
+function mountOf(entity: EntityNode, world: World): string | null {
+  return zoneMount(entity, world, SMALL.storesBelow, SERVICE_TAGS);
 }
 
 export const circuitSkin: Skin = {
@@ -236,7 +273,7 @@ export const circuitSkin: Skin = {
         const params: Look["params"] = { ...look.params, w: size[0], d: size[1], h: Math.round((0.3 + 0.22 * Math.log10(Math.max(1, parts))) * 100) / 100, levels: Math.min(4, levels), hold: true };
         // The lid wears the colour its area has when open, so a closed and an open area are the same place. A colour a lens set is kept.
         if (!look.params.lens) params.color = board ? maskFor(entity, world) : zoneColor(entity, world);
-        const mount = mountOf(entity) ?? (board ? "board" : null);
+        const mount = mountOf(entity, world) ?? (board ? "board" : null);
         if (mount) params.mount = mount;
         // Under the glass: what is inside, where it stands when open. The name is printed on the glass.
         params.mini = packMini(lensMini(interiorOf(world, entity.id), (id) => lensColor(world, id)));
@@ -264,7 +301,7 @@ export const circuitSkin: Skin = {
     if (part.shape === "memory" && !params.stick && FIRST.stores > 0) params.radius = storeRadius(world, params, FIRST.stores);
     // These carry their name in print (circuit/marking.ts), so no pin floats over them.
     if (MARKED.has(part.shape) && !planOf(treeOf(world))) params.label = printedLabel();
-    const mount = mountOf(entity) ?? (board ? "board" : null);
+    const mount = mountOf(entity, world) ?? (board ? "board" : null);
     if (mount) params.mount = mount;
     if (look.shape === "figure" && params.stories == null) params.stories = storiesOf(entity, world);
     let shape = part.shape;
