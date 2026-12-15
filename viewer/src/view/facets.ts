@@ -23,6 +23,8 @@ export interface Facet {
   source?: string;
   /** One line on what the value means, for tooltips. */
   meaning?: string;
+  /** What to say when nothing in the map has a value: "No owners in this map." */
+  empty?: string;
   value(entity: EntityNode, world: World): number | string | null;
 }
 
@@ -102,7 +104,7 @@ facets.register("source", {
     return id ? (world.source(e.doc, id)?.name ?? id) : null;
   },
 });
-facets.register("notes", count("Notes", "How much is explained here.", (c) => c.notes, "high"));
+facets.register("notes", { ...count("Notes", "How much is explained here.", (c) => c.notes, "high"), empty: "No notes in this map." });
 facets.register("risks", count("Risks", "Known traps noted here.", (c) => c.byAspect.get("risk") ?? 0, "low"));
 facets.register("rules", count("Rules", "Constraints a reader must not break.", (c) => c.byAspect.get("rule") ?? 0));
 facets.register("fan_in", count("Links in", "How much depends on this.", (c) => c.fanIn));
@@ -189,11 +191,44 @@ export function facetNames(world: World): string[] {
   return [...metrics, ...facets.names().filter((n) => !metrics.has(n))];
 }
 
+// -- whether a facet has anything to show ---------------------------------------------------
+
+const populatedCache = new WeakMap<World, Map<string, string>>();
+
+/**
+ * Whether colouring by this facet would show anything: some thing has a value (a number other than 0). A registered
+ * facet always exists, even on a map with no owners, no tests or no notes; a lens or a Colour preset asks this first.
+ * Only a yes is kept, keyed on the world's revision: live numbers can arrive later.
+ */
+export function populated(world: World, name: string): boolean {
+  const f = facet(world, name);
+  if (!f) return false;
+  const stamp = `${world.revision}|${world.entities.size}`;
+  let perWorld = populatedCache.get(world);
+  if (perWorld?.get(name) === stamp) return true;
+  for (const e of world.entities.values()) {
+    const v = f.value(e, world);
+    if (v != null && v !== 0 && v !== "") {
+      if (!perWorld) populatedCache.set(world, (perWorld = new Map()));
+      perWorld.set(name, stamp);
+      return true;
+    }
+  }
+  return false;
+}
+
+/** The plain line for a facet nothing in the map has: its own `empty`, or one made from its label. */
+export function emptyLine(world: World, name: string): string {
+  const f = facet(world, name);
+  return f?.empty ?? `No ${(f?.label ?? name).toLowerCase()} recorded in this map.`;
+}
+
 // -- from a facet to a look -------------------------------------------------------------
 
+/** `empty`: nothing has a value (or every number is 0), so the colour says nothing and the legend says so. */
 export type Legend =
-  | { facet: string; label: string; kind: "category"; entries: { value: string; color: string; count: number }[] }
-  | { facet: string; label: string; kind: "number"; unit?: string; min: number; max: number; colors: [string, string, string] };
+  | { facet: string; label: string; kind: "category"; empty: boolean; entries: { value: string; color: string; count: number }[] }
+  | { facet: string; label: string; kind: "number"; empty: boolean; unit?: string; min: number; max: number; colors: [string, string, string] };
 
 export interface Channel {
   /** What the reader sees: height, base or colour. */
@@ -271,6 +306,7 @@ export function encode(world: World, choice: EncodingChoice): Encoding {
       facet: choice.colorBy,
       label: color.label,
       kind: "category",
+      empty: tally.size === 0,
       entries: [
         ...ranked.slice(0, PALETTE.length).map(([value, n]) => ({ value, color: named.get(value)!, count: n })),
         ...(rest ? [{ value: OTHER, color: token("muted"), count: rest }] : []),
@@ -285,7 +321,11 @@ export function encode(world: World, choice: EncodingChoice): Encoding {
     const calm = mixHex(token("muted"), token("surface"), 0.35);
     // Where high is good (test share), the low end is the warm one.
     const colors: [string, string, string] = color.better === "high" ? [token("bad"), token("warn"), calm] : [calm, token("warn"), token("bad")];
-    legend = { facet: choice.colorBy, label: color.label, kind: "number", unit: color.unit, min, max, colors };
+    const empty = !entities.some((e) => {
+      const v = color.value(e, world);
+      return typeof v === "number" && v !== 0;
+    });
+    legend = { facet: choice.colorBy, label: color.label, kind: "number", empty, unit: color.unit, min, max, colors };
     colorOf = (e) => {
       const v = color.value(e, world);
       if (typeof v !== "number") return colors[0];

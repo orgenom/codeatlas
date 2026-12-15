@@ -58,7 +58,7 @@ import { later, notLater } from "./ui/later";
 const CAMERAS_VERSION = 2;
 const PREFERENCES = ["strategy", "theme", "labels", "edges", "motion", "camera", "quality", "stats"] as const;
 /** View state keys that make up "where the reader is", for back and forward. Not "time": a drag along the timeline would fill back and forward with every stop it passed. */
-const PLACE = ["open", "selection", "lenses", "flow", "tierCap", "colorBy", "sizeBy", "baseBy", "filter", "trace", "show", "hide", "isolate", "xray"] as const;
+const PLACE = ["open", "selection", "lenses", "flow", "tierCap", "colorBy", "sizeBy", "baseBy", "filter", "trace", "show", "hide", "isolate", "xray", "role"] as const;
 
 type Place = { state: Pick<ViewState, (typeof PLACE)[number]>; pose: ReturnType<SceneView["pose"]> | null };
 const placeKey = (p: Place) =>
@@ -258,7 +258,7 @@ export class App {
     this.scene.setInsets(this.insetBottom);
     const sceneHost = this.sceneHost;
     this.scene.covers = () => readCovers(sceneHost);
-    await this.finishOpen(world, state, file, revealed, size);
+    await this.finishOpen(world, state, file, revealed, size, fromLink);
   }
 
   private makeScene(theme: Theme, state: ViewState): SceneView {
@@ -288,7 +288,7 @@ export class App {
     }, { camera: state.camera, quality: state.quality });
   }
 
-  private async finishOpen(world: World, state: ViewState, file: AtlasFile, revealed: boolean, size: string): Promise<void> {
+  private async finishOpen(world: World, state: ViewState, file: AtlasFile, revealed: boolean, size: string, fromLink: Partial<ViewState>): Promise<void> {
     if (!this.scene || !this.api) return;
     this.onChange(null);
     // The first click reads the dependency health. On a huge atlas that takes seconds, so it is paid here, named, not as a freeze later.
@@ -309,7 +309,7 @@ export class App {
     mountEmbedLook(this.chrome.root, this.api);
     mountStructures(this.chrome.root, this.api);
     // Team knowledge: a published site's freshness, and the reader's role (from the link, the last visit, or asked once).
-    mountTeam(this.chrome.root, this.api, state.role != null);
+    mountTeam(this.chrome.root, this.api, { role: fromLink.role ?? null, steered: Object.keys(fromLink).some((k) => k !== "role") });
     // Live data, from `codeatlas view --live` or a snapshot beside the atlas. Its numbers change without the view changing.
     void mountLive(this.chrome.root, this.api, this.scene, file, () => this.onChange(new Set(["live" as keyof ViewState])));
     if (revealed) this.reveal();

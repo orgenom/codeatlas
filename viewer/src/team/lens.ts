@@ -16,9 +16,9 @@ import { add, clear, h } from "../ui/dom";
 import { isEmbedded } from "../ui/embed";
 import { panelFirst } from "../ui/panel";
 import { sceneNames } from "../view/compose";
-import { facet } from "../view/facets";
+import { emptyLine, facet, populated } from "../view/facets";
 import { layers } from "../view/layers";
-import { DEFAULT_SHOW } from "../view/state";
+import type { ViewState } from "../view/state";
 import type { LensDef } from "../vocab/vocab";
 import { knowledge } from "./knowledge";
 import { hasTeams } from "./model";
@@ -47,31 +47,74 @@ export function currentLens(api: Pick<Api, "vocab" | "world" | "store">): Resolv
   return id ? (lensesOf(api).get(id) ?? null) : null;
 }
 
-/** Look through a lens, or through none. */
-export function applyLens(api: Api, id: string | null): void {
+/** What a lens sets. Everything else (the selection, a trace, the camera) it leaves alone. */
+type Before = Pick<ViewState, "open" | "tierCap" | "colorBy" | "sizeBy" | "filter">;
+
+/**
+ * The view from before the first lens: each lens starts from it, so a lens looks the same whichever came before,
+ * and "Just looking" puts it back. Kept with the layers the lens on screen turned on and off, so the reader's own
+ * layers survive a switch.
+ */
+let before: Before | null = null;
+let turned = { on: new Set<string>(), off: new Set<string>() };
+
+/** Forget the view from before any lens: a new atlas starts clean. */
+export function forgetLens(): void {
+  before = null;
+  turned = { on: new Set(), off: new Set() };
+}
+
+/**
+ * Look through a lens, or through none. A lens is absolute for what it sets (colour, height, filter, layers it adds
+ * or hides, depth) and neutral for the rest: what it does not set is as it was before any lens. A colour or height
+ * nothing in the map has is not used, and the reader is told so in plain words.
+ */
+export function applyLens(api: Api, id: string | null, options: { remember?: boolean } = {}): void {
   const lens = id ? lensesOf(api).get(id) : undefined;
   const world = api.world;
-  try {
-    if (id) localStorage.setItem(STORE_ROLE, id);
-    else localStorage.removeItem(STORE_ROLE);
-  } catch {
-    // Storage may be off; the role still holds for this visit.
+  const state = api.store.state;
+  if (options.remember !== false) {
+    try {
+      if (lens) localStorage.setItem(STORE_ROLE, lens.id);
+      else localStorage.removeItem(STORE_ROLE);
+    } catch {
+      // Storage may be off; the role still holds for this visit.
+    }
   }
+  if (!state.role || !before) {
+    before = { open: new Set(state.open), tierCap: state.tierCap, colorBy: state.colorBy, sizeBy: state.sizeBy, filter: state.filter };
+    if (!state.role) turned = { on: new Set(), off: new Set() };
+  }
+  const base = before;
+  // The reader's own layers: what is on, less what the lens on screen turned on, plus what it turned off.
+  const own = new Set(state.show);
+  for (const name of turned.on) own.delete(name);
+  for (const name of turned.off) own.add(name);
+  const depth = (n: number | null | undefined) => (n == null ? { open: new Set(base.open), tierCap: base.tierCap } : {});
   if (!lens) {
-    api.store.set({ role: null, colorBy: "atlas", sizeBy: "atlas", filter: "", show: new Set(DEFAULT_SHOW) });
+    api.store.set({ role: null, colorBy: base.colorBy, sizeBy: base.sizeBy, filter: base.filter, show: own, ...depth(null) });
+    api.store.flush();
+    forgetLens();
     return;
   }
   const usable = (name: string) => layers.get(name)?.available(world) ?? false;
-  const show = new Set([...DEFAULT_SHOW, ...(lens.show ?? []).filter(usable)]);
-  for (const name of lens.hide ?? []) show.delete(name);
+  const show = new Set(own);
+  turned = { on: new Set(), off: new Set() };
+  for (const name of (lens.show ?? []).filter(usable)) if (!show.has(name)) (show.add(name), turned.on.add(name));
+  for (const name of lens.hide ?? []) if (show.delete(name)) turned.off.add(name);
+  const channel = (name: string | null | undefined, fallback: string) => {
+    if (!name || !facet(world, name)) return fallback;
+    if (populated(world, name)) return name;
+    api.notify(emptyLine(world, name));
+    return fallback;
+  };
   api.store.set({
     role: lens.id,
-    colorBy: lens.colour && facet(world, lens.colour) ? lens.colour : "atlas",
-    sizeBy: lens.height && facet(world, lens.height) ? lens.height : "atlas",
-    filter: lens.filter && matchesSomething(world, lens.filter) ? lens.filter : "",
+    colorBy: channel(lens.colour, base.colorBy),
+    sizeBy: channel(lens.height, base.sizeBy),
+    filter: lens.filter && matchesSomething(world, lens.filter) ? lens.filter : base.filter,
     show,
-    selection: null,
-    trace: null,
+    ...depth(lens.depth),
   });
   api.store.flush();
   if (lens.depth != null) api.explodeTo(lens.depth);
@@ -189,11 +232,29 @@ export function knowLenses(api: Pick<Api, "vocab" | "world">): void {
   known = lensesOf(api);
 }
 
-/** On load: take the role from the link or the last visit, or ask once. */
-export function mountRoles(api: Api, fromLink: boolean): void {
+/** What the address said on load: its `role=`, and whether it held any other view state (a selection, a filter...). */
+export interface LinkRole {
+  role: string | null;
+  steered: boolean;
+}
+
+/**
+ * What to do with the role on load. A link wins over the last visit: any view state in it keeps the remembered
+ * role out (a shared selection or filter is never wiped). `role=` alone looks through that lens fully, in a
+ * full page and an embed alike. A `role=` with more view state keeps the role's labels and panel order, and the
+ * rest exactly as the link has it. With no link, the remembered role, or, once, an offer to pick one.
+ */
+export function rolePlan(link: LinkRole, known: (id: string) => boolean, remembered: string | null, embedded: boolean): { apply: string | null; drop: boolean; offer: boolean } {
+  if (link.role) return known(link.role) ? { apply: link.steered ? null : link.role, drop: false, offer: false } : { apply: null, drop: true, offer: false };
+  if (link.steered || embedded) return { apply: null, drop: false, offer: false };
+  if (remembered && known(remembered)) return { apply: remembered, drop: false, offer: false };
+  return { apply: null, drop: false, offer: true };
+}
+
+/** On load: take the role from the link or the last visit, or offer to pick one once the reader has started looking. */
+export function mountRoles(api: Api, root: HTMLElement, link: LinkRole): void {
   knowLenses(api);
-  if (fromLink) return; // A shared link says exactly what to show.
-  if (isEmbedded(location.href)) return; // A map embedded in another page shows the map alone.
+  forgetLens();
   let remembered: string | null = null;
   let asked = false;
   try {
@@ -202,17 +263,38 @@ export function mountRoles(api: Api, fromLink: boolean): void {
   } catch {
     asked = true;
   }
-  if (remembered && lensesOf(api).has(remembered)) {
-    applyLens(api, remembered);
-    return;
-  }
-  if (!asked && teamAware(api.world)) {
+  const lenses = lensesOf(api);
+  const plan = rolePlan(link, (id) => lenses.has(id), remembered, isEmbedded(location.href));
+  if (plan.drop) api.store.set({ role: null });
+  if (plan.apply) applyLens(api, plan.apply, { remember: plan.apply === remembered });
+  if (plan.offer && !asked && teamAware(api.world)) offerRoles(api, root);
+}
+
+/**
+ * The first visit's offer: a small chip by the bar, shown only after the reader's first click, drag, scroll or key,
+ * so it never covers the map as it opens. It opens nothing by itself; × puts it away for good.
+ */
+function offerRoles(api: Api, root: HTMLElement): void {
+  root.querySelector(".role-offer")?.remove();
+  const started = new AbortController();
+  const show = () => {
+    started.abort();
     try {
       localStorage.setItem(STORE_ASKED, "1");
     } catch {
-      // Then it may ask again next time.
+      // Then it may offer again next time.
     }
-    firstAsk = true;
-    window.setTimeout(() => bar.openTray("role"), 600);
-  }
+    const chip = h(
+      "div",
+      { class: "role-offer surface", role: "status" },
+      h("button", { class: "ghost small role-offer-pick", onclick: () => (chip.remove(), (firstAsk = true), bar.openTray("role")) }, "What brings you here? Pick a role ›"),
+      h("button", { class: "ghost small", "aria-label": "No thanks", title: "No thanks: Role in the bar is always there", onclick: () => chip.remove() }, "×"),
+    );
+    root.append(chip);
+    // Picking a role any other way answers it too.
+    const off = api.store.subscribe((state, changed) => {
+      if (changed.has("role") && state.role) (chip.remove(), off());
+    });
+  };
+  for (const type of ["pointerdown", "wheel", "keydown"] as const) window.addEventListener(type, show, { once: true, passive: true, signal: started.signal });
 }

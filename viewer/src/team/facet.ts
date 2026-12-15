@@ -12,6 +12,7 @@ facets.register("owner", {
   label: "Team",
   kind: "category",
   meaning: "The team that looks after most of it, from CODEOWNERS and the team file.",
+  empty: "No owners in this map.",
   value(entity, world) {
     if (!hasTeams(world)) return null;
     const first = ownersOf(entity, world)[0];
@@ -65,6 +66,7 @@ facets.register("sensitivity", {
   label: "Sensitive data",
   kind: "category",
   meaning: "The most sensitive data it or anything inside it handles: secrets, payments, personal data...",
+  empty: "No sensitive data is marked in this map.",
   value: (entity, world) => sensitivityOf(entity, world),
 });
 

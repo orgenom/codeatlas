@@ -117,6 +117,7 @@ facets.register("tests", {
   kind: "number",
   meaning: "How many `verifies` links point at this or anything inside it. 0 means nothing recorded checks it.",
   better: "high",
+  empty: "No tests in this map.",
   value(e, world) {
     const inside = new Set([e.id, ...world.descendants(e.id)]);
     return world.relationships.filter((r) => r.raw.kind === "verifies" && inside.has(r.to)).length;

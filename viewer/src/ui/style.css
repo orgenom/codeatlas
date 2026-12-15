@@ -1688,6 +1688,11 @@ kbd.menu-key {
   border-color: var(--ui-accent);
   background: color-mix(in srgb, var(--ui-accent) 22%, transparent);
 }
+/* A preset the map has no values for (no owners, say): there, but quiet; a click says why. */
+.lens.is-empty {
+  color: var(--ui-muted);
+  border-style: dashed;
+}
 .channels > summary {
   cursor: pointer;
   margin: 4px 0 8px;
