@@ -4,7 +4,7 @@
 // speed) the lamp flares and a pulse of light runs out along the beam to the
 // floor, so you see when it runs and where the run goes. With no known
 // schedule (`pulse_rate` 0, the default) it stands still and dark: nothing
-// moves that does not carry data. Chris picked this in shape review round 8.
+// moves that does not carry data. The maintainer picked this in shape review round 8.
 import * as THREE from "three";
 import { at, group, nodeFinish, part } from "../kit";
 import { num, str, type NodeShape } from "../types";

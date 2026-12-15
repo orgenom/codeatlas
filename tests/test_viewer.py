@@ -15,7 +15,14 @@ from codeatlas.coverage import DEFAULT_IGNORE
 from codeatlas.export import resolved_looks, vocab_bundle
 from codeatlas.model import Atlas
 from codeatlas.schema_export import default_path
-from codeatlas.viewer import ViewOptions, find_viewer_dir, inside, make_server, sidecar_path
+from codeatlas.viewer import (
+    ViewOptions,
+    find_viewer_dir,
+    host_allowed,
+    inside,
+    make_server,
+    sidecar_path,
+)
 from codeatlas.vocab import load_registry
 
 REPO = Path(__file__).resolve().parent.parent
@@ -121,8 +128,16 @@ def served(tmp_path: Path):
     thread.start()
     base = f"http://127.0.0.1:{server.server_address[1]}"
 
-    def call(path: str, method: str = "GET", body: object = None, token: str | None = None):
+    def call(
+        path: str,
+        method: str = "GET",
+        body: object = None,
+        token: str | None = None,
+        host: str | None = None,
+    ):
         request = urllib.request.Request(base + path, method=method)
+        if host:
+            request.add_header("Host", host)
         if body is not None:
             request.data = json.dumps(body).encode()
             request.add_header("Content-Type", "application/json")
@@ -207,3 +222,36 @@ def test_config_does_not_wait_long_for_the_check(served, monkeypatch: pytest.Mon
     release.set()
     monkeypatch.setattr(viewer, "CHECK_WAIT_SECONDS", 5)
     assert "I900" not in json.dumps(app.diagnostics())
+
+
+def test_host_allowed_only_names_this_server() -> None:
+    assert host_allowed("127.0.0.1:8765", 8765)
+    assert host_allowed("localhost:8765", 8765)
+    assert host_allowed("LOCALHOST", 8765)
+    assert host_allowed(None, 8765)
+    assert not host_allowed("127.0.0.1:9999", 8765)
+    assert not host_allowed("attacker.example:8765", 8765)
+    assert not host_allowed("attacker.example", 8765)
+    assert host_allowed("box.example:8765", 8765, ["box.example"])
+
+
+def test_server_refuses_a_page_reached_by_another_name(served) -> None:
+    """DNS rebinding: a page on another name must not read the token, source or layout."""
+    call, app = served
+    rebound = "attacker.example"
+    for path in ("/", "/api/config", "/api/layout", "/api/source?source=tinytodo&path=app/api.py"):
+        status, body = call(path, host=rebound)
+        assert status == 403 and app.token.encode() not in body, path
+    assert call("/api/layout", "PUT", {"layout_version": 1}, app.token, host=rebound)[0] == 403
+    ok = {"source": "tinytodo", "path": "app/api.py", "line": 1}
+    assert call("/api/open", "POST", ok, app.token, host=rebound)[0] == 403
+    assert not app.sidecar.exists()
+    assert call("/api/config", host="localhost")[0] == 200
+
+
+def test_source_lines_need_the_token(served) -> None:
+    call, app = served
+    query = "/api/source?source=tinytodo&path=app/api.py&start=1&end=1"
+    assert call(query)[0] == 403
+    status, body = call(f"{query}&token={app.token}")
+    assert status == 200 and json.loads(body)["lines"] == ["x = 1"]

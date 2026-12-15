@@ -1,4 +1,4 @@
-// The factory's own look (round 16): Chris's picks are the default, every
+// The factory's own look (round 16): the review picks are the default, every
 // option of every knob draws, and the knobs at TODAY draw the factory as it was.
 import * as THREE from "three";
 import { afterEach, describe, expect, it } from "vitest";
@@ -21,7 +21,7 @@ const shapesOf = (frame: ReturnType<typeof frameWith>["frame"]) => new Set(frame
 afterEach(() => void Object.assign(FACTORY, PICKED));
 
 describe("the factory's look", () => {
-  it("draws with Chris's picks, reachable through the knobs registry", () => {
+  it("draws with the review picks, reachable through the knobs registry", () => {
     expect(FACTORY).toEqual(PICKED);
     expect(PICKED).toEqual({ ...SUGGESTED, gate: "gatehouse", mains: 4 });
     expect(knobs.get("factory")).toBe(FACTORY);

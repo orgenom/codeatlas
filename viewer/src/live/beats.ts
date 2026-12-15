@@ -1,4 +1,4 @@
-// Live traffic moving the parts themselves (shape library round 21, Chris's
+// Live traffic moving the parts themselves (shape library round 21, the review's
 // motion pick D): a part that has a motion (`userData.motion`, circuit/roles.ts)
 // beats once per call that lands on it, its fan turns with its call rate and
 // its meter follows its load and errors. At most `CALM.most` beats a second:

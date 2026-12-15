@@ -30,7 +30,9 @@ import { facets } from "../view/facets";
 import { lookFeeds } from "../view/feeds";
 import { layers, type FrameExtra, type LayerContext, type LayerOutput } from "../view/layers";
 import type { FrameMark } from "../view/marks";
+import { rateStep } from "../shapes/activity";
 import { band, heatStep, onBelts, realLevels, rolled, stepTimes } from "./model";
+import { chipActivity, laneActivity, portActivity, stickActivity, tokenRate } from "./parts";
 import { live } from "./store";
 
 const ISSUE = 0.15;
@@ -119,7 +121,7 @@ function compose(ctx: LayerContext): LayerOutput {
       if (l != null) level = Math.max(level ?? 0, l);
     }
     // A drum draws the level in its own tank (the live look feed below sets it).
-    if (level != null && !OWN_GAUGE.drum(ctx.lookOf?.(id).shape)) extras.push(...tank(id, box, level, glass, tokens));
+    if (level != null && !OWN_GAUGE.level.has(ctx.lookOf?.(id).shape ?? "")) extras.push(...tank(id, box, level, glass, tokens));
   }
 
   // Belts: glow with traffic, red with failures. Colours move in steps so a belt is only rebuilt when its traffic really changes.
@@ -203,45 +205,99 @@ function tank(id: string, box: { center: Vec3; size: Vec3; station: boolean }, l
 // -- shapes with gauges of their own ----------------------------------------------------
 //
 // Some shapes carry a gauge as a param, so live data feeds the shape instead of
-// drawing beside it: a drum's tank (`monitored`, `fill`), the port lights of an
-// outside service (orb `rate`) and the ribbon of a way in (gate `rate`). The
-// names are the shapes' own; this table is the one place that knows them.
+// drawing beside it. The feed runs after the layout's skin, so it sees the
+// shape that is really drawn: a factory drum or a circuit memory carrier, a
+// factory orb or a circuit jack. This table is the one place that knows which
+// shape takes what:
+//
+//   level     how full (a drum's tank, a memory carrier's capacitor), with
+//             `monitored` and `fill`
+//   rate      calls a second arriving (port lights, ribbon glow, a public dot,
+//             story rings, lit lines and chips)
+//   runs      runs a second starting here (`pulse_rate`: a lighthouse's beam, an LED)
+//   dispatch  calls a second through a coordinator (`speed`: a turntable, a crystal's beat)
+//   lanes     per lane of a way in (`activity`: a header's wires)
+//   ports     per endpoint of an outside service (`activity`: a jack's ports), and
+//             the tokens an AI service spent (`tokens`)
+//   health    a chip that is failing (`fill`): its stripe shortens and reddens
+//   chips     per table of a store (`activity`: a memory carrier's chips, cool on
+//             reads and warm on writes), and its connection pool (`pool`)
 
-const OWN_GAUGE = {
-  drum: (shape: string | undefined) => shape === "drum",
-  rate: new Set(["orb", "gate"]),
+export const OWN_GAUGE = {
+  level: new Set(["drum", "memory"]),
+  rate: new Set(["orb", "gate", "jack", "header", "smd", "standee", "rom", "module"]),
+  runs: new Set(["beacon", "led"]),
+  dispatch: new Set(["hub", "crystal"]),
+  lanes: new Set(["header"]),
+  ports: new Set(["jack"]),
+  chips: new Set(["memory"]),
+  health: new Set(["chip"]),
 };
 
-/** Calls a second, in steps, so a shape is rebuilt only when its traffic really moves. Capped at the params' 20. */
-export function rateStep(rate: number): number {
-  if (!(rate > 0)) return 0;
-  if (rate < 1) return Math.max(0.25, Math.round(rate * 4) / 4);
-  return Math.min(20, Math.round(rate));
-}
+export { rateStep };
 
 /** A level in 5% steps. */
 export function levelStep(level: number): number {
   return Math.round(Math.max(0, Math.min(1, level)) * 20) / 20;
 }
 
+/** How healthy a failing chip is, 0 to 1 in tenths: 0.9 at 2% failing, 0.5 at 10%, nearly empty past 18%. */
+export function healthStep(errors: number): number {
+  return Math.max(0.05, Math.round((1 - Math.min(1, errors * 5)) * 10) / 10);
+}
+
+/** Tokens a second, in steps of a power of ten and a half, so a plug is rebuilt only when it really moves. */
+export function tokenStep(rate: number): number {
+  if (!(rate > 0)) return 0;
+  return Math.round(Math.pow(10, Math.round(Math.log10(rate) * 2) / 2));
+}
+
 lookFeeds.register("live", (look, entity, world, view) => {
   const state = live.shown;
   if (!state || !view.show.has("live")) return look;
-  if (OWN_GAUGE.drum(look.shape)) {
+  const shape = look.shape;
+  const w = live.window;
+  const threshold = state.error_threshold ?? 0.01;
+  const params = { ...look.params };
+  let changed = false;
+  const set = (name: string, value: number | string | boolean | null) => {
+    if (value == null || params[name] === value) return;
+    params[name] = value;
+    changed = true;
+  };
+  if (OWN_GAUGE.level.has(shape)) {
     let level: number | null = null;
     for (const member of [entity.id, ...world.descendants(entity.id)]) {
       const l = state.entities[member]?.level;
       if (l != null) level = Math.max(level ?? 0, l);
     }
-    if (level == null) return look;
-    return { ...look, params: { ...look.params, monitored: true, fill: levelStep(level) } };
+    // A table drawn as one stick of its store shows no tank of its own: the store's carrier has it.
+    if (level != null && !params.stick) {
+      set("monitored", true);
+      set("fill", levelStep(level));
+    }
   }
-  if (OWN_GAUGE.rate.has(look.shape)) {
-    const n = rolled(world, state, entity.id, live.window);
-    if (!n) return look;
-    return { ...look, params: { ...look.params, rate: rateStep(n.rate) } };
+  const n = rolled(world, state, entity.id, w);
+  if (n) {
+    if (OWN_GAUGE.rate.has(shape)) set("rate", rateStep(n.rate));
+    if (OWN_GAUGE.runs.has(shape)) set("pulse_rate", rateStep(n.rate));
+    if (OWN_GAUGE.dispatch.has(shape)) set("speed", Math.min(5, rateStep(n.rate)));
   }
-  return look;
+  // A chip with no gauge of its own shows its health while it fails: the stripe shortens and turns
+  // yellow, then red, as more of its calls fail. A chip that is fine is left as drawn.
+  if (OWN_GAUGE.health.has(shape) && params.fill === 1 && n && n.count > 0 && n.errors > threshold) set("fill", healthStep(n.errors));
+  if (OWN_GAUGE.lanes.has(shape)) set("activity", laneActivity(world, state, entity.id, Math.max(1, Math.round(Number(params.lanes ?? 1))), w, threshold));
+  if (OWN_GAUGE.ports.has(shape)) {
+    set("activity", portActivity(state, entity.id, Math.max(1, Math.min(8, Math.round(Number(params.endpoints || 1)))), w, threshold));
+    const tokens = tokenRate(state, entity.id, w);
+    if (tokens != null) set("tokens", tokenStep(tokens));
+  }
+  if (OWN_GAUGE.chips.has(shape)) {
+    set("activity", params.stick ? stickActivity(state, entity.id, w, threshold) : chipActivity(world, state, entity.id, w, threshold, Math.max(1, Math.round(Number(params.tables ?? 1)))));
+    const pool = state.entities[entity.id]?.pool;
+    if (pool && pool[1] > 0) set("pool", levelStep(pool[0] / pool[1]));
+  }
+  return changed ? { ...look, params } : look;
 });
 
 layers.register("live", {

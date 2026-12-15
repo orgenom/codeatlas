@@ -40,7 +40,7 @@ export interface Covers {
 
 export const NO_COVERS: Covers = { top: 0, right: 0, bottom: 0, left: 0 };
 
-/** Chris's picks, round 12: straight on to the long side, 50 degrees up, 7% margin. */
+/** The review picks, round 12: straight on to the long side, 50 degrees up, 7% margin. */
 export const DEFAULT_FIT: FitStyle = { turn: "long", tilt: 50, margin: 0.07, avoidCovers: true };
 
 /** Steepest tilt the camera rigs accept (they stop just short of straight down). */

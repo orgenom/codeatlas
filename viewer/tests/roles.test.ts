@@ -133,7 +133,7 @@ describe("live traffic moves the parts, calmly", () => {
   });
 });
 
-describe("the factory draws the same roles with its own twins (Chris's factory picks)", () => {
+describe("the factory draws the same roles with its own twins (the review's factory picks)", () => {
   it("maps each role to its factory part, and a plain module to a finished machine", async () => {
     const { compose } = await import("../src/view/compose");
     const { initialState } = await import("../src/view/state");

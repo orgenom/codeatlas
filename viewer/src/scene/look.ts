@@ -4,7 +4,7 @@
 // first value of each is how the map was drawn before that round (`TODAY`), so
 // the page can show today beside every option and the scene draws exactly as
 // it did while a knob holds its today value. `SUGGESTED` is the set the page
-// proposes; `PICKED` is what Chris chose, which the map draws with (`PICKED_BY_LAYOUT`
+// proposes; `PICKED` is what the review chose, which the map draws with (`PICKED_BY_LAYOUT`
 // where a layout differs, `lite` without a graphics card).
 //
 // `LOOK` is the live object everything reads: the scene's lights, renderer and
@@ -83,7 +83,7 @@ export const SUGGESTED: Look = {
   ui: "glass",
 };
 
-/** What Chris picked on the combined tuner page (2026-12-15), for every layout. */
+/** What was picked on the combined tuner page (2026-12-15), for every layout. */
 export const PICKED: Look = {
   light: "room",
   tone: "neutral",
@@ -98,7 +98,7 @@ export const PICKED: Look = {
   ui: "glass",
 };
 
-/** Where a layout's picks differ from `PICKED`. None today: Chris asked for the outline in circuit as well. */
+/** Where a layout's picks differ from `PICKED`. None today: the review asked for the outline in circuit as well. */
 export const PICKED_BY_LAYOUT: Record<string, Partial<Look>> = {};
 
 /**
