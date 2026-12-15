@@ -135,11 +135,12 @@ function teamLines(world: World, entity: string | null, only?: string): string[]
   const known = teams(world);
   if (only) {
     const team = known.get(only);
-    return [[team?.name ?? only, team?.contact].filter(Boolean).join(", ")];
+    const name = team?.name ?? only;
+    return [[name, team?.contact && team.contact !== name ? team.contact : null].filter(Boolean).join(", ")];
   }
   const node = entity ? world.entities.get(entity) : undefined;
   if (!node) return [];
-  return ownersOf(node, world).map((o) => `${o.team.name}${o.share < 1 ? ` (${Math.round(o.share * 100)}%)` : ""}${o.team.contact ? `, ${o.team.contact}` : ""}`);
+  return ownersOf(node, world).map((o) => `${o.team.name}${o.share < 1 ? ` (${Math.round(o.share * 100)}%)` : ""}${o.team.contact && o.team.contact !== o.team.name ? `, ${o.team.contact}` : ""}`);
 }
 
 const statusWords = (status: string | null | undefined) => {

@@ -228,7 +228,7 @@ Every panel, card, button, tab and label reads a small set of **UI tokens**, dec
 | `--ui-shadow` | `:root` | The shadow under cards, panels and menus | soft dark shadow |
 | `--ui-ink`, `--ui-muted` | `#app` | Text, quiet text | the theme's `ink`, `muted` |
 | `--ui-panel`, `--ui-border` | `#app` | A surface's fill and edge | the theme's panel colours |
-| `--ui-accent`, `--ui-accent-ink` | `#app` | Focus, the picked thing, links, filled buttons; text on the accent | the theme's `accent-1`; the background |
+| `--ui-accent`, `--ui-accent-ink` | `#app` | Focus, the picked thing, links, filled buttons; text on the accent | the theme's `accent-1`; the background (white in the light theme, for 4.5:1) |
 | `--ui-bg` | `#app` | Behind surfaces | the theme's background |
 
 The colour tokens are set on `#app` because their defaults follow the atlas's theme, which the app writes there; write `html.ui-page-theme #app { ... }` in the page's sheet so it wins. A sheet may restyle anything else too (the viewer is a separate document inside a frame, so declare any web fonts in it again); prefix such rules with `html.ui-page-theme` so they outrank the viewer's own, and keep them few, since class names can change between versions. The scene itself (shapes, prints on boards, the backdrop) never reads the UI tokens.

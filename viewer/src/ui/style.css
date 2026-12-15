@@ -232,6 +232,9 @@ select {
    leaving either to the system is how dark text ends up on a dark list. */
 [data-theme="dark"] { color-scheme: dark; }
 [data-theme="light"] { color-scheme: light; }
+/* The light accent is too dark for the page colour on it (4.35:1); white reads at 4.75:1. `:where` keeps
+   this as weak as `#app`, so a page's own sheet (`?ui=`) still wins. */
+#app:where([data-theme="light"]) { --ui-accent-ink: #ffffff; }
 select option,
 select optgroup {
   background-color: var(--ui-bg);

@@ -269,6 +269,14 @@ def test_ask_answers_from_the_tiny_atlas() -> None:
     assert not answer(doc, "Where does a new spaceship go?").found
 
 
+def test_ask_names_a_team_once_when_its_contact_is_its_name() -> None:
+    doc = _tiny()
+    for team in doc["teams"]:
+        if team["id"] == "notify":
+            team["contact"] = team["name"]
+    assert answer(doc, "Who owns the mailer?").ask == ["Notifications"]
+
+
 def test_ask_and_where_commands(capsys: pytest.CaptureFixture[str]) -> None:
     atlas = str(TINY / "tiny.atlas.json")
     assert main(["ask", atlas, "who", "owns", "the", "mailer"]) == 0

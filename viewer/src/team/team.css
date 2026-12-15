@@ -80,4 +80,4 @@
 /* The first ask: six broad roles and a way past it (UI study, round 13). */
 .role-short { grid-template-columns: repeat(2, minmax(180px, 1fr)); max-width: 440px; }
 .role-skip { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; max-width: 440px; }
-.role-skip .primary { background: var(--ui-accent); color: #0a0e17; border: 0; border-radius: calc(6px * var(--ui-round)); padding: 7px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+.role-skip .primary { background: var(--ui-accent); color: var(--ui-accent-ink); border: 0; border-radius: calc(6px * var(--ui-round)); padding: 7px 14px; font: inherit; font-weight: 600; cursor: pointer; }
