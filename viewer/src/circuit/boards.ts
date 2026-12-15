@@ -116,6 +116,46 @@ function slab(w: number, t: number, d: number, material: THREE.Material, y: numb
 /** How big one repeat of the pour pattern is on a board, in scene units. */
 const POUR_REPEAT = 2.4;
 
+/** Silkscreen white: the title block's frame and print. */
+export const SILK = "#e8edf6";
+
+/** A rectangle in board-local units. */
+export interface Area { x0: number; x1: number; z0: number; z1: number }
+
+/**
+ * Where a board's title block sits, in board-local units: the bottom right corner inside the padding strip,
+ * clear of the mounting hole, or (`at` "top", when cutting the board took that corner away) on the top
+ * strip just after the corner the name keeps. Null when the board is too small to carry one.
+ */
+export function titleBlock(w: number, d: number, pad: number, at: "corner" | "top" = "corner"): Area | null {
+  const inset = Math.min(0.42, Math.min(w, d) * 0.12);
+  const tw = Math.min(3.4, w * 0.45);
+  const td = pad * 0.8;
+  if (tw < 1.2 || td < 0.3) return null;
+  if (at === "top") {
+    const x0 = -w / 2 + Math.min(w, 5) + 0.2;
+    if (x0 + tw > w / 2 - inset - 0.3) return null;
+    return { x0, x1: x0 + tw, z0: -d / 2 + 0.1, z1: -d / 2 + 0.1 + td };
+  }
+  const x1 = w / 2 - inset - 0.3;
+  const z1 = d / 2 - 0.1;
+  return { x0: x1 - tw, x1, z0: z1 - td, z1 };
+}
+
+/** The title block a board's params ask for, where it lands, or null: none asked for, too small, or cut away. */
+export function titleOf(p: Params, w: number, d: number): Area | null {
+  if (!flag(p, "title")) return null;
+  const tb = titleBlock(w, d, num(p, "padding", 0.7), str(p, "titleAt", "corner") === "top" ? "top" : "corner");
+  if (!tb) return null;
+  const kept = unpackRects(str(p, "cut", ""));
+  const [x, z] = [(tb.x0 + tb.x1) / 2, (tb.z0 + tb.z1) / 2];
+  // A cut is in board-local units too (circuit/index.ts packs it relative to the board's centre).
+  return !kept.length || kept.some((r) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1) ? tb : null;
+}
+
+/** Pitch of the gold edge fingers, one per link that leaves the board. */
+export const FINGER = { w: 0.42, d: 0.16, pitch: 0.28, max: 12 };
+
 export const board: EnclosureShape = {
   category: "enclosure",
   build(p, ctx) {
@@ -175,6 +215,33 @@ export const board: EnclosureShape = {
         out.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.05, 6), lit("#8d939e", opacity)), x, top + 0.025, z));
         if (post > 0.02) out.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, post, 6), lit("#b08a3c", opacity)), x, -h / 2 + post / 2, z));
       }
+    }
+    // Title block (Chris's board pick B): a silkscreen frame in the bottom right corner, split in two rows; the
+    // name and the facts are printed into it by circuit/marking.ts.
+    const tb = titleOf(p, w, d);
+    if (tb) {
+      const y = top + 0.003;
+      const [cx, cz, tw, td] = [(tb.x0 + tb.x1) / 2, (tb.z0 + tb.z1) / 2, tb.x1 - tb.x0, tb.z1 - tb.z0];
+      const bar = 0.025;
+      out.add(new THREE.Mesh(boxes([
+        [tw, 0.004, bar, cx, y, tb.z0], [tw, 0.004, bar, cx, y, tb.z1],
+        [bar, 0.004, td, tb.x0, y, cz], [bar, 0.004, td, tb.x1, y, cz],
+        [tw, 0.004, bar * 0.8, cx, y, tb.z0 + td * 0.5],
+      ]), lit(SILK, opacity)));
+    }
+    // Edge fingers: one gold finger per link that leaves the board, along the middle of its right edge, as on a card
+    // that plugs into a slot.
+    // A cut board puts them on the right edge of what it keeps (`fingersAt`: x of that edge, z of its middle, how many fit).
+    const [fx, fz, room] = str(p, "fingersAt", "").split(",").map(Number);
+    const fingers = Math.min(FINGER.max, Math.max(0, Math.round(num(p, "fingers", 0))), Number.isFinite(room) ? room! : FINGER.max);
+    if (fingers) {
+      const pads: Box[] = [];
+      const x = (Number.isFinite(fx) ? fx! : w / 2) - FINGER.w / 2 - 0.03;
+      for (let i = 0; i < fingers; i++) {
+        const z = (Number.isFinite(fz) ? fz! : 0) + (i - (fingers - 1) / 2) * FINGER.pitch;
+        if (has(x, z)) pads.push([FINGER.w, 0.02, FINGER.d, x, top + 0.01, z]);
+      }
+      if (pads.length) out.add(new THREE.Mesh(boxes(pads), lit(GOLD, opacity)));
     }
     return out;
   },

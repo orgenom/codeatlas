@@ -35,6 +35,7 @@ import type { Frame } from "../view/compose";
 import { nearestVisible } from "../view/visible";
 import type { CallRow, Delta } from "./model";
 import { MOTION } from "../story/motion";
+import { land } from "./beats";
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 BOX.userData.shared = true;
@@ -362,6 +363,8 @@ export class Beads implements SceneOverlay {
         for (const next of call.below) next.t0 = Math.max(now, call.land + next.delay);
         call.below = [];
         if (call.seat) this.busy.set(call.seat, (this.busy.get(call.seat) ?? 0) + 1);
+        // The part it landed on beats with it (live/beats.ts).
+        if (call.seat && call.path) land(call.seat, now, call.failed);
         if (call.path && !("drop" in call.path) && this.flashes.length < MOST_FLASHES) this.flashes.push({ call, at: call.land, red: call.failed });
       }
       if (!call.replying) {

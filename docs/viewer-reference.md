@@ -244,6 +244,24 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | `chassis` | enclosure | no, drawn by a skin |  |
 | `shield` | enclosure | no, drawn by a skin |  |
 | `trace` | connector | no, drawn by a skin |  |
+| `role-pogo` | node | no, drawn by a skin |  |
+| `role-jtag` | node | no, drawn by a skin |  |
+| `role-dip` | node | no, drawn by a skin |  |
+| `role-oled` | node | no, drawn by a skin |  |
+| `role-opto` | node | no, drawn by a skin |  |
+| `role-passives` | node | no, drawn by a skin |  |
+| `role-relay` | node | no, drawn by a skin |  |
+| `role-bargraph` | node | no, drawn by a skin |  |
+| `role-socketed` | node | no, drawn by a skin |  |
+| `role-sealed` | node | no, drawn by a skin |  |
+| `role-shieldcan` | node | no, drawn by a skin |  |
+| `role-heatsink` | node | no, drawn by a skin |  |
+| `role-ghost` | node | no, drawn by a skin |  |
+| `role-polished` | node | no, drawn by a skin |  |
+| `role-trigger` | node | no, drawn by a skin |  |
+| `role-secure` | node | no, drawn by a skin |  |
+| `role-potted` | node | no, drawn by a skin |  |
+| `role-tainted` | node | no, drawn by a skin |  |
 
 ## Describers
 

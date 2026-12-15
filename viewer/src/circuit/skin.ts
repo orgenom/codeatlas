@@ -28,7 +28,7 @@ import { packMini } from "../shapes/mini";
 import { SMALL } from "./small";
 import { bundleScale } from "../view/edges";
 import { lanesFor, TRACE } from "./trace";
-import { roleLook } from "./role";
+import { entryLook, roleLook } from "./role";
 
 const NODE: Record<string, { shape: string; extra?: Record<string, boolean> }> = {
   block: { shape: "chip" },
@@ -126,6 +126,14 @@ function storiesOf(entity: EntityNode, world: World): number {
   return count;
 }
 
+/** Links with one end on this board and the other off it: one edge finger each (circuit/boards.ts). */
+function linksOut(entity: EntityNode, world: World): number {
+  const inside = new Set([entity.id, ...world.descendants(entity.id)]);
+  let n = 0;
+  for (const rel of world.relationships) if (inside.has(rel.from) !== inside.has(rel.to)) n++;
+  return n;
+}
+
 function mountOf(entity: EntityNode): string | null {
   if (entity.raw.kind === "interface") return "in";
   if (entity.raw.kind === "external_service") return "out";
@@ -142,7 +150,7 @@ export const circuitSkin: Skin = {
       ? { shape: "chassis", requested: null, params: { color: world.theme.dark ? "#1a2029" : "#aeb7c6", opacity: 1, label, padding: 1.5, thickness: 0.12 } }
       : board
         ? // A planned board fills its rectangle (`whole`): it is not cut to fit (circuit/cut.ts).
-          { shape: "board", requested: null, params: { color: maskFor(entity, world), opacity: 1, label, padding: SMALL.boardPad, thickness: 0.55, ...(planOf(treeOf(world)) ? { whole: true } : {}) } }
+          { shape: "board", requested: null, params: { color: maskFor(entity, world), opacity: 1, label, padding: SMALL.boardPad, thickness: 0.55, ...(planOf(treeOf(world)) ? { whole: true } : SMALL.titleBlock ? { title: true, fingers: linksOut(entity, world) } : {}) } }
         : planOf(treeOf(world))
           ? { shape: "zone", requested: null, params: { color: world.theme.tokens.ink ?? "#ffffff", opacity: 1, label, padding: SMALL.zonePad, thickness: 0.02 } }
           : // On a small board a zone is a copper pour in its area's colour, with its name printed in its corner (circuit/marking.ts): no pin.
@@ -228,6 +236,9 @@ export const circuitSkin: Skin = {
       // What it is for, how sensitive, generated or bought in, how hot (circuit/role.ts).
       const role = roleLook(entity, world, params);
       if (role) return { shape: role.shape, requested: look.requested, params: role.params, expanded };
+    } else if (shape === "led" && SMALL.roles) {
+      const entry = entryLook(entity, params);
+      return { shape: entry.shape, requested: look.requested, params: entry.params, expanded };
     }
     return { shape, requested: look.requested, params, expanded };
   },

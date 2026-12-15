@@ -30,6 +30,17 @@ export const ROLES: Record<string, string> = {
 };
 /** Sensitivity tags drawn on the part, and the part that draws them (Chris's pick: C, the shield can). */
 export const SENSITIVE = { tags: ["secret", "payment", "pii", "public-api"], part: "role-shieldcan" };
+/**
+ * How work comes in, to the entry part that shows it (Chris's pick: B, part by trigger). The keys are the
+ * survey's trigger kinds (`attrs.trigger` on the entry point), plus a few words a tag may use instead:
+ * a person starts it (push button), it is always on and serves requests (rocker switch), or something
+ * wakes it (sensor dome).
+ */
+export const TRIGGERS: Record<string, "person" | "always" | "event"> = {
+  person: "person", pipeline: "person", cli: "person", script: "person", manual: "person",
+  request: "always", lifecycle: "always", server: "always", daemon: "always", http: "always", grpc: "always", api: "always",
+  timer: "event", event: "event", data: "event", cron: "event", schedule: "event", consumer: "event", queue: "event", webhook: "event",
+};
 /** A part hotter than this share of the hottest on the map wears a heatsink. */
 export const HOT_FROM = 0.5;
 
@@ -79,7 +90,7 @@ export function roleLook(entity: EntityNode, world: World, params: Look["params"
   const children = entity.children.length;
   const sens = tags.filter((t) => SENSITIVE.tags.includes(t));
   if (sens.length) return { shape: SENSITIVE.part, params: { ...params, sens: sens.join(",") } };
-  if (entity.raw.origin === "generated") return { shape: "role-ghost", params: { ...params, surface: "solid" } };
+  if (entity.raw.origin === "generated" || tags.includes("role:generated")) return { shape: "role-ghost", params: { ...params, surface: "solid" } };
   if (entity.raw.origin === "vendored") {
     const version = (entity.raw as { attrs?: Record<string, unknown> }).attrs?.version;
     return { shape: "role-socketed", params: { ...params, opacity: 1, name: entity.raw.name, ...(version != null ? { version: String(version) } : {}) } };
@@ -105,4 +116,20 @@ export function roleLook(entity: EntityNode, world: World, params: Look["params"
   // Still a chip (so its name is printed on it), finished, with a date code when one is known.
   const date = dated(entity);
   return { shape: "chip", params: { ...params, polish: true, ...(date ?? {}) } };
+}
+
+/** The way work comes into an entry point: its `attrs.trigger`, else the first tag that says, else a person. */
+export function triggerOf(entity: EntityNode): "person" | "always" | "event" {
+  const attr = (entity.raw as { attrs?: Record<string, unknown> }).attrs?.trigger;
+  if (typeof attr === "string" && TRIGGERS[attr.toLowerCase()]) return TRIGGERS[attr.toLowerCase()]!;
+  for (const tag of tagsOf(entity)) {
+    const word = tag.startsWith("trigger:") ? tag.slice(8) : tag;
+    if (TRIGGERS[word]) return TRIGGERS[word]!;
+  }
+  return "person";
+}
+
+/** An entry point drawn as an LED becomes the part for how work comes in; it flashes once per run as the LED did. */
+export function entryLook(entity: EntityNode, params: Look["params"]): { shape: string; params: Look["params"] } {
+  return { shape: "role-trigger", params: { ...params, trigger: triggerOf(entity), rate: Number(params.pulse_rate ?? 0) } };
 }

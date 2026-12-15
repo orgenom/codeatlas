@@ -5,6 +5,7 @@
 // (circuit/skin.ts `roleOf`). Every visible piece maps to a fact; the comment
 // above each builder says which. A part whose fact is unknown stands still
 // and dark rather than guess.
+import type { LiveBeat } from "../live/beats";
 import * as THREE from "three";
 import { at, group, halo } from "../shapes/kit";
 import { num, str, type BuildContext, type NodeShape, type Params } from "../shapes/types";
@@ -38,7 +39,35 @@ const setOpacity = (m: THREE.Mesh, v: number) => ((m.material as THREE.MeshBasic
 export interface Motion { rate: number; schedule?: boolean; beat?(phase: number, live: boolean): void; spin?(angle: number): void; level?(v: number): void }
 export function moves(out: THREE.Object3D, m: Motion): void {
   out.userData.motion = m;
-  if (m.rate > 0) out.userData.tick = (t: number) => { m.beat?.((t * m.rate) % 1, false); m.spin?.(-t * m.rate * Math.PI * 2); };
+  // Live traffic drives it when calls land on it (live/beats.ts, calm: at most three beats a second); else it idles at its
+  // recorded rate, or stands still. A part on a schedule (a timer) keeps its schedule whatever the traffic.
+  let angle = 0;
+  let before = 0;
+  let wasLive = false;
+  const tick = (t: number, live?: LiveBeat | null) => {
+    const dt = Math.max(0, Math.min(0.25, t - before));
+    before = t;
+    if (live && !m.schedule) {
+      wasLive = true;
+      m.level?.(live.level);
+      if (m.spin) m.spin((angle -= dt * (0.15 + live.rate * 0.35) * Math.PI * 2));
+      m.beat?.(live.steady ? 0.1 : live.phase, true);
+      return;
+    }
+    if (wasLive && m.rate <= 0) {
+      // Traffic stopped: back to standing still and dark.
+      wasLive = false;
+      m.beat?.(0.999, false);
+      m.level?.(0);
+    }
+    if (m.rate > 0) {
+      m.beat?.((t * m.rate) % 1, false);
+      m.spin?.(-t * m.rate * Math.PI * 2);
+    }
+  };
+  // With no rate of its own it moves only with live traffic, so it does not keep the scene drawing on its own.
+  // `busy` holds the scene drawing until it has settled back after the traffic.
+  out.userData.tick = Object.assign(tick, { liveOnly: m.rate <= 0 && !m.schedule, busy: () => wasLive });
 }
 /** A lit face: unshaded so it reads as glowing. */
 const glow = (ctx: BuildContext, color: string, opacity = 1) => ctx.finish("solid", color, opacity, 1);
