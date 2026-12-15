@@ -38,7 +38,7 @@ describe("what a module is for picks its part", () => {
     expect(look("r/tests").shape).toBe("role-pogo");
   });
   it("sensitive comes first, then generated, then bought in", () => {
-    expect(look("r/keys").shape).toBe("role-shieldcan");
+    expect(look("r/keys").shape).toBe("role-secure");
     expect(look("r/keys").params.sens).toBe("secret");
     expect(look("r/gen").shape).toBe("role-ghost");
     expect(look("r/lib")).toMatchObject({ shape: "role-socketed", params: { version: "1.2.0" } });
@@ -54,7 +54,7 @@ describe("what a module is for picks its part", () => {
   });
   it("every role part is registered and builds", () => {
     const build = buildContext(ctx.theme, "ground");
-    for (const name of ["oled", "pogo", "jtag", "dip", "opto", "passives", "relay", "bargraph", "socketed", "shieldcan", "heatsink", "ghost", "trigger"]) {
+    for (const name of ["oled", "pogo", "jtag", "dip", "opto", "passives", "relay", "bargraph", "socketed", "shieldcan", "secure", "heatsink", "ghost", "trigger"]) {
       const shape = shapes.get(`role-${name}`) as NodeShape;
       expect(shape, name).toBeTruthy();
       expect(shape.build({ color: "#3388ff", n: 3 }, build).children.length, name).toBeGreaterThan(0);
