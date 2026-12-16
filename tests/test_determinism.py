@@ -212,3 +212,119 @@ def test_repeat_matches_parts_by_their_files_not_their_ids() -> None:
 def test_repeat_of_one_atlas_against_itself_is_perfect() -> None:
     report = compare_many([("a", _written()), ("b", _written())])
     assert report.score == pytest.approx(1.0)
+
+
+# ------------------------------------------------- fixes from the first measured runs
+
+
+def test_a_written_fragment_overrules_the_scaffold_without_a_clash() -> None:
+    from codeatlas.explore import merge_fragments
+
+    scaffold = {"entities": [{"id": "s/zone-1", "kind": "cluster", "name": "Zone 1 (around x)"}]}
+    mine = {"entities": [{"id": "s/zone-1", "name": "Ordering", "summary": "Takes orders."}]}
+    doc, clashes = merge_fragments([("05-s.scaffold.json", scaffold), ("10-s.entities.json", mine)])
+    assert clashes == []
+    assert doc["entities"][0]["name"] == "Ordering"
+    # Between two written fragments a different value is still a clash.
+    _, clashes = merge_fragments([("10-a.json", scaffold), ("20-b.json", mine)])
+    assert clashes
+
+
+def test_config_hosts_need_an_address_and_skip_locks_and_fixtures(tmp_path: Path) -> None:
+    code = _project(tmp_path / "code")
+    (code / "src/worker/config.yaml").write_text(
+        "# api: http://api:8080 is the old one\n"
+        "type: api\n"
+        "owner: someone@api.example\n"
+        "target: api:8080\n",
+        encoding="utf-8",
+    )
+    (code / "src/web/package-lock.json").write_text('{"x": "http://api:8080"}\n', encoding="utf-8")
+    (code / "src/web/fixtures").mkdir()
+    (code / "src/web/fixtures/rec.yaml").write_text("url: http://db:5432\n", encoding="utf-8")
+    work = tmp_path / "w"
+    assert main(["init", str(work), "--root", f"shop={code}", "--no-sim"]) == 0
+    assert main(["survey", str(work)]) == 0
+    sc = build_scaffold(Workspace.load(work), "shop")
+    hosts = [
+        (r["from"], r["to"], r["evidence"][0]["path"], r["evidence"][0]["lines"][0])
+        for r in sc.relationships
+        if r["x-prov"]["relationship"]["source"] == "rule:config-host"
+    ]
+    assert hosts == [("shop/src/worker", "shop/src/api", "src/worker/config.yaml", 4)]
+
+
+def test_more_groups_than_regions_merge_without_losing_one() -> None:
+    from codeatlas.explore.scaffold import MAX_REGIONS, Scaffold, _regions
+
+    sc = Scaffold("s")
+    n = (MAX_REGIONS + 3) * 2
+    sc.entities = [{"id": f"s/p{i:02}", "kind": "package", "name": f"p{i}", "parent": "s"}
+                   for i in range(n)]  # fmt: skip
+    # Pairs that call each other and nothing else: one group per pair, too many groups.
+    sc.relationships = [
+        {"kind": "calls", "from": f"s/p{i:02}", "to": f"s/p{i + 1:02}"} for i in range(0, n, 2)
+    ]
+    _regions(sc, "s")
+    placed = [m for members in sc.regions.values() for m in members]
+    assert len(sc.regions) <= MAX_REGIONS
+    assert sorted(placed) == sorted(e["id"] for e in sc.entities if e["kind"] == "package")
+
+
+def test_code_named_after_a_product_keeps_its_kind() -> None:
+    doc = {
+        "sources": [{"id": "s", "kind": "dir"}],
+        "entities": [
+            {"id": "s", "kind": "repository", "name": "s"},
+            {"id": "s/producer", "kind": "module", "name": "kafka", "parent": "s",
+             "source": [{"source": "s", "path": "src/checkout/kafka"}]},
+            {"id": "s/pkg", "kind": "package", "name": "Kafka client", "parent": "s",
+             "source": [{"source": "s", "path": "src/checkout/kafka"}]},
+        ],
+    }  # fmt: skip
+    out = apply_canonical(doc)
+    assert sorted(e["kind"] for e in out["entities"]) == ["module", "package", "repository"]
+
+
+def test_notes_written_under_the_canonical_id_join_the_entity() -> None:
+    doc = {
+        "sources": [{"id": "s", "kind": "dir"}],
+        "entities": [
+            {"id": "s", "kind": "repository", "name": "s"},
+            {"id": "s/llm", "kind": "external_service", "name": "OpenAI", "parent": "s",
+             "origin": "external", "attrs": {"provider": "openai"}},
+            {"id": "s/openai", "notes": [{"aspect": "why", "text": "The assistant's model."}]},
+        ],
+    }  # fmt: skip
+    out = apply_canonical(doc)
+    ids = sorted(e["id"] for e in out["entities"])
+    assert ids == ["s", "s/openai"]
+    openai = next(e for e in out["entities"] if e["id"] == "s/openai")
+    assert openai["kind"] == "external_service" and openai["notes"]
+
+
+def test_a_flow_from_a_module_inside_a_start_traces_it() -> None:
+    report = {"parts": [], "regions": {}, "landmarks": [], "starts": [{"at": "s/api"}]}
+    doc = {
+        "entities": [
+            {"id": "s", "kind": "repository"},
+            {"id": "s/api", "kind": "package", "parent": "s"},
+            {"id": "s/api/main", "kind": "module", "parent": "s/api"},
+        ],
+        "flows": [{"id": "f", "steps": [{"at": "s/api/main"}, {"at": "s/api"}]}],
+    }
+    _, unexplained, counts = compare_to_scaffold(doc, report)
+    assert counts["traced"] == 1 and not unexplained
+
+
+def test_repeat_lifts_links_and_starts_to_top_level_parts() -> None:
+    a = _written()
+    b = _written()
+    # b draws the same call from a module inside checkout instead of checkout itself.
+    b["entities"].append({"id": "s/orders-zone/checkout-svc/main", "kind": "module",
+                          "name": "main", "parent": "s/orders-zone/checkout-svc",
+                          "source": [{"source": "s", "path": "src/checkout/main.go"}]})  # fmt: skip
+    b["relationships"][0]["from"] = "s/orders-zone/checkout-svc/main"
+    report = compare_many([("a", a), ("b", b)])
+    assert report.dims["links"] < 1.0
+    assert report.dims["part_links"] == 1.0

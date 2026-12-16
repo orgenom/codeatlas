@@ -45,8 +45,8 @@ from pathlib import Path
 from typing import Any
 
 DIMENSIONS = (
-    "parts", "ids", "kinds", "roles", "nesting", "regions", "links", "link_kinds", "flows",
-    "landmarks",
+    "parts", "ids", "kinds", "roles", "nesting", "regions", "links", "part_links",
+    "link_kinds", "flows", "part_flows", "landmarks",
 )  # fmt: skip
 #: Short plain-language meaning of each dimension, for the text report.
 MEANING = {
@@ -56,9 +56,11 @@ MEANING = {
     "roles": "same role tag",
     "nesting": "same container",
     "regions": "same region grouping",
-    "links": "same links",
+    "links": "same links, end to end",
+    "part_links": "same links between top-level parts",
     "link_kinds": "same link kinds",
     "flows": "same flow starts",
+    "part_flows": "flows start in the same top-level part",
     "landmarks": "same landmarks",
 }
 REGION_KINDS = frozenset({"cluster"})
@@ -181,6 +183,14 @@ class _View:
             if self.kind(anc) not in REGION_KINDS:
                 return anc
         return None
+
+    def top_part(self, eid: str) -> str:
+        """The outermost part holding ``eid`` (itself when it sits right under a region)."""
+        top = eid
+        for anc in self.ancestors(eid):
+            if self.is_part(anc):
+                top = anc
+        return top
 
     def region(self, eid: str) -> str | None:
         """The outermost region a part sits in (its top-level working region)."""
@@ -405,6 +415,31 @@ def compare_pair(
         + [f"only in {label_b}: {f} -> {t}" for f, t in set(links_b) - set(links_a)]
     )
 
+    # The same links and flow starts once both sides are lifted to their top-level parts:
+    # what is left when two runs only drew a link from a different file of the same part.
+    def lifted(view: _View, keys: Any, to_a: dict[str, str]) -> set[Any]:
+        def up(eid: str) -> str:
+            raw = eid[1:] if eid.startswith("?") else eid
+            if raw not in view.entities:
+                return eid
+            top = view.top_part(raw)
+            return to_a.get(top, "?" + top)
+
+        if isinstance(keys, dict):
+            return {(up(rev_a(view, f)), up(rev_a(view, t))) for f, t in keys}
+        return {up(rev_a(view, k)) for k in keys}
+
+    def rev_a(view: _View, eid: str) -> str:
+        """Back from the a-space id a pair was written in to ``view``'s own id."""
+        if view is va or not eid or eid.startswith("?"):
+            return eid
+        return pairs.get(eid, eid)
+
+    self_a = {i: i for i in va.entities}
+    pl_a = {(f, t) for f, t in lifted(va, links_a, self_a) if f != t}
+    pl_b = {(f, t) for f, t in lifted(vb, links_b, back) if f != t}
+    dims["part_links"] = _jaccard(pl_a, pl_b)
+
     def starts(doc: dict[str, Any], to_a: dict[str, str]) -> set[str]:
         out = set()
         for flow in doc.get("flows") or []:
@@ -416,6 +451,7 @@ def compare_pair(
 
     starts_a, starts_b = starts(a, {i: i for i in va.entities}), starts(b, back)
     dims["flows"] = _jaccard(starts_a, starts_b)
+    dims["part_flows"] = _jaccard(lifted(va, starts_a, self_a), lifted(vb, starts_b, back))
     diffs["flows"] = sorted(
         [f"only in {label_a}: {s}" for s in starts_a - starts_b]
         + [f"only in {label_b}: {s}" for s in starts_b - starts_a]

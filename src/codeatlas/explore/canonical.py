@@ -158,8 +158,10 @@ def _product(entity: dict[str, Any]) -> tuple[str, Product] | None:
     engine = str(attrs.get("engine") or "").lower()
     if engine in PRODUCTS:
         return engine, PRODUCTS[engine]
+    if entity.get("kind") == "module":
+        return None  # code that talks to a product (``checkout/kafka``) is not the product
     found = anchor(entity)
-    if found:
+    if found and found[1].count("/") <= 1:  # ``kafka`` or ``src/kafka``, not ``src/checkout/kafka``
         last = found[1].rsplit("/", 1)[-1].lower()
         if last in PRODUCTS:
             return last, PRODUCTS[last]
@@ -244,7 +246,8 @@ def _tier(entity: dict[str, Any]) -> str:
 def _rank(entity: dict[str, Any]) -> tuple[int, str]:
     order = ["package", "module", "datastore", "interface", "artifact", "table"]
     kind = str(entity.get("kind") or "")
-    return (order.index(kind) if kind in order else len(order), slug(str(entity.get("name") or "")))
+    at = order.index(kind) if kind in order else len(order) + (0 if kind else 1)
+    return (at, slug(str(entity.get("name") or "")))
 
 
 def canonical_ids(
@@ -437,6 +440,40 @@ def canonical_order(doc: dict[str, Any], previous: dict[str, Any] | None = None)
             group["members"] = _sorted_unique(group["members"])
 
 
+def _fold_stubs(doc: dict[str, Any], renames: dict[str, str]) -> None:
+    """Fold an entity written only as notes under a canonical id into the one that gets it.
+
+    A later fragment may add notes to ``shop/openai`` after seeing it in an assembled
+    atlas, while the entity itself was written as ``shop/llm``. Without this the two
+    would be two entities (the stub as ``shop/openai-x``).
+    """
+    entities = doc.get("entities", [])
+    by_id = {e.get("id"): e for e in entities if isinstance(e, dict)}
+    stubs = {eid for eid, e in by_id.items() if isinstance(eid, str) and not e.get("kind")}
+    owner = {new: old for old, new in renames.items() if old not in stubs}
+    folded: set[str] = set()
+    for stub in sorted(stubs):
+        target = owner.get(stub)
+        if target is None or target not in by_id:
+            continue
+        into = by_id[target]
+        for key, value in by_id[stub].items():
+            if key == "id":
+                continue
+            if isinstance(value, list) and isinstance(into.get(key), list):
+                into[key] = into[key] + [v for v in value if v not in into[key]]
+            elif isinstance(value, dict) and isinstance(into.get(key), dict):
+                into[key] = {**value, **into[key]}
+            else:
+                into.setdefault(key, value)
+        folded.add(stub)
+        renames.pop(stub, None)
+    if folded:
+        doc["entities"] = [
+            e for e in entities if not (isinstance(e, dict) and e.get("id") in folded)
+        ]
+
+
 def apply_canonical(
     doc: dict[str, Any],
     *,
@@ -452,6 +489,7 @@ def apply_canonical(
     if not ids:
         return doc
     renames = canonical_ids(doc, report, keep)
+    _fold_stubs(doc, renames)
     if report is not None:
         report.renamed.update(renames)
     doc = apply_renames(doc, renames) if renames else doc

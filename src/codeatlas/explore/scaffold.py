@@ -77,6 +77,20 @@ EDGES = (
 )
 
 
+def _not_config(path: str) -> bool:
+    """Lock files, fixtures and recorded traffic name hosts that nothing calls."""
+    low = path.lower()
+    base = low.rsplit("/", 1)[-1]
+    return (
+        "lock" in base.split(".")[0].split("-")
+        or base.endswith((".lock.json", ".lock"))
+        or bool(
+            re.search(r"(^|/)(fixtures?|cassettes?|vcr_cassettes|testdata|__snapshots__)/", low)
+        )
+        or _is_test(low)
+    )
+
+
 def _is_test(path: str, name: str = "") -> bool:
     return any(_TEST.search(bit) for bit in path.lower().split("/")) or bool(
         _TEST.search(name.lower())
@@ -489,6 +503,17 @@ def build_scaffold(work: Workspace, source: str) -> Scaffold:
         found = re.search(re.escape(var) + r"""["']?\s*[=:]\s*["']?([^"'\s#]+)""", text)
         return found.group(1) if found else ""
 
+    def service_above(path: str, line: int) -> str | None:
+        """The compose service whose block holds ``line``: the nearest key at service depth."""
+        written_value("", path, 0)  # reads the file into file_lines
+        for text in reversed(file_lines.get(path, [])[: max(line - 1, 0)]):
+            found = re.match(r"^ {2}([A-Za-z0-9_.-]+):\s*$", text)
+            if found:
+                return found.group(1)
+            if re.match(r"^\S", text):
+                return None
+        return None
+
     def address_target(var: str, path: str = "", line: int = 0) -> str | None:
         value = env.get(var) or (written_value(var, path, line) if path else "")
         value = _expand(value, env) if value else ""
@@ -510,7 +535,10 @@ def build_scaffold(work: Workspace, source: str) -> Scaffold:
             continue
         owner = next((s for s in services if s.path == path and s.line <= line <= s.end), None)
         if owner is not None:
-            src = home.get(owner.name)
+            # A file can extend a service another file defines: the key the line sits under
+            # names the service, whatever the survey listed before it.
+            under = service_above(path, line)
+            src = home.get(under if under in home else owner.name)
             rule = "rule:compose-address"
         else:
             holders = [p for p in parts if path.startswith(p + "/")]
@@ -550,12 +578,16 @@ def build_scaffold(work: Workspace, source: str) -> Scaffold:
             add(a, b, "depends_on", "rule:codegen", str(dep.get("path")), int(dep.get("line") or 0))
     # Configuration that names another service's host (``http://jaeger:16686``).
     if root is not None and names:
+        alts = "|".join(sorted((re.escape(n) for n in names), key=len, reverse=True))
+        # A host is written as an address: ``http://jaeger``, ``jaeger:4317``. A bare word
+        # (``"type": "jaeger"``, ``service_name="cart"``, ``x@email.com``) is not one.
         host_re = re.compile(
-            r"(?:://|\b)(" + "|".join(sorted((re.escape(n) for n in names), key=len, reverse=True))
-            + r")(?::\d{2,5}\b|[/\"'])", re.I,
-        )  # fmt: skip
+            rf"(?<![\w@.-])(?:[a-z][a-z0-9+.-]*://)?({alts})(?=:\d{{2,5}}\b)"
+            rf"|://({alts})(?=[/\"'\s]|$)",
+            re.I,
+        )
         for rel in files:
-            if not rel.lower().endswith(CONFIG_SUFFIXES):
+            if not rel.lower().endswith(CONFIG_SUFFIXES) or _not_config(rel):
                 continue
             a = holder(rel)
             if a is None:
@@ -565,8 +597,10 @@ def build_scaffold(work: Workspace, source: str) -> Scaffold:
             except OSError:
                 continue
             for number, line in enumerate(text.splitlines(), start=1):
+                if line.lstrip().startswith(("#", "//", ";")):
+                    continue
                 for match in host_re.finditer(line):
-                    b = home.get(names[match.group(1).lower()])
+                    b = home.get(names[(match.group(1) or match.group(2)).lower()])
                     if b:
                         add(a, b, "calls", "rule:config-host", rel, number)
     for entity in out.entities:
@@ -668,7 +702,8 @@ def _regions(out: Scaffold, source: str) -> None:
         groups.append(alone)  # parts nothing links to: one region, for the model to sort out
     while len(groups) > MAX_REGIONS:
         groups.sort(key=lambda g: (len(g), g[0]))
-        groups[1] = sorted(groups[1] + groups.pop(0))
+        smallest = groups.pop(0)
+        groups[0] = sorted(groups[0] + smallest)
     groups.sort(key=lambda g: (-len(g), g[0]))
     # A store only one working region uses goes inside it.
     region_of = {m: i for i, g in enumerate(groups) for m in g}
@@ -789,7 +824,7 @@ def compare_to_scaffold(
     """What a finished atlas changed from the scaffold: ``(explained, unexplained, counts)``.
 
     A change is explained when a note on the entity, its region or the repository
-    mentions the part's id (any aspect; ``decision`` is the usual one).
+    mentions the part's id (any aspect; ``why`` is the usual one).
     """
     entities = {e["id"]: e for e in doc.get("entities", []) if isinstance(e, dict) and e.get("id")}
     said: dict[str, str] = {}
@@ -838,9 +873,20 @@ def compare_to_scaffold(
         for f in doc.get("flows", []) or []
         if f.get("steps")
     }
+
+    # A flow that starts at a module inside the part traces the part's start too.
+    def holders(eid: str) -> set[str]:
+        out = {eid}
+        parent = entities.get(eid, {}).get("parent")
+        while isinstance(parent, str) and parent in entities and parent not in out:
+            out.add(parent)
+            parent = entities[parent].get("parent")
+        return out
+
+    flows_within = set().union(*(holders(at) for at in flows_from)) if flows_from else set()
     for at in sorted(x for x in starts if x):
         counts["starts"] += 1
-        if at in flows_from:
+        if at in flows_within:
             counts["traced"] += 1
         else:
             line = f"no flow starts at {at}"

@@ -20,11 +20,11 @@ It writes `fragments/05-<id>.scaffold.json` from the survey and prints what it m
 
 Your part in this phase:
 
-1. **Name every working region.** Repeat its id in your fragment with a `name` that says its job in two or three words (`Ordering`, `Storefront`, `Telemetry`), never a folder name, and a one-sentence `summary`. Keep the edge regions' names.
+1. **Name every working region.** Repeat its id in your own fragment with a `name` that says its job in two or three words (`Ordering`, `Storefront`, `Telemetry`), never a folder name, and a one-sentence `summary`. Your value replaces the scaffold's placeholder. Keep the edge regions' names.
 2. **Write each part's** `summary`, `tech` and one `role:*` tag, as for any entity (rules below).
 3. **Add what is finer**: modules, interfaces and inner packages under the scaffold's parts, and outside services the code calls that compose does not run.
 
-To overrule the scaffold (drop a part, move it to another region, change its kind), edit `05-<id>.scaffold.json` itself, then add a `decision` note to the repository entity that names the part's id and says why. `check` lists every change from the scaffold under its `scaffold` gate, and the ones with no such note. A change with no reason is the first thing that makes two runs differ.
+To overrule the scaffold, write the new value in your own fragment: any plain value you write (a `kind`, a `parent`, a `name`) replaces the scaffold's instead of clashing with it. To drop a part or a link, delete it from `05-<id>.scaffold.json`. Either way, add a `why` note to the repository entity that names the part's id and says why. `check` lists every change from the scaffold under its `scaffold` gate, and the ones with no such note. A change with no reason is the first thing that makes two runs differ.
 
 ### Regions
 
@@ -49,7 +49,7 @@ Work from the survey's build units and folder table, then open code to confirm.
 
 ## Rules
 
-- **Ids**: write the scaffold's ids for its parts. For your own entities write any readable id: `assemble` renames it to one made from its path (`<id>/<folder>`, a store by its engine, an interface by its protocol) and every reference follows, so two runs give the same id to the same thing.
+- **Ids**: write the scaffold's ids for its parts. For your own entities write any readable id: `assemble` renames it to one made from its path (`<id>/<folder>`, a store by its engine, an interface by its protocol) and every reference follows, so two runs give the same id to the same thing. In later fragments keep using the ids you wrote: the renamed ids exist only in the assembled atlas (`assemble` prints each rename).
 - **Every entity has** `id`, `kind`, `name`, `parent`, a one-sentence `summary`, `tech`, and `source`.
 - **`source` is what the entity accounts for**: a folder, a file or a glob, relative to the source root. Coverage is measured from it, so between them the entities should account for every file that is not ignored. A folder reference covers everything beneath it.
 - **Things with no files of their own** (an interface, a built artifact, a datastore): cite the lines that define them, such as the port in a compose file, the route table, the build step. A `source` with `lines` is a citation: it does not make the file theirs, so the code around those lines still needs its own entity. An `external_service` and an `actor` need no `source`.
