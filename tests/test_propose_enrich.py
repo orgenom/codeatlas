@@ -175,7 +175,11 @@ def test_proposed_entities_and_links_have_the_atlas_shape(tmp_path: Path) -> Non
     (code / "pyproject.toml").write_text(
         '[project]\ndependencies = ["openai"]\n', encoding="utf-8"
     )
-    (code / "settings.env").write_text("DATABASE_URL=postgresql://db/app\n", encoding="utf-8")
+    (code / "docker-compose.yml").write_text(
+        "services:\n  app:\n    environment:\n"
+        "      DATABASE_URL: postgresql://db/app\n      EVENTS_URL: kafka://events:9092\n",
+        encoding="utf-8",
+    )
     (code / "app" / "models.py").write_text("CREATE TABLE users (id INT);\n", encoding="utf-8")
     (code / "schema.sql").write_text("CREATE TABLE orders (id INT);\n", encoding="utf-8")
     work = tmp_path / "work"
@@ -186,9 +190,12 @@ def test_proposed_entities_and_links_have_the_atlas_shape(tmp_path: Path) -> Non
     )
     bundle = propose_workspace(Workspace.load(work))
     kinds = {e["kind"] for e in bundle["entities"]}
-    assert {"table", "external_service"} & kinds, kinds
+    assert {"table", "external_service", "datastore"} <= kinds, kinds
     for entity in bundle["entities"]:
         assert "evidence" not in entity, entity
+    # The schema has no broker kind: a queue is a datastore whose role tag says so.
+    queue = next(e for e in bundle["entities"] if e["name"] == "kafka")
+    assert queue["kind"] == "datastore" and "role:queue" in queue["tags"], queue
     doc = {
         "atlas_version": "0.2.0",
         "meta": {"title": "t"},
@@ -198,6 +205,11 @@ def test_proposed_entities_and_links_have_the_atlas_shape(tmp_path: Path) -> Non
     }
     _, found = _structure(doc)
     assert [d for d in found if d.code == "E100"] == []
+    from importlib.resources import files
+
+    kinds = json.loads(files("codeatlas.packs.core").joinpath("kinds.json").read_text("utf-8"))
+    known = set(kinds["entity_kinds"])
+    assert {e["kind"] for e in bundle["entities"]} <= known
 
 
 def test_a_role_comes_from_the_things_own_words_not_its_parents() -> None:

@@ -19,7 +19,8 @@ import "./xray";
 import { applyLens, lensesOf, mountTeam } from "./team";
 import "./layout/strategies";
 import { clearPins, emptySidecar, LAYOUTS_VERSION, pinCount, pinsFor, readSidecar, savedLayout, setPin, type Sidecar } from "./layout/sidecar";
-import { strategies } from "./layout/types";
+import { getChosenAspect, strategies } from "./layout/types";
+import { SMALL } from "./circuit/small";
 import { cameras } from "./scene/cameras";
 import { SceneView, type Pick as Ref } from "./scene/SceneView";
 import { shapes } from "./shapes";
@@ -203,6 +204,8 @@ export class App {
     const size = `${count(atlas.entities.length, "part")}, ${count(atlas.relationships?.length ?? 0, "link")}`;
     await loading.step("Building the model", 0.4, size);
     const world = new World(this.lookContext(withOverrides(themes.getOr(state.theme, "dark"), atlas.theme?.tokens as Record<string, unknown>)));
+    // The board shape saved beside the atlas holds as if the atlas pinned it, until a re-run writes it in (`keepAspect`).
+    if (atlas.layout?.aspect == null && this.sidecar.aspect != null) atlas.layout = { ...atlas.layout, aspect: this.sidecar.aspect };
     world.addDoc(atlas, { url: file.url });
     // Numbers that go stale faster than the atlas (git history) live in a file beside it.
     // One that does not fit its schema is left out, and the problems say why.
@@ -441,7 +444,21 @@ export class App {
   }
 
   private composeFrame(world: World, state: ViewState): Frame {
-    return compose(world, state, this.composeOptions(world, state));
+    const frame = compose(world, state, this.composeOptions(world, state));
+    this.keepAspect(world);
+    return frame;
+  }
+
+  /**
+   * When the band guard had to step away from the default board shape to keep the map readable, save the shape it
+   * stepped to beside the atlas, so the next visit and the next re-run (`layout.aspect`) draw the same board.
+   */
+  private keepAspect(world: World): void {
+    if (world.docs[0]?.atlas.layout?.aspect != null || this.files.length !== 1) return;
+    const aspect = getChosenAspect(world);
+    if (aspect == null || aspect === SMALL.aspect || aspect === this.sidecar.aspect) return;
+    this.sidecar.aspect = aspect;
+    this.saveSidecar();
   }
 
   /** Hand the scene a frame at once: what every press does. */

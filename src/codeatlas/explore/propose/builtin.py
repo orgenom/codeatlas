@@ -257,13 +257,13 @@ def propose_stores(ctx: ProposeContext) -> None:
                 if eng in known_engines:
                     continue
                 fam = engine_family(eng)
-                kind = "broker" if fam == "queue" else "datastore"
+                # A queue is a datastore too (the schema has no broker kind): its role tag says which.
                 cand = {
                     "id": f"{source_id}/{eng}",
-                    "kind": kind,
+                    "kind": "datastore",
                     "name": eng,
                     "attrs": {"engine": eng, **({"family": fam} if fam else {})},
-                    "tags": ["role:queue" if kind == "broker" else "role:storage"],
+                    "tags": ["role:queue" if fam == "queue" else "role:storage"],
                     "source": [{"source": source_id, "path": rel}],
                 }
                 set_prov(cand, "entity", "propose", f"rule:dsn:{rel}")

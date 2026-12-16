@@ -176,7 +176,9 @@ def assemble(
         except (OSError, ValueError):
             old_doc = None
         if old_doc is not None:
-            doc, report = carry_forward(old_doc, doc, keep_ids=keep_ids)
+            doc, report = carry_forward(
+                old_doc, doc, keep_ids=keep_ids, previous=workspace.previous
+            )
             if report.proposed_renames and not keep_ids:
                 (workspace.path / "renames.proposed.json").write_text(
                     json.dumps({"rename": report.proposed_renames}, indent=2) + "\n",

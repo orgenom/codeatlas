@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LAYOUTS_VERSION, savedLayout } from "../src/layout/sidecar";
+import { LAYOUTS_VERSION, readSidecar, savedLayout } from "../src/layout/sidecar";
 
 describe("the layout a sidecar asks for", () => {
   it("reads an old factory as the old default, not a choice", () => {
@@ -20,5 +20,13 @@ describe("the layout a sidecar asks for", () => {
     expect(savedLayout(undefined)).toBeNull();
     expect(savedLayout({ theme: "dark" })).toBeNull();
     expect(savedLayout({ strategy: 3 })).toBeNull();
+  });
+});
+
+describe("the board shape saved beside the atlas", () => {
+  it("reads a sensible aspect and drops a strange one", () => {
+    expect(readSidecar({ aspect: 2 }).aspect).toBe(2);
+    expect(readSidecar({ aspect: "wide" }).aspect).toBeUndefined();
+    expect(readSidecar({ aspect: 40 }).aspect).toBeUndefined();
   });
 });

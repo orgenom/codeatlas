@@ -155,3 +155,22 @@ def test_assemble_assigns_archetypes_without_overwriting_arrangement(tmp_path: P
     root = next(e for e in doc["entities"] if e["id"] == "app")
     assert root["layout"]["arrangement"] == "row"
     assert root["layout"]["archetype"] == "block"
+
+
+def test_a_rerun_carries_the_board_aspect_the_viewer_saved_beside_the_atlas(tmp_path: Path) -> None:
+    previous = tmp_path / "shop.atlas.json"
+    previous.write_text("{}", encoding="utf-8")
+    (tmp_path / "shop.layout.json").write_text(
+        json.dumps({"layout_version": 1, "positions": {}, "aspect": 2.0}), encoding="utf-8"
+    )
+    old: dict[str, Any] = {"entities": []}
+    new: dict[str, Any] = {"entities": []}
+    carried, report = carry_forward(old, new, previous=previous)
+    assert carried["layout"]["aspect"] == 2.0
+    assert "layout.aspect" in report.carried_fields
+    # The atlas's own aspect wins over the sidecar's, and a broken sidecar is ignored.
+    carried, _ = carry_forward({"layout": {"aspect": 1.3}, "entities": []}, new, previous=previous)
+    assert carried["layout"]["aspect"] == 1.3
+    (tmp_path / "shop.layout.json").write_text('{"aspect": "wide"}', encoding="utf-8")
+    carried, _ = carry_forward(old, new, previous=previous)
+    assert "aspect" not in (carried.get("layout") or {})
