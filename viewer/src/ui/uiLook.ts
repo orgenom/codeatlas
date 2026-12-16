@@ -63,7 +63,8 @@ export const SUGGESTED: UiLook = {
 };
 
 /** What ships: the suggestions, until picked on the tuner. */
-export const PICKED: UiLook = { ...SUGGESTED };
+/** Chris's picks on the smart tuner (2026-12-16). */
+export const PICKED: UiLook = { ...SUGGESTED, type: "standard", why: "fold", key: "swatch", cards: "chips", dim: "glass", bar: "slim" };
 
 export const UI: UiLook = { ...PICKED };
 knobs.register("ui", UI as unknown as Record<string, unknown>);
