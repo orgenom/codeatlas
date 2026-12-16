@@ -1,0 +1,1122 @@
+{
+ "title": "CodeAtlas smart tuner (round 22)",
+ "viewport": [
+  1280,
+  720
+ ],
+ "atlases": {
+  "otel": "../../../examples/otel-demo/otel-demo.atlas.json",
+  "showcase": "../../../src/codeatlas/showcase/codeatlas.atlas.json",
+  "tiny": "../../../examples/tiny/tiny.atlas.json",
+  "lab": "atlases/lab.atlas.json",
+  "flab": "atlases/family-lab.atlas.json",
+  "system": "atlases/system.atlas.json"
+ },
+ "situations": [
+  {
+   "id": "lab-c",
+   "atlas": "lab",
+   "layout": "circuit",
+   "label": "Hero lab (one of each hero), Circuit",
+   "tune": {
+    "heroes": {
+     "mode": "all"
+    },
+    "families": {
+     "twoLevel": false
+    }
+   },
+   "only": true
+  },
+  {
+   "id": "lab-c-near",
+   "atlas": "lab",
+   "layout": "circuit",
+   "label": "Hero lab, Circuit, close on the hero",
+   "tune": {
+    "heroes": {
+     "mode": "all"
+    },
+    "families": {
+     "twoLevel": false
+    }
+   },
+   "rowFocus": true,
+   "room": 1.8,
+   "only": true
+  },
+  {
+   "id": "lab-f",
+   "atlas": "lab",
+   "layout": "factory",
+   "label": "Hero lab (one of each hero), Factory",
+   "tune": {
+    "heroes": {
+     "mode": "all"
+    },
+    "families": {
+     "twoLevel": false
+    }
+   },
+   "only": true
+  },
+  {
+   "id": "lab-f-near",
+   "atlas": "lab",
+   "layout": "factory",
+   "label": "Hero lab, Factory, close on the hero",
+   "tune": {
+    "heroes": {
+     "mode": "all"
+    },
+    "families": {
+     "twoLevel": false
+    }
+   },
+   "rowFocus": true,
+   "room": 1.8,
+   "only": true
+  },
+  {
+   "id": "flab-c",
+   "atlas": "flab",
+   "layout": "circuit",
+   "label": "Piece lab (one of each piece), Circuit",
+   "only": true
+  },
+  {
+   "id": "flab-c-near",
+   "atlas": "flab",
+   "layout": "circuit",
+   "label": "Piece lab, Circuit, close on that piece",
+   "tune": {
+    "families": {
+     "nearPx": 9999
+    }
+   },
+   "rowFocus": true,
+   "room": 1.8,
+   "only": true
+  },
+  {
+   "id": "flab-f",
+   "atlas": "flab",
+   "layout": "factory",
+   "label": "Piece lab (one of each piece), Factory",
+   "only": true
+  },
+  {
+   "id": "flab-f-near",
+   "atlas": "flab",
+   "layout": "factory",
+   "label": "Piece lab, Factory, close on that piece",
+   "tune": {
+    "families": {
+     "nearPx": 9999
+    }
+   },
+   "rowFocus": true,
+   "room": 1.8,
+   "only": true
+  },
+  {
+   "id": "otel-hero-c",
+   "atlas": "otel",
+   "layout": "circuit",
+   "label": "OTel demo, Circuit, close on that hero",
+   "tune": {
+    "heroes": {
+     "mode": "all"
+    },
+    "families": {
+     "twoLevel": false
+    }
+   },
+   "rowFocus": true,
+   "room": 2.2,
+   "only": true
+  },
+  {
+   "id": "otel-hero-f",
+   "atlas": "otel",
+   "layout": "factory",
+   "label": "OTel demo, Factory, close on that hero",
+   "tune": {
+    "heroes": {
+     "mode": "all"
+    },
+    "families": {
+     "twoLevel": false
+    }
+   },
+   "rowFocus": true,
+   "room": 2.2,
+   "only": true
+  },
+  {
+   "id": "otel-c-near",
+   "atlas": "otel",
+   "layout": "circuit",
+   "label": "OTel demo, Circuit, close on that piece",
+   "tune": {
+    "families": {
+     "nearPx": 9999
+    }
+   },
+   "rowFocus": true,
+   "room": 1.8,
+   "only": true
+  },
+  {
+   "id": "show-c-near",
+   "atlas": "showcase",
+   "layout": "circuit",
+   "label": "Showcase, Circuit, close on that piece",
+   "tune": {
+    "families": {
+     "nearPx": 9999
+    }
+   },
+   "rowFocus": true,
+   "room": 1.8,
+   "only": true
+  },
+  {
+   "id": "otel-f-near",
+   "atlas": "otel",
+   "layout": "factory",
+   "label": "OTel demo, Factory, close on that piece",
+   "tune": {
+    "families": {
+     "nearPx": 9999
+    }
+   },
+   "rowFocus": true,
+   "room": 1.8,
+   "only": true
+  },
+  {
+   "id": "show-f-near",
+   "atlas": "showcase",
+   "layout": "factory",
+   "label": "Showcase, Factory, close on that piece",
+   "tune": {
+    "families": {
+     "nearPx": 9999
+    }
+   },
+   "rowFocus": true,
+   "room": 1.8,
+   "only": true
+  },
+  {
+   "id": "otel-c",
+   "atlas": "otel",
+   "layout": "circuit",
+   "label": "OTel demo, Circuit, as it opens"
+  },
+  {
+   "id": "otel-c2",
+   "atlas": "otel",
+   "layout": "circuit",
+   "level": 2,
+   "label": "OTel demo, Circuit, one level deeper"
+  },
+  {
+   "id": "otel-agent",
+   "atlas": "otel",
+   "layout": "circuit",
+   "label": "OTel demo, Circuit, closer look around the AI agent",
+   "focus": {
+    "ids": [
+     "shop/ai/agent"
+    ],
+    "room": 2.2
+   }
+  },
+  {
+   "id": "otel-chip",
+   "atlas": "otel",
+   "layout": "circuit",
+   "label": "OTel demo, Circuit, closer look around the telemetry board",
+   "focus": {
+    "ids": [
+     "shop/telemetry"
+    ],
+    "room": 1.8
+   }
+  },
+  {
+   "id": "otel-f",
+   "atlas": "otel",
+   "layout": "factory",
+   "label": "OTel demo, Factory, as it opens"
+  },
+  {
+   "id": "otel-f2",
+   "atlas": "otel",
+   "layout": "factory",
+   "level": 2,
+   "label": "OTel demo, Factory, one level deeper"
+  },
+  {
+   "id": "otel-f-agent",
+   "atlas": "otel",
+   "layout": "factory",
+   "label": "OTel demo, Factory, closer look around the AI agent",
+   "focus": {
+    "ids": [
+     "shop/ai/agent"
+    ],
+    "room": 2.2
+   }
+  },
+  {
+   "id": "show-c",
+   "atlas": "showcase",
+   "layout": "circuit",
+   "label": "Showcase, Circuit"
+  },
+  {
+   "id": "show-f",
+   "atlas": "showcase",
+   "layout": "factory",
+   "label": "Showcase, Factory"
+  },
+  {
+   "id": "tiny-c",
+   "atlas": "tiny",
+   "layout": "circuit",
+   "label": "Tiny, Circuit"
+  },
+  {
+   "id": "tiny-f",
+   "atlas": "tiny",
+   "layout": "factory",
+   "label": "Tiny, Factory"
+  },
+  {
+   "id": "otel-phone",
+   "atlas": "otel",
+   "layout": "circuit",
+   "viewport": [
+    390,
+    844
+   ],
+   "label": "OTel demo on a phone",
+   "only": true
+  },
+  {
+   "id": "otel-ui",
+   "atlas": "otel",
+   "layout": "circuit",
+   "label": "OTel demo, the app around the map",
+   "uiOnly": true
+  },
+  {
+   "id": "show-lamps",
+   "label": "Showcase, Circuit, closer look at a part with states",
+   "layout": "circuit",
+   "atlas": "showcase",
+   "focus": {
+    "ids": [
+     "codeatlas/py/live/adapters"
+    ],
+    "room": 2.2
+   },
+   "level": 3
+  },
+  {
+   "id": "system-c",
+   "atlas": "system",
+   "layout": "circuit",
+   "label": "Four repositories on one system, Circuit",
+   "only": true
+  }
+ ],
+ "sections": [
+  {
+   "id": "heroes",
+   "label": "Hero designs (5+ each)",
+   "about": "Every hero design, drawn on a lab atlas with one of each hero and on OTel, in Circuit and Factory, from afar and close up. Heroes are forced on here so each design shows.",
+   "rows": [
+    {
+     "id": "heroes.agentStyle",
+     "focus": {
+      "circuit": [
+       "role-agent"
+      ],
+      "factory": [
+       "frole-agent"
+      ]
+     },
+     "sits": [
+      "lab-c",
+      "lab-c-near",
+      "lab-f",
+      "lab-f-near",
+      "otel-hero-c",
+      "otel-hero-f"
+     ]
+    },
+    {
+     "id": "heroes.modelStyle",
+     "focus": {
+      "circuit": [
+       "role-model"
+      ],
+      "factory": [
+       "frole-model"
+      ]
+     },
+     "sits": [
+      "lab-c",
+      "lab-c-near",
+      "lab-f",
+      "lab-f-near",
+      "otel-hero-c",
+      "otel-hero-f"
+     ]
+    },
+    {
+     "id": "heroes.botStyle",
+     "focus": {
+      "circuit": [
+       "role-bot"
+      ],
+      "factory": [
+       "frole-bot"
+      ]
+     },
+     "sits": [
+      "lab-c",
+      "lab-c-near",
+      "lab-f",
+      "lab-f-near",
+      "otel-hero-c",
+      "otel-hero-f"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "marks",
+   "label": "Notes, levers and lamps on a part",
+   "about": "Where note tiles, decision levers and state lamps sit, so they stop hiding a part from the front. Drawn near the AI agent on OTel (Chris's screenshot) and on the showcase, where parts have states.",
+   "rows": [
+    {
+     "id": "part-marks.notes",
+     "sits": [
+      "otel-hero-c",
+      "otel-hero-f",
+      "show-lamps",
+      "otel-c"
+     ],
+     "focus": {
+      "circuit": [
+       "role-agent"
+      ],
+      "factory": [
+       "frole-agent"
+      ]
+     }
+    },
+    {
+     "id": "part-marks.levers",
+     "sits": [
+      "otel-hero-c",
+      "otel-hero-f",
+      "show-lamps",
+      "otel-c"
+     ],
+     "focus": {
+      "circuit": [
+       "role-agent"
+      ],
+      "factory": [
+       "frole-agent"
+      ]
+     }
+    },
+    {
+     "id": "part-marks.lamps",
+     "sits": [
+      "otel-hero-c",
+      "otel-hero-f",
+      "show-lamps",
+      "otel-c"
+     ],
+     "focus": {
+      "circuit": [
+       "role-agent"
+      ],
+      "factory": [
+       "frole-agent"
+      ]
+     }
+    },
+    {
+     "id": "part-marks.near",
+     "sits": [
+      "otel-hero-c",
+      "otel-hero-f",
+      "show-lamps",
+      "otel-c"
+     ],
+     "values": [
+      0.25,
+      0.5,
+      1
+     ],
+     "focus": {
+      "circuit": [
+       "role-agent"
+      ],
+      "factory": [
+       "frole-agent"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "heroes",
+   "label": "Hero designs (5+ each)",
+   "about": "Every hero design, drawn on a lab atlas with one of each hero and on OTel, in Circuit and Factory, from afar and close up. Heroes are forced on here so each design shows.",
+   "rows": [
+    {
+     "id": "heroes.queueStyle",
+     "focus": {
+      "circuit": [
+       "role-queue"
+      ],
+      "factory": [
+       "frole-queue"
+      ]
+     },
+     "sits": [
+      "lab-c",
+      "lab-c-near",
+      "lab-f",
+      "lab-f-near",
+      "otel-hero-c",
+      "otel-hero-f"
+     ]
+    },
+    {
+     "id": "heroes.gatewayStyle",
+     "focus": {
+      "circuit": [
+       "role-gateway"
+      ],
+      "factory": [
+       "frole-gateway"
+      ]
+     },
+     "sits": [
+      "lab-c",
+      "lab-c-near",
+      "lab-f",
+      "lab-f-near",
+      "otel-hero-c",
+      "otel-hero-f"
+     ]
+    },
+    {
+     "id": "heroes.pluginStyle",
+     "focus": {
+      "circuit": [
+       "role-plugin"
+      ],
+      "factory": [
+       "frole-plugin"
+      ]
+     },
+     "sits": [
+      "lab-c",
+      "lab-c-near",
+      "lab-f",
+      "lab-f-near",
+      "otel-hero-c",
+      "otel-hero-f"
+     ]
+    },
+    {
+     "id": "heroes.authStyle",
+     "focus": {
+      "circuit": [
+       "role-auth"
+      ],
+      "factory": [
+       "frole-auth"
+      ]
+     },
+     "sits": [
+      "lab-c",
+      "lab-c-near",
+      "lab-f",
+      "lab-f-near",
+      "otel-hero-c",
+      "otel-hero-f"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fam-c",
+   "label": "Circuit piece designs (5+ each)",
+   "about": "The family stand-ins every part draws as from afar in Circuit: chips, memory, headers, jacks, people, the bus. At Fit and close up.",
+   "rows": [
+    {
+     "id": "families.chipStyle",
+     "layouts": [
+      "circuit"
+     ],
+     "focus": {
+      "circuit": [
+       "chip"
+      ]
+     },
+     "sits": [
+      "flab-c",
+      "flab-c-near",
+      "otel-c",
+      "otel-c2",
+      "show-c",
+      "tiny-c",
+      "otel-c-near",
+      "show-c-near"
+     ]
+    },
+    {
+     "id": "families.memoryStyle",
+     "layouts": [
+      "circuit"
+     ],
+     "focus": {
+      "circuit": [
+       "memory"
+      ]
+     },
+     "sits": [
+      "flab-c",
+      "flab-c-near",
+      "otel-c",
+      "otel-c2",
+      "show-c",
+      "tiny-c",
+      "otel-c-near",
+      "show-c-near"
+     ]
+    },
+    {
+     "id": "families.headerStyle",
+     "layouts": [
+      "circuit"
+     ],
+     "focus": {
+      "circuit": [
+       "header"
+      ]
+     },
+     "sits": [
+      "flab-c",
+      "flab-c-near",
+      "otel-c",
+      "otel-c2",
+      "show-c",
+      "tiny-c",
+      "otel-c-near",
+      "show-c-near"
+     ]
+    },
+    {
+     "id": "families.jackStyle",
+     "layouts": [
+      "circuit"
+     ],
+     "focus": {
+      "circuit": [
+       "jack"
+      ]
+     },
+     "sits": [
+      "flab-c",
+      "flab-c-near",
+      "otel-c",
+      "otel-c2",
+      "show-c",
+      "tiny-c",
+      "otel-c-near",
+      "show-c-near"
+     ]
+    },
+    {
+     "id": "families.standeeStyle",
+     "layouts": [
+      "circuit"
+     ],
+     "focus": {
+      "circuit": [
+       "standee"
+      ]
+     },
+     "sits": [
+      "flab-c",
+      "flab-c-near",
+      "otel-c",
+      "otel-c2",
+      "show-c",
+      "tiny-c",
+      "otel-c-near",
+      "show-c-near"
+     ]
+    },
+    {
+     "id": "families.railStyle",
+     "layouts": [
+      "circuit"
+     ],
+     "focus": {
+      "circuit": [
+       "rail"
+      ]
+     },
+     "sits": [
+      "flab-c",
+      "flab-c-near",
+      "otel-c",
+      "otel-c2",
+      "show-c",
+      "tiny-c",
+      "otel-c-near",
+      "show-c-near"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fam-f",
+   "label": "Factory piece designs (5+ each)",
+   "about": "The same for Factory: machines, racks, gatehouses, trucks, workers, the main line.",
+   "rows": [
+    {
+     "id": "families.machineStyle",
+     "layouts": [
+      "factory"
+     ],
+     "focus": {
+      "factory": [
+       "machine"
+      ]
+     },
+     "sits": [
+      "flab-f",
+      "flab-f-near",
+      "otel-f",
+      "otel-f2",
+      "show-f",
+      "tiny-f",
+      "otel-f-near",
+      "show-f-near"
+     ]
+    },
+    {
+     "id": "families.racksStyle",
+     "layouts": [
+      "factory"
+     ],
+     "focus": {
+      "factory": [
+       "racks"
+      ]
+     },
+     "sits": [
+      "flab-f",
+      "flab-f-near",
+      "otel-f",
+      "otel-f2",
+      "show-f",
+      "tiny-f",
+      "otel-f-near",
+      "show-f-near"
+     ]
+    },
+    {
+     "id": "families.gatehouseStyle",
+     "layouts": [
+      "factory"
+     ],
+     "focus": {
+      "factory": [
+       "gatehouse"
+      ]
+     },
+     "sits": [
+      "flab-f",
+      "flab-f-near",
+      "otel-f",
+      "otel-f2",
+      "show-f",
+      "tiny-f",
+      "otel-f-near",
+      "show-f-near"
+     ]
+    },
+    {
+     "id": "families.truckStyle",
+     "layouts": [
+      "factory"
+     ],
+     "focus": {
+      "factory": [
+       "truck"
+      ]
+     },
+     "sits": [
+      "flab-f",
+      "flab-f-near",
+      "otel-f",
+      "otel-f2",
+      "show-f",
+      "tiny-f",
+      "otel-f-near",
+      "show-f-near"
+     ]
+    },
+    {
+     "id": "families.workerStyle",
+     "layouts": [
+      "factory"
+     ],
+     "focus": {
+      "factory": [
+       "worker"
+      ]
+     },
+     "sits": [
+      "flab-f",
+      "flab-f-near",
+      "otel-f",
+      "otel-f2",
+      "show-f",
+      "tiny-f",
+      "otel-f-near",
+      "show-f-near"
+     ]
+    },
+    {
+     "id": "families.mainStyle",
+     "layouts": [
+      "factory"
+     ],
+     "focus": {
+      "factory": [
+       "main"
+      ]
+     },
+     "sits": [
+      "flab-f",
+      "flab-f-near",
+      "otel-f",
+      "otel-f2",
+      "show-f",
+      "tiny-f",
+      "otel-f-near",
+      "show-f-near"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "new",
+   "label": "New in the 0.4.1 rework",
+   "about": "Built by the fix pass after round 22. Shipped values shown; nothing is final until you pick.",
+   "rows": [
+    {
+     "id": "families.twoLevel"
+    },
+    {
+     "id": "families.zoomIn",
+     "values": [
+      1.2,
+      1.6,
+      2,
+      2.5,
+      3.2
+     ]
+    },
+    {
+     "id": "families.nearPx",
+     "values": [
+      20,
+      28,
+      36,
+      48,
+      64
+     ]
+    },
+    {
+     "id": "families.patternsNear"
+    },
+    {
+     "id": "families.levelBy"
+    },
+    {
+     "id": "circuit-small.sides"
+    },
+    {
+     "id": "circuit-small.hints"
+    },
+    {
+     "id": "circuit-chassis.side",
+     "values": [
+      0,
+      1,
+      2,
+      3.5,
+      5
+     ],
+     "extra": [
+      "system-c"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ui",
+   "label": "The app around the map (UI rework, not merged yet)",
+   "about": "From the UI thread's branch. Each is shown in the state it affects: a part selected, a tray open or a viewpoint on.",
+   "rows": [
+    {
+     "id": "look.ui",
+     "setup": "select",
+     "screen": true,
+     "sits": [
+      "otel-ui"
+     ]
+    },
+    {
+     "id": "ui.type",
+     "setup": "select",
+     "screen": true,
+     "sits": [
+      "otel-ui"
+     ]
+    },
+    {
+     "id": "ui.why",
+     "setup": "select",
+     "screen": true,
+     "clip": ".panel-head",
+     "sits": [
+      "otel-ui"
+     ]
+    },
+    {
+     "id": "ui.key",
+     "setup": "tray:look,open:details.shape-key",
+     "screen": true,
+     "clip": ".tray",
+     "sits": [
+      "otel-ui"
+     ]
+    },
+    {
+     "id": "ui.cards",
+     "setup": "tray:role",
+     "screen": true,
+     "clip": ".tray",
+     "sits": [
+      "otel-ui"
+     ]
+    },
+    {
+     "id": "ui.unavailable",
+     "setup": "tray:role",
+     "screen": true,
+     "clip": ".tray",
+     "sits": [
+      "otel-ui"
+     ]
+    },
+    {
+     "id": "ui.dim",
+     "setup": "lens:designer",
+     "screen": true,
+     "sits": [
+      "otel-ui"
+     ]
+    },
+    {
+     "id": "ui.bar",
+     "screen": true,
+     "clip": ".bar",
+     "sits": [
+      "otel-ui"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "open",
+   "label": "Open calls from round 22",
+   "about": "You said \"need to see\" on these. Nothing ships differently until you pick.",
+   "rows": [
+    {
+     "id": "heroes.mode",
+     "why": "Decisions said landmarks only; your tuner pick shipped all."
+    },
+    {
+     "id": "factory.footprintBySize"
+    },
+    {
+     "id": "first-view.budget",
+     "reload": true,
+     "extra": [
+      "otel-phone"
+     ]
+    },
+    {
+     "id": "circuit-small.blockAtRoots"
+    },
+    {
+     "id": "fit.tilt",
+     "sits": [
+      "otel-c",
+      "otel-c2",
+      "otel-f",
+      "otel-f2",
+      "show-c",
+      "show-f",
+      "tiny-c",
+      "tiny-f",
+      "otel-phone"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "picks",
+   "label": "Round 22 picks to confirm",
+   "about": "Shipped in 0.4.0 from your tuner session. Check them against the alternatives.",
+   "rows": [
+    {
+     "id": "look.light"
+    },
+    {
+     "id": "heroes.linkKinds"
+    },
+    {
+     "id": "heroes.subtypes"
+    },
+    {
+     "id": "heroes.max",
+     "values": [
+      4,
+      6,
+      8,
+      10,
+      12
+     ]
+    },
+    {
+     "id": "circuit-variety.package"
+    },
+    {
+     "id": "circuit-trace.lane",
+     "values": [
+      0.025,
+      0.035,
+      0.045,
+      0.06,
+      0.08
+     ]
+    },
+    {
+     "id": "circuit-feedback.color"
+    },
+    {
+     "id": "circuit-pour.shade",
+     "values": [
+      0.15,
+      0.25,
+      0.4,
+      0.6,
+      0.8
+     ]
+    },
+    {
+     "id": "factory.store"
+    },
+    {
+     "id": "factory.belt"
+    },
+    {
+     "id": "fit.turn",
+     "sits": [
+      "otel-c",
+      "otel-c2",
+      "otel-f",
+      "otel-f2",
+      "show-c",
+      "show-f",
+      "tiny-c",
+      "tiny-f",
+      "otel-phone"
+     ]
+    },
+    {
+     "id": "fit.margin",
+     "values": [
+      0.01,
+      0.03,
+      0.05,
+      0.07,
+      0.12
+     ],
+     "sits": [
+      "otel-c",
+      "otel-c2",
+      "otel-f",
+      "otel-f2",
+      "show-c",
+      "show-f",
+      "tiny-c",
+      "tiny-f",
+      "otel-phone"
+     ]
+    },
+    {
+     "id": "first-view.landmarks",
+     "values": [
+      0,
+      4,
+      8,
+      12,
+      16
+     ]
+    },
+    {
+     "id": "first-view.titles",
+     "values": [
+      0,
+      12,
+      14,
+      16,
+      20
+     ]
+    },
+    {
+     "id": "first-view.minis"
+    },
+    {
+     "id": "first-view.masks"
+    },
+    {
+     "id": "circuit-small.bandGuard"
+    }
+   ]
+  }
+ ]
+}

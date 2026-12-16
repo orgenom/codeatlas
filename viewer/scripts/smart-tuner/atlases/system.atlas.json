@@ -1,0 +1,236 @@
+{
+ "atlas_version": "0.2.0",
+ "meta": {
+  "title": "Four repositories"
+ },
+ "sources": [],
+ "entities": [
+  {
+   "id": "sys",
+   "kind": "system",
+   "name": "Sys",
+   "summary": "A system."
+  },
+  {
+   "id": "user",
+   "kind": "actor",
+   "name": "User",
+   "parent": "sys",
+   "summary": "A user."
+  },
+  {
+   "id": "web",
+   "kind": "repository",
+   "name": "web",
+   "parent": "sys",
+   "summary": "A repository."
+  },
+  {
+   "id": "web/m0",
+   "kind": "module",
+   "name": "web0",
+   "parent": "web",
+   "summary": "A module."
+  },
+  {
+   "id": "web/m1",
+   "kind": "module",
+   "name": "web1",
+   "parent": "web",
+   "summary": "A module."
+  },
+  {
+   "id": "web/m2",
+   "kind": "module",
+   "name": "web2",
+   "parent": "web",
+   "summary": "A module."
+  },
+  {
+   "id": "web/m3",
+   "kind": "module",
+   "name": "web3",
+   "parent": "web",
+   "summary": "A module."
+  },
+  {
+   "id": "api",
+   "kind": "repository",
+   "name": "api",
+   "parent": "sys",
+   "summary": "A repository."
+  },
+  {
+   "id": "api/m0",
+   "kind": "module",
+   "name": "api0",
+   "parent": "api",
+   "summary": "A module."
+  },
+  {
+   "id": "api/m1",
+   "kind": "module",
+   "name": "api1",
+   "parent": "api",
+   "summary": "A module."
+  },
+  {
+   "id": "api/m2",
+   "kind": "module",
+   "name": "api2",
+   "parent": "api",
+   "summary": "A module."
+  },
+  {
+   "id": "api/m3",
+   "kind": "module",
+   "name": "api3",
+   "parent": "api",
+   "summary": "A module."
+  },
+  {
+   "id": "jobs",
+   "kind": "repository",
+   "name": "jobs",
+   "parent": "sys",
+   "summary": "A repository."
+  },
+  {
+   "id": "jobs/m0",
+   "kind": "module",
+   "name": "jobs0",
+   "parent": "jobs",
+   "summary": "A module."
+  },
+  {
+   "id": "jobs/m1",
+   "kind": "module",
+   "name": "jobs1",
+   "parent": "jobs",
+   "summary": "A module."
+  },
+  {
+   "id": "jobs/m2",
+   "kind": "module",
+   "name": "jobs2",
+   "parent": "jobs",
+   "summary": "A module."
+  },
+  {
+   "id": "jobs/m3",
+   "kind": "module",
+   "name": "jobs3",
+   "parent": "jobs",
+   "summary": "A module."
+  },
+  {
+   "id": "pay",
+   "kind": "repository",
+   "name": "pay",
+   "parent": "sys",
+   "summary": "A repository."
+  },
+  {
+   "id": "pay/m0",
+   "kind": "module",
+   "name": "pay0",
+   "parent": "pay",
+   "summary": "A module."
+  },
+  {
+   "id": "pay/m1",
+   "kind": "module",
+   "name": "pay1",
+   "parent": "pay",
+   "summary": "A module."
+  },
+  {
+   "id": "pay/m2",
+   "kind": "module",
+   "name": "pay2",
+   "parent": "pay",
+   "summary": "A module."
+  },
+  {
+   "id": "pay/m3",
+   "kind": "module",
+   "name": "pay3",
+   "parent": "pay",
+   "summary": "A module."
+  },
+  {
+   "id": "pay/stripe",
+   "kind": "external_service",
+   "name": "Payments",
+   "parent": "pay",
+   "summary": "An outside payment service."
+  },
+  {
+   "id": "web/entry",
+   "kind": "interface",
+   "name": "Entry",
+   "parent": "web",
+   "summary": "The way in.",
+   "tags": [
+    "entry-point"
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "from": "user",
+   "to": "web/entry",
+   "kind": "calls"
+  },
+  {
+   "from": "web/entry",
+   "to": "web/m0",
+   "kind": "calls"
+  },
+  {
+   "from": "web/m0",
+   "to": "api/m0",
+   "kind": "calls"
+  },
+  {
+   "from": "api/m0",
+   "to": "api/m1",
+   "kind": "calls"
+  },
+  {
+   "from": "api/m1",
+   "to": "jobs/m0",
+   "kind": "calls"
+  },
+  {
+   "from": "jobs/m0",
+   "to": "pay/m0",
+   "kind": "calls"
+  },
+  {
+   "from": "pay/m0",
+   "to": "pay/stripe",
+   "kind": "calls"
+  },
+  {
+   "from": "api/m2",
+   "to": "pay/m1",
+   "kind": "calls"
+  },
+  {
+   "from": "web/m1",
+   "to": "api/m2",
+   "kind": "calls"
+  },
+  {
+   "from": "jobs/m1",
+   "to": "api/m3",
+   "kind": "calls"
+  },
+  {
+   "from": "pay/m2",
+   "to": "jobs/m2",
+   "kind": "calls"
+  }
+ ]
+}

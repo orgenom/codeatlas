@@ -1,0 +1,109 @@
+{
+ "atlas_version": "0.2.0",
+ "meta": {
+  "title": "Hero lab"
+ },
+ "sources": [],
+ "entities": [
+  {
+   "id": "lab",
+   "kind": "repository",
+   "name": "Lab"
+  },
+  {
+   "id": "lab/agent",
+   "kind": "module",
+   "name": "agent",
+   "parent": "lab",
+   "tags": [
+    "role:agent"
+   ]
+  },
+  {
+   "id": "lab/model",
+   "kind": "external_service",
+   "name": "model",
+   "parent": "lab",
+   "tags": [
+    "role:model"
+   ]
+  },
+  {
+   "id": "lab/bot",
+   "kind": "module",
+   "name": "bot",
+   "parent": "lab",
+   "tags": [
+    "role:bot"
+   ]
+  },
+  {
+   "id": "lab/queue",
+   "kind": "datastore",
+   "name": "queue",
+   "parent": "lab",
+   "tags": [
+    "role:queue"
+   ]
+  },
+  {
+   "id": "lab/gateway",
+   "kind": "module",
+   "name": "gateway",
+   "parent": "lab",
+   "tags": [
+    "role:gateway"
+   ]
+  },
+  {
+   "id": "lab/plugin",
+   "kind": "module",
+   "name": "plugin",
+   "parent": "lab",
+   "tags": [
+    "role:plugin"
+   ]
+  },
+  {
+   "id": "lab/auth",
+   "kind": "module",
+   "name": "auth",
+   "parent": "lab",
+   "tags": [
+    "role:auth"
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "kind": "calls",
+   "from": "lab/agent",
+   "to": "lab/model"
+  },
+  {
+   "kind": "calls",
+   "from": "lab/model",
+   "to": "lab/bot"
+  },
+  {
+   "kind": "calls",
+   "from": "lab/bot",
+   "to": "lab/queue"
+  },
+  {
+   "kind": "calls",
+   "from": "lab/queue",
+   "to": "lab/gateway"
+  },
+  {
+   "kind": "calls",
+   "from": "lab/gateway",
+   "to": "lab/plugin"
+  },
+  {
+   "kind": "calls",
+   "from": "lab/plugin",
+   "to": "lab/auth"
+  }
+ ]
+}

@@ -1,0 +1,27 @@
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+// Playwright is installed globally, as for scripts/smoke.mjs (NODE_PATH points at it).
+const { chromium } = createRequire(import.meta.url)("playwright");
+const url = process.argv[2] || "http://127.0.0.1:8770/";
+const out = process.argv[3] || (process.env.OUT ?? tmpdir());
+const b = await chromium.launch();
+const p = await b.newPage({ viewport: { width: 1600, height: 950 } });
+const errs = []; p.on("pageerror", (e) => errs.push(e.message)); p.on("console", (m) => m.type() === "error" && errs.push(m.text()));
+const t0 = Date.now();
+await p.goto(url); await p.waitForSelector(".group"); console.log("first rows", Date.now() - t0, "ms");
+await p.waitForFunction(() => document.getElementById("base").width > 300); console.log("first picture", Date.now() - t0, "ms");
+await p.waitForTimeout(600);
+await p.screenshot({ path: `${out}/st-1.png` });
+await p.keyboard.press("ArrowRight"); await p.waitForTimeout(400);
+await p.keyboard.press("d"); await p.waitForTimeout(800); await p.screenshot({ path: `${out}/st-diff.png` });
+await p.keyboard.press("w"); await p.mouse.move(700, 400); await p.waitForTimeout(500); await p.screenshot({ path: `${out}/st-wipe.png` });
+await p.keyboard.press("w"); await p.keyboard.press("c"); await p.waitForTimeout(800); await p.screenshot({ path: `${out}/st-cmp.png` });
+await p.keyboard.press("c"); await p.keyboard.press("p"); await p.keyboard.press("ArrowRight"); await p.keyboard.press("p");
+await p.click(".strip button[data-pick]"); await p.waitForTimeout(200);
+await p.click("#bBoard"); await p.waitForTimeout(800); await p.screenshot({ path: `${out}/st-board.png` });
+console.log("picks:", await p.inputValue("#picks"));
+const m = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+await m.goto(url); await m.waitForSelector(".group"); await m.waitForTimeout(800); await m.screenshot({ path: `${out}/st-phone.png` });
+console.log("errors:", errs);
+await b.close();

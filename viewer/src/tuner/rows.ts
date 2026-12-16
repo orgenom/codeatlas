@@ -686,6 +686,7 @@ export const KNOB_SETS: KnobSet[] = [
       flag("twoLevel", "Six families from afar", "From afar every part draws as its family's plain part; up close it draws as what it is for. Off: every part as itself at every distance."),
       amount("zoomIn", "Zoom past Fit", "How many times nearer than Fit the camera must be before parts show what they are for.", 1, 4, 0.1),
       amount("nearPx", "Part size on screen (px)", "How big a part must be on screen, in pixels, before it shows what it is for.", 12, 120, 4),
+      pick("levelBy", "Measured from", "What decides when a part shows what it is for. Each part: its own distance from the camera, so tilting the camera flips far parts between design and stand-in. The view: how far the camera is from what it looks at, so only zooming changes it.", "part:Each part (today)", "view:The view (never flips on tilt)"),
       flag("patternsNear", "Link kinds only up close", "At Fit links are plain copper or belts; reads, writes and notifies show their patterns once you zoom past Fit. Off: patterns at every distance."),
       ...FAMILY_PART_ROWS.map(([base, label, hint]) => pick(`${base}Style`, label, hint, ...familyStyleChoices(base))),
     ],
