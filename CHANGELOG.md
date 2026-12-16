@@ -5,6 +5,7 @@ They moved together for 0.2.0. The 0.2.0 tools were never published, so the firs
 
 ## Unreleased
 
+- **Play picks a story up where Pause stopped it** (2026-12-16). Play after Pause rode on from the chapter after the one paused in, so the rest of that chapter never played; a chapter picked while paused was skipped the same way when Play was pressed during it. Play now resumes the chapter at the stop where it paused, and plays on through a chapter that is still being ridden. Seen on the portfolio's story player (embed, `stories=page`); the dock's own Play and Space behave the same.
 - **A page that plays the stories itself gets what it needs for a timeline and a graphics warning, and a mixed level gets a name** (2026-12-16, the portfolio's story player). The `stories` message now says `software` (true when the browser draws the map without the graphics card), so a page that opens the frame with `graphics-notice=off` can warn in its own words; each chapter in a story reading now carries `stops`, how many key stops it has, so a page can draw a timeline with chapters as long as they are. A depth level where no one kind of part is half the level, which was called "Level 2", is now named after the kind that leads it when that kind is a quarter or more of the level and ahead of the next ("Packages & more" on the demo world; Praxis's third level). Tests in viewer/tests/reveal.test.ts.
 
 ## 0.4.1, 2026-12-16
