@@ -55,12 +55,12 @@ import {
 } from "./model";
 import { hasPeople, peopleOf } from "./people";
 import "./figures";
-import { pace, READ_EVEN_SECONDS, SPEEDS, TRAVEL_SECONDS } from "./pace";
+import { PACE, pace, SPEEDS } from "./pace";
 import { EMBED } from "../ui/embedLook";
-import { MOTION, TITLE_SECONDS, TRACE_SECONDS } from "./motion";
+import { MOTION } from "./motion";
 import { reasonOf, readingSeconds, type Reason } from "./reason";
 import { conditionAhead, conditionOf, conditionRun, waysOf, type Way } from "./branches";
-import { ASK_SECONDS, drawAsk, drawFork } from "./fork";
+import { drawAsk, drawFork } from "./fork";
 import "./story.css";
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -215,7 +215,7 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
   let reason: Reason | null = null;
   let restedAt: number | null = null;
   /** Seconds the why card wants: read at the current pace, plus a moment to look up. */
-  const whyHold = (): number => (reason ? (readingSeconds(reason.text) + 0.5) / pace.speed : 0);
+  const whyHold = (): number => (reason ? (readingSeconds(reason.text) * PACE.why + 0.5) / pace.speed : 0);
   /** At a decision: its ways (worked out once per arrival), the one previewed, and whether playback stopped there to ask. */
   let ways: { key: string; list: Way[] } | null = null;
   let preview: number | null = null;
@@ -463,7 +463,7 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     if (!board) return;
     const part = board.parts[p]!;
     const trace = MOTION.chapter === "trace" || MOTION.chapter === "both";
-    const delay = trace && part.kind !== "moment" && part.kind !== "choice" ? TRACE_SECONDS / pace.speed : 0;
+    const delay = trace && part.kind !== "moment" && part.kind !== "choice" ? PACE.trace / pace.speed : 0;
     // At a decision, frame where each way goes first too, so the card's routes are on screen.
     const places = part.kind === "choice" ? [...new Set([...placesOf(part.from, part.to), ...waysHere().flatMap((w) => (w.first < 0 ? [] : placesOf(w.first, w.firstEnd, w.stops)))])] : placesOf(part.from, part.to);
     api.cueStory?.({ chapter: true, places, delay });
@@ -481,7 +481,7 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     void title.offsetWidth;
     title.classList.add("is-on");
     window.clearTimeout(titleTimer);
-    titleTimer = window.setTimeout(() => title.classList.remove("is-on"), (TITLE_SECONDS / pace.speed) * 1000);
+    titleTimer = window.setTimeout(() => title.classList.remove("is-on"), (PACE.title / pace.speed) * 1000);
   }
 
   /** The key stops a ride lands on: with MOTION.inside "fold", stops on the same closed part as the one before are one stop. */
@@ -523,8 +523,10 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
   /** How long stops take at speed 1 with the knobs as they are, for the minutes a story card shows (measured on the shopper story). */
   function stopTimes(): StopTimes {
     if (MOTION.beat === "today") return BY_WIRE;
-    const read = MOTION.beat === "even" ? READ_EVEN_SECONDS : 3;
-    return { single: read + 0.6, first: read + 0.4, hop: TRAVEL_SECONDS + read + 0.05 };
+    const read = MOTION.beat === "even" ? PACE.read : 3;
+    // A chapter's last stop is held for `end`: counted once per chapter, on its first stop.
+    const end = MOTION.beat === "even" ? PACE.end : read;
+    return { single: end + 0.6, first: end + 0.4, hop: PACE.travel + read + 0.05 };
   }
   /** Seconds a story plays at speed 1, counting the stops a ride lands on (folded ones are not stops of their own). */
   function storySeconds(b: Blueprint, list: Stop[]): number {
@@ -534,7 +536,7 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
 
   /** Seconds to read a stop once the marker has arrived (MOTION.beat). `last` is the chapter's last key stop. */
   function readFor(at: Stop | null, last: boolean): number {
-    if (MOTION.beat === "even") return READ_EVEN_SECONDS / pace.speed;
+    if (MOTION.beat === "even") return (last ? PACE.end : PACE.read) / pace.speed;
     if (MOTION.beat === "words") {
       const words = at ? sentenceOf(at).split(/\s+/).filter(Boolean).length : 8;
       return Math.min(6, Math.max(2, 1.2 + words * 0.28)) / pace.speed;
@@ -601,7 +603,7 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
   /** Stop before the step at `at`, which does not always happen, and ask on the map. Goes there by itself unless the reader picks. */
   function ask(at: number): void {
     window.clearTimeout(timer);
-    const seconds = ASK_SECONDS / pace.speed;
+    const seconds = PACE.ask / pace.speed;
     asking = { at, end: conditionRun(stops, at), until: performance.now() + seconds * 1000 };
     timer = window.setTimeout(goThere, seconds * 1000);
     render();
@@ -663,7 +665,7 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
       fork.hidden = false;
       drawAsk(
         fork,
-        { to: reasonThere?.to ?? "the next step", why: reasonThere?.written ? reasonThere.text : null, when: conditionOf(target) ?? "", seconds: asking.until == null ? null : Math.max(0, (asking.until - performance.now()) / 1000), share: asking.until == null ? 0 : Math.min(1, Math.max(0, (asking.until - performance.now()) / 1000 / (ASK_SECONDS / pace.speed))), colour: colorVar(partIndex()) },
+        { to: reasonThere?.to ?? "the next step", why: reasonThere?.written ? reasonThere.text : null, when: conditionOf(target) ?? "", seconds: asking.until == null ? null : Math.max(0, (asking.until - performance.now()) / 1000), share: asking.until == null ? 0 : Math.min(1, Math.max(0, (asking.until - performance.now()) / 1000 / (PACE.ask / pace.speed))), colour: colorVar(partIndex()) },
         {
           go: () => goThere(),
           skip: () => skipIt(),
@@ -903,7 +905,7 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     if (overview()) {
       // Drawn in chapter by chapter when the knobs ask (MOTION.overview "draw"), once per opening.
       const draw = MOTION.overview === "draw";
-      const per = Math.min(0.6, 5 / Math.max(1, board.parts.length)) / pace.speed;
+      const per = Math.min(PACE.overview, 5 / Math.max(1, board.parts.length)) / pace.speed;
       api.storyRoutes(board.parts.map((p, i) => ({ id: draw ? `overview:${story!.id}:${i}` : undefined, links: linksOf(p.from, p.to), color: colorHex(i), opacity: 0.55, reveal: draw ? { seconds: per, after: 0.5 + i * per } : undefined })));
       return;
     }
@@ -921,8 +923,8 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
       ...out,
       ...hop,
       ...(before ? [{ links: linksOf(before.from, before.to), color: colorHex(p - 1), opacity: TRAIL_OPACITY }] : []),
-      ...(ahead.length ? [{ id: `ahead:${story.id}:${p}`, links: ahead, color: colorHex(p), opacity: MOTION.route === "ahead" ? 0.6 : 0.4, dashed: true, reveal: trace ? { seconds: TRACE_SECONDS / pace.speed } : undefined }] : []),
-      { id: `now:${story.id}:${p}`, links: linksOf(now.from, cursor), color: colorHex(p), opacity: 0.95, reveal: trace && cursor === now.keys[0] ? { seconds: TRACE_SECONDS / pace.speed } : undefined },
+      ...(ahead.length ? [{ id: `ahead:${story.id}:${p}`, links: ahead, color: colorHex(p), opacity: MOTION.route === "ahead" ? 0.6 : 0.4, dashed: true, reveal: trace ? { seconds: PACE.trace / pace.speed } : undefined }] : []),
+      { id: `now:${story.id}:${p}`, links: linksOf(now.from, cursor), color: colorHex(p), opacity: 0.95, reveal: trace && cursor === now.keys[0] ? { seconds: PACE.trace / pace.speed } : undefined },
     ]);
   }
 

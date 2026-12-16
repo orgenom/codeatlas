@@ -19,6 +19,7 @@ import { XCARD_PICKED, XCARD_TODAY } from "../factory/xray";
 import { FIT_PICKED, FIT_TODAY } from "../scene/framing";
 import { PICKED as LOOK_PICKED, TODAY as LOOK_TODAY } from "../scene/look";
 import { PICKED as MOTION_PICKED, TODAY as MOTION_TODAY } from "../story/motion";
+import { PACE_PICKED } from "../story/pace";
 import { PICKED as EMBED_PICKED, TODAY as EMBED_TODAY } from "../ui/embedLook";
 import { DOORS } from "../view/doors";
 import { PICKED as FIRST_PICKED, TODAY as FIRST_TODAY } from "../view/firstView";
@@ -509,6 +510,30 @@ export const KNOB_SETS: KnobSet[] = [
       pick("pause", "Moments", "A moment leaves the map still; the camera stays put; or the person says it, spotlit.", "today:Still", "hold:Hold", "person:Person"),
       pick("chapter", "A new chapter", "Nothing marks it; its name shows; its route draws in first; or both.", "today:Nothing", "title:Name", "trace:Route", "both:Both"),
       pick("overview", "Before Start", "The route over the map as framed; framed to fill the screen; or filled and drawn in chapter by chapter.", "today:As framed", "fill:Filled", "draw:Drawn in"),
+    ],
+  },
+  {
+    name: "story-pace",
+    label: "Story pace",
+    about: "How long each stage of a played story lasts, in seconds at speed 1.",
+    file: "viewer/src/story/pace.ts",
+    constName: "PACE_PICKED",
+    layouts: null,
+    apply: "none",
+    probe: "never",
+    shows: "while a story plays",
+    picked: copy(PACE_PICKED),
+    today: copy(PACE_PICKED),
+    rows: [
+      amount("title", "Chapter name", "Seconds the chapter's name shows over the map as it begins.", 0, 5, 0.1),
+      amount("trace", "Route draws in", "Seconds the chapter's route takes to draw itself in before the marker sets off.", 0, 5, 0.1),
+      amount("establish", "Wide shot", "Seconds the chapter's wide shot is held before the marker sets off.", 0.5, 6, 0.1),
+      amount("travel", "A hop", "Seconds the marker takes from one stop to the next.", 0.3, 6, 0.1),
+      amount("read", "Reading a stop", "Seconds on each stop inside a chapter once the marker lands.", 0.3, 8, 0.1),
+      amount("end", "The last stop", "Seconds on a chapter's last stop before the next chapter begins.", 0.3, 10, 0.1),
+      amount("why", "Why card", "How long the why card keeps a stop, as a share of the time its sentence takes to read.", 0, 3, 0.05),
+      amount("ask", "Countdown", "Seconds before a step that does not always happen goes on by itself.", 1, 15, 0.5),
+      amount("overview", "Overview", "Seconds each chapter's route takes to draw in on the overview, before Start.", 0, 2, 0.05),
     ],
   },
   {

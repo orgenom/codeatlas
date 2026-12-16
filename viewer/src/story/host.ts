@@ -8,12 +8,15 @@
 //   frame to page, `{ source: "codeatlas", ... }`:
 //     type "stories"  once the map is up: `stories`, each `{ id, name, summary, actor }`, and
 //                     `software` (true when the browser draws the map without the graphics card,
-//                     scene/graphics.ts), so the page can say so in its own words
+//                     scene/graphics.ts), so the page can say so in its own words, and `pace`, how long
+//                     each stage of a story lasts at speed 1 (story/pace.ts PACE)
 //     type "story"    after every change: a `Reading` (story/dock.ts) spread in, or `story: null`
 //   page to frame, `{ target: "codeatlas", ... }`:
 //     type "open"     `story` (an id), optional `chapter` (from 0) and `play` (true starts it playing)
 //     type "play" | "pause" | "next" | "back" | "close"
 //     type "chapter"  `chapter` (from 0; -1 is the whole route)
+//     type "pace"     `pace`, seconds for any of the stages in PACE (unknown ones are ignored); it applies
+//                     from the next stop on
 //
 // With the embed's corner controls left to the page (`corner=page` in the address, ui/embed.ts; or
 // EMBED.corner "page" in ui/embedLook.ts, small frames only) the page draws the depth control and the
@@ -30,6 +33,7 @@ import type { Graphics } from "../scene/graphics";
 import { isEmbedded } from "../ui/embed";
 import { storyDock } from "./dock";
 import { storiesOf } from "./model";
+import { PACE, setPace } from "./pace";
 import { strategies } from "../layout/types";
 import { levelNames, levels, openLevel } from "../view/visible";
 
@@ -44,7 +48,8 @@ export type Command =
   | { type: "play" | "pause" | "next" | "back" | "close" }
   | { type: "chapter"; chapter: number }
   | { type: "depth"; level: number }
-  | { type: "layout"; layout: string };
+  | { type: "layout"; layout: string }
+  | { type: "pace"; pace: Record<string, number> };
 
 /** Read a message from the page as a command, or null when it is not one of ours or not well formed. */
 export function commandOf(data: unknown): Command | null {
@@ -62,6 +67,11 @@ export function commandOf(data: unknown): Command | null {
       return whole(m.level) ? { type: "depth", level: m.level as number } : null;
     case "layout":
       return typeof m.layout === "string" && m.layout ? { type: "layout", layout: m.layout } : null;
+    case "pace": {
+      if (!m.pace || typeof m.pace !== "object") return null;
+      const pace = Object.fromEntries(Object.entries(m.pace as Record<string, unknown>).filter((e): e is [string, number] => typeof e[1] === "number" && Number.isFinite(e[1])));
+      return { type: "pace", pace };
+    }
     case "play":
     case "pause":
     case "next":
@@ -87,7 +97,7 @@ export function mountStoryHost(api: Api, graphics?: Graphics): void {
   document.documentElement.classList.add("stories-on-page");
   const post = (message: Record<string, unknown>) => window.parent.postMessage({ source: "codeatlas", ...message }, "*");
   const stories = storiesOf(api.world).filter((s) => !s.guide);
-  post({ type: "stories", stories: stories.map((s) => ({ id: s.id, name: s.name, summary: s.summary, actor: s.actor })), software: graphics?.software === true });
+  post({ type: "stories", stories: stories.map((s) => ({ id: s.id, name: s.name, summary: s.summary, actor: s.actor })), software: graphics?.software === true, pace: { ...PACE } });
   let last = "";
   const tell = () => {
     const reading = dock.reading();
@@ -131,6 +141,9 @@ export function mountStoryHost(api: Api, graphics?: Graphics): void {
       return;
     } else if (command.type === "layout") {
       if (strategies.has(command.layout)) api.store.set({ strategy: command.layout });
+      return;
+    } else if (command.type === "pace") {
+      setPace(command.pace);
       return;
     } else if (command.type === "chapter") dock.chapter(command.chapter);
     else if (command.type === "play") dock.play();
