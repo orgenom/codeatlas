@@ -523,7 +523,9 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
   function stopTimes(): StopTimes {
     if (MOTION.beat === "today") return BY_WIRE;
     const read = MOTION.beat === "even" ? PACE.read : 3;
-    return { single: read + 0.6, first: read + 0.4, hop: PACE.travel + read + 0.05 };
+    // A chapter's last stop is held for `end`: counted once per chapter, on its first stop.
+    const end = MOTION.beat === "even" ? PACE.end : read;
+    return { single: end + 0.6, first: end + 0.4, hop: PACE.travel + read + 0.05 };
   }
   /** Seconds a story plays at speed 1, counting the stops a ride lands on (folded ones are not stops of their own). */
   function storySeconds(b: Blueprint, list: Stop[]): number {

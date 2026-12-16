@@ -34,10 +34,10 @@ export const PACE_PICKED = {
   establish: 1.4,
   /** The marker travelling one hop. */
   travel: TRAVEL_SECONDS,
-  /** Reading a stop once the marker has landed, inside a chapter. */
-  read: READ_EVEN_SECONDS,
-  /** Reading the chapter's last stop, before the next chapter begins. */
-  end: READ_EVEN_SECONDS,
+  /** Reading a stop once the marker has landed, inside a chapter (2.2 s, READ_EVEN_SECONDS, before the tuner). */
+  read: 1.6,
+  /** Reading the chapter's last stop, before the next chapter begins: the chapter sinks in (2.2 s before the tuner). */
+  end: 4.5,
   /** How long the "why" card keeps a stop, as a share of the time its sentence takes to read (1: about three words a second). */
   why: 1,
   /** The countdown before a step that does not always happen goes on by itself. */
