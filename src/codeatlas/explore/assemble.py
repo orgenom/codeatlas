@@ -204,6 +204,11 @@ def assemble(
         canon_report = canon_report if canon_report is not None else CanonReport()
         doc = apply_canonical(doc, ids=True, report=canon_report,
                               keep=_ids_of(old_doc))  # fmt: skip
+    # Region names are the scaffold's or the person's (``codeatlas regions``), never a
+    # fragment's: two runs named the same region three ways.
+    from .regionnames import apply_names
+
+    apply_names(doc, workspace)
 
     doc["$schema"] = SCHEMA_URL
     doc["atlas_version"] = ATLAS_VERSION

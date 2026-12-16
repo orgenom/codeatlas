@@ -31,6 +31,12 @@ export const FAMILY_TODAY = {
   /** ...and its longest side is at least this many CSS pixels on screen. */
   nearPx: 36,
   /**
+   * What "how near" is measured on. "part" (today): each part's own distance from the camera, so tilting or turning
+   * the camera moves far parts past the line and they flip between design and stand-in. "view": how far the camera
+   * is from what it looks at, the same for every part, so only zooming changes a part's level, never tilting.
+   */
+  levelBy: "part" as "part" | "view",
+  /**
    * A link's kind pattern (reads dashed, writes in a colour, notifies with a ring...) shows only once the camera is
    * `zoomIn` times nearer than Fit; at Fit links are plain copper and belts. Off (today): patterns at every distance.
    */
@@ -54,10 +60,11 @@ export const FAMILY_TODAY = {
 };
 export type FamilyKnobs = typeof FAMILY_TODAY;
 
-/** Chris's picks on the smart tuner (2026-12-16). */
+/** The review's picks on the smart tuner (2026-12-16). */
 export const FAMILY_PICKED: FamilyKnobs = {
   ...FAMILY_TODAY,
   twoLevel: true,
+  levelBy: "view",
   patternsNear: false,
   chipStyle: "qfp",
   memoryStyle: "cylinder",
@@ -143,12 +150,17 @@ export function showsPattern(distance: number, fitDistance: number | null, knobs
   return distance * knobs.zoomIn <= fitDistance + 1e-6;
 }
 
+/** How far past a line a part already drawn as itself may drift before it flips back, so zooming at the line never flickers. */
+export const LEVEL_HOLD = 1.08;
+
 /**
  * Whether a part draws as itself rather than its family: two levels off, or the camera at least `zoomIn` times
  * nearer than at Fit with the part at least `nearPx` on screen. `fitDistance` null (no Fit yet): only by size.
+ * `wasNear`: the part is drawn as itself now, so it keeps that until it is clearly past the line (`LEVEL_HOLD`).
  */
-export function showsVariant(distance: number, fitDistance: number | null, px: number, knobs: FamilyKnobs = FAMILY): boolean {
+export function showsVariant(distance: number, fitDistance: number | null, px: number, knobs: FamilyKnobs = FAMILY, wasNear = false): boolean {
   if (!knobs.twoLevel) return true;
-  if (fitDistance != null && distance * knobs.zoomIn > fitDistance + 1e-6) return false;
-  return px >= knobs.nearPx;
+  const hold = wasNear ? LEVEL_HOLD : 1;
+  if (fitDistance != null && distance * knobs.zoomIn > fitDistance * hold + 1e-6) return false;
+  return px * hold >= knobs.nearPx;
 }

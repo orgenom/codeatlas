@@ -20,7 +20,7 @@ Then go through the survey's other candidates. If the survey summarised them, pr
 | A developer pushes | a CI workflow, a release tag, a migration | the workflow or script |
 | A file is edited that others derive from | a contract, a schema | the artifact itself |
 
-`attrs.trigger` is one of `person`, `request`, `timer`, `event`, `pipeline`, `lifecycle` on every `entry-point` and `minor-entry`. Add these to a fragment as `{"id": ..., "tags": ["minor-entry"], "attrs": {"trigger": "request"}}`. With no scaffold (it was skipped), make the file a flow starts in a `module` tagged `entry-point`, so the start is a visible thing.
+`attrs.trigger` is one of `person`, `request`, `timer`, `event`, `pipeline`, `lifecycle` on every `entry-point` and `minor-entry`, by the table's rows in order: a person acts is `person`, a request `request`, a timer `timer`, something outside changes `event`, a process starts `lifecycle`, and both a developer pushing and a file others derive from are `pipeline`. Add these to a fragment as `{"id": ..., "tags": ["minor-entry"], "attrs": {"trigger": "request"}}`. With no scaffold (it was skipped), make the file a flow starts in a `module` tagged `entry-point`, so the start is a visible thing.
 
 Do not tag everything. Forty route handlers are one entry point: the API interface.
 

@@ -1,5 +1,5 @@
 // Part marks: where the small things a part carries sit on it, so they never stand between the reader and
-// the part's face. Three kinds (round 22, Chris: "it makes it hard to see the thing from the front"):
+// the part's face. Three kinds (round 22 review: "it makes it hard to see the thing from the front"):
 //
 //   notes   one tile per note (view/marks.ts, kind `pip`), coloured by aspect
 //   levers  a decision's points lever (structures/marksLayers.ts, kind `switch`)
@@ -34,7 +34,7 @@ export type PartMarkKnobs = typeof PART_MARK_TODAY;
 /** What the round suggests: a stack at the back corner, a lever that stays below the model's head, lamps along the back. */
 export const PART_MARK_SUGGESTED: PartMarkKnobs = { notes: "spine", levers: "short", lamps: "back", near: 1 };
 
-/** Chris's picks on the smart tuner (2026-12-16): pennants on a mast, today's lever, lamps in a row on the board behind. */
+/** The review's picks on the smart tuner (2026-12-16): pennants on a mast, today's lever, lamps in a row on the board behind. */
 export const PART_MARK_PICKED: PartMarkKnobs = { ...PART_MARK_TODAY, notes: "mast", lamps: "floor" };
 export const PART_MARK: PartMarkKnobs = { ...PART_MARK_PICKED };
 
@@ -117,11 +117,13 @@ export function notePlaces(style: NoteStyle, aspects: readonly (string | undefin
       return grid(n, per).map(([a, row], index) => ({ index, offset: [a * ledPitch, -h / 2 + 0.012, -d / 2 - 0.08 - row * ledPitch], size: [led, 0.02, led] }));
     }
     case "mast": {
-      // A thin pole at the back-left corner with one pennant per note, flying away from the part.
+      // A thin pole at the back-left corner with one pennant per note, flying away from the part. The pole stands
+      // on the board, not on the box's roof: a special part's design is often lower than its box, and a pole
+      // starting at the roof would float over it.
       const x = -w / 2 + 0.06;
       const z = -d / 2 + 0.06;
       const tall = 0.18 + n * 0.09;
-      const out: NotePlace[] = [{ index: 0, offset: [x, top, z], size: [0.025, tall, 0.025], form: "post", frame: true }];
+      const out: NotePlace[] = [{ index: 0, offset: [x, -h / 2, z], size: [0.025, h + tall, 0.025], form: "post", frame: true }];
       aspects.forEach((_, index) => out.push({ index, offset: [x - 0.075, top + tall - 0.06 - index * 0.09, z], size: [0.13, 0.065, 0.015] }));
       return out;
     }

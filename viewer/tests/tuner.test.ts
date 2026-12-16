@@ -107,6 +107,19 @@ describe("the frame fingerprint", () => {
     }
   });
 
+  it("sees where marks sit, not only how many there are", () => {
+    const at = (offset: [number, number, number]) => ({
+      nodes: [],
+      enclosures: [],
+      edges: [],
+      extras: [],
+      starts: [],
+      marks: [{ ref: { type: "note", id: "n1" }, kind: "pip", color: "#fff", size: [0.13, 0.05, 0.13], on: { node: "a", offset }, reach: 30, glass: false }],
+    }) as unknown as Parameters<typeof frameSignature>[0];
+    expect(frameSignature(at([0, 1, 0.4])).all).not.toBe(frameSignature(at([0, 1, -0.4])).all);
+    expect(frameSignature(at([0, 1, 0.4])).all).toBe(frameSignature(at([0, 1, 0.4])).all);
+  });
+
   it("names the shapes a frame draws, for the knobs a builder reads", () => {
     const sig = frameSignature(frame());
     expect(sig.shapes).toContain("trace");

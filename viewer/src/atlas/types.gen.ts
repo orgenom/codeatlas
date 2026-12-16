@@ -683,7 +683,7 @@ export type Hide = string[] | null;
  */
 export type Colour = string | null;
 /**
- * Ignored since 0.4.1: a viewpoint never changes sizes. Kept so older atlases load.
+ * Ignored since 0.5.0: a viewpoint never changes sizes. Kept so older atlases load.
  */
 export type Height = string | null;
 /**

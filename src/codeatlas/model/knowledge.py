@@ -104,7 +104,7 @@ class LensLinks(AtlasModel):
     dim: list[VocabName] | None = Field(default=None, description="Kinds drawn quieter.")
 
 
-# Pack lenses folded into the seven question-led viewpoints in 0.4.1. An atlas lens that starts
+# Pack lenses folded into the seven question-led viewpoints in 0.5.0. An atlas lens that starts
 # `from` one of these, a guide written `for` one, and a `role=` link still work through this map.
 LENS_ALIASES: dict[str, str] = {
     "product": "newcomer",
@@ -141,7 +141,7 @@ class Lens(AtlasModel):
     height: str | None = Field(
         default=None,
         description=(
-            "Ignored since 0.4.1: a viewpoint never changes sizes. Kept so older atlases load."
+            "Ignored since 0.5.0: a viewpoint never changes sizes. Kept so older atlases load."
         ),
     )
     filter: str | None = Field(default=None, description="A filter in the viewer's grammar.")

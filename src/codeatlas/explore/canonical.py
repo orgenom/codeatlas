@@ -29,6 +29,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
+from ..model.common import ID_PATTERN
 from .rerun import apply_renames
 
 #: Id policies a work folder may name in ``workspace.json`` (``"ids"``).
@@ -463,7 +464,9 @@ def canonical_order(doc: dict[str, Any], previous: dict[str, Any] | None = None)
                 str(r.get("id")),
             ),
         )
-    for section in ("groups", "flows", "stories", "constraints"):
+    # Stories stay in the order the exploration wrote them: it is the telling order (a
+    # site leads with the first), and the same fragments always give the same order.
+    for section in ("groups", "flows", "constraints"):
         if isinstance(doc.get(section), list):
             doc[section] = sorted(doc[section], key=lambda x: str(x.get("id")))
     for group in doc.get("groups", []) or []:
@@ -536,4 +539,18 @@ def apply_canonical(
         old: new for old, new in canonical_relationship_ids(doc).items()
         if old not in entity_ids and old not in (keep or set())
     }  # fmt: skip
-    return apply_renames(doc, rel_renames) if rel_renames else doc
+    doc = apply_renames(doc, rel_renames) if rel_renames else doc
+    # A group named after something outside the code's rules (a compose service called
+    # ``frontendTests``) gets an id the format accepts, so it never fails E100.
+    taken = {str(g.get("id")) for g in doc.get("groups", []) or [] if isinstance(g, dict)}
+    group_renames: dict[str, str] = {}
+    for gid in sorted(taken):
+        if not gid or re.match(ID_PATTERN, gid):
+            continue
+        new = re.sub(r"[^a-z0-9._/-]+", "-", gid.lower()).strip("-./") or "group"
+        while new in taken or new in group_renames.values():
+            new += "-2"
+        group_renames[gid] = new
+    if report is not None:
+        report.renamed.update(group_renames)
+    return apply_renames(doc, group_renames) if group_renames else doc

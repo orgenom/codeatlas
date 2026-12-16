@@ -143,7 +143,7 @@ export function levelNames(world: World): { label: string; count: number }[] {
       ? level === 0 ? "Top" : level === total ? "Inside" : `Level ${level}`
       : n * 2 >= atDepth
         ? plural(kind)
-        : // No kind is half the level, but one leads (Praxis's second level: 21 packages among actors, stores and services):
+        : // No kind is half the level, but one leads (a private map's second level: 21 packages among actors, stores and services):
           // name it by that one rather than by a number, which tells the reader nothing.
           n > second && n * 4 >= atDepth
           ? `${plural(kind)} & more`

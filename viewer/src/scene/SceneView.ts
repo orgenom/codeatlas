@@ -1236,15 +1236,29 @@ export class SceneView {
   /** Whether a link draws its kind pattern at this view: closer than Fit, or picked, or in focus. */
   private patternShows(record: EdgeRecord, eye: THREE.Vector3, focus: boolean): boolean {
     if (record.edge.selected || record.edge.role || (focus && !record.glass)) return true;
+    if (FAMILY.levelBy === "view") {
+      const fit = this.fitGoal ? Math.hypot(...sub3(this.fitGoal.position, this.fitGoal.target)) : null;
+      return showsPattern(eye.distanceTo(this.controls.target), fit);
+    }
     return showsPattern(record.line.distanceTo(eye), this.fitCamera ? record.line.distanceTo(this.fitCamera.position) : null);
   }
 
   /** Whether a part with a family stand-in draws as itself at this view: near enough, big enough, or being looked at. */
   private variantShows(record: NodeRecord, id: string, eye: THREE.Vector3, focus: boolean): boolean {
     if (id === this.selected || (focus && !record.glass)) return true;
-    const distance = eye.distanceTo(record.position);
-    const fit = this.fitCamera ? this.fitCamera.position.distanceTo(record.position) : null;
-    return showsVariant(distance, fit, partPx(record.size, distance, this.camera.fov, this.host.clientHeight || 1));
+    let distance: number;
+    let fit: number | null;
+    if (FAMILY.levelBy === "view") {
+      // One level for the whole view, from how far the camera is from what it looks at: turning or tilting the camera
+      // keeps that distance, so no part flips; only zooming does.
+      distance = eye.distanceTo(this.controls.target);
+      fit = this.fitGoal ? Math.hypot(...sub3(this.fitGoal.position, this.fitGoal.target)) : null;
+    } else {
+      distance = eye.distanceTo(record.position);
+      fit = this.fitCamera ? this.fitCamera.position.distanceTo(record.position) : null;
+    }
+    const px = partPx(record.size, distance, this.camera.fov, this.host.clientHeight || 1);
+    return showsVariant(distance, fit, px, FAMILY, Boolean(record.near));
   }
 
   private buildNode(node: FrameNode, ctx: ReturnType<typeof buildContext>, signature: string, position: THREE.Vector3): NodeRecord {

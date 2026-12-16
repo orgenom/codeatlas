@@ -29,7 +29,7 @@ from typing import Any
 from ..ownership import STAND_INS, Owners
 from .ecosystems import Ecosystem, PackError, resolvers, scoped
 from .ecosystems.shared.paths import join
-from .lexical import Span, blank, commented_out, scan, syntax_of
+from .lexical import Span, blank, commented_out, in_glob, scan, syntax_of
 from .survey import Reference, SourceFiles
 
 _TOKEN = re.compile(r"[A-Za-z_]\w*")
@@ -142,7 +142,8 @@ def scan_references(
                 for number, line in enumerate(files.lines(path), start=1):
                     for match in pattern.finditer(line):
                         # An import in a comment, or a line inside a docstring, is no reference.
-                        if commented_out(spans(path)[number - 1], match.start()):
+                        here = spans(path)[number - 1]
+                        if commented_out(here, match.start()) or in_glob(line, here, match.start()):
                             continue
                         groups = [
                             g

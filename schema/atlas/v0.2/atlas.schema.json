@@ -1885,7 +1885,7 @@
             }
           ],
           "default": null,
-          "description": "Ignored since 0.4.1: a viewpoint never changes sizes. Kept so older atlases load.",
+          "description": "Ignored since 0.5.0: a viewpoint never changes sizes. Kept so older atlases load.",
           "title": "Height"
         },
         "filter": {
