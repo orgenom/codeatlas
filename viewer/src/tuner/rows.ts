@@ -26,6 +26,7 @@ import { LANDMARK } from "../view/landmarks";
 import { REVEAL } from "../view/reveal";
 import { HERO_PICKED, HERO_TODAY } from "../view/concepts";
 import { CUE_PICKED, CUE_TODAY } from "../view/cues";
+import { PART_MARK_PICKED, PART_MARK_TODAY } from "../view/partMarks";
 import { FAMILY_PICKED, FAMILY_TODAY } from "../view/families";
 import { familyStyleChoices } from "../shapes/familyStyles";
 
@@ -617,13 +618,31 @@ export const KNOB_SETS: KnobSet[] = [
       amount("max", "Hero budget", "Maximum number of parts per scene upgraded to hero shapes.", 0, 12, 1),
       flag("linkKinds", "Link treatments", "Give call, event, store, and auth links distinct accents and dash patterns."),
       flag("subtypes", "Subtype accents", "Show IC package families, datastore subtypes, and interface protocols."),
-      pick("agentStyle", "Agent design", "How an AI agent is drawn: a robot on legs, under a visor dome, a tower of racks, a six-legged walker, a drone over its pad, one great eye on a mast, a robot arm, or a tracked rover.", "beam:BEAM bot", "visor:Visor head", "tower:Dual-core tower", "spider:Six-legged walker", "drone:Drone over its pad", "sentinel:Eye on a mast", "arm:Robot arm", "rover:Tracked rover"),
+      pick("agentStyle", "Agent design", "How an AI agent is drawn: a two-legged mech, a heavy assault mech, a four-legged walker mech, a slim humanoid frame, a tank mech, a robot on legs, under a visor dome, a tower of racks, a six-legged walker, a drone over its pad, one great eye on a mast, a robot arm, or a tracked rover.", "mech:Mech", "assault:Assault mech", "walker:Four-legged walker", "frame:Humanoid frame", "tank:Tank mech", "beam:BEAM bot", "visor:Visor head", "tower:Dual-core tower", "spider:Six-legged walker", "drone:Drone over its pad", "sentinel:Eye on a mast", "arm:Robot arm", "rover:Tracked rover"),
       pick("modelStyle", "Model design", "How an AI model is drawn: a jar with a glowing core, a folded brain under glass, a black slab with lit strata, a cube of cubes, a core held by rings, or a cut crystal.", "today:Jar with a core", "brain:Brain under glass", "monolith:Lit slab", "tensor:Cube of cubes", "reactor:Core in rings", "crystal:Cut crystal"),
-      pick("botStyle", "Chat bot design", "How a chat bot is drawn: today's masts, a speech bubble, a satellite dish, an old terminal, a radio mast, or a smart speaker.", "today:Masts", "speech:Speech bubble", "dish:Satellite dish", "terminal:Old terminal", "antenna:Radio mast", "puck:Smart speaker"),
+      pick("botStyle", "Chat bot design", "How a chat bot is drawn: one of the mechs with a speech bubble, today's masts, a speech bubble, a satellite dish, an old terminal, a radio mast, or a smart speaker.", "talk-mech:Mech + bubble", "talk-assault:Assault mech + bubble", "talk-walker:Walker + bubble", "talk-frame:Frame + bubble", "talk-tank:Tank mech + bubble", "today:Masts", "speech:Speech bubble", "dish:Satellite dish", "terminal:Old terminal", "antenna:Radio mast", "puck:Smart speaker"),
       pick("queueStyle", "Queue design", "How a message queue is drawn: today's slot rack, capsules in a tube, parcels on a conveyor, stacked trays, a ring buffer, or a hopper.", "today:Slot rack", "tube:Capsules in a tube", "conveyor:Parcels on a belt", "stack:Stacked trays", "ring:Ring buffer", "hopper:Hopper"),
       pick("gatewayStyle", "Gateway design", "How a gateway is drawn: today's bridge, a gate arch, a turnstile, a portcullis, a valve on a pipe, or a router with antennas.", "today:Bridge", "arch:Gate arch", "turnstile:Turnstile", "portcullis:Portcullis", "valve:Valve on a pipe", "router:Router"),
       pick("pluginStyle", "Plugin design", "How a plugin is drawn: today's cartridge, a jigsaw piece, a plug over its socket, a card in a dock, stacked bricks, or a stick in a port.", "today:Cartridge", "puzzle:Jigsaw piece", "socket:Plug and socket", "dock:Card in a dock", "brick:Stacked bricks", "stick:Stick in a port"),
       pick("authStyle", "Auth design", "How sign-in and security are drawn: today's isolator, a padlock, a vault door, a card reader, a shield, or a fingerprint pad.", "today:Isolator", "padlock:Padlock", "vault:Vault door", "keycard:Card reader", "shield:Shield", "print:Fingerprint pad"),
+    ],
+  },
+  {
+    name: "part-marks",
+    label: "Notes, levers and lamps on a part",
+    about: "Where the small things a part carries sit (note tiles, a decision's lever, a lifecycle's lamps), so they do not hide the part from the front.",
+    file: "viewer/src/view/partMarks.ts",
+    constName: "PART_MARK_PICKED",
+    layouts: null,
+    apply: "layout",
+    probe: "frame",
+    picked: copy(PART_MARK_PICKED),
+    today: copy(PART_MARK_TODAY),
+    rows: [
+      pick("notes", "Notes", "Where a part's note tiles sit: today's row along the front of the roof, the back of the roof, a stack at the back corner, a bar per kind of note, lights in the board behind, pennants on a mast, a strip floating overhead, or on the right-hand wall.", "roof:Front of the roof", "back:Back of the roof", "spine:Stack at the back corner", "bars:Bar per kind", "leds:Lights in the board behind", "mast:Pennants on a mast", "halo:Strip overhead", "side:Right-hand wall"),
+      pick("levers", "Decision levers", "How the lever where flows part stands: today's tall lever, a short one, a flat sign with the way taken lit, at the foot of the back of the part, or at its right-hand foot.", "lever:Tall lever", "short:Short lever", "flat:Flat sign", "floor:At the foot, behind", "side:At the foot, right"),
+      pick("lamps", "State lamps", "Where a lifecycle's lamps sit: today's ring floating over the roof, a ring hugging the roof, a row along the back of the roof, a row on the board behind, or a ring on the board around the part.", "halo:Ring overhead", "low:Ring on the roof", "back:Row at the back", "floor:Row on the board behind", "skirt:Ring around the foot"),
+      amount("near", "How near before notes show", "How close the camera must come before note tiles show, against today's distance (1).", 0.2, 1.5, 0.1),
     ],
   },
   {
