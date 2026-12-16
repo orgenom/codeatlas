@@ -34,7 +34,8 @@ export type PartMarkKnobs = typeof PART_MARK_TODAY;
 /** What the round suggests: a stack at the back corner, a lever that stays below the model's head, lamps along the back. */
 export const PART_MARK_SUGGESTED: PartMarkKnobs = { notes: "spine", levers: "short", lamps: "back", near: 1 };
 
-export const PART_MARK_PICKED: PartMarkKnobs = { ...PART_MARK_TODAY };
+/** Chris's picks on the smart tuner (2026-12-16): pennants on a mast, today's lever, lamps in a row on the board behind. */
+export const PART_MARK_PICKED: PartMarkKnobs = { ...PART_MARK_TODAY, notes: "mast", lamps: "floor" };
 export const PART_MARK: PartMarkKnobs = { ...PART_MARK_PICKED };
 
 knobs.register("part-marks", PART_MARK as unknown as Record<string, unknown>);

@@ -29,7 +29,7 @@ import { notePlaces, PART_MARK } from "./partMarks";
 export interface FrameMark {
   ref: DataRef;
   /** A label for tests and readers. Every mark is drawn as a small box; a plugin's layer may name its own. */
-  kind: "pip" | "crate" | "gate" | "port" | "hatch" | "lamp" | "switch" | "load" | "spark" | (string & {});
+  kind: "pip" | "mast" | "crate" | "gate" | "port" | "hatch" | "lamp" | "switch" | "load" | "spark" | (string & {});
   color: string;
   size: Vec3;
   /**
@@ -201,7 +201,8 @@ export function composeMarks(input: MarkInput): FrameMark[] {
     for (const place of notePlaces(PART_MARK.notes, notes.map((n) => n.aspect), station.size)) {
       marks.push({
         ref: { type: "entity", id: station.id, part: "pip", index: place.index },
-        kind: "pip",
+        // A mast's pole carries the first note's ref (a click reads it) but is not a note tile itself.
+        kind: place.frame ? "mast" : "pip",
         color: place.frame ? frameInk : (tokens[ASPECT_TOKENS[notes[place.index]!.aspect ?? ""] ?? "ink"] ?? ink),
         size: place.size,
         ...(place.form ? { form: place.form } : {}),

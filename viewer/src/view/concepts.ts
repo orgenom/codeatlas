@@ -54,8 +54,8 @@ export const HERO_TODAY: HeroKnobs = {
   authStyle: "today",
 };
 
-/** Chris's picks on the smart tuner (2026-12-16). The agent and chat bot stay on the mechs he asked for after. */
-export const HERO_PICKED: HeroKnobs = { ...HERO_SUGGESTED, mode: "all", max: 12, modelStyle: "brain", queueStyle: "conveyor", gatewayStyle: "turnstile", pluginStyle: "dock", authStyle: "padlock" };
+/** Chris's picks on the smart tuner (2026-12-16): the humanoid frame mech, and the same frame with a speech bubble for chat bots. */
+export const HERO_PICKED: HeroKnobs = { ...HERO_SUGGESTED, mode: "all", max: 12, agentStyle: "frame", botStyle: "talk-frame", modelStyle: "brain", queueStyle: "conveyor", gatewayStyle: "turnstile", pluginStyle: "dock", authStyle: "padlock" };
 export const HERO: HeroKnobs = { ...HERO_PICKED };
 
 knobs.register("heroes", HERO as unknown as Record<string, unknown>);
