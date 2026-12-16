@@ -26,8 +26,15 @@ export const HERO_SUGGESTED = {
   linkKinds: true,
   /** Show store engines, interface protocols, chip balance, and factory machine family subtypes. */
   subtypes: true,
-  /** Hero design option for AI agent robots (A: BEAM legs, B: visor dome, C: dual-rack tower). */
-  agentStyle: "beam" as "beam" | "visor" | "tower",
+  /** Hero design for AI agents: BEAM legs, visor dome, dual-rack tower, or one of the further designs in shapes/heroStyles.ts. */
+  agentStyle: "beam" as "beam" | "visor" | "tower" | "spider" | "drone" | "sentinel" | "arm" | "rover",
+  /** Design for a model: today's jar or a further design (shapes/heroStyles.ts). */
+  modelStyle: "today" as "today" | "brain" | "monolith" | "tensor" | "reactor" | "crystal",
+  botStyle: "today" as "today" | "speech" | "dish" | "terminal" | "antenna" | "puck",
+  queueStyle: "today" as "today" | "tube" | "conveyor" | "stack" | "ring" | "hopper",
+  gatewayStyle: "today" as "today" | "arch" | "turnstile" | "portcullis" | "valve" | "router",
+  pluginStyle: "today" as "today" | "puzzle" | "socket" | "dock" | "brick" | "stick",
+  authStyle: "today" as "today" | "padlock" | "vault" | "keycard" | "shield" | "print",
 };
 export type HeroKnobs = typeof HERO_SUGGESTED;
 
@@ -37,6 +44,12 @@ export const HERO_TODAY: HeroKnobs = {
   linkKinds: false,
   subtypes: false,
   agentStyle: "beam",
+  modelStyle: "today",
+  botStyle: "today",
+  queueStyle: "today",
+  gatewayStyle: "today",
+  pluginStyle: "today",
+  authStyle: "today",
 };
 
 export const HERO_PICKED: HeroKnobs = { ...HERO_SUGGESTED, mode: "all", max: 10 };

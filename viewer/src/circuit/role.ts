@@ -127,6 +127,7 @@ export function roleLook(entity: EntityNode, world: World, params: Look["params"
   const hot = max > 0 ? Number(metrics.hotspot ?? 0) / max : 0;
   // Hero wave 1 (landmarks or all) upgrades eligible concepts with distinctive silhouettes.
   const hero = heroesOf(world).get(entity.id);
+  // Which design each special part is drawn in (shapes/heroStyles.ts), from the heroes knobs.
   if (hero) {
     return {
       shape: `role-${hero}`,
@@ -134,7 +135,7 @@ export function roleLook(entity: EntityNode, world: World, params: Look["params"
         ...params,
         opacity: 1,
         surface: "solid",
-        ...(hero === "agent" ? { agentStyle: HERO.agentStyle } : {}),
+        ...heroStyleParams(hero),
       },
     };
   }
@@ -198,3 +199,20 @@ export function triggerOf(entity: EntityNode): "person" | "always" | "event" {
 export function entryLook(entity: EntityNode, params: Look["params"]): { shape: string; params: Look["params"] } {
   return { shape: "role-trigger", params: { ...params, trigger: triggerOf(entity), rate: Number(params.pulse_rate ?? 0) } };
 }
+
+/** The params that pick a special part's design (shapes/heroStyles.ts), from the heroes knobs. */
+export function heroStyleParams(hero: string): Record<string, string> {
+  if (hero === "agent") return { agentStyle: HERO.agentStyle };
+  const key = HERO_STYLE_KEY[hero];
+  return key ? { heroStyle: String(HERO[key]) } : {};
+}
+
+/** The heroes knob that picks each special part's design. */
+const HERO_STYLE_KEY: Record<string, keyof typeof HERO> = {
+  model: "modelStyle",
+  bot: "botStyle",
+  queue: "queueStyle",
+  gateway: "gatewayStyle",
+  plugin: "pluginStyle",
+  auth: "authStyle",
+};

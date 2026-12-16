@@ -13,7 +13,7 @@
 // container a bay. A closed container is a shed over a model of its contents.
 // Every choice is a knob in factory/knobs.ts; with the knobs at `TODAY` this
 // draws exactly what the factory drew before (style/factorySkin.ts).
-import { entryLook, roleLook } from "../circuit/role";
+import { entryLook, heroStyleParams, roleLook } from "../circuit/role";
 import { TWIN } from "./roles";
 import type { EntityNode, World } from "../atlas/world";
 import { isBoard, linksOut, zoneMount } from "../circuit/skin";
@@ -176,6 +176,9 @@ export const factorySkin: Skin = {
       case "drum": {
         if (FACTORY.store === "drum") break;
         const tables = entity.children.length || Number(look.params.tables ?? 1) || 1;
+        if (FACTORY.roles && HERO.mode !== "off" && heroesOf(world).get(entity.id) === "queue") {
+          return { shape: "frole-queue", requested: look.requested, params: stamp({ ...look.params, ...heroStyleParams("queue"), ...(mountOf(entity, world) ? { mount: mountOf(entity, world)! } : {}) }), expanded };
+        }
         const sub = HERO.subtypes ? storeSubtype(entity) : null;
         const storeShape = FACTORY.store === "racks" || sub === "kv" || sub === "queue" ? "racks" : "tanks";
         return to(storeShape, [Math.max(w, 0.5), Math.max(0.5, Math.min(1.4, h)), Math.max(d, 0.5)], { tables });
@@ -189,7 +192,7 @@ export const factorySkin: Skin = {
         return to(FACTORY.gate, [w, Math.min(h, 1), d]);
       case "orb": {
         if (FACTORY.roles && HERO.mode !== "off" && heroesOf(world).get(entity.id) === "model") {
-          return { shape: "frole-model", requested: look.requested, params: stamp({ ...look.params, ...(mountOf(entity, world) ? { mount: mountOf(entity, world)! } : {}) }), expanded };
+          return { shape: "frole-model", requested: look.requested, params: stamp({ ...look.params, ...heroStyleParams("model"), ...(mountOf(entity, world) ? { mount: mountOf(entity, world)! } : {}) }), expanded };
         }
         if (FACTORY.orb === "globe") break;
         const size: [number, number, number] = [Math.max(w, 1.2), Math.min(h, 0.8), Math.max(0.5, d * 0.6)];
