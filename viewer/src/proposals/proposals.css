@@ -3,7 +3,7 @@
   max-width: 1100px;
   margin: 8px 16px 0;
   color: var(--ui-muted);
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   line-height: 1.5;
 }
 .proposal-row {
@@ -17,7 +17,7 @@
   margin-bottom: 10px;
 }
 .proposal-row h2 {
-  font-size: 17px;
+  font-size: var(--ui-text-xl);
   margin: 0;
 }
 .proposal-row .meaning {
@@ -41,7 +41,7 @@
   grid-template-columns: 96px minmax(0, 1fr) 30px;
   gap: 6px;
   align-items: center;
-  font-size: 12px;
+  font-size: var(--ui-text-xs);
 }
 .proposal-controls .param span:first-child {
   color: var(--ui-muted);
@@ -87,7 +87,7 @@
   display: block;
 }
 .proposal-card h3 {
-  font-size: 14px;
+  font-size: var(--ui-text-md);
   margin: 2px 0 0;
   display: flex;
   flex-wrap: wrap;
@@ -96,7 +96,7 @@
 }
 .proposal-card h3 code {
   color: var(--ui-muted);
-  font-size: 11px;
+  font-size: var(--ui-text-xs);
   font-weight: 400;
 }
 .proposal-card .badge {
@@ -106,7 +106,7 @@
   border-radius: calc(999px * var(--ui-round));
   border: 1px solid var(--ui-border);
   color: var(--ui-muted);
-  font: 11px/1.6 var(--ui-mono);
+  font: var(--ui-text-xs)/1.6 var(--ui-mono);
 }
 .proposal-card .badge.good {
   color: var(--good);
@@ -118,12 +118,12 @@
 }
 .proposal-card .rationale {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--ui-text-sm);
   line-height: 1.45;
 }
 .proposal-card .provenance,
 .proposal-card div:last-child {
   margin: 0;
   color: var(--ui-muted);
-  font-size: 11px;
+  font-size: var(--ui-text-xs);
 }

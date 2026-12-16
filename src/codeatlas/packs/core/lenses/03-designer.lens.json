@@ -1,11 +1,30 @@
 {
   "id": "designer",
-  "name": "UI or product designer",
-  "summary": "Where screens, components, icons and tokens live.",
+  "name": "Design",
+  "summary": "Where do screens and assets live, and where do new ones go? For designers and artists.",
   "labels": "plain",
   "show": [
     "homes"
   ],
+  "links": {
+    "bright": [
+      "loads",
+      "generates"
+    ],
+    "dim": [
+      "depends_on",
+      "calls",
+      "reads",
+      "writes",
+      "verifies"
+    ]
+  },
+  "names": [
+    "kind:asset_set",
+    "tag:role:ui",
+    "kind:artifact"
+  ],
+  "empty": "This map marks no screens or asset sets.",
   "questions": [
     "Where does \u2026 go?",
     "Where is \u2026?",

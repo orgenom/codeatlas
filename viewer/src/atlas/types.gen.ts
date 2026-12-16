@@ -683,7 +683,7 @@ export type Hide = string[] | null;
  */
 export type Colour = string | null;
 /**
- * The facet that sets heights.
+ * Ignored since 0.4.1: a viewpoint never changes sizes. Kept so older atlases load.
  */
 export type Height = string | null;
 /**
@@ -694,6 +694,26 @@ export type Filter = string | null;
  * How many levels to open.
  */
 export type Depth1 = number | null;
+/**
+ * Kinds drawn at full strength.
+ */
+export type Bright = string[] | null;
+/**
+ * Kinds drawn quieter.
+ */
+export type Dim = string[] | null;
+/**
+ * Filters, in the viewer's grammar, for things always named; any one matching is enough.
+ */
+export type Names = string[] | null;
+/**
+ * Group kinds whose boundaries are drawn, such as `process`.
+ */
+export type Bounds = string[] | null;
+/**
+ * Said when nothing in the map answers this viewpoint, such as 'This map has no datastores.'
+ */
+export type Empty = string | null;
 /**
  * A guide to offer on first open.
  */
@@ -1633,10 +1653,15 @@ export interface Term {
   [k: string]: unknown;
 }
 /**
- * A way of looking at the same map: one role's labels, layers, colours and questions.
+ * A viewpoint: one question asked of the same map.
  *
- * Packs ship lenses for common roles. A team's lenses add to them or change them; ``from``
+ * It carries its colour, emphasis, names and questions.
+ *
+ * Packs ship seven viewpoints. A team's lenses add to them or change them; ``from``
  * starts a lens from another one, and only the fields given replace that lens's values.
+ * A viewpoint may change colour, which links are bright or quiet, which things are always
+ * named, layers, boundaries and the opening view; never a shape, a position, a size or a
+ * link's pattern, so switching viewpoint never moves anything.
  */
 export interface Lens {
   id: Id10;
@@ -1650,11 +1675,32 @@ export interface Lens {
   height?: Height;
   filter?: Filter;
   depth?: Depth1;
+  /**
+   * Link kinds drawn bright or quiet.
+   */
+  links?: LensLinks | null;
+  names?: Names;
+  bounds?: Bounds;
+  empty?: Empty;
   start?: Start;
   questions?: Questions;
   panels?: Panels;
   /**
    * This interface was referenced by `Lens`'s JSON-Schema definition
+   * via the `patternProperty` "^x-".
+   */
+  [k: string]: unknown;
+}
+/**
+ * Which relationship kinds a viewpoint draws at full strength and which it quiets.
+ *
+ * A viewpoint changes how strongly a link is drawn, never its pattern or route.
+ */
+export interface LensLinks {
+  bright?: Bright;
+  dim?: Dim;
+  /**
+   * This interface was referenced by `LensLinks`'s JSON-Schema definition
    * via the `patternProperty` "^x-".
    */
   [k: string]: unknown;

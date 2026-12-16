@@ -1,18 +1,31 @@
 {
   "id": "newcomer",
-  "name": "New to the project",
-  "summary": "Where to start, how to run it, and who to ask.",
+  "name": "Start here",
+  "summary": "What is this, and where do I start? For newcomers, product, support and writers.",
   "labels": "plain",
   "depth": 1,
   "colour": "owner",
   "show": [
     "homes"
   ],
+  "links": {
+    "bright": [
+      "calls"
+    ],
+    "dim": [
+      "depends_on"
+    ]
+  },
+  "names": [
+    "kind:interface",
+    "kind:repository",
+    "kind:actor"
+  ],
   "questions": [
+    "Where do I start?",
     "How do I run it?",
     "What does \u2026 mean?",
-    "Who owns \u2026?",
-    "Where does \u2026 go?"
+    "Who owns \u2026?"
   ],
   "panels": [
     "run-it",

@@ -1,9 +1,28 @@
 {
   "id": "data",
-  "name": "Data, analytics or ML",
-  "summary": "Datastores, tables and what reads and writes them.",
+  "name": "Data",
+  "summary": "Which stores are there, and who reads and writes them? For data, analytics and ML.",
   "labels": "code",
   "filter": "kind:datastore",
+  "links": {
+    "bright": [
+      "reads",
+      "writes",
+      "publishes",
+      "consumes"
+    ],
+    "dim": [
+      "calls",
+      "depends_on",
+      "generates",
+      "verifies"
+    ]
+  },
+  "names": [
+    "kind:datastore",
+    "kind:table"
+  ],
+  "empty": "This map has no datastores.",
   "questions": [
     "What uses \u2026?",
     "Where is \u2026?",

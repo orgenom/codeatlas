@@ -20,6 +20,7 @@ import { h, pathText, safeUrl, scrollBack, scrollOf } from "./dom";
 import { later, notLater } from "./later";
 import { ordinal, sparkline } from "./spark";
 import { explainLook } from "./key";
+import { UI } from "./uiLook";
 
 export type PanelTarget =
   | { type: "entity"; entity: EntityNode }
@@ -250,6 +251,22 @@ function trail(api: Api, entity: EntityNode): HTMLElement | null {
   );
 }
 
+/** The "why it looks like this" line, laid out by UI knob `why` (ui/uiLook.ts). */
+function lookWhy({ shape, colour }: { shape: string; colour: string }): HTMLElement | null {
+  switch (UI.why) {
+    case "off":
+      return null;
+    case "stacked":
+      return h("dl", { class: "hint look-why look-why-stacked" }, h("dt", {}, "Shape"), h("dd", {}, shape), h("dt", {}, "Colour"), h("dd", {}, colour.replace(/^Colour: /, "").replace(/^./, (c) => c.toUpperCase())));
+    case "chips":
+      return h("p", { class: "look-why look-why-chips" }, h("span", { class: "chip" }, shape), h("span", { class: "chip" }, colour));
+    case "fold":
+      return h("details", { class: "hint look-why look-why-fold" }, h("summary", {}, "Why it looks like this"), h("p", {}, `${shape}. ${colour}.`));
+    default:
+      return h("p", { class: "hint look-why" }, `${shape}. ${colour}.`);
+  }
+}
+
 panelSections.register("header", (target, api) => {
   switch (target.type) {
     case "entity": {
@@ -261,15 +278,7 @@ panelSections.register("header", (target, api) => {
         .entries()
         .map(([, action]) => action(target, api))
         .filter((el): el is HTMLElement => el != null);
-      const roleDef = api.store.state.role ? api.vocab.lenses().get(api.store.state.role) : undefined;
-      const whyLook = explainLook(
-        target.entity,
-        api.world,
-        api.frame(),
-        api.store.state.strategy,
-        api.store.state.colorBy,
-        roleDef?.labels === "plain",
-      );
+      const whyLook = explainLook(target.entity, api.world, api.frame(), api.store.state.strategy, api.store.state.colorBy);
       return h(
         "header",
         { class: "panel-head" },
@@ -286,7 +295,7 @@ panelSections.register("header", (target, api) => {
           ),
         ),
         raw.summary && h("p", { class: "summary" }, raw.summary),
-        h("p", { class: "hint look-why" }, `${whyLook.shape} · ${whyLook.colour}`),
+        lookWhy(whyLook),
         why &&
           h(
             "p",

@@ -146,10 +146,13 @@ describe("when a part shows what it is for", () => {
 });
 
 describe("when a link shows what kind it is", () => {
-  it("is plain at Fit and patterned once the camera is well inside it", async () => {
-    const { showsPattern, FAMILY_PICKED: picked, FAMILY_TODAY: today } = await import("../src/view/families");
-    expect(showsPattern(100, 100, picked)).toBe(false);
-    expect(showsPattern(50, 100, picked)).toBe(true);
+  it("with patternsNear, is plain at Fit and patterned once the camera is well inside it", async () => {
+    const { showsPattern, FAMILY_PICKED, FAMILY_TODAY: today } = await import("../src/view/families");
+    const near = { ...FAMILY_PICKED, patternsNear: true };
+    expect(showsPattern(100, 100, near)).toBe(false);
+    expect(showsPattern(50, 100, near)).toBe(true);
+    // Picked on the smart tuner (2026-12-16): patterns at every distance.
+    expect(showsPattern(100, 100, FAMILY_PICKED)).toBe(true);
     // Before the round: patterns at every distance.
     expect(showsPattern(100, 100, today)).toBe(true);
   });

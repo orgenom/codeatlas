@@ -54,7 +54,21 @@ export const FAMILY_TODAY = {
 };
 export type FamilyKnobs = typeof FAMILY_TODAY;
 
-export const FAMILY_PICKED: FamilyKnobs = { ...FAMILY_TODAY, twoLevel: true, patternsNear: true };
+/** Chris's picks on the smart tuner (2026-12-16). */
+export const FAMILY_PICKED: FamilyKnobs = {
+  ...FAMILY_TODAY,
+  twoLevel: true,
+  patternsNear: false,
+  chipStyle: "qfp",
+  memoryStyle: "cylinder",
+  headerStyle: "chevrons",
+  jackStyle: "rj45",
+  railStyle: "ribbon",
+  machineStyle: "mixer",
+  racksStyle: "silos",
+  gatehouseStyle: "ramp",
+  mainStyle: "hookline",
+};
 export const FAMILY: FamilyKnobs = { ...FAMILY_PICKED };
 
 knobs.register("families", FAMILY as unknown as Record<string, unknown>);
