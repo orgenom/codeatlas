@@ -68,10 +68,7 @@ def test_classify_containers_detects_bands_grid_block_strip_and_flow() -> None:
     assert classify_containers(block_doc) == {"mesh": "block"}
 
     # 4. strip: acyclic chain depth >= 4 with high depth/width
-    strip_rels = [
-        {"kind": "calls", "from": f"pipe/m{i}", "to": f"pipe/m{i + 1}"}
-        for i in range(4)
-    ]
+    strip_rels = [{"kind": "calls", "from": f"pipe/m{i}", "to": f"pipe/m{i + 1}"} for i in range(4)]
     strip_doc = {"entities": _base_entities("pipe", 5), "relationships": strip_rels}
     assert classify_containers(strip_doc) == {"pipe": "strip"}
 
@@ -129,8 +126,7 @@ def test_assemble_assigns_archetypes_without_overwriting_arrangement(tmp_path: P
     assert main(["init", str(work), "--root", f"app={code}", "--no-sim"]) == 0
 
     entities = [{"id": "app", "kind": "repository", "name": "app"}] + [
-        {"id": f"app/m{i}", "kind": "module", "name": f"m{i}", "parent": "app"}
-        for i in range(5)
+        {"id": f"app/m{i}", "kind": "module", "name": f"m{i}", "parent": "app"} for i in range(5)
     ]
     rels = [
         {"kind": "calls", "from": f"app/m{i}", "to": f"app/m{j}"}

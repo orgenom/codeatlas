@@ -172,9 +172,7 @@ def test_proposed_entities_and_links_have_the_atlas_shape(tmp_path: Path) -> Non
 
     code = tmp_path / "repo"
     (code / "app").mkdir(parents=True)
-    (code / "pyproject.toml").write_text(
-        '[project]\ndependencies = ["openai"]\n', encoding="utf-8"
-    )
+    (code / "pyproject.toml").write_text('[project]\ndependencies = ["openai"]\n', encoding="utf-8")
     (code / "docker-compose.yml").write_text(
         "services:\n  app:\n    environment:\n"
         "      DATABASE_URL: postgresql://db/app\n      EVENTS_URL: kafka://events:9092\n",
@@ -217,7 +215,9 @@ def test_a_role_comes_from_the_things_own_words_not_its_parents() -> None:
 
     def role(id_: str, *paths: str, kind: str = "package") -> str | None:
         source = [{"source": "s", "path": p} for p in paths]
-        return _infer_role({"id": id_, "name": id_.rsplit("/", 1)[-1], "kind": kind, "source": source})[0]
+        return _infer_role(
+            {"id": id_, "name": id_.rsplit("/", 1)[-1], "kind": kind, "source": source}
+        )[0]
 
     # Under a telemetry area, the docs are docs and the image provider serves images.
     assert role("shop/telemetry/docs", "docs") is None

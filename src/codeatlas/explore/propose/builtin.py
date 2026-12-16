@@ -257,7 +257,7 @@ def propose_stores(ctx: ProposeContext) -> None:
                 if eng in known_engines:
                     continue
                 fam = engine_family(eng)
-                # A queue is a datastore too (the schema has no broker kind): its role tag says which.
+                # A queue is a datastore too (no broker kind in the schema); its role tag says so.
                 cand = {
                     "id": f"{source_id}/{eng}",
                     "kind": "datastore",
