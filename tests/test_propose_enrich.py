@@ -198,3 +198,21 @@ def test_proposed_entities_and_links_have_the_atlas_shape(tmp_path: Path) -> Non
     }
     _, found = _structure(doc)
     assert [d for d in found if d.code == "E100"] == []
+
+
+def test_a_role_comes_from_the_things_own_words_not_its_parents() -> None:
+    from codeatlas.explore.propose.builtin import _infer_role
+
+    def role(id_: str, *paths: str, kind: str = "package") -> str | None:
+        source = [{"source": "s", "path": p} for p in paths]
+        return _infer_role({"id": id_, "name": id_.rsplit("/", 1)[-1], "kind": kind, "source": source})[0]
+
+    # Under a telemetry area, the docs are docs and the image provider serves images.
+    assert role("shop/telemetry/docs", "docs") is None
+    assert role("shop/edge/image-provider", "src/image-provider") is None
+    # A frontend's end-to-end tests are tests.
+    assert role("shop/edge/frontend/e2e", "src/frontend/cypress/e2e") == "role:tests"
+    # Data models are not AI models.
+    assert role("todo/server/models", "server/models.py", kind="module") is None
+    assert role("shop/ai/llm", kind="external_service") == "role:model"
+    assert role("shop/telemetry/collector", "src/otel-collector") == "role:telemetry"

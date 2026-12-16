@@ -144,6 +144,7 @@ ROLE_TAGS: tuple[str, ...] = (
 
 #: Role tag -> path/name token hints (checked in order; more specific roles first).
 ROLE_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("role:tests", ("test", "tests", "testing", "e2e", "spec", "specs", "cypress", "playwright")),
     ("role:auth", ("auth", "oauth", "oidc", "jwt", "session", "rbac", "acl", "login", "sso")),
     ("role:migration", ("migration", "migrations", "migrate", "alembic", "flyway", "liquibase")),
     (
@@ -165,7 +166,7 @@ ROLE_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("role:agent", ("agent", "agents", "orchestrator", "swarm")),
     ("role:tools", ("tools", "mcp")),
     ("role:prompts", ("prompt", "prompts")),
-    ("role:model", ("model", "models", "inference", "training", "llm", "embed")),
+    ("role:model", ("inference", "training", "llm", "llms", "embed", "embeddings")),
     ("role:capture", ("capture", "recorder", "recording", "webcam", "audio", "video")),
     ("role:driver", ("driver", "drivers", "hardware", "device", "serial", "gpio")),
     ("role:plugin", ("plugin", "plugins", "extension", "extensions", "addon")),
@@ -182,6 +183,9 @@ ROLE_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("role:library", ("lib", "library", "shared", "common", "utils", "util", "helpers")),
     ("role:core", ("core", "domain", "kernel", "engine")),
 )
+
+#: Words in a thing's own name that say it plays no runtime part: it gets no role.
+NO_ROLE_WORDS = frozenset({"docs", "doc", "documentation", "readme", "example", "examples"})
 
 #: External SDK / package identifier -> ``(provider, entity_kind, role_tag)``.
 PROVIDER_SDKS: dict[str, tuple[str, str, str]] = {

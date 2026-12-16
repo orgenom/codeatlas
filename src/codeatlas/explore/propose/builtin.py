@@ -15,6 +15,7 @@ from ..surveytext import place_of
 from ..workspace import Workspace
 from .rules import (
     ENGINE_FAMILY,
+    NO_ROLE_WORDS,
     PROVIDER_SDKS,
     ROLE_RULES,
     ROLE_TAGS,
@@ -482,9 +483,14 @@ def _infer_role(entity: dict[str, Any]) -> tuple[str | None, str]:
     if places and places <= {"tooling", "examples"}:
         return "role:tooling", "place:tooling"
 
-    bag = set(tokens_of(str(entity.get("id", "")))) | set(tokens_of(str(entity.get("name", ""))))
-    for p in paths:
-        bag.update(tokens_of(p))
+    # Only the thing's own words: its name, the last part of its id and of each folder or file it
+    # covers. Its parents' words describe the parents (everything under shop/telemetry is not
+    # telemetry code; a frontend's end-to-end tests are tests, not UI).
+    own = [str(entity.get("name", "")), str(entity.get("id", "")).rsplit("/", 1)[-1]]
+    own += [p.rstrip("/").rsplit("/", 1)[-1].split(".", 1)[0] for p in paths]
+    bag = {token for text in own for token in tokens_of(text)}
+    if bag & NO_ROLE_WORDS:
+        return None, ""
     for role, keywords in ROLE_RULES:
         for kw in keywords:
             if kw in bag:

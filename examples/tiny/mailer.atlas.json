@@ -70,7 +70,16 @@
             9
           ]
         }
-      ]
+      ],
+      "tags": [
+        "role:notify"
+      ],
+      "x-prov": {
+        "tags.role": {
+          "tier": "propose",
+          "source": "keyword:mailer"
+        }
+      }
     },
     {
       "id": "mailer/send",
@@ -102,7 +111,16 @@
             13
           ]
         }
-      ]
+      ],
+      "tags": [
+        "role:notify"
+      ],
+      "x-prov": {
+        "tags.role": {
+          "tier": "propose",
+          "source": "keyword:mailer"
+        }
+      }
     }
   ],
   "relationships": [
