@@ -19,9 +19,15 @@ that evidence into a fragment the model starts from instead of a blank page
 - **Regions.** People, outside services, stores and tooling go to the edges by kind
   and tag. The rest is grouped by its links with a fixed, order-independent
   clustering, into 3 to 7 working regions the model only has to name.
+- **Inner parts and data.** Inside each part, folders of 3 or more code files and
+  folders of generated code; a table per ``CREATE TABLE``, a topic per name its clients
+  read, an outside service per address variable that leaves the stack.
 - **Landmarks and flow starts.** The front door and the two parts most others call
-  get ``layout.importance`` 1; every entry point the survey found on a working part
-  is listed as a flow start to trace or to set aside with a reason.
+  get ``layout.importance`` 1. Flow starts are the places work begins (pages and
+  routes, timers, topic consumers, parts no other code calls), each at the module of
+  its file, to trace or to set aside with a reason.
+- **Roles.** One ``role:*`` tag where a rule settles it, with tie-breaks for the
+  calls runs made differently (a load generator is a test tool).
 
 Everything here is a proposal with ``x-prov`` saying which rule made it. The model
 names the regions, writes the summaries and flows, and may overrule any of it in
@@ -54,6 +60,10 @@ REPORT = "scaffold.json"
 MIN_REGIONS, MAX_REGIONS = 3, 7
 #: Entry points that start work a flow should trace. CI and container start-up do not.
 FLOW_TRIGGERS = ("person", "request", "event", "timer")
+#: Entry points a person's browser opens: starts even on a part other parts call.
+BROWSER_ENTRIES = ("pages", "api-routes")
+#: Entry points that start at their part, not at a file: scripts, page and route lists.
+PART_ENTRIES = ("script", "task-pipeline", "cli", *BROWSER_ENTRIES)
 _TEST = re.compile(r"(^|[^a-z])(tests?|specs?|cypress|e2e)([^a-z]|$)")
 _VAR = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)(?:[:-][^}]*)?\}|\$([A-Za-z_][A-Za-z0-9_]*)")
 #: Files whose host names are read as links to other services.
@@ -111,6 +121,8 @@ class Scaffold:
     starts: list[dict[str, Any]] = field(default_factory=list)
     regions: dict[str, list[str]] = field(default_factory=dict)
     landmarks: list[str] = field(default_factory=list)
+    #: ``(part, topic, file, line)`` for each topic consumer: event flow starts.
+    x_consumers: list[tuple[str, str, str, int]] = field(default_factory=list)
 
     def fragment(self) -> dict[str, Any]:
         # The repository entity is phase 1's; only its id and kind are repeated here, so
@@ -206,6 +218,132 @@ def _entity_for(source: str, path: str, unit: dict[str, Any] | None) -> dict[str
     if tags:
         entity["tags"] = sorted(set(tags))
     return entity
+
+
+#: Folder names that hold code a generator wrote (``protoc``, OpenAPI, ORM tools).
+GENERATED_DIRS = {"genproto", "generated", "__generated__", "_generated", "gen", "protos"}
+_GENERATED_FILE = re.compile(
+    r"(\.pb\.(go|cc|h|swift)|_pb2(_grpc)?\.pyi?|_grpc\.pb\.go|\.g\.cs|\.generated\.\w+"
+    r"|_pb\.(js|ts|d\.ts|rb)|Grpc\.cs)$"
+)
+#: A folder inside a part becomes a part of its own at this many code files.
+INNER_MIN_FILES = 3
+#: At most this many inner parts per part, the largest first: no parent gets more than 12.
+INNER_MAX = 10
+
+
+def _code_files(survey: dict[str, Any]) -> list[str]:
+    """The files of the survey that are code (generated code too), sorted."""
+    from .survey import language_of, role_of
+
+    out = []
+    for path in sorted((survey.get("files") or {}).keys()):
+        if language_of(path) and role_of(path) in ("code", "generated"):
+            out.append(path)
+    return out
+
+
+def _is_generated(folder: str, code: list[str]) -> bool:
+    """Whether a folder holds code a generator wrote: by its name or most of its files."""
+    if folder.rsplit("/", 1)[-1].lower() in GENERATED_DIRS:
+        return True
+    inside = [f for f in code if f.startswith(folder + "/")]
+    made = [f for f in inside if _GENERATED_FILE.search(f)]
+    return bool(inside) and len(made) * 2 > len(inside)
+
+
+def _inner_parts(parts: dict[str, dict[str, Any]], code: list[str]) -> dict[str, dict[str, Any]]:
+    """Folders inside each part that are parts of their own, one level down.
+
+    Wrapper folders (``src``, ``src/main/java/...``: no code of their own, one folder
+    holding all of it) are stepped through. Below that, every folder with
+    :data:`INNER_MIN_FILES` code files or more is a part, and so is every folder of
+    generated code, whatever its size. The same rule on every run, so two runs split a
+    service the same way.
+    """
+
+    def children(folder: str) -> tuple[list[str], dict[str, int]]:
+        direct: list[str] = []
+        counts: dict[str, int] = {}
+        for f in code:
+            if not f.startswith(folder + "/"):
+                continue
+            rest = f[len(folder) + 1 :]
+            if "/" in rest:
+                child = f"{folder}/{rest.split('/', 1)[0]}"
+                counts[child] = counts.get(child, 0) + 1
+            else:
+                direct.append(f)
+        return direct, counts
+
+    def step_through(folder: str) -> str:
+        while True:
+            direct, counts = children(folder)
+            if direct or len(counts) != 1:
+                return folder
+            folder = next(iter(counts))
+
+    out: dict[str, dict[str, Any]] = {}
+    for part in sorted(parts):
+        if any(part.startswith(other + "/") for other in parts):
+            continue  # a part inside another: the outer one proposes its folders
+        inner = step_through(part)
+        _, counts = children(inner)
+        picked = []
+        for child, n in counts.items():
+            child_part = step_through(child)
+            if child_part in parts or any(p.startswith(child_part + "/") for p in parts):
+                continue
+            generated = _is_generated(child, code)
+            if n >= INNER_MIN_FILES or generated:
+                picked.append((generated, n, child_part))
+        picked.sort(key=lambda x: (not x[0], -x[1], x[2]))
+        for generated, _, path in picked[:INNER_MAX]:
+            out[path] = {"unit": None, "generated": generated}
+    return out
+
+
+def _set_roles(out: Scaffold, code: list[str], files: list[str]) -> None:
+    """One role tag on every part that has none yet (:func:`_role_for`)."""
+    for entity in out.entities:
+        if entity.get("kind") in ("package", "module") and not any(
+            str(t).startswith("role:") for t in entity.get("tags", [])
+        ):
+            role = _role_for(entity, code, files)
+            if role:
+                entity["tags"] = sorted({*entity.get("tags", []), role})
+
+
+def _role_for(entity: dict[str, Any], code: list[str], files: list[str]) -> str | None:
+    """The role a part gets when nothing else settled it: tie-breaks first, then the rules.
+
+    The tie-breaks are the calls three runs made three ways: a load generator is a test
+    tool, a docs site is tooling, a folder of static files with no code is storage.
+    """
+    from .propose.builtin import _infer_role
+    from .propose.rules import tokens_of
+
+    paths = [str(r.get("path") or "") for r in entity.get("source", []) if not r.get("lines")]
+    words = {t for p in paths for t in tokens_of(p.rsplit("/", 1)[-1])}
+    words |= set(tokens_of(str(entity.get("name") or "")))
+    if entity.get("kind") in ("package", "module") and paths:
+        if words & {"locust", "loadgen", "k6", "gatling", "jmeter", "loadtest"} or (
+            "load" in words and words & {"generator", "gen", "test", "tests"}
+        ):
+            return "role:tests"
+        if words & {"docs", "doc", "documentation", "mkdocs", "docusaurus"}:
+            return "role:tooling"
+        folder = paths[0].rstrip("/")
+        own_code = [f for f in code if f.startswith(folder + "/") or f == folder]
+        own = [f for f in files if f.startswith(folder + "/")]
+        if not own_code and own and words & {"static", "assets", "images", "image", "media"}:
+            return "role:storage"
+        if not own_code and own and any(
+            f.rsplit("/", 2)[-2] in ("static", "public", "assets", "images") for f in own
+        ) and len([f for f in own if "/static/" in f or "/public/" in f]) * 2 > len(own):
+            return "role:storage"
+    role, _ = _infer_role(entity)
+    return role
 
 
 # --------------------------------------------------------------------------- services
@@ -396,9 +534,21 @@ def build_scaffold(work: Workspace, source: str) -> Scaffold:
     root = work.roots.get(source)
     out = Scaffold(source)
     parts = _components(survey)
+    code = _code_files(survey)
+    all_files = sorted((survey.get("files") or {}).keys())
+    inner = _inner_parts(parts, code)
+    parts.update(inner)
     entities: dict[str, dict[str, Any]] = {}
     for path, info in sorted(parts.items()):
         entities[path] = _entity_for(source, path, info["unit"])
+        if info.get("generated"):
+            entity = entities[path]
+            entity["origin"] = "generated"
+            entity["tags"] = sorted({*entity.get("tags", []), "role:schema"})
+            entity["x-prov"]["entity"] = {"tier": "scaffold", "source": "rule:generated-code",
+                                          "note": "code a generator wrote, kept as a part"}
+        elif path in inner:
+            entities[path]["x-prov"]["entity"]["source"] = "rule:inner-folder"
     # Nesting by folder: the deepest part that holds another is its parent.
     for path, entity in entities.items():
         holders = [p for p in entities if p != path and path.startswith(p + "/")]
@@ -603,6 +753,8 @@ def build_scaffold(work: Workspace, source: str) -> Scaffold:
                     b = home.get(names[(match.group(1) or match.group(2)).lower()])
                     if b:
                         add(a, b, "calls", "rule:config-host", rel, number)
+    _data_entities(out, survey, root, source, holder, add, env, names, home, file_lines,
+                   service_above, written_value, code)  # fmt: skip
     for entity in out.entities:
         if "tests" in entity.get("tags", []) and entity.get("parent") != source:
             add(
@@ -617,7 +769,9 @@ def build_scaffold(work: Workspace, source: str) -> Scaffold:
 
     canonical_kinds(out.fragment())
     _regions(out, source)
-    _landmarks_and_starts(out, survey, source, owner_of)
+    _set_roles(out, code, all_files)
+    _landmarks_and_starts(out, survey, source, owner_of, code)
+    _set_roles(out, code, all_files)  # the start modules
     canon = CanonReport()
     doc = apply_canonical(out.fragment(), ids=True, report=canon)
     canonical_order(doc)
@@ -631,6 +785,163 @@ def build_scaffold(work: Workspace, source: str) -> Scaffold:
     for start in out.starts:
         start["at"] = renamed.get(start["at"], start["at"])
     return out
+
+
+#: A variable that holds the address of something outside the stack.
+_OUTSIDE_VAR = re.compile(r"^([A-Z][A-Z0-9]*?)_(?:BASE_URL|API_URL|API_BASE|URL|ENDPOINT)$")
+_KEY_VAR = re.compile(r"\b([A-Z][A-Z0-9]*)_API_KEY\b")
+#: A topic name a client reads from a variable, with the default written beside it.
+_TOPIC_VAR = re.compile(r"\b[A-Z][A-Z0-9_]*TOPIC[A-Z0-9_]*\b")
+_QUOTED = re.compile(r"[\"']([a-z0-9][a-z0-9._-]{1,63})[\"']")
+_CONSUMES = re.compile(r"consum|subscrib|\.poll\(|listener", re.I)
+_PRODUCES = re.compile(r"produc|publish|\.send\(", re.I)
+
+
+def _data_entities(
+    out: Scaffold, survey: dict[str, Any], root: Path | None, source: str, holder: Any,
+    add: Any, env: dict[str, str], names: dict[str, str], home: dict[str, str],
+    file_lines: dict[str, list[str]], service_above: Any, written_value: Any, code: list[str],
+) -> None:  # fmt: skip
+    """Tables from ``CREATE TABLE``, topics from the clients that use them, outside services
+    from the address variables that name them. Each named from the evidence, never chosen:
+    ``<store>/<schema>.<table>``, ``<broker>/<topic>``, ``<provider>``."""
+    by_id = {e["id"]: e for e in out.entities}
+
+    def product_of(entity: dict[str, Any]) -> str | None:
+        engine = str((entity.get("attrs") or {}).get("engine") or "")
+        last = str(entity["id"]).rsplit("/", 1)[-1].lower()
+        for word in (engine, last, str(entity.get("name") or "").lower()):
+            if word in PRODUCTS:
+                return PRODUCTS[word].engine or word
+        return None
+
+    # Tables: one per CREATE TABLE in a .sql file, under the part that holds the file.
+    for row in survey.get("tables", []):
+        path = str(row.get("path") or "")
+        if not path.lower().endswith(".sql") or _not_config(path):
+            continue
+        at = holder(path)
+        if at is None:
+            continue
+        schema = str((row.get("detail") or {}).get("schema") or "")
+        name = f"{schema}.{row['name']}" if schema else str(row["name"])
+        eid = f"{at}/{slug(name)}"
+        if eid in by_id:
+            continue
+        table = {
+            "id": eid, "kind": "table", "name": name, "parent": at,
+            "source": [{"source": source, "path": path,
+                        "lines": [int(row.get("line") or 1), int(row.get("line") or 1)]}],
+            "x-prov": {"entity": {"tier": "scaffold", "source": "rule:create-table"}},
+        }  # fmt: skip
+        by_id[eid] = table
+        out.entities.append(table)
+
+    # Topics: a client that reads the topic's name from a variable with a default.
+    brokers = sorted(
+        e["id"] for e in out.entities
+        if (product_of(e) in PRODUCTS and PRODUCTS[product_of(e) or ""].family == "queue")
+    )  # fmt: skip
+    if root is not None and brokers:
+        broker = brokers[0]
+        users: dict[str, dict[str, tuple[str, str, int]]] = {}
+        for rel in code:
+            if _not_config(rel):
+                continue
+            try:
+                text = (root / rel).read_text(encoding="utf-8", errors="replace")[:64_000]
+            except OSError:
+                continue
+            if "TOPIC" not in text:
+                continue
+            lines = text.splitlines()
+            for number, line in enumerate(lines, start=1):
+                var = _TOPIC_VAR.search(line)
+                if not var:
+                    continue
+                window = " ".join(lines[number - 1 : number + 4])
+                found = [q for q in _QUOTED.findall(window) if q.upper() != q]
+                topic = next((q for q in found if q.lower() != var.group(0).lower()), None)
+                if not topic:
+                    continue
+                part = holder(rel)
+                if part is None:
+                    continue
+                how = "consumes" if _CONSUMES.search(text) else (
+                    "publishes" if _PRODUCES.search(text) else ""
+                )
+                if how:
+                    users.setdefault(topic, {}).setdefault(part, (how, rel, number))
+                break
+        for topic, parts_using in sorted(users.items()):
+            eid = f"{broker}/{slug(topic)}"
+            first = min(parts_using.values(), key=lambda v: (v[1], v[2]))
+            if eid not in by_id:
+                entity = {
+                    "id": eid, "kind": "table", "name": topic, "parent": broker,
+                    "attrs": {"topic": True},
+                    "source": [{"source": source, "path": first[1], "lines": [first[2], first[2]]}],
+                    "x-prov": {"entity": {"tier": "scaffold", "source": "rule:topic",
+                                          "note": "a topic on the broker, named by its clients"}},
+                }  # fmt: skip
+                by_id[eid] = entity
+                out.entities.append(entity)
+            for part, (how, rel, number) in sorted(parts_using.items()):
+                add(part, eid, how, "rule:topic-client", rel, number)
+                if how == "consumes":
+                    out.x_consumers.append((part, topic, rel, number))
+
+    # Outside services: an address variable whose value is an https URL to no service here.
+    # One per URL: every variable and file that names it is the same outside service.
+    by_url: dict[str, list[tuple[str, str, int, str | None]]] = {}
+    for literal in survey.get("literals", []):
+        if literal.get("kind") != "env":
+            continue
+        var = str(literal.get("value"))
+        if not _OUTSIDE_VAR.match(var):
+            continue
+        path, line = str(literal.get("path")), int(literal.get("line") or 0)
+        value = _expand(env.get(var) or written_value(var, path, line), env)
+        if not value.startswith("https://"):
+            continue
+        host = _host(value)
+        if host in names or host in ("localhost", "127.0.0.1", "0.0.0.0") or not host:
+            continue
+        use = (var, path, line, service_above(path, line))
+        by_url.setdefault(value.rstrip("/"), []).append(use)
+    for _url, uses in sorted(by_url.items()):
+        # The provider: an API key a service that uses it is given (OPENAI_API_KEY), else
+        # the variable's own prefix (LLM_BASE_URL -> llm).
+        keys: set[str] = set()
+        for _var, path, _line, under in uses:
+            lines = file_lines.get(path, [])
+            begin = next((i for i, t in enumerate(lines) if t.rstrip() == f"  {under}:"), None)
+            if under is None or begin is None:
+                continue
+            for text in lines[begin + 1 :]:
+                if re.match(r"^ {0,2}\S", text):
+                    break
+                keys |= set(_KEY_VAR.findall(text))
+        keys -= {"API"}
+        first = min(uses, key=lambda u: (u[1], u[2]))
+        prefix = _OUTSIDE_VAR.match(first[0])
+        named = sorted(keys)[0] if len(keys) == 1 else (prefix.group(1) if prefix else "outside")
+        provider = slug(named)
+        eid = f"{source}/{provider}"
+        if eid not in by_id:
+            entity = {
+                "id": eid, "kind": "external_service", "name": provider, "parent": source,
+                "origin": "external", "attrs": {"provider": provider},
+                "source": [{"source": source, "path": first[1], "lines": [first[2], first[2]]}],
+                "x-prov": {"entity": {"tier": "scaffold", "source": "rule:outside-address",
+                                      "note": f"{first[0]} points outside the stack"}},
+            }  # fmt: skip
+            by_id[eid] = entity
+            out.entities.append(entity)
+        for _var, path, line, under in sorted(uses, key=lambda u: (u[1], u[2])):
+            user = home.get(under) if under else holder(path)
+            if user:
+                add(user, eid, "calls", "rule:outside-address", path, line)
 
 
 def _regions(out: Scaffold, source: str) -> None:
@@ -747,8 +1058,12 @@ def _regions(out: Scaffold, source: str) -> None:
 
 
 def _landmarks_and_starts(
-    out: Scaffold, survey: dict[str, Any], source: str, owner_of: dict[str, str]
-) -> None:
+    out: Scaffold, survey: dict[str, Any], source: str, owner_of: dict[str, str],
+    code: list[str] | None = None,
+) -> None:  # fmt: skip
+    from ..files import is_manifest
+
+    code_set = set(code or [])
     by_id = {e["id"]: e for e in out.entities}
     edge_ids = {f"{source}/{s}" for s, _, _ in EDGES}
 
@@ -758,36 +1073,101 @@ def _landmarks_and_starts(
             bool(parent) and parent not in edge_ids and by_id.get(eid, {}).get("kind") != "cluster"
         )
 
-    # Flow starts: the survey's entry points that start work, on working parts.
+    def lift(eid: str) -> str:
+        seen = {eid}
+        while True:
+            parent = str(by_id.get(eid, {}).get("parent") or "")
+            if parent not in by_id or parent in seen or by_id[parent].get("kind") == "cluster":
+                return eid
+            seen.add(parent)
+            eid = parent
+
+    # A part another part's code calls is a step in someone else's flow, not a start: its
+    # request handlers and its own start script are where that flow arrives.
+    def tests(eid: str) -> bool:
+        tags = set(by_id.get(eid, {}).get("tags", []))
+        return bool(tags & {"tests", "role:tests"})
+
+    # Tests and load generators call everything; that does not make a part a step.
+    has_code = {
+        lift(owner): True
+        for owner, path in owner_of.items()
+        if any(f.startswith(path + "/") for f in code_set) and not tests(lift(owner))
+    }
+    called = {
+        lift(r["to"]) for r in out.relationships
+        if r["kind"] in ("calls", "depends_on") and has_code.get(lift(r["from"]))
+        and lift(r["from"]) != lift(r["to"])
+    }  # fmt: skip
     parts = {p: eid for eid, p in owner_of.items()}
-    seen: set[tuple[str, str]] = set()
-    for entry in sorted(
-        survey.get("entry_points", []), key=lambda e: (str(e.get("path")), int(e.get("line") or 0))
-    ):
-        trigger = str(entry.get("trigger_kind") or "")
+
+    def module_for(path: str, part: str) -> str:
+        """The start file as a module of its part, so every run starts the flow at it."""
+        eid = f"{source}/{path}"
+        if eid not in by_id:
+            module = {
+                "id": eid, "kind": "module", "name": path.rsplit("/", 1)[-1], "parent": part,
+                "source": [{"source": source, "path": path}],
+                "x-prov": {"entity": {"tier": "scaffold", "source": "rule:start-module",
+                                      "note": "the file a flow starts in"}},
+            }  # fmt: skip
+            by_id[eid] = module
+            out.entities.append(module)
+        return eid
+
+    seen: set[str] = set()
+    candidates = [
+        (str(e.get("path") or ""), int(e.get("line") or 0), str(e.get("trigger_kind") or ""),
+         str(e.get("name") or e.get("what")), str(e.get("what") or ""))
+        for e in survey.get("entry_points", [])
+    ]  # fmt: skip
+    candidates += [(rel, line, "event", f"consumes {topic}", "consumer")
+                   for _, topic, rel, line in out.x_consumers]  # fmt: skip
+    for path, line, trigger, what, how in sorted(candidates):
         if trigger not in FLOW_TRIGGERS:
             continue
-        path = str(entry.get("path") or "")
+        if path.endswith(".proto") or "/health/" in path:
+            continue  # a contract, or a vendored health check: the handlers are the starts
         holders = [p for p in parts if path == p or path.startswith(p + "/")]
         if not holders:
             continue
-        at = parts[max(holders, key=len)]
-        if not working(at) or (at, trigger) in seen:
+        part = parts[max(holders, key=len)]
+        if not working(lift(part)):
             continue
-        seen.add((at, trigger))
+        # Pages and API routes are what a browser opens: a start whoever else calls the part.
+        browser = how in BROWSER_ENTRIES
+        if trigger in ("person", "request") and lift(part) in called and not browser:
+            continue
+        at = part
+        # A start script starts a process, and a list of pages or routes is a folder's:
+        # those start at the part. A handler or a loop in one file starts at that file.
+        if path in code_set and not is_manifest(path) and how not in PART_ENTRIES:
+            at = module_for(path, part)
+        if at in seen:
+            continue  # one start per place: the gate counts places
+        seen.add(at)
         out.starts.append({
-            "at": at, "trigger": trigger, "what": str(entry.get("name") or entry.get("what")),
-            "evidence": {"source": source, "path": path, "line": entry.get("line")},
+            "at": at, "trigger": trigger, "what": what,
+            "evidence": {"source": source, "path": path, "line": line or None},
         })  # fmt: skip
+    # A start script only starts the process whose handler or loop is already a start.
+    deeper = {lift(st["at"]) for st in out.starts if st["at"] not in parts.values()}
+    out.starts = [
+        st for st in out.starts
+        if not (
+            st["trigger"] == "person" and st["at"] in parts.values() and lift(st["at"]) in deeper
+        )
+    ]  # fmt: skip
     # Landmarks: the front door (a person or request entry that calls the most parts),
     # then the two working parts most others call.
     calls_out: dict[str, int] = {}
     calls_in: dict[str, int] = {}
     for rel in out.relationships:
         if rel["kind"] in ("calls", "depends_on"):
-            calls_out[rel["from"]] = calls_out.get(rel["from"], 0) + 1
-            calls_in[rel["to"]] = calls_in.get(rel["to"], 0) + 1
-    doors = {s["at"] for s in out.starts if s["trigger"] in ("person", "request")}
+            a, b = lift(rel["from"]), lift(rel["to"])
+            calls_out[a] = calls_out.get(a, 0) + 1
+            calls_in[b] = calls_in.get(b, 0) + 1
+    doors = {lift(s["at"]) for s in out.starts if s["trigger"] in ("person", "request")}
     picks: list[str] = []
     if doors:
         picks.append(sorted(doors, key=lambda d: (-calls_out.get(d, 0), d))[0])
@@ -823,18 +1203,25 @@ def compare_to_scaffold(
 ) -> tuple[list[str], list[str], dict[str, int]]:
     """What a finished atlas changed from the scaffold: ``(explained, unexplained, counts)``.
 
-    A change is explained when a note on the entity, its region or the repository
-    mentions the part's id (any aspect; ``why`` is the usual one).
+    A change is explained when a ``why`` note on the entity, its region or the
+    repository starts with the part's id (with or without the source in front).
     """
     entities = {e["id"]: e for e in doc.get("entities", []) if isinstance(e, dict) and e.get("id")}
-    said: dict[str, str] = {}
+    said: dict[str, list[str]] = {}
     for eid, entity in entities.items():
-        text = " ".join(str(n.get("text", "")) for n in entity.get("notes", []) or [])
-        said[eid] = text
+        said[eid] = [
+            str(n.get("text", "")).strip()
+            for n in entity.get("notes", []) or []
+            if isinstance(n, dict) and n.get("aspect") == "why"
+        ]
 
     def explained(part: str, *places: str) -> bool:
-        return any(part in said.get(place, "") or part.split("/", 1)[-1] in said.get(place, "")
-                   for place in (part, *places) if place)  # fmt: skip
+        """A ``why`` note on the part, its region or the repository that starts with its id."""
+        names = (part, part.split("/", 1)[-1])
+        return any(
+            text.startswith(names) for place in (part, *places) if place
+            for text in said.get(place, [])
+        )  # fmt: skip
 
     def region_of(eid: str) -> str | None:
         found = None

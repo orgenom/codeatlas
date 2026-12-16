@@ -138,7 +138,7 @@ The aspects are in Phase 5: Notes.
 | `{{cli}} propose <work> [--only <name>]` | Runs deterministic Tier-0 proposers (splits, stores, tables, interfaces, triggers, jobs, roles, links, providers) and writes `<work>/proposed.json`. |
 | `{{cli}} enrich <target> [--work <work>] [--write]` | Deterministically fills missing `role:*` tags and canonical `attrs` (`trigger`, `engine`, `family`, `protocol`) with `x-prov` provenance. |
 | `{{cli}} guide [<name>]` | Prints the field guide for an ecosystem the survey found, or lists them. |
-| `{{cli}} refs <work> [--source <id>] [--include-linked]` | Imports, loads and signals between files, lifted onto your entities as candidate links. |
+| `{{cli}} refs <work> [--source <id>] [--include-linked] [--format json]` | Imports, loads and signals between files, lifted onto your entities as candidate links. `--format json` prints the candidates and the unowned files as one JSON object, for a script. |
 | `{{cli}} edges <work> --expect <file>` | Compares your links with a map the repository keeps itself, written as `from -> to` lines (phase 3). |
 | `{{cli}} cite <path> "<phrase>" --source <id> --work <work>` | Finds the lines of a phrase. |
 | `{{cli}} cite-migrate <work> --from <old atlas> [--write]` | Moves line citations in your fragments to where their text is now. |
