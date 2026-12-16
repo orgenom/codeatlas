@@ -26,6 +26,7 @@ import { LANDMARK } from "../view/landmarks";
 import { REVEAL } from "../view/reveal";
 import { HERO_PICKED, HERO_TODAY } from "../view/concepts";
 import { CUE_PICKED, CUE_TODAY } from "../view/cues";
+import { FAMILY_PICKED, FAMILY_TODAY } from "../view/families";
 
 export type Value = string | number | boolean | null;
 export type Kind = "enum" | "boolean" | "number" | "range";
@@ -597,6 +598,23 @@ export const KNOB_SETS: KnobSet[] = [
       flag("linkKinds", "Link treatments", "Give call, event, store, and auth links distinct accents and dash patterns."),
       flag("subtypes", "Subtype accents", "Show IC package families, datastore subtypes, and interface protocols."),
       pick("agentStyle", "Agent silhouette", "Silhouette style for AI agent parts: BEAM robot, visor pedestal, or dual-core tower.", "beam:BEAM bot", "visor:Visor head", "tower:Dual-core tower"),
+    ],
+  },
+  {
+    name: "families",
+    label: "Shape families at Fit",
+    about: "At Fit every part draws as one of six families (code, store, way in, outside service, person, shared rail); what each part is for shows once you zoom in.",
+    file: "viewer/src/view/families.ts",
+    constName: "FAMILY_PICKED",
+    layouts: ["circuit", "factory"],
+    apply: "build",
+    probe: "frame",
+    picked: copy(FAMILY_PICKED),
+    today: copy(FAMILY_TODAY),
+    rows: [
+      flag("twoLevel", "Six families from afar", "From afar every part draws as its family's plain part; up close it draws as what it is for. Off: every part as itself at every distance."),
+      amount("zoomIn", "Zoom past Fit", "How many times nearer than Fit the camera must be before parts show what they are for.", 1, 4, 0.1),
+      amount("nearPx", "Part size on screen (px)", "How big a part must be on screen, in pixels, before it shows what it is for.", 12, 120, 4),
     ],
   },
   {

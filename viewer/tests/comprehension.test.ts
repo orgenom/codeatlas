@@ -1,10 +1,11 @@
 // Round 22 Phase I: Automated headless comprehension proxy gates across public atlases.
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import "../src/circuit";
 import "../src/factory";
 import "../src/layout/strategies";
 import type { Atlas } from "../src/atlas/types";
 import { World } from "../src/atlas/world";
+import { FAMILY, FAMILY_PICKED, HOLDERS } from "../src/view/families";
 import { evaluateComprehension, silhouetteIoU } from "../src/view/metrics";
 import { atlas, ctx } from "./helpers";
 
@@ -39,8 +40,9 @@ describe("headless comprehension metrics (Phase I)", () => {
 
       // M10 Title present
       expect(m1.hasTitle, `${relPath} ${strategy} M10 title`).toBe(true);
-      // M13 Far-view base family cap <= 6
-      expect(m1.farFamilies.size, `${relPath} ${strategy} M13 families`).toBeLessThanOrEqual(6);
+      // M13 At Fit at most six part shapes, not counting the holders (lids, modules) that are areas rather than parts.
+      const parts = [...m1.fitShapes.keys()].filter((shape) => !HOLDERS.has(shape));
+      expect(parts.length, `${relPath} ${strategy} M13 shapes at Fit: ${parts.join(", ")}`).toBeLessThanOrEqual(6);
       // M15 Distinct district hue budget <= 7
       expect(m1.distinctDistrictHues, `${relPath} ${strategy} M15 hues`).toBeLessThanOrEqual(7);
       // M17 Determinism + relationship-order independence + high stability under reversed entity order
@@ -78,5 +80,43 @@ describe("headless comprehension metrics (Phase I)", () => {
 
     expect(silhouetteIoU(mTiny.silhouette, mEdited.silhouette)).toBeGreaterThanOrEqual(0.7);
     expect(silhouetteIoU(mTiny.silhouette, mShow.silhouette)).toBeLessThan(0.95);
+  });
+});
+
+describe("six families at Fit (M13)", () => {
+  afterEach(() => void Object.assign(FAMILY, FAMILY_PICKED));
+  const otel = () => {
+    const world = new World(ctx);
+    world.addDoc(atlas("examples/otel-demo/otel-demo.atlas.json"));
+    return world;
+  };
+
+  it("counts the shapes the scene draws, so drawing every variant at Fit fails the budget", () => {
+    FAMILY.twoLevel = false;
+    for (const strategy of ["circuit", "factory"] as const) {
+      const parts = [...evaluateComprehension(otel(), strategy).fitShapes.keys()].filter((shape) => !HOLDERS.has(shape));
+      expect(parts.length, `${strategy}: ${parts.join(", ")}`).toBeGreaterThan(6);
+    }
+  });
+
+  it("draws one part per family at Fit", () => {
+    const circuit = [...evaluateComprehension(otel(), "circuit").fitShapes.keys()].filter((shape) => !HOLDERS.has(shape));
+    for (const shape of circuit) expect(["chip", "memory", "header", "jack", "standee", "rail"]).toContain(shape);
+    const factory = [...evaluateComprehension(otel(), "factory").fitShapes.keys()].filter((shape) => !HOLDERS.has(shape));
+    for (const shape of factory) expect(["machine", "racks", "gatehouse", "truck", "worker", "main"]).toContain(shape);
+  });
+});
+
+describe("when a part shows what it is for", () => {
+  it("needs the camera well inside Fit and the part big enough to read", async () => {
+    const { showsVariant, FAMILY_PICKED: picked } = await import("../src/view/families");
+    // At Fit, however big: the family.
+    expect(showsVariant(100, 100, 400, picked)).toBe(false);
+    // Zoomed in past Fit but the part is a speck: still the family.
+    expect(showsVariant(50, 100, 10, picked)).toBe(false);
+    // Zoomed in and big enough: itself.
+    expect(showsVariant(50, 100, 60, picked)).toBe(true);
+    // Two levels off: itself everywhere.
+    expect(showsVariant(100, 100, 1, { ...picked, twoLevel: false })).toBe(true);
   });
 });
