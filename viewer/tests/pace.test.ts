@@ -52,3 +52,28 @@ describe("a step's beats", () => {
     pace.speed = before;
   });
 });
+
+describe("the stages' own lengths", () => {
+  it("starts at the picks and takes known stages only, within bounds", async () => {
+    const { PACE, PACE_PICKED, setPace } = await import("../src/story/pace");
+    const before = { ...PACE };
+    expect(PACE).toEqual(PACE_PICKED);
+    setPace({ read: 3.5, title: -1, why: 9, nope: 2, travel: "fast" });
+    expect(PACE.read).toBe(3.5);
+    expect(PACE.title).toBe(0);
+    expect(PACE.why).toBe(4);
+    expect(PACE.travel).toBe(PACE_PICKED.travel);
+    expect("nope" in PACE).toBe(false);
+    Object.assign(PACE, before);
+  });
+
+  it("travels a hop for the travel stage's length in an even beat", async () => {
+    const { PACE, pace } = await import("../src/story/pace");
+    const [beat, travel] = [MOTION.beat, PACE.travel];
+    MOTION.beat = "even";
+    PACE.travel = 3;
+    expect(pace.travel(20)).toBeCloseTo(3 / pace.speed);
+    MOTION.beat = beat;
+    PACE.travel = travel;
+  });
+});

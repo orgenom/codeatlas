@@ -24,7 +24,7 @@ SIZED = ["repository", "package", "module"]
 #: The tags the default stylesheet gives a meaning to.
 TAGS = {
     "entry-point": "Work starts here. Drawn as a beacon, named at all times. Needs a flow. Set "
-    "`attrs.trigger` to how work comes in (person, request, timer, event, pipeline, lifecycle, data): "
+    "`attrs.trigger` to how work comes in (person, request, timer, event, pipeline, lifecycle): "
     "the circuit draws a button, a switch or a sensor by it.",
     "minor-entry": "Work can start here, and it is not worth a flow: an editor add-on, a "
     "prototype, a one-off script. Drawn as a small beacon. Needs a `when` note.",

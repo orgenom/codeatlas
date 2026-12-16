@@ -135,6 +135,7 @@ The aspects are in Phase 5: Notes.
 | `{{cli}} init <work> --title T --root <id>=<folder> [--from <old atlas>]` | Creates the work folder and surveys each source. `--from` runs an earlier atlas again (phase 1, Running again). |
 | `{{cli}} survey <work> [--source <id>]` | Prints the measured facts. Long lists are summarised. `--section <name> --under <folder> --kind <kind> --full` prints the rest. |
 | `{{cli}} scaffold <work> [--source <id>] [--force]` | Writes `fragments/05-<source>.scaffold.json` and `<work>/scaffold.json`: the parts, ids, kinds, links, regions, landmarks and flow starts a script can settle (phase 2). `--force` writes it again over your edits. |
+| `{{cli}} regions <work> [--name <id>=<name> ...]` | Lists the scaffold's regions with their members and names. `--name` is the person's: it saves a region's name in `<work>/regions.json`, `assemble` writes it over any fragment's, and later runs (and `init --previous`) keep it for the region with most of the same members. |
 | `{{cli}} propose <work> [--only <name>]` | Runs deterministic Tier-0 proposers (splits, stores, tables, interfaces, triggers, jobs, roles, links, providers) and writes `<work>/proposed.json`. |
 | `{{cli}} enrich <target> [--work <work>] [--write]` | Deterministically fills missing `role:*` tags and canonical `attrs` (`trigger`, `engine`, `family`, `protocol`) with `x-prov` provenance. |
 | `{{cli}} guide [<name>]` | Prints the field guide for an ecosystem the survey found, or lists them. |

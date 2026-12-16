@@ -142,6 +142,10 @@ class Scaffold:
             "parts": parts, "regions": self.regions, "landmarks": self.landmarks,
             "starts": self.starts, "roles": dict(sorted(roles.items())),
             "links": sorted({(r["from"], r["to"]) for r in self.relationships}),
+            "region_names": {
+                e["id"]: e.get("name") for e in self.entities
+                if e.get("kind") == "cluster" and e["id"] in self.regions
+            },
         }  # fmt: skip
 
 
@@ -882,6 +886,16 @@ def build_scaffold(work: Workspace, source: str) -> Scaffold:
     out.landmarks = [renamed.get(m, m) for m in out.landmarks]
     for start in out.starts:
         start["at"] = renamed.get(start["at"], start["at"])
+    # The person's names for the regions (``codeatlas regions``), kept across runs.
+    from .regionnames import names_for
+
+    person = names_for(work, out.regions)
+    for region in out.entities:
+        if region.get("kind") == "cluster" and region["id"] in out.regions:
+            name = person.get(region["id"])
+            if name:
+                region["name"] = name
+                region["x-prov"]["entity"]["source"] = "person:regions"
     return out
 
 
@@ -1115,11 +1129,14 @@ def _regions(out: Scaffold, source: str) -> None:
         groups[0] = sorted(groups[0] + smallest)
     groups.sort(key=lambda g: (-len(g), g[0]))
     # A store only one working region uses goes inside it.
-    region_of = {m: i for i, g in enumerate(groups) for m in g}
+    # Code inside a part counts as the part; the shared infrastructure (a collector that
+    # reads every store's metrics) does not make a store shared.
+    region_of = {m: i for i, g in enumerate(groups) for m in g if m not in hubs}
     users: dict[str, set[int]] = {}
     for rel in out.relationships:
-        if edge_of.get(rel["to"]) == "stores" and rel["from"] in region_of:
-            users.setdefault(rel["to"], set()).add(region_of[rel["from"]])
+        user = lift(rel["from"])
+        if edge_of.get(rel["to"]) == "stores" and user in region_of:
+            users.setdefault(rel["to"], set()).add(region_of[user])
     for store, used in sorted(users.items()):
         if len(used) == 1:
             groups[next(iter(used))].append(store)
@@ -1135,7 +1152,7 @@ def _regions(out: Scaffold, source: str) -> None:
             "id": rid, "kind": "cluster", "name": f"Zone {i} (around {by_id[lead]['name']})",
             "parent": source,
             "x-prov": {"entity": {"tier": "scaffold", "source": "rule:regions",
-                                  "note": "grouped by links; name it for its job"}},
+                                  "note": "grouped by links; the person names it"}},
         })  # fmt: skip
         out.regions[rid] = sorted(group)
         for member in group:
