@@ -659,7 +659,12 @@ export class SceneView {
     this.extras.printFilter = (prints) => this.legiblePrints(prints);
     this.applyTheme();
     this.bindPointer();
-    new ResizeObserver(() => this.resize()).observe(host);
+    // A canvas clears when its size changes, and the page paints the frame before the next draw comes round. So a
+    // resize draws there and then: a map whose box grows or shrinks over a transition keeps its picture on screen.
+    new ResizeObserver(() => {
+      this.resize();
+      this.render();
+    }).observe(host);
     this.resize();
     this.renderer.setAnimationLoop(() => this.render());
   }
