@@ -318,6 +318,39 @@ def register(sub: Any, ctx: CliContext) -> None:
             print(f"Wrote {written} and {work.path / 'scaffold.json'}")
         return 0
 
+    def cmd_regions(args: argparse.Namespace) -> int:
+        from .regionnames import names_for, read_names, write_names
+
+        work = Workspace.load(args.workdir)
+        report_file = work.path / "scaffold.json"
+        if not report_file.is_file():
+            raise SystemExit(f"No scaffold yet. Run: codeatlas scaffold {work.path}")
+        report = json.loads(report_file.read_text(encoding="utf-8"))
+        regions = {rid: members for rep in report.values()
+                   for rid, members in (rep.get("regions") or {}).items()}  # fmt: skip
+        rule = {rid: name for rep in report.values()
+                for rid, name in (rep.get("region_names") or {}).items()}  # fmt: skip
+        stored = read_names(work)
+        for pair in args.name or []:
+            rid, sep, name = pair.partition("=")
+            if not sep or rid not in regions:
+                raise SystemExit(f"--name wants ID=NAME with an id from: {', '.join(regions)}")
+            if name.strip():
+                stored[rid] = {"name": name.strip(), "members": regions[rid]}
+            else:
+                stored.pop(rid, None)  # an empty name goes back to the scaffold's
+        if args.name:
+            write_names(work, stored)
+        person = names_for(work, regions)
+        for rid, members in sorted(regions.items(), key=lambda r: ("/zone-" not in r[0], r[0])):
+            name = person.get(rid) or rule.get(rid) or ""
+            mark = "  (yours)" if rid in person else ""
+            print(f"{rid:<24} {name}{mark}")
+            print(f"    {', '.join(m.split('/', 1)[-1] for m in members)}")
+        if args.name:
+            print(f"Saved in {work.path / 'regions.json'}. Run assemble to put them on the map.")
+        return 0
+
     def cmd_propose(args: argparse.Namespace) -> int:
         work = Workspace.load(args.workdir)
         bundle = propose_workspace(work, only=args.only or None)
@@ -554,6 +587,18 @@ def register(sub: Any, ctx: CliContext) -> None:
     sc.add_argument("--source", action="append", metavar="ID", help="Only this source. Repeatable.")
     sc.add_argument("--force", action="store_true", help="Write the scaffold fragment again.")
     sc.set_defaults(func=cmd_scaffold)
+
+    rg = sub.add_parser(
+        "regions",
+        help="List the scaffold's regions, or name them: the names are yours, not the model's.",
+    )
+    rg.add_argument("workdir")
+    rg.add_argument(
+        "--name", action="append", metavar="ID=NAME",
+        help="Name a region (shop/zone-3=Checkout). Repeatable. An empty NAME goes back to "
+        "the scaffold's. Names follow their members to later runs.",
+    )  # fmt: skip
+    rg.set_defaults(func=cmd_regions)
 
     pr = sub.add_parser(
         "propose",

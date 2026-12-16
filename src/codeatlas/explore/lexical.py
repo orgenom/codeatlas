@@ -199,3 +199,16 @@ def commented_out(spans: list[Span], at: int) -> bool:
         if kind == "string" and start < 0 and at < end:
             return True
     return False
+
+
+def in_glob(line: str, spans: list[Span], at: int) -> bool:
+    """True when position ``at`` is inside a quoted string that is a file pattern.
+
+    ``'**/[!demo_pb2]*.py'`` names files to skip, not the module ``demo_pb2``.
+    """
+    for start, end, kind in spans:
+        if kind == "string" and start <= at < end:
+            text = line[max(start, 0) : end]
+            # ``*`` or a ``[...]`` class; a ``?`` alone is more often a URL's query.
+            return "*" in text or "[" in text
+    return False
