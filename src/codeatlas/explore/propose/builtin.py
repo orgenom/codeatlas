@@ -263,7 +263,7 @@ def propose_stores(ctx: ProposeContext) -> None:
                     "name": eng,
                     "attrs": {"engine": eng, **({"family": fam} if fam else {})},
                     "tags": ["role:queue" if kind == "broker" else "role:storage"],
-                    "evidence": [{"source": source_id, "path": rel}],
+                    "source": [{"source": source_id, "path": rel}],
                 }
                 set_prov(cand, "entity", "propose", f"rule:dsn:{rel}")
                 if ctx.add_entity(cand, by="stores"):
@@ -296,7 +296,7 @@ def propose_tables(ctx: ProposeContext) -> None:
                     "id": f"{prefix}{slug}",
                     "kind": "table",
                     "name": name,
-                    "evidence": [{"source": source_id, "path": rel}],
+                    "source": [{"source": source_id, "path": rel}],
                 }
                 if owner:
                     cand["parent"] = owner
@@ -645,7 +645,7 @@ def propose_provider(ctx: ProposeContext) -> None:
                     "name": prov,
                     "attrs": {"provider": prov},
                     "tags": [role],
-                    "evidence": [{"source": source_id, "path": rel}],
+                    "source": [{"source": source_id, "path": rel}],
                 }
                 set_prov(cand, "entity", "propose", f"rule:sdk:{sdk}")
                 if ctx.add_entity(cand, by="provider"):

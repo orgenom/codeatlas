@@ -162,3 +162,39 @@ def test_enrich_atlas_normalises_engines_fills_missing_and_preserves_manual(tmp_
     written = json.loads(in_file.read_text(encoding="utf-8"))
     db_ent = next(e for e in written["entities"] if e["id"] == "s/db")
     assert db_ent["attrs"]["engine"] == "postgresql"
+
+
+def test_proposed_entities_and_links_have_the_atlas_shape(tmp_path: Path) -> None:
+    """Every proposal must fit the atlas format as it stands: entities cite code in
+    ``source``, links in ``evidence``. A proposer that writes ``evidence`` on an entity
+    fails the structure check (E100) the moment its proposal is merged."""
+    from codeatlas.validate import _structure
+
+    code = tmp_path / "repo"
+    (code / "app").mkdir(parents=True)
+    (code / "pyproject.toml").write_text(
+        '[project]\ndependencies = ["openai"]\n', encoding="utf-8"
+    )
+    (code / "settings.env").write_text("DATABASE_URL=postgresql://db/app\n", encoding="utf-8")
+    (code / "app" / "models.py").write_text("CREATE TABLE users (id INT);\n", encoding="utf-8")
+    (code / "schema.sql").write_text("CREATE TABLE orders (id INT);\n", encoding="utf-8")
+    work = tmp_path / "work"
+    assert main(["init", str(work), "--root", f"svc={code}", "--no-sim"]) == 0
+    (work / "fragments" / "10-svc.entities.json").write_text(
+        json.dumps({"entities": [{"id": "svc", "kind": "repository", "name": "svc"}]}),
+        encoding="utf-8",
+    )
+    bundle = propose_workspace(Workspace.load(work))
+    kinds = {e["kind"] for e in bundle["entities"]}
+    assert {"table", "external_service"} & kinds, kinds
+    for entity in bundle["entities"]:
+        assert "evidence" not in entity, entity
+    doc = {
+        "atlas_version": "0.2.0",
+        "meta": {"title": "t"},
+        "sources": [{"id": "svc", "kind": "git"}],
+        "entities": [{"id": "svc", "kind": "repository", "name": "svc"}, *bundle["entities"]],
+        "relationships": bundle["relationships"],
+    }
+    _, found = _structure(doc)
+    assert [d for d in found if d.code == "E100"] == []
