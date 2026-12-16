@@ -5,6 +5,8 @@ They moved together for 0.2.0. The 0.2.0 tools were never published, so the firs
 
 ## Unreleased
 
+- **A page that plays the stories itself gets what it needs for a timeline and a graphics warning, and a mixed level gets a name** (2026-12-16, the portfolio's story player). The `stories` message now says `software` (true when the browser draws the map without the graphics card), so a page that opens the frame with `graphics-notice=off` can warn in its own words; each chapter in a story reading now carries `stops`, how many key stops it has, so a page can draw a timeline with chapters as long as they are. A depth level where no one kind of part is half the level, which was called "Level 2", is now named after the kind that leads it when that kind is a quarter or more of the level and ahead of the next ("Packages & more" on the demo world; Praxis's third level). Tests in viewer/tests/reveal.test.ts.
+
 ## 0.4.0, 2026-12-15
 
 Tools 0.4.0 (Round 22 release: first view, tuner, data inference/scoring/carry-forward, layout archetypes, hero shapes, motion cues, question-led viewpoints, comprehension proof, and owner tuner picks); atlas format stays 0.2.0.

@@ -45,3 +45,12 @@ describe("the opening reveal's timing", () => {
     expect(wantsReveal("https://x.test/?embed=1")).toBe(false);
   });
 });
+
+describe("level names", () => {
+  it("names a mixed level by the kind that leads it, not by its number", () => {
+    // The tiny example's second level: three packages among an interface, an artifact, a table and a service.
+    const names = levelNames(tinyWorld()).map((l) => l.label);
+    expect(names).not.toContain("Level 2");
+    expect(names[2]).toBe("Packages & more");
+  });
+});
