@@ -33,7 +33,7 @@ To overrule the scaffold, write the new value in your own fragment: any plain va
 ### Regions
 
 - **3 to 7 working regions** per repository, most of 3 or more parts. The scaffold's regions are 3 to 7; one of them may hold only 2 when it is the shared infrastructure everything calls or the parts nothing links to. Merge or split only where the code says the grouping is wrong (a `domain` group, a README section, a deploy unit).
-- A part sits in exactly one region. The edges hold only their kind: `stores` holds datastores, `outside` outside services, `people` actors, `tools` CI, tests and tooling.
+- A part sits in exactly one region. The edges hold only their kind: `stores` holds datastores, `outside` outside services, `people` actors, `tools` CI, tests and tooling. A datastore only one working region uses sits inside that region instead (the scaffold puts it there): keep it there.
 - A part that many others call (a collector, a feature-flag service) may have a region of its own: the scaffold gives it one.
 
 ## What becomes an entity

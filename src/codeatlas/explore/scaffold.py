@@ -1146,6 +1146,7 @@ def _landmarks_and_starts(
         if at in seen:
             continue  # one start per place: the gate counts places
         seen.add(at)
+
         out.starts.append({
             "at": at, "trigger": trigger, "what": what,
             "evidence": {"source": source, "path": path, "line": line or None},
@@ -1158,6 +1159,12 @@ def _landmarks_and_starts(
             st["trigger"] == "person" and st["at"] in parts.values() and lift(st["at"]) in deeper
         )
     ]  # fmt: skip
+    # Each start is an entry point with its one trigger, so its flow's first step passes
+    # the entry-point lint and every run tags the same places.
+    for st in out.starts:
+        place = by_id[st["at"]]
+        place["tags"] = sorted({*place.get("tags", []), "entry-point"})
+        place.setdefault("attrs", {}).setdefault("trigger", st["trigger"])
     # Landmarks: the front door (a person or request entry that calls the most parts),
     # then the two working parts most others call.
     calls_out: dict[str, int] = {}

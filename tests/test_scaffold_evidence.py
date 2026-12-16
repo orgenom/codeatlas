@@ -258,3 +258,12 @@ def test_guide_brief_keeps_links_and_traps(capsys) -> None:
     assert main(["guide", "go", "--brief"]) == 0
     out = capsys.readouterr().out
     assert "## Traps" in out and "## Entry points" not in out
+
+
+def test_each_start_is_tagged_an_entry_point_with_one_trigger(work: Workspace) -> None:
+    sc = build_scaffold(work, "shop")
+    ids = {e["id"]: e for e in sc.entities}
+    for start in sc.starts:
+        place = ids[start["at"]]
+        assert "entry-point" in place["tags"]
+        assert place["attrs"]["trigger"] == start["trigger"]
