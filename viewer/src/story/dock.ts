@@ -470,10 +470,13 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     if (MOTION.chapter === "title" || MOTION.chapter === "both") showTitle(p);
   }
 
-  /** The chapter's name over the map for a moment. */
+  /**
+   * The chapter's name over the map for a moment. Not where the page around an embed tells the story
+   * (`stories=page`, story/host.ts): its own bar already names the chapter, and the card said it a second time.
+   */
   let titleTimer = 0;
   function showTitle(p: number): void {
-    if (!board) return;
+    if (!board || document.documentElement.classList.contains("stories-on-page")) return;
     clear(title);
     add(title, h("span", { class: "muted" }, `Chapter ${p + 1} of ${board.parts.length}`), h("strong", {}, board.parts[p]!.label));
     title.style.setProperty("--chapter", colorVar(p));
