@@ -26,6 +26,8 @@ import { LANDMARK } from "../view/landmarks";
 import { REVEAL } from "../view/reveal";
 import { HERO_PICKED, HERO_TODAY } from "../view/concepts";
 import { CUE_PICKED, CUE_TODAY } from "../view/cues";
+import { PART_MARK_PICKED, PART_MARK_TODAY } from "../view/partMarks";
+import { PICKED as UI_PICKED, TODAY as UI_TODAY } from "../ui/uiLook";
 import { FAMILY_PICKED, FAMILY_TODAY } from "../view/families";
 import { familyStyleChoices } from "../shapes/familyStyles";
 
@@ -480,7 +482,7 @@ export const KNOB_SETS: KnobSet[] = [
       pick("glow", "Glow", "What is lit to be seen (lights, gauges, the selection) glows softly into the dark round it.", "off:Off", "lights:Lights glow"),
       pick("aa", "Sharpness", "Smoothed at the screen's resolution, drawn larger and shrunk (sharpest), or one cheap smoothing pass.", "msaa:Smoothed", "super:Extra sharp", "fast:Fast"),
       pick("backdrop", "Behind the map", "One flat colour, lighter behind the map and darker at the corners, or a workbench mat under it.", "today:Flat", "vignette:Vignette", "bench:Workbench"),
-      pick("ui", "Panels", "Solid panels, or frosted see-through ones with hairline borders.", "today:Solid", "glass:Frosted"),
+      pick("ui", "Panels", "Solid; see-through glass (68% over a blur); frosted, 95% over the blur so text reads over any part of the map; tinted with the accent; a drawing's outline on the page's dark; raised slate slabs; or ink, the highest contrast.", "today:Solid", "glass:Glass", "frosted:Frosted", "tinted:Tinted", "outline:Outline", "slate:Slate", "ink:Ink"),
     ],
   },
   {
@@ -617,13 +619,31 @@ export const KNOB_SETS: KnobSet[] = [
       amount("max", "Hero budget", "Maximum number of parts per scene upgraded to hero shapes.", 0, 12, 1),
       flag("linkKinds", "Link treatments", "Give call, event, store, and auth links distinct accents and dash patterns."),
       flag("subtypes", "Subtype accents", "Show IC package families, datastore subtypes, and interface protocols."),
-      pick("agentStyle", "Agent design", "How an AI agent is drawn: a robot on legs, under a visor dome, a tower of racks, a six-legged walker, a drone over its pad, one great eye on a mast, a robot arm, or a tracked rover.", "beam:BEAM bot", "visor:Visor head", "tower:Dual-core tower", "spider:Six-legged walker", "drone:Drone over its pad", "sentinel:Eye on a mast", "arm:Robot arm", "rover:Tracked rover"),
+      pick("agentStyle", "Agent design", "How an AI agent is drawn: a two-legged mech, a heavy assault mech, a four-legged walker mech, a slim humanoid frame, a tank mech, a robot on legs, under a visor dome, a tower of racks, a six-legged walker, a drone over its pad, one great eye on a mast, a robot arm, or a tracked rover.", "mech:Mech", "assault:Assault mech", "walker:Four-legged walker", "frame:Humanoid frame", "tank:Tank mech", "beam:BEAM bot", "visor:Visor head", "tower:Dual-core tower", "spider:Six-legged walker", "drone:Drone over its pad", "sentinel:Eye on a mast", "arm:Robot arm", "rover:Tracked rover"),
       pick("modelStyle", "Model design", "How an AI model is drawn: a jar with a glowing core, a folded brain under glass, a black slab with lit strata, a cube of cubes, a core held by rings, or a cut crystal.", "today:Jar with a core", "brain:Brain under glass", "monolith:Lit slab", "tensor:Cube of cubes", "reactor:Core in rings", "crystal:Cut crystal"),
-      pick("botStyle", "Chat bot design", "How a chat bot is drawn: today's masts, a speech bubble, a satellite dish, an old terminal, a radio mast, or a smart speaker.", "today:Masts", "speech:Speech bubble", "dish:Satellite dish", "terminal:Old terminal", "antenna:Radio mast", "puck:Smart speaker"),
+      pick("botStyle", "Chat bot design", "How a chat bot is drawn: one of the mechs with a speech bubble, today's masts, a speech bubble, a satellite dish, an old terminal, a radio mast, or a smart speaker.", "talk-mech:Mech + bubble", "talk-assault:Assault mech + bubble", "talk-walker:Walker + bubble", "talk-frame:Frame + bubble", "talk-tank:Tank mech + bubble", "today:Masts", "speech:Speech bubble", "dish:Satellite dish", "terminal:Old terminal", "antenna:Radio mast", "puck:Smart speaker"),
       pick("queueStyle", "Queue design", "How a message queue is drawn: today's slot rack, capsules in a tube, parcels on a conveyor, stacked trays, a ring buffer, or a hopper.", "today:Slot rack", "tube:Capsules in a tube", "conveyor:Parcels on a belt", "stack:Stacked trays", "ring:Ring buffer", "hopper:Hopper"),
       pick("gatewayStyle", "Gateway design", "How a gateway is drawn: today's bridge, a gate arch, a turnstile, a portcullis, a valve on a pipe, or a router with antennas.", "today:Bridge", "arch:Gate arch", "turnstile:Turnstile", "portcullis:Portcullis", "valve:Valve on a pipe", "router:Router"),
       pick("pluginStyle", "Plugin design", "How a plugin is drawn: today's cartridge, a jigsaw piece, a plug over its socket, a card in a dock, stacked bricks, or a stick in a port.", "today:Cartridge", "puzzle:Jigsaw piece", "socket:Plug and socket", "dock:Card in a dock", "brick:Stacked bricks", "stick:Stick in a port"),
       pick("authStyle", "Auth design", "How sign-in and security are drawn: today's isolator, a padlock, a vault door, a card reader, a shield, or a fingerprint pad.", "today:Isolator", "padlock:Padlock", "vault:Vault door", "keycard:Card reader", "shield:Shield", "print:Fingerprint pad"),
+    ],
+  },
+  {
+    name: "part-marks",
+    label: "Notes, levers and lamps on a part",
+    about: "Where the small things a part carries sit (note tiles, a decision's lever, a lifecycle's lamps), so they do not hide the part from the front.",
+    file: "viewer/src/view/partMarks.ts",
+    constName: "PART_MARK_PICKED",
+    layouts: null,
+    apply: "layout",
+    probe: "frame",
+    picked: copy(PART_MARK_PICKED),
+    today: copy(PART_MARK_TODAY),
+    rows: [
+      pick("notes", "Notes", "Where a part's note tiles sit: today's row along the front of the roof, the back of the roof, a stack at the back corner, a bar per kind of note, lights in the board behind, pennants on a mast, a strip floating overhead, or on the right-hand wall.", "roof:Front of the roof", "back:Back of the roof", "spine:Stack at the back corner", "bars:Bar per kind", "leds:Lights in the board behind", "mast:Pennants on a mast", "halo:Strip overhead", "side:Right-hand wall"),
+      pick("levers", "Decision levers", "How the lever where flows part stands: today's tall lever, a short one, a flat sign with the way taken lit, at the foot of the back of the part, or at its right-hand foot.", "lever:Tall lever", "short:Short lever", "flat:Flat sign", "floor:At the foot, behind", "side:At the foot, right"),
+      pick("lamps", "State lamps", "Where a lifecycle's lamps sit: today's ring floating over the roof, a ring hugging the roof, a row along the back of the roof, a row on the board behind, or a ring on the board around the part.", "halo:Ring overhead", "low:Ring on the roof", "back:Row at the back", "floor:Row on the board behind", "skirt:Ring around the foot"),
+      amount("near", "How near before notes show", "How close the camera must come before note tiles show, against today's distance (1).", 0.2, 1.5, 0.1),
     ],
   },
   {
@@ -661,6 +681,27 @@ export const KNOB_SETS: KnobSet[] = [
       amount("hoverMs", "Hover pulse (ms)", "Duration of the brief upward nudge when pointing at a part.", 0, 600, 20),
       amount("selectMs", "Select pulse (ms)", "Duration of the brief settle bounce when selecting a part.", 0, 800, 20),
       flag("bootWave", "Reveal boot wave", "Ripple a gentle wave across start parts once an opening reveal finishes."),
+    ],
+  },
+  {
+    name: "ui",
+    label: "App chrome",
+    about: "The panels, bar and pickers around the map: text sizes, the bar, the shape key, the \"why\" line, the viewpoint picker, and how viewpoints show what they ask about (round 22 UI rework).",
+    file: "viewer/src/ui/uiLook.ts",
+    constName: "PICKED",
+    layouts: null,
+    apply: "light",
+    probe: "always",
+    picked: copy(UI_PICKED),
+    today: copy(UI_TODAY),
+    rows: [
+      pick("type", "Text sizes", "Seven text sizes for the whole UI: compact, close to 0.4.0 (smallest 11 px); standard, nothing under 12 px; large, a step up for reading at a distance; tight, the 12 px floor with flatter steps and closer lines; mono, the code face for everything; or editorial, serif names and spaced capitals for small labels.", "compact:Compact (11 px floor)", "standard:Standard (12 px floor)", "large:Large (13 px floor)", "tight:Tight", "mono:Mono", "editorial:Editorial"),
+      pick("unavailable", "A viewpoint with no data", "When the map cannot answer a viewpoint (no tests recorded, nothing marked sensitive): offer it anyway; grey it out with the reason; grey it out and put it last; offer it with a 'nothing here yet' tag; or leave it out.", "show:Offer it", "disable:Grey out with reason", "last:Grey out, last", "note:Offer with a tag", "hide:Leave out"),
+      pick("dim", "Links a viewpoint does not ask about", "Quieter; glass, the way a filter does; quieter, and so is every link it does not stress; left as drawn, so only the stressed links change; or not drawn at all (breaks the research's rule that the pattern of links never changes; here to compare).", "faint:Quieter", "glass:Glass", "rest:All but stressed quieter", "off:As drawn", "hide:Not drawn"),
+      pick("bar", "The bar", "Its groups named (Go, Depth, Look, Read); no names, a line between groups; each group a rounded block; as wide as its buttons and centred; or slim, 40 px high.", "labels:Named groups", "plain:Plain", "pills:Pills", "floating:Floating", "slim:Slim"),
+      pick("key", "Shape key", "Rows with a plain mark, the name, how many and what it is; the family's colour in place of the mark (0.4.0); one line of chips; two columns of cards; or a bar per shape as long as its count.", "glyph:Marks", "swatch:Colour squares", "chips:Chips", "grid:Cards", "bars:Count bars"),
+      pick("why", "Why it looks like this", "Under a selected part's name: both clauses on one line; two lines headed Shape and Colour; two pills; folded under a 'Why it looks like this' toggle; or not shown.", "sentence:One line", "stacked:Two lines", "chips:Pills", "fold:Folded", "off:Off"),
+      pick("cards", "Viewpoint picker", "A card each with its question and who it is for; name and question only; one column of rows; a row of names, the question on hover; or cards that say how many things on this map answer them.", "cards:Cards", "compact:Compact", "list:List", "chips:Names", "count:With counts"),
     ],
   },
 ];

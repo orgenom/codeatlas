@@ -59,7 +59,7 @@
   flex: 1;
 }
 .stories-title {
-  font-size: 14px;
+  font-size: var(--ui-text-md);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -67,7 +67,7 @@
 .stories-progress {
   color: var(--ui-muted);
   font-variant-numeric: tabular-nums;
-  font-size: 12px;
+  font-size: var(--ui-text-xs);
 }
 .stories .play {
   min-width: 82px;
@@ -113,7 +113,7 @@
   white-space: normal;
 }
 .story-card-summary {
-  font-size: 12px;
+  font-size: var(--ui-text-xs);
   color: var(--ui-muted);
 }
 .flow-group {
@@ -123,7 +123,7 @@
   align-items: start;
 }
 .flow-group-name {
-  font-size: 12px;
+  font-size: var(--ui-text-xs);
   padding-top: 2px;
 }
 .flow-chip,
@@ -155,7 +155,7 @@
   margin-left: 8px;
   padding: 0 8px;
   text-align: left;
-  font-size: 12px;
+  font-size: var(--ui-text-xs);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -171,7 +171,7 @@
 }
 .story-board {
   display: block;
-  font: 11.5px/1 inherit;
+  font: var(--ui-text-xs)/1 inherit;
   user-select: none;
 }
 .story-board text {
@@ -269,7 +269,7 @@
   font-weight: 600;
 }
 .story-board .region-button {
-  font-size: 14px;
+  font-size: var(--ui-text-md);
 }
 .pip {
   fill: transparent;
@@ -362,7 +362,7 @@
   gap: 6px;
 }
 .story-caption {
-  font-size: 15px;
+  font-size: var(--ui-text-lg);
   line-height: 1.3;
   margin: 0;
 }
@@ -392,7 +392,7 @@
   display: flex;
   flex-direction: column;
   gap: 3px;
-  font-size: 12.5px;
+  font-size: var(--ui-text-sm);
 }
 @media (max-width: 900px) {
   :root:not(.stories-on-page) .stories-open .panel {
@@ -404,10 +404,10 @@
 .stories .speed {
   min-width: 38px;
   font-variant-numeric: tabular-nums;
-  font-size: 12px;
+  font-size: var(--ui-text-xs);
 }
 .stories .step {
-  font-size: 19px;
+  font-size: var(--ui-text-xl);
   line-height: 1;
   padding: 2px 9px 4px;
 }
@@ -443,7 +443,7 @@
   border-color: var(--warn);
   color: var(--ui-accent-ink);
   font-weight: 600;
-  font-size: 12px;
+  font-size: var(--ui-text-xs);
   pointer-events: none;
   margin-top: -22px;
   max-width: 260px;
@@ -475,7 +475,7 @@
 }
 .story-board .chapter-label {
   fill: var(--ui-muted);
-  font-size: 10.5px;
+  font-size: var(--ui-text-xs);
 }
 .story-board .chapter.is-current .chapter-label,
 .story-board .chapter:hover .chapter-label {
@@ -525,7 +525,7 @@
 .story-lane {
   border-left: none;
   margin-left: 4px;
-  font-size: 11.5px;
+  font-size: var(--ui-text-xs);
   color: var(--ui-muted);
 }
 .story-lane:not(:disabled):hover {
@@ -537,7 +537,7 @@
   border-bottom: 1px solid var(--ui-border);
 }
 .story-at {
-  font: 11px/1.2 var(--ui-mono);
+  font: var(--ui-text-xs)/1.2 var(--ui-mono);
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--ui-muted);
@@ -555,7 +555,7 @@ button.story-at:hover {
   gap: 6px;
 }
 .story-tags .tag {
-  font: 11px/1.3 var(--ui-mono);
+  font: var(--ui-text-xs)/1.3 var(--ui-mono);
   border: 1px solid var(--ui-border);
   border-radius: calc(999px * var(--ui-round));
   padding: 2px 8px;
@@ -625,7 +625,7 @@ button.story-at:hover {
   border-radius: calc(8px * var(--ui-round));
   background: var(--ui-panel);
   border: 1px solid var(--warn);
-  font-size: 12.5px;
+  font-size: var(--ui-text-sm);
   white-space: nowrap;
 }
 .story-spot-name:empty {
@@ -633,7 +633,7 @@ button.story-at:hover {
 }
 .story-spot-name span {
   color: var(--ui-muted);
-  font-size: 11px;
+  font-size: var(--ui-text-xs);
 }
 /* The overview's numbered stations: where each chapter starts. */
 .story-station {
@@ -647,7 +647,7 @@ button.story-at:hover {
   background: var(--chapter);
   border: 2px solid var(--ui-bg);
   color: var(--ui-bg, #0b0f18);
-  font: 700 11.5px/1.3 inherit;
+  font: 700 var(--ui-text-xs)/1.3 inherit;
   pointer-events: auto;
   cursor: pointer;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
@@ -664,17 +664,17 @@ button.story-at:hover {
   gap: 4px 10px;
 }
 .story-chapter {
-  font-size: 16px;
+  font-size: var(--ui-text-lg);
   border-left: 4px solid var(--chapter);
   padding-left: 8px;
 }
 .story-meta {
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--ui-text-xs);
   font-variant-numeric: tabular-nums;
 }
 .story-folded {
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
 }
 .story-start {
   display: flex;
@@ -690,7 +690,7 @@ button.story-at:hover {
 .stories .play.start {
   min-width: 110px;
   padding: 8px 16px;
-  font-size: 14px;
+  font-size: var(--ui-text-md);
 }
 .stories .open-chapter[aria-pressed="true"] {
   border-color: var(--warn);
@@ -774,7 +774,7 @@ button.story-at:hover {
 }
 .story-board .again-mark {
   fill: var(--ui-muted);
-  font-size: 9px;
+  font-size: var(--ui-text-xs);
 }
 .story-lane {
   overflow: hidden;
@@ -793,7 +793,7 @@ button.story-at:hover {
   align-items: center;
   gap: 6px;
   font-weight: 600;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   padding-top: 8px;
 }
 .person-glyph {
@@ -801,7 +801,7 @@ button.story-at:hover {
 }
 .flow-singles summary {
   cursor: pointer;
-  font-size: 12px;
+  font-size: var(--ui-text-xs);
   padding: 2px 0;
 }
 .flow-singles[open] summary {
@@ -834,7 +834,7 @@ button.story-at:hover {
 }
 .story-spot-name .said {
   color: var(--ink, inherit);
-  font-size: 12px;
+  font-size: var(--ui-text-xs);
   white-space: normal;
   max-width: 260px;
 }
@@ -880,10 +880,10 @@ button.story-at:hover {
   transform: translate(-50%, 0);
 }
 .story-title-card strong {
-  font-size: 18px;
+  font-size: var(--ui-text-xl);
 }
 .story-title-card span {
-  font-size: 11.5px;
+  font-size: var(--ui-text-xs);
 }
 
 /* An embed whose page draws the story (story/host.ts): the map plays it, the dock stays out of the frame. */
@@ -920,7 +920,7 @@ button.story-at:hover {
   background: var(--ui-panel);
   border: 1px solid var(--warn);
   box-shadow: 0 6px 22px rgba(0, 0, 0, 0.35);
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   line-height: 1.35;
   pointer-events: none !important;
   opacity: 0;
@@ -937,7 +937,7 @@ button.story-at:hover {
 }
 .story-why strong {
   color: var(--warn);
-  font-size: 12px;
+  font-size: var(--ui-text-xs);
 }
 /* Said from the link rather than written by the atlas: quieter. */
 .story-why.is-said span {
@@ -952,7 +952,7 @@ button.story-at:hover {
 .story-why-line {
   margin: 0 0 2px;
   color: var(--warn);
-  font-size: 12.5px;
+  font-size: var(--ui-text-sm);
 }
 
 /* Where the story asks which way to go (story/fork.ts): a card over the map, low on the right, above the dock. */
@@ -971,7 +971,7 @@ button.story-at:hover {
   border-radius: calc(12px * var(--ui-round));
   background: linear-gradient(var(--ui-panel), var(--ui-panel)), var(--ui-bg);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   line-height: 1.35;
 }
 .story-fork p {
@@ -1067,7 +1067,7 @@ button.story-at:hover {
 .story-ask-count {
   position: relative;
   padding-bottom: 5px;
-  font-size: 11.5px;
+  font-size: var(--ui-text-xs);
 }
 .story-ask-count::after {
   content: "";

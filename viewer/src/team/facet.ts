@@ -53,6 +53,7 @@ facets.register("owner", {
   kind: "category",
   meaning: "The team that looks after most of it, from CODEOWNERS and the team file. A container no one is named for takes the team with the largest share of what is inside it.",
   empty: "No owners in this map.",
+  source: "owners",
   sourceLine: (world) => {
     const n = ownerTeams(world).size;
     return n ? `Team · ${n} parts attributed (CODEOWNERS / team config)` : null;
@@ -111,6 +112,7 @@ facets.register("sensitivity", {
   kind: "category",
   meaning: "The most sensitive data it or anything inside it handles: secrets, payments, personal data...",
   empty: "No sensitive data is marked in this map.",
+  source: "tags",
   order: (v) => sensitive.get(v) ?? 99,
   palette: ["bad", "warn", "accent-4", "accent-5", "accent-2", "muted"],
   sourceLine: () => "Sensitivity · ranked from tags (most sensitive first)",

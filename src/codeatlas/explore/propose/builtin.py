@@ -38,7 +38,8 @@ _MANIFEST_FILES = (
 )
 _COMPOSE_RE = re.compile(r"(^|/)(docker-)?compose[^/]*\.ya?ml$", re.I)
 _SQL_TABLE_RE = re.compile(
-    r"CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?[`\"\[]?([A-Za-z_]\w*)[`\"\]]?",
+    r"CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?"
+    r"(?:[`\"\[]?([A-Za-z_]\w*)[`\"\]]?\.)?[`\"\[]?([A-Za-z_]\w*)[`\"\]]?",
     re.I,
 )
 _ORM_TABLE_RE = re.compile(
@@ -284,7 +285,11 @@ def propose_tables(ctx: ProposeContext) -> None:
             if not text:
                 continue
             owner = ctx.owner_of(source_id, rel)
-            names = [m.group(1) for m in _SQL_TABLE_RE.finditer(text)]
+            # ``schema.table``: the schema alone is not a table (``accounting."order"``).
+            names = [
+                f"{m.group(1)}.{m.group(2)}" if m.group(1) else m.group(2)
+                for m in _SQL_TABLE_RE.finditer(text)
+            ]
             names += [m.group(1) or m.group(2) for m in _ORM_TABLE_RE.finditer(text)]
             seen: set[str] = set()
             for name in names:

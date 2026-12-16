@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from ..files import STANDARD_IGNORE
 from ..ownership import Owners
 from .assemble import AssembleError, assemble
 from .canonical import CanonReport
@@ -80,13 +81,26 @@ def _refs_text(
     return "\n".join(out) + "\n"
 
 
+def _brief(guide: str) -> str:
+    """A field guide's opening and its ``Links`` and ``Traps`` sections: what a run most
+    often gets wrong, without the rest (a run with 24 ecosystems read 80 KB of guides)."""
+    keep: list[str] = []
+    taking = True
+    for line in guide.splitlines():
+        if line.startswith("## "):
+            taking = line[3:].lower().startswith(("links", "traps"))
+        if taking:
+            keep.append(line)
+    return "\n".join(keep) + "\n"
+
+
 def _source_entry(source_id: str, result: dict[str, Any]) -> dict[str, Any]:
     git = result["git"]
     entry: dict[str, Any] = {"id": source_id, "kind": "git" if git["revision"] else "dir"}
     for key in ("url", "revision", "url_template"):
         if git[key]:
             entry[key] = git[key]
-    return {**entry, "ignore": [], "depth": "package"}
+    return {**entry, "ignore": list(STANDARD_IGNORE), "depth": "package"}
 
 
 def register(sub: Any, ctx: CliContext) -> None:
@@ -118,7 +132,8 @@ def register(sub: Any, ctx: CliContext) -> None:
         fresh: dict[str, dict[str, Any]] = {}
         for source_id, root in work.roots.items():
             before = kept.get(source_id, {})
-            result = survey_source(source_id, root, ignore=before.get("ignore"),
+            ignore = before.get("ignore", STANDARD_IGNORE)
+            result = survey_source(source_id, root, ignore=ignore,
                                    include=before.get("x-include"))  # fmt: skip
             work.survey_file(source_id).write_text(json.dumps(result) + "\n", encoding="utf-8")
             fresh[source_id] = _source_entry(source_id, result)
@@ -240,12 +255,13 @@ def register(sub: Any, ctx: CliContext) -> None:
         team: list[str] = []
         carry = CarryReport()
         canon = CanonReport()
+        filled: dict[str, int] = {}
         try:
             doc = assemble(work, model=args.model, profile=args.profile,
                            default_stylesheet=not args.no_default_styles,
                            only_source=args.source, team_report=team,
                            keep_ids=args.keep_ids, carry_report=carry,
-                           ids=args.ids, canon_report=canon)  # fmt: skip
+                           ids=args.ids, canon_report=canon, enrich_report=filled)  # fmt: skip
         except AssembleError as exc:
             print(f"Could not assemble:\n{exc}", file=sys.stderr)
             return 1
@@ -263,6 +279,9 @@ def register(sub: Any, ctx: CliContext) -> None:
         )
         for line in team:
             print(f"team: {line}")
+        if filled:
+            print("enrich: filled " + ", ".join(f"{k}={v}" for k, v in sorted(filled.items()))
+                  + " (missing roles, triggers, engines, protocols; never your own values)")
         for line in canon.lines():
             print(f"canon: {line}")
         for line in carry.lines():
@@ -441,11 +460,21 @@ def register(sub: Any, ctx: CliContext) -> None:
                 mark = "guide" if pack.guide else "     "
                 print(f"{name:<10} {mark}  {pack.description}")
             return 0
-        pack = packs.get(args.name)
-        if pack is None or pack.guide is None:
+        asked = [args.name, *(args.more or [])]
+        names = [n for n in asked if packs.get(n) is not None and packs[n].guide is not None]
+        missing = [n for n in asked if n not in names]
+        if missing:
             have = ", ".join(sorted(n for n, p in packs.items() if p.guide))
-            raise SystemExit(f"No field guide named '{args.name}'. There are guides for: {have}.")
-        print(pack.guide.read_text(encoding="utf-8"), end="")
+            if not names:
+                raise SystemExit(
+                    f"No field guide named '{missing[0]}'. There are guides for: {have}."
+                )
+            # Some exist: print those, and say which were skipped (the survey lists the guides).
+            print(f"No field guide for {', '.join(missing)}: skipped. The survey's `Field guides` "
+                  "section lists the ones that apply.", file=sys.stderr)  # fmt: skip
+        for name in names:
+            text = packs[name].guide.read_text(encoding="utf-8")  # type: ignore[union-attr]
+            print(_brief(text) if args.brief else text, end="" if text.endswith("\n") else "\n")
         return 0
 
     def roots(p: argparse.ArgumentParser) -> None:
@@ -601,6 +630,11 @@ def register(sub: Any, ctx: CliContext) -> None:
 
     g = sub.add_parser("guide", help="Print the field guide for an ecosystem, or list them.")
     g.add_argument("name", nargs="?")
+    g.add_argument("more", nargs="*", help="More guides, printed one after another.")
+    g.add_argument(
+        "--brief", action="store_true",
+        help="Only the opening, the links a pattern cannot see, and the traps.",
+    )  # fmt: skip
     g.set_defaults(func=cmd_guide)
 
     register_lazy(sub, ctx)

@@ -17,7 +17,7 @@ from functools import cached_property
 from pathlib import Path
 from typing import Any
 
-from ..files import Dropped, list_files
+from ..files import STANDARD_IGNORE, Dropped, list_files, matching
 from .gitinfo import read_git
 
 #: Files larger than this are listed but never read.
@@ -196,6 +196,8 @@ class SourceFiles:
         self.dropped: list[Dropped] = listing.dropped
         #: Files an ecosystem rule removed. Not counted, still readable (engine metadata).
         self.generated: list[str] = listing.generated
+        #: Manifests the source's ``ignore`` matched and that were kept anyway.
+        self.kept: list[Dropped] = listing.kept
         #: Everything, including what the source's own ``ignore`` leaves out of coverage.
         #: Documentation is usually ignored, and is still the first thing to read.
         self.all_files: list[str] = (
@@ -335,6 +337,13 @@ def survey_source(
             unclaimed[_ending(path)][1] += loc[path]
     references = scan_references(files, packs, findings.references)
     code = [p for p in files.files if role_of(p, packs) == "code"]
+    listed = set(files.files)
+    ignored_code = sorted(
+        p
+        for p in files.all_files
+        if p not in listed and p not in files.generated and role_of(p, packs) == "code"
+        and language_of(p, packs) and matching(STANDARD_IGNORE, p) is None
+    )
     guidance = _rank_guidance(findings.guidance, loc)
     return {
         "source": source_id,
@@ -342,6 +351,8 @@ def survey_source(
         "totals": {"files": len(files.files), "loc": sum(loc.values())},
         "listing": files.mode,
         "ignored": [d.to_dict() for d in files.dropped],
+        "kept": [d.to_dict() for d in files.kept],
+        "ignored_code": ignored_code,
         "ecosystems": [
             {
                 "name": p.name,

@@ -2,7 +2,8 @@
 // own content into the scene. Each stands for one piece of data and says so
 // with its ref:
 //
-//   pip    one note, on the roof of the thing it explains, coloured by aspect
+//   pip    one note, on the thing it explains, coloured by aspect; where it sits is the part-marks
+//          knob's (view/partMarks.ts): today the front edge of the roof
 //   crate  one flow that uses a belt: a short train parked on it, facing the way
 //          the flow goes, one car per step of the flow (up to 6), the lead car lit
 //   gate   a step that only happens under a condition, on the belt it arrives
@@ -23,11 +24,12 @@ import type { DataRef } from "../scene/dataref";
 import { mixHex } from "../style/themes";
 import type { Bundle } from "./edges";
 import { nearestVisible, type Visible } from "./visible";
+import { notePlaces, PART_MARK } from "./partMarks";
 
 export interface FrameMark {
   ref: DataRef;
   /** A label for tests and readers. Every mark is drawn as a small box; a plugin's layer may name its own. */
-  kind: "pip" | "crate" | "gate" | "port" | "hatch" | "lamp" | "switch" | "load" | "spark" | (string & {});
+  kind: "pip" | "mast" | "crate" | "gate" | "port" | "hatch" | "lamp" | "switch" | "load" | "spark" | (string & {});
   color: string;
   size: Vec3;
   /**
@@ -68,8 +70,6 @@ export const BARE_BELTS = new Set<string>(["trace"]);
 
 export const REACH = { pip: 46, gate: 90, port: 70, hatch: 70, crate: Infinity, load: 60, spark: 120 };
 
-const PIP = 0.13;
-const PIP_GAP = 0.05;
 /** A train car: a little longer than it is wide, so the train reads as one thing going one way. */
 const CAR: Vec3 = [0.13, 0.11, 0.16];
 const CAR_GAP = 0.04;
@@ -148,6 +148,8 @@ export function flowsOnBelts(world: World, bundles: Bundle[], visible: Visible):
 interface KeptStation {
   size: Vec3;
   notes: unknown;
+  /** The part-marks choices the tiles were placed by. */
+  style: string;
   glass: boolean;
   marks: FrameMark[];
 }
@@ -179,12 +181,13 @@ export function composeMarks(input: MarkInput): FrameMark[] {
   const kept: Kept = { theme: world.theme, stations: new Map(), belts: new Map() };
   keptByWorld.set(world, kept);
 
-  // Pips: one tile per note, in rows along the front edge of the roof.
+  // Pips: one tile per note, placed by the part-marks knob (today: rows along the front edge of the roof).
+  const style = `${PART_MARK.notes}:${PART_MARK.near}`;
   for (const station of stations) {
     const notes = world.entities.get(station.id)?.raw.notes ?? [];
     if (!notes.length) continue;
     const was = old?.stations.get(station.id);
-    if (was && was.size === station.size && was.notes === notes) {
+    if (was && was.size === station.size && was.notes === notes && was.style === style) {
       if (was.glass !== station.glass) {
         was.glass = station.glass;
         for (const mark of was.marks) mark.glass = station.glass;
@@ -194,24 +197,21 @@ export function composeMarks(input: MarkInput): FrameMark[] {
       continue;
     }
     const from = marks.length;
-    const [w, h, d] = station.size;
-    const pitch = PIP + PIP_GAP;
-    const perRow = Math.max(1, Math.floor((w + PIP_GAP) / pitch));
-    notes.forEach((note, index) => {
-      const row = Math.floor(index / perRow);
-      const inRow = Math.min(perRow, notes.length - row * perRow);
-      const x = (index % perRow - (inRow - 1) / 2) * pitch;
+    const frameInk = mixHex(tokens.muted ?? "#888888", ink, 0.4);
+    for (const place of notePlaces(PART_MARK.notes, notes.map((n) => n.aspect), station.size)) {
       marks.push({
-        ref: { type: "entity", id: station.id, part: "pip", index },
-        kind: "pip",
-        color: tokens[ASPECT_TOKENS[note.aspect] ?? "ink"] ?? ink,
-        size: [PIP, 0.05, PIP],
-        on: { node: station.id, offset: [x, h / 2 + 0.035, d / 2 - PIP / 2 - row * pitch] },
-        reach: REACH.pip,
+        ref: { type: "entity", id: station.id, part: "pip", index: place.index },
+        // A mast's pole carries the first note's ref (a click reads it) but is not a note tile itself.
+        kind: place.frame ? "mast" : "pip",
+        color: place.frame ? frameInk : (tokens[ASPECT_TOKENS[notes[place.index]!.aspect ?? ""] ?? "ink"] ?? ink),
+        size: place.size,
+        ...(place.form ? { form: place.form } : {}),
+        on: { node: station.id, offset: place.offset },
+        reach: REACH.pip * PART_MARK.near,
         glass: station.glass,
       });
-    });
-    kept.stations.set(station.id, { size: station.size, notes, glass: station.glass, marks: marks.slice(from) });
+    }
+    kept.stations.set(station.id, { size: station.size, notes, style, glass: station.glass, marks: marks.slice(from) });
   }
 
   const uses = flowsOnBelts(world, input.bundles, input.visible);

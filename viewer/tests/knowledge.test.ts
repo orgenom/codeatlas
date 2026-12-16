@@ -100,9 +100,10 @@ describe("questions, as codeatlas ask answers them", () => {
 describe("role lenses", () => {
   const api = { vocab: Vocab.core(), world };
 
-  it("offers the thirteen pack lenses and the atlas's own, built on one", () => {
+  it("offers the seven pack viewpoints and the atlas's own, built on one", () => {
     const lenses = lensesOf(api);
-    for (const id of ["newcomer", "designer", "artist", "qa", "ops", "security"]) expect(lenses.has(id)).toBe(true);
+    for (const id of ["newcomer", "programmer", "designer", "qa", "ops", "security", "data"]) expect(lenses.has(id)).toBe(true);
+    expect(lenses.has("artist")).toBe(false);
     const own = lenses.get("mail-on-call")!;
     expect(own.from).toBe("ops");
     expect(own.colour).toBe(lenses.get("ops")!.colour); // taken from the lens it starts from

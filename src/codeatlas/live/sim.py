@@ -380,7 +380,7 @@ def refresh_profile(atlas_path: Path, atlas: dict[str, Any]) -> tuple[str, Path]
     if changed:
         save_profile(profile, path)
         return "updated", path
-    return "kept", path
+    return "kept (already matches the atlas's flows; your tuning stays)", path
 
 
 # -- the traffic -----------------------------------------------------------------------------

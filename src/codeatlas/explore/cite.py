@@ -11,8 +11,9 @@ reference in a fragment may leave ``lines`` out and say what to find::
 With the phrase kept, ``check`` can tell that the code moved under a citation,
 and a later run can find it again.
 
-Matching ignores differences in whitespace, so a phrase copied across a line
-break or with different indentation still matches.
+Matching ignores differences in whitespace inside the phrase, so a phrase copied
+across a line break still matches. Leading spaces are kept: ``"  kafka:"`` matches
+only a line indented by exactly two spaces.
 """
 
 from __future__ import annotations
@@ -91,6 +92,18 @@ def find_lines(
             raise CiteError(f"`after` phrase not found: {after!r}")
         start = anchor + len(_norm(after))
     hits = _all(flat.text, needle, start)
+    indent = find[: len(find) - len(find.lstrip(" \t"))] if "\n" not in find[:1] else ""
+    if indent and hits:
+        # A phrase written with leading spaces means that indentation: ``"  kafka:"`` is the
+        # service at depth 2, not a ``kafka:`` key deeper in. Keep the hits that start a
+        # line indented exactly so.
+        lines = text.splitlines()
+        hits = [
+            h for h in hits
+            if (row := lines[flat.line_of[h] - 1]).startswith(indent)
+            and not row[len(indent) :][:1].isspace()
+            and _norm(row).startswith(needle.split(" ", 1)[0])
+        ]  # fmt: skip
     if not hits:
         where = " after the `after` phrase" if after else ""
         raise CiteError(f"not found{where}: {find!r}")

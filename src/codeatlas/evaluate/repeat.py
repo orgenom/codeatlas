@@ -10,7 +10,9 @@ Matching, in order (each pass only looks at parts no earlier pass matched):
    (citations with ``lines`` or ``find`` are not claims).
 2. **Anchor.** The deepest folder those claims share, when only one part on
    each side has it.
-3. **Likeness.** For the rest (interfaces, tables, outside services, actors,
+3. **Same id.** Canonical ids are made from paths: the same id and kind family on
+   both sides is the same part, whatever else its claims say.
+4. **Likeness.** For the rest (interfaces, tables, outside services, actors,
    regions): same kind family, the files they cite, their name's words, and
    whether their parents matched. Pairs are taken best first; ties break by id,
    so the result never depends on file order.
@@ -243,6 +245,9 @@ def match(a: dict[str, Any], b: dict[str, Any]) -> dict[str, str]:
 
     by_key(_claims)
     by_key(lambda e: _anchor(_claims(e)))
+    # Canonical ids are made from paths, so the same id with the same kind family is the
+    # same part even when the two runs worded its claims differently (one folder or two).
+    by_key(lambda e: (e.get("id"), KIND_FAMILY.get(str(e.get("kind")), str(e.get("kind")))))
 
     # Likeness, best first.
     candidates: list[tuple[float, str, str]] = []

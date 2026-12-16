@@ -167,7 +167,8 @@ try {
     d.play();
     return at;
   });
-  await page.waitForFunction(() => window.codeatlas.debug().stories().reading()?.fork?.waiting === true, null, { timeout: 20000 }).catch(() => {});
+  // Play carries on the chapter picked while paused (its five stops and an ask on the way), then stops at the decision.
+  await page.waitForFunction(() => window.codeatlas.debug().stories().reading()?.fork?.waiting === true, null, { timeout: 60000 }).catch(() => {});
   check("playback stops at a decision and asks on the map", await page.locator(".story-fork").isVisible(), String(fork));
   await page.locator(".story-fork-way").nth(1).click();
   const picked = await page.evaluate(() => window.codeatlas.debug().stories().reading());
@@ -598,7 +599,8 @@ try {
     const choiceAt = reading.chapters.findIndex((c) => c.kind === "choice");
     await send({ type: "chapter", chapter: choiceAt - 1 });
     await send({ type: "play" });
-    await host.waitForFunction(() => window.got.filter((m) => m.type === "story").at(-1)?.fork?.waiting === true, null, { timeout: 20000 }).catch(() => {});
+    // As on the desktop: the picked chapter plays out first, then playback stops at the decision.
+    await host.waitForFunction(() => window.got.filter((m) => m.type === "story").at(-1)?.fork?.waiting === true, null, { timeout: 60000 }).catch(() => {});
     const asked = await host.evaluate(() => window.got.filter((m) => m.type === "story").at(-1)?.fork);
     check("an embed asks which way on the map and tells the page", asked?.ways?.length === 2 && (await host.frameLocator("#map").locator(".story-fork").isVisible()), JSON.stringify(asked));
     await send({ type: "close" });
@@ -666,18 +668,18 @@ try {
   await page.locator('.bar [data-tray="role"]').click();
   await settle(300);
   const roles = await page.locator(".tray .role").count();
-  check("the role tray offers the role lenses", roles >= 13, String(roles));
-  await page.locator(".tray .role", { hasText: "Design and assets" }).click();
+  check("the viewpoint tray offers the seven viewpoints and Just looking", roles >= 8, String(roles));
+  await page.locator(".tray .role", { hasText: "Design" }).first().click();
   await settle(700);
   const role = await page.evaluate(() => {
     const s = window.codeatlas.debug().store.state;
     return { role: s.role, homes: s.show.has("homes"), hash: location.hash };
   });
-  check("picking a role sets its view and goes in the link", role.role === "designer" && role.homes && /role=designer/.test(role.hash), JSON.stringify(role));
+  check("picking a viewpoint sets its view and goes in the link", role.role === "designer" && role.homes && /role=designer/.test(role.hash), JSON.stringify(role));
   await page.locator('.bar [data-tray="role"]').click();
   await settle(300);
   const asks = await page.locator(".tray .role-questions .chip").allTextContents();
-  check("a role brings the questions it asks first, filled in from this atlas", asks.includes("Where does icon go?"), asks.join(" | "));
+  check("a viewpoint brings the questions it asks first, filled in from this atlas", asks.includes("Where does icon go?"), asks.join(" | "));
   await page.screenshot({ path: resolve(repo, "viewer/shots/team-roles.png") }).catch(() => {});
   await page.keyboard.press("Escape");
   await page.evaluate(() => window.codeatlas.debug().store.set({ role: null }));

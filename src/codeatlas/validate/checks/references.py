@@ -6,6 +6,7 @@ from collections.abc import Iterable, Iterator
 from typing import Any
 
 from ...model import EditBeat, FlowBeat, MomentBeat, Selector, StopBeat
+from ...model.knowledge import LENS_ALIASES
 from ...paths import is_glob
 from ..context import Context
 from ..registry import check
@@ -391,7 +392,11 @@ def knowledge_refs(ctx: Context) -> Iterator[Diagnostic]:
                     f"Term '{term.term}' maps to unknown '{target}'.",
                     hint,
                 )
-    known_lenses = {lens.id for lens in ctx.atlas.lenses} | set(ctx.registry.names("lenses"))
+    known_lenses = (
+        {lens.id for lens in ctx.atlas.lenses}
+        | set(ctx.registry.names("lenses"))
+        | set(LENS_ALIASES)
+    )
     for i, lens in enumerate(ctx.atlas.lenses):
         if lens.from_ and lens.from_ not in known_lenses:
             yield error(

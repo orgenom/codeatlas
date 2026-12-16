@@ -51,6 +51,7 @@ def _project(root: Path) -> Path:
         "src/worker/config.yaml": "api: http://api:8080/jobs\n",
         "src/worker/Dockerfile": "FROM python:3.12\n",
         "docs/index.md": "# Docs\n",
+        "scripts/seed.py": "print('seed')\n",
     }
     for rel, text in files.items():
         path = root / rel
@@ -74,7 +75,8 @@ def surveyed(tmp_path: Path) -> Workspace:
 def test_scaffold_parts_links_and_edges(surveyed: Workspace) -> None:
     sc = build_scaffold(surveyed, "shop")
     ids = {e["id"]: e for e in sc.entities}
-    assert {"shop/src/web", "shop/src/api", "shop/src/worker", "shop/docs"} <= set(ids)
+    assert {"shop/src/web", "shop/src/api", "shop/src/worker", "shop/scripts"} <= set(ids)
+    assert "shop/docs" not in ids  # docs text is on the standard ignore list
     # Stock images become stores or packages by the product table, named by the product.
     assert ids["shop/postgresql"]["kind"] == "datastore"
     assert ids["shop/postgresql"]["attrs"]["engine"] == "postgresql"
@@ -108,15 +110,20 @@ def test_scaffold_is_the_same_every_time(surveyed: Workspace) -> None:
 def test_scaffold_gate_lists_what_was_dropped_without_a_why(surveyed: Workspace) -> None:
     sc = build_scaffold(surveyed, "shop")
     doc = sc.fragment()
-    doc["entities"] = [e for e in doc["entities"] if e["id"] != "shop/docs"]
+    doc["entities"] = [e for e in doc["entities"] if e["id"] != "shop/scripts"]
     _, unexplained, counts = compare_to_scaffold(doc, sc.report())
-    assert "dropped shop/docs" in unexplained
+    assert "dropped shop/scripts" in unexplained
     assert counts["parts"] - counts["kept"] == 1
     repo = next(e for e in doc["entities"] if e["id"] == "shop")
-    repo["notes"] = [{"aspect": "why", "text": "shop/docs is only the docs site; left out."}]
+    # A note that only mentions the id somewhere, or is not a `why`, does not explain it.
+    repo["notes"] = [{"aspect": "how", "text": "shop/scripts is only a seed script."},
+                     {"aspect": "why", "text": "We left out shop/scripts."}]  # fmt: skip
+    _, unexplained, _ = compare_to_scaffold(doc, sc.report())
+    assert "dropped shop/scripts" in unexplained
+    repo["notes"] = [{"aspect": "why", "text": "shop/scripts: a one-off seed script; left out."}]
     explained, unexplained, _ = compare_to_scaffold(doc, sc.report())
-    assert "dropped shop/docs" in explained
-    assert "dropped shop/docs" not in unexplained
+    assert "dropped shop/scripts" in explained
+    assert "dropped shop/scripts" not in unexplained
 
 
 # -------------------------------------------------------------------- canonical
@@ -277,7 +284,7 @@ def test_code_named_after_a_product_keeps_its_kind() -> None:
         "entities": [
             {"id": "s", "kind": "repository", "name": "s"},
             {"id": "s/producer", "kind": "module", "name": "kafka", "parent": "s",
-             "source": [{"source": "s", "path": "src/checkout/kafka"}]},
+             "source": [{"source": "s", "path": "src/checkout/kafka/producer.go"}]},
             {"id": "s/pkg", "kind": "package", "name": "Kafka client", "parent": "s",
              "source": [{"source": "s", "path": "src/checkout/kafka"}]},
         ],

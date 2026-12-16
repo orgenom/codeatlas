@@ -27,10 +27,12 @@ export const HERO_SUGGESTED = {
   /** Show store engines, interface protocols, chip balance, and factory machine family subtypes. */
   subtypes: true,
   /** Hero design for AI agents: BEAM legs, visor dome, dual-rack tower, or one of the further designs in shapes/heroStyles.ts. */
-  agentStyle: "beam" as "beam" | "visor" | "tower" | "spider" | "drone" | "sentinel" | "arm" | "rover",
+  /** Mechs first (Chris, round 22: "make an AI agent more into an actual mech robot"). */
+  agentStyle: "mech" as "beam" | "visor" | "tower" | "mech" | "assault" | "walker" | "frame" | "tank" | "spider" | "drone" | "sentinel" | "arm" | "rover",
   /** Design for a model: today's jar or a further design (shapes/heroStyles.ts). */
   modelStyle: "today" as "today" | "brain" | "monolith" | "tensor" | "reactor" | "crystal",
-  botStyle: "today" as "today" | "speech" | "dish" | "terminal" | "antenna" | "puck",
+  /** A mech with a speech bubble by default (Chris, round 22). */
+  botStyle: "talk-mech" as "today" | "talk-mech" | "talk-assault" | "talk-walker" | "talk-frame" | "talk-tank" | "speech" | "dish" | "terminal" | "antenna" | "puck",
   queueStyle: "today" as "today" | "tube" | "conveyor" | "stack" | "ring" | "hopper",
   gatewayStyle: "today" as "today" | "arch" | "turnstile" | "portcullis" | "valve" | "router",
   pluginStyle: "today" as "today" | "puzzle" | "socket" | "dock" | "brick" | "stick",
@@ -52,7 +54,8 @@ export const HERO_TODAY: HeroKnobs = {
   authStyle: "today",
 };
 
-export const HERO_PICKED: HeroKnobs = { ...HERO_SUGGESTED, mode: "all", max: 10 };
+/** Chris's picks on the smart tuner (2026-12-16): the humanoid frame mech, and the same frame with a speech bubble for chat bots. */
+export const HERO_PICKED: HeroKnobs = { ...HERO_SUGGESTED, mode: "all", max: 12, agentStyle: "frame", botStyle: "talk-frame", modelStyle: "brain", queueStyle: "conveyor", gatewayStyle: "turnstile", pluginStyle: "dock", authStyle: "padlock" };
 export const HERO: HeroKnobs = { ...HERO_PICKED };
 
 knobs.register("heroes", HERO as unknown as Record<string, unknown>);
