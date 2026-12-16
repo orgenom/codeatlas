@@ -13,6 +13,12 @@ describe("packageRoot", () => {
     );
   });
 
+  it("reads a Windows path in either separator, as Vite names modules with forward slashes there too", () => {
+    expect(packageRoot("D:/w/viewer/node_modules/three/build/three.module.js")).toBe("D:/w/viewer/node_modules/three");
+    expect(packageRoot("D:\\w\\viewer\\node_modules\\@scope\\pkg\\lib\\a.js")).toBe("D:/w/viewer/node_modules/@scope/pkg");
+    expect(packageRoot("D:/w/viewer/src/main.ts")).toBeNull();
+  });
+
   it("leaves the viewer's own code out", () => {
     expect(packageRoot(join(import.meta.dirname, "..", "src", "main.ts"))).toBeNull();
   });

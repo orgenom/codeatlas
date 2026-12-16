@@ -194,7 +194,7 @@ function strut(k: Kit, f: Finish, a: P3, b: P3, t: number, edge = false): THREE.
 }
 
 /**
- * Mechs (Chris, round 22: "make an AI agent more into an actual mech robot"): piloted walking machines, each
+ * Mechs (round 22 review: "make an AI agent more into an actual mech robot"): piloted walking machines, each
  * facing +z with its lit cockpit or visor on the front, so an agent reads as something that acts.
  */
 const MECH: Record<string, Design> = {
@@ -412,7 +412,7 @@ const MODEL: Record<string, Design> = {
 
 // ---------------------------------------------------------------- bot: talks to people in a chat
 /**
- * A mech with a speech bubble over its shoulder (Chris, round 22: "for the chat bot, it should be the mechs with
+ * A mech with a speech bubble over its shoulder (round 22 review: "for the chat bot, it should be the mechs with
  * the speech bubble"): the mech drawn a little smaller and to the left, the bubble with its three dots to the right.
  */
 function talking(mech: Design): Design {

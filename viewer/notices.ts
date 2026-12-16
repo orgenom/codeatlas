@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join, sep } from "node:path";
+import { join } from "node:path";
 import type { Plugin } from "vite";
 
 // Third-party licence notices for what the build bundles.
@@ -27,13 +27,15 @@ const LICENCE_FILE = /^(licen[cs]e|copying|notice)(\.|$)/i;
 
 /** The package folder a bundled module came from, or null for the viewer's own code. */
 export function packageRoot(moduleId: string): string | null {
-  const path = moduleId.replace(/^\0/, "").split("?")[0]!;
-  const marker = `${sep}node_modules${sep}`;
+  // Vite names modules with forward slashes on every system, Windows too, so both separators count;
+  // the root comes back with forward slashes, which Node's file calls take everywhere.
+  const path = moduleId.replace(/^\0/, "").split("?")[0]!.replace(/\\/g, "/");
+  const marker = "/node_modules/";
   const at = path.lastIndexOf(marker);
   if (at < 0) return null;
-  const rest = path.slice(at + marker.length).split(sep);
+  const rest = path.slice(at + marker.length).split("/");
   const parts = rest[0]?.startsWith("@") ? rest.slice(0, 2) : rest.slice(0, 1);
-  return path.slice(0, at + marker.length) + parts.join(sep);
+  return path.slice(0, at + marker.length) + parts.join("/");
 }
 
 function read(root: string): Found {
