@@ -143,6 +143,24 @@ describe("when a part shows what it is for", () => {
     // Two levels off: itself everywhere.
     expect(showsVariant(100, 100, 1, { ...picked, twoLevel: false })).toBe(true);
   });
+
+  it("is judged on the view, not each part, so tilting never flips a part", async () => {
+    const { FAMILY_PICKED: picked } = await import("../src/view/families");
+    expect(picked.levelBy).toBe("view");
+  });
+
+  it("holds a part drawn as itself until it is clearly past the line, so zooming at the line never flickers", async () => {
+    const { showsVariant, LEVEL_HOLD, FAMILY_PICKED: picked } = await import("../src/view/families");
+    // Just outside the zoom line: a stand-in stays a stand-in, a part drawn as itself stays itself.
+    const edge = (100 / picked.zoomIn) * (1 + (LEVEL_HOLD - 1) / 2);
+    expect(showsVariant(edge, 100, 400, picked, false)).toBe(false);
+    expect(showsVariant(edge, 100, 400, picked, true)).toBe(true);
+    // Clearly past it: both flip.
+    expect(showsVariant((100 / picked.zoomIn) * LEVEL_HOLD * 1.05, 100, 400, picked, true)).toBe(false);
+    // The same for size on screen.
+    expect(showsVariant(10, 100, picked.nearPx * 0.97, picked, false)).toBe(false);
+    expect(showsVariant(10, 100, picked.nearPx * 0.97, picked, true)).toBe(true);
+  });
 });
 
 describe("when a link shows what kind it is", () => {
