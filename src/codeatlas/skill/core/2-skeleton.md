@@ -2,6 +2,36 @@
 
 Goal: the entities of one codebase, as a tree. No links yet.
 
+## Start from the scaffold
+
+Three runs on the same code once drew three different maps: different ids, different
+regions, different links. Most of that was never a judgement. Run this first:
+
+```
+{{cli}} scaffold <work> --source <id>
+```
+
+It writes `fragments/05-<id>.scaffold.json` from the survey and prints what it made:
+
+- **Parts**: every build unit, every folder beside one, every top-level folder, and every compose service that runs a stock image (a store or an outside service). Ids come from paths and are never yours to choose.
+- **Kinds** from the product table: Postgres, Redis, Kafka and the like are `datastore` with `attrs.engine`; Grafana, Envoy and the like are `package`.
+- **Regions**: `cluster` entities. Working regions are `<id>/zone-N`, grouped by their links; the edges are `<id>/people`, `<id>/outside`, `<id>/stores` and `<id>/tools`.
+- **Links**, **landmarks** and **flow starts**: phases 3 and 4 use them.
+
+Your part in this phase:
+
+1. **Name every working region.** Repeat its id in your fragment with a `name` that says its job in two or three words (`Ordering`, `Storefront`, `Telemetry`), never a folder name, and a one-sentence `summary`. Keep the edge regions' names.
+2. **Write each part's** `summary`, `tech` and one `role:*` tag, as for any entity (rules below).
+3. **Add what is finer**: modules, interfaces and inner packages under the scaffold's parts, and outside services the code calls that compose does not run.
+
+To overrule the scaffold (drop a part, move it to another region, change its kind), edit `05-<id>.scaffold.json` itself, then add a `decision` note to the repository entity that names the part's id and says why. `check` lists every change from the scaffold under its `scaffold` gate, and the ones with no such note. A change with no reason is the first thing that makes two runs differ.
+
+### Regions
+
+- **3 to 7 working regions** per repository, each of 3 or more parts. The scaffold already meets this; merge or split only where the code says the grouping is wrong (a `domain` group, a README section, a deploy unit).
+- A part sits in exactly one region. The edges hold only their kind: `stores` holds datastores, `outside` outside services, `people` actors, `tools` CI, tests and tooling.
+- A part that many others call (a collector, a feature-flag service) may have a region of its own: the scaffold gives it one.
+
 ## What becomes an entity
 
 Work from the survey's build units and folder table, then open code to confirm.
@@ -19,6 +49,7 @@ Work from the survey's build units and folder table, then open code to confirm.
 
 ## Rules
 
+- **Ids**: write the scaffold's ids for its parts. For your own entities write any readable id: `assemble` renames it to one made from its path (`<id>/<folder>`, a store by its engine, an interface by its protocol) and every reference follows, so two runs give the same id to the same thing.
 - **Every entity has** `id`, `kind`, `name`, `parent`, a one-sentence `summary`, `tech`, and `source`.
 - **`source` is what the entity accounts for**: a folder, a file or a glob, relative to the source root. Coverage is measured from it, so between them the entities should account for every file that is not ignored. A folder reference covers everything beneath it.
 - **Things with no files of their own** (an interface, a built artifact, a datastore): cite the lines that define them, such as the port in a compose file, the route table, the build step. A `source` with `lines` is a citation: it does not make the file theirs, so the code around those lines still needs its own entity. An `external_service` and an `actor` need no `source`.
@@ -29,7 +60,7 @@ Work from the survey's build units and folder table, then open code to confirm.
 - **Tags** with a meaning: `entry-point`, `minor-entry`, `hub`, `tests`, `tooling`, `ci`, `standalone`, and one `role:*` tag on each `package` and `module` from the role list in {{reference}} (use `role:none` when nothing fits or two fit equally). Tag a `hub` only when many things really do route through it. Leave `entry-point` and `minor-entry` for phase 4.
 - **Canonical `attrs`:** on `datastore` and `broker` entities set `attrs.engine` (OTel spelling: `postgresql`, `mongodb`, `sqlserver`, `redis`, `kafka`, ...) and `attrs.family`; on `interface` entities set `attrs.protocol` (`http`, `grpc`, `graphql`, `cli`, `mcp`, ...). Run `{{cli}} propose <work>` to see Tier-0 candidates for stores, tables, roles, and splits before writing fragments by hand.
 - **Do not set** `visual`, `metrics.loc` or coordinates. Line counts are added from the survey when the atlas is assembled.
-- **`layout.importance`** (0 to 1): set it to 1 on the two or three things a newcomer must see first. Leave the rest alone.
+- **`layout.importance`** (0 to 1): the scaffold sets it to 1 on its landmarks, the front door and the two parts most others call. Keep them. Leave the rest alone.
 
 ## What later phases will want
 
@@ -52,4 +83,4 @@ Write `10-<source>.entities.json`:
 
 ## Done when
 
-Every folder in the survey's table is accounted for by an entity or by `ignore`, and no parent has more than 12 children.
+Every folder in the survey's table is accounted for by an entity or by `ignore`, every working region has a name, and no parent has more than 12 children.

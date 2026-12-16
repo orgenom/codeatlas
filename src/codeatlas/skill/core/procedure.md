@@ -21,7 +21,7 @@ You never write the atlas file. You write **fragments**: small JSON files in `<w
 
 ## Three tiers of extraction
 
-1. **Tier 0 (deterministic):** Run `{{cli}} propose <work>` after surveying to get candidate splits, datastores, interfaces, roles, and links, and run `{{cli}} enrich <work> --write` to backfill canonical metadata (`role:*`, `attrs.trigger`, `attrs.engine`, `attrs.protocol`) with `x-prov` provenance without overwriting your choices.
+1. **Tier 0 (deterministic):** Run `{{cli}} scaffold <work>` after surveying. It writes the parts, their ids and kinds, the links the code proves, the regions, the landmarks and the flow starts as a fragment you start from (phase 2): two runs that keep the scaffold draw the same map. Then run `{{cli}} propose <work>` after surveying to get candidate splits, datastores, interfaces, roles, and links, and run `{{cli}} enrich <work> --write` to backfill canonical metadata (`role:*`, `attrs.trigger`, `attrs.engine`, `attrs.protocol`) with `x-prov` provenance without overwriting your choices.
 2. **Tier 1 (lazy folder summaries):** On large codebases, use lazy folder packets (`PROMPT_VERSION` 2) to populate summaries, roles, protocols, stores, schedules, and providers quickly.
 3. **Tier 2 (agent judgement):** Read entry points, call chains, boundaries, notes, working regions (`3-7`), and stories carefully in the code, and check completeness with `{{cli}} score <atlas file>`.
 
@@ -39,7 +39,7 @@ Each phase has a section of the same name further down. Re-read a phase's sectio
 | # | Phase | File | You leave behind |
 |---|---|---|---|
 | 1 | Scope | `1-scope.md` | the work folder, sources, the system and repository entities |
-| 2 | Skeleton | `2-skeleton.md` | `10-<source>.entities.json` |
+| 2 | Skeleton | `2-skeleton.md` | `05-<source>.scaffold.json` (from the tool), `10-<source>.entities.json` |
 | 3 | Links | `3-links.md` | `20-<source>.links.json` |
 | 4 | Entry points and flows | `4-flows.md` | `30-<source>.flows.json` |
 | 5 | Notes | `5-notes.md` | `40-<source>.notes.json` |

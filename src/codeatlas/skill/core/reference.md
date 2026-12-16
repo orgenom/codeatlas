@@ -134,6 +134,7 @@ The aspects are in Phase 5: Notes.
 |---|---|
 | `{{cli}} init <work> --title T --root <id>=<folder> [--from <old atlas>]` | Creates the work folder and surveys each source. `--from` runs an earlier atlas again (phase 1, Running again). |
 | `{{cli}} survey <work> [--source <id>]` | Prints the measured facts. Long lists are summarised. `--section <name> --under <folder> --kind <kind> --full` prints the rest. |
+| `{{cli}} scaffold <work> [--source <id>] [--force]` | Writes `fragments/05-<source>.scaffold.json` and `<work>/scaffold.json`: the parts, ids, kinds, links, regions, landmarks and flow starts a script can settle (phase 2). `--force` writes it again over your edits. |
 | `{{cli}} propose <work> [--only <name>]` | Runs deterministic Tier-0 proposers (splits, stores, tables, interfaces, triggers, jobs, roles, links, providers) and writes `<work>/proposed.json`. |
 | `{{cli}} enrich <target> [--work <work>] [--write]` | Deterministically fills missing `role:*` tags and canonical `attrs` (`trigger`, `engine`, `family`, `protocol`) with `x-prov` provenance. |
 | `{{cli}} guide [<name>]` | Prints the field guide for an ecosystem the survey found, or lists them. |
@@ -142,8 +143,9 @@ The aspects are in Phase 5: Notes.
 | `{{cli}} cite <path> "<phrase>" --source <id> --work <work>` | Finds the lines of a phrase. |
 | `{{cli}} cite-migrate <work> --from <old atlas> [--write]` | Moves line citations in your fragments to where their text is now. |
 | `{{cli}} outline <work or atlas>` | Prints every id as a tree, with links and flows. |
-| `{{cli}} assemble <work> -o <file> [--source <id>] [--keep-ids]` | Merges fragments into an atlas. `--source` builds one codebase alone; `--keep-ids` keeps path-matched ids from an earlier atlas. |
+| `{{cli}} assemble <work> -o <file> [--source <id>] [--keep-ids]` | Merges fragments into an atlas. Ids are made from paths (`canonical`, the default set by `init --ids`): write any id you like, it is renamed and every reference to it follows. `--source` builds one codebase alone; `--keep-ids` keeps path-matched ids from an earlier atlas. |
 | `{{cli}} check <file> --work <work>` | Says which gates are open and lists findings. |
+| `{{cli}} repeat <atlas> <atlas> [...]` | How alike atlases of the same code are, part by part, matched by the files they claim and not by id: parts, ids, kinds, roles, nesting, regions, links, flow starts, landmarks. |
 | `{{cli}} score <file>` | Prints the 7-family structural and semantic richness breakdown without needing an expectations file. |
 | `{{cli}} team who <file> <path or id>` | Says which team owns a path or entity, how to reach them, and which line decided it. |
 | `{{cli}} health <file>` | Lists dependency loops, links against the layers, and broken constraints. `check` runs the same as its `health` gate. |

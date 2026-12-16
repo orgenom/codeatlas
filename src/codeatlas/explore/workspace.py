@@ -31,6 +31,9 @@ class Workspace:
     previous: Path | None = None
     #: Write a simulated environment (``<name>.sim.json``) beside the atlas on each assemble.
     simulate: bool = True
+    #: How assemble names entities: ``canonical`` (computed from what each one is, so two
+    #: runs over the same code agree) or ``written`` (as the fragments say; older work folders).
+    ids: str = "written"
 
     @property
     def fragments_dir(self) -> Path:
@@ -88,6 +91,7 @@ class Workspace:
             "generator": self.generator,
             "previous": str(self.previous) if self.previous else None,
             "simulate": self.simulate,
+            "ids": self.ids,
         }
         (self.path / FILE).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
@@ -105,4 +109,5 @@ class Workspace:
             generator=dict(data.get("generator", {})),
             previous=Path(data["previous"]) if data.get("previous") else None,
             simulate=bool(data.get("simulate", True)),
+            ids=str(data.get("ids", "written")),
         )
