@@ -10,7 +10,8 @@
 // registries a plugin uses: a layout strategy, a skin, shapes and a layer.
 // Every look is a knob in factory/knobs.ts: it draws with the `PICKED` set, and the knobs at `TODAY` draw the
 // factory as it was before round 16. docs/viewer.md has the mapping.
-import { FACTORY_ROLE_PARTS, polishedMachine } from "./roles";
+import { FACTORY_PALETTE, FACTORY_ROLE_PARTS, polishedMachine } from "./roles";
+import { withDesigns } from "../shapes/familyStyles";
 import { knobs } from "../knobs";
 import { strategies } from "../layout/types";
 import { shapes } from "../shapes/types";
@@ -26,23 +27,23 @@ import { factorySkin } from "./skin";
 import "./signs";
 
 shapes
-  .register("machine", polishedMachine)
+  .register("machine", withDesigns("machine", polishedMachine, FACTORY_PALETTE))
   .register("shed", shed)
   .register("tanks", tanks)
-  .register("racks", racks)
+  .register("racks", withDesigns("racks", racks, FACTORY_PALETTE))
   .register("dock", dock)
-  .register("truck", truck)
+  .register("truck", withDesigns("truck", truck, FACTORY_PALETTE))
   .register("cabinet", cabinet)
   .register("clock", clock)
   .register("crate", crate)
-  .register("main", main)
-  .register("gatehouse", gatehouse)
+  .register("main", withDesigns("main", main, FACTORY_PALETTE))
+  .register("gatehouse", withDesigns("gatehouse", gatehouse, FACTORY_PALETTE))
   .register("container", container)
   .register("notices", board)
   .register("arm", arm)
   .register("bin", bin)
   .register("totes", totes)
-  .register("worker", worker)
+  .register("worker", withDesigns("worker", worker, FACTORY_PALETTE))
   .register("sorter", sorter)
   .register("yard", yard)
   .register("building", building)

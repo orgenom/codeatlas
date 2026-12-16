@@ -35,6 +35,22 @@ export const FAMILY_TODAY = {
    * `zoomIn` times nearer than Fit; at Fit links are plain copper and belts. Off (today): patterns at every distance.
    */
   patternsNear: false,
+  /**
+   * Which design each family's own part draws in from afar (shapes/familyStyles.ts): "today" is the layout's own
+   * part. One knob per part, by its shape name, so the circuit and the factory each pick their own.
+   */
+  chipStyle: "today" as string,
+  memoryStyle: "today" as string,
+  headerStyle: "today" as string,
+  jackStyle: "today" as string,
+  standeeStyle: "today" as string,
+  railStyle: "today" as string,
+  machineStyle: "today" as string,
+  racksStyle: "today" as string,
+  gatehouseStyle: "today" as string,
+  truckStyle: "today" as string,
+  workerStyle: "today" as string,
+  mainStyle: "today" as string,
 };
 export type FamilyKnobs = typeof FAMILY_TODAY;
 
@@ -73,8 +89,21 @@ export function farLook(world: World, id: string, look: Look, skin: string | und
   const entity = world.entities.get(id);
   if (!entity) return null;
   const base = bases[familyOf(entity.raw.kind, entity.raw.tags ?? [], look.shape)];
-  if (base === look.shape) return null;
-  return { shape: base, requested: null, params: farParams(look.params) };
+  const style = styleFor(base);
+  if (base === look.shape) {
+    // A part that already is its family's part stands in for itself only when a design is picked for it.
+    if (style === "today") return null;
+    return { shape: base, requested: null, params: { ...look.params, label: "never", animation: "none", famStyle: style } };
+  }
+  const params = farParams(look.params);
+  if (style !== "today") params.famStyle = style;
+  return { shape: base, requested: null, params };
+}
+
+/** The design picked for a family part (the `<shape>Style` knob), "today" when none is. */
+export function styleFor(base: string, knobs: FamilyKnobs = FAMILY): string {
+  const value = (knobs as unknown as Record<string, unknown>)[`${base}Style`];
+  return typeof value === "string" && value ? value : "today";
 }
 
 /** The variant's own facts stay with the variant: the stand-in keeps only how it is coloured and finished. */

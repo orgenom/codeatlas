@@ -13,6 +13,18 @@ import { mixHex } from "../style/themes";
 import { bodyColor, boxes, colored, COPPER, FR4, GOLD, mesh, PACKAGE, plain, TIN, type Box } from "./kit";
 import { chip, type Face } from "./parts";
 import { printed } from "./print";
+import { heroDesign, styleOf, type Hero, type Palette } from "../shapes/heroStyles";
+
+/** The circuit's materials for the further designs of a special part: a dark package, gold legs, tin. */
+export const CIRCUIT_PALETTE: Palette = {
+  base: PACKAGE,
+  metal: GOLD,
+  metal2: TIN,
+  ink: "#07090c",
+  body: (p, ctx) => colored(p, ctx),
+  bodyDark: (p, ctx) => colored(p, ctx, bodyColor(p, 0.42)),
+};
+const designed = (hero: Hero, p: Params, ctx: BuildContext, size: [number, number, number]) => heroDesign(hero, styleOf(hero, p), p, ctx, size, CIRCUIT_PALETTE);
 
 const clampInt = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, Math.round(v)));
 const LEG_H = 0.05;
@@ -971,6 +983,8 @@ export const agent: NodeShape = {
   bounds: () => [1.25, 0.92, 1.0],
   build(p, ctx) {
     const [w, h, d] = this.bounds(p);
+    const variant = designed("agent", p, ctx, [w, h, d]);
+    if (variant) return variant;
     const floor = -h / 2;
     const style = str(p, "agentStyle", "beam");
     const color = str(p, "color", "#888888");
@@ -1006,6 +1020,8 @@ export const model: NodeShape = {
   bounds: () => [1.1, 0.9, 1.1],
   build(p, ctx) {
     const [w, h, d] = this.bounds(p);
+    const variant = designed("model", p, ctx, [w, h, d]);
+    if (variant) return variant;
     const floor = -h / 2;
     const out = group();
     out.add(at(mesh(new THREE.BoxGeometry(w * 0.9, 0.12, d * 0.9), colored(p, ctx, bodyColor(p, 0.4)), true), 0, floor + 0.06, 0));
@@ -1024,6 +1040,8 @@ export const bot: NodeShape = {
   bounds: () => [1.2, 0.75, 0.9],
   build(p, ctx) {
     const [w, h, d] = this.bounds(p);
+    const variant = designed("bot", p, ctx, [w, h, d]);
+    if (variant) return variant;
     const floor = -h / 2;
     const out = group();
     out.add(at(mesh(new THREE.BoxGeometry(w, 0.16, d), colored(p, ctx, bodyColor(p, 0.4)), true), 0, floor + 0.08, 0));
@@ -1042,6 +1060,8 @@ export const queue: NodeShape = {
   bounds: () => [1.5, 0.48, 0.95],
   build(p, ctx) {
     const [w, h, d] = this.bounds(p);
+    const variant = designed("queue", p, ctx, [w, h, d]);
+    if (variant) return variant;
     const floor = -h / 2;
     const out = group();
     out.add(at(mesh(new THREE.BoxGeometry(w, 0.1, d), colored(p, ctx, bodyColor(p, 0.45)), true), 0, floor + 0.05, 0));
@@ -1061,6 +1081,8 @@ export const gateway: NodeShape = {
   bounds: () => [1.4, 0.56, 1.0],
   build(p, ctx) {
     const [w, h, d] = this.bounds(p);
+    const variant = designed("gateway", p, ctx, [w, h, d]);
+    if (variant) return variant;
     const floor = -h / 2;
     const out = group();
     out.add(at(mesh(new THREE.BoxGeometry(w, 0.1, d), plain(p, ctx, PACKAGE), true), 0, floor + 0.05, 0));
@@ -1078,6 +1100,8 @@ export const plugin: NodeShape = {
   bounds: () => [1.35, 0.5, 0.9],
   build(p, ctx) {
     const [w, h, d] = this.bounds(p);
+    const variant = designed("plugin", p, ctx, [w, h, d]);
+    if (variant) return variant;
     const floor = -h / 2;
     const out = group();
     out.add(at(mesh(new THREE.BoxGeometry(w, 0.12, d), plain(p, ctx, PACKAGE), true), 0, floor + 0.06, 0));
@@ -1097,6 +1121,8 @@ export const auth: NodeShape = {
   bounds: () => [1.25, 0.52, 0.9],
   build(p, ctx) {
     const [w, h, d] = this.bounds(p);
+    const variant = designed("auth", p, ctx, [w, h, d]);
+    if (variant) return variant;
     const floor = -h / 2;
     const out = group();
     out.add(at(mesh(new THREE.BoxGeometry(w, 0.12, d), plain(p, ctx, FR4), true), 0, floor + 0.06, 0));

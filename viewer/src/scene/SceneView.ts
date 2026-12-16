@@ -425,6 +425,11 @@ function exitPoint(center: THREE.Vector3, size: Vec3, towards: THREE.Vector3, ou
   return out.copy(center).addScaledVector(d, Math.min(1, t));
 }
 
+/** A far stand-in by its shape and design: a new design on the same shape is a new stand-in. */
+function farName(far: { shape: string; params: Record<string, unknown> } | undefined): string {
+  return far ? `${far.shape}${far.params.famStyle ? `:${String(far.params.famStyle)}` : ""}` : "";
+}
+
 export class SceneView {
   readonly renderer: THREE.WebGLRenderer;
   readonly camera = new THREE.PerspectiveCamera(40, 1, 0.1, 4000);
@@ -936,9 +941,9 @@ export class SceneView {
       if (node.role) this.related.push({ id: node.id, role: node.role });
       let record = this.nodes.get(node.id);
       const signature =
-        record && (record.farShape ?? "") === (node.far?.shape ?? "") && sameAs(record.seen, node.look, node.more ? node.size[1] : -1, node.tint ? node.tint.strength : -1, node.tint ? node.tint.color : "")
+        record && (record.farShape ?? "") === farName(node.far) && sameAs(record.seen, node.look, node.more ? node.size[1] : -1, node.tint ? node.tint.strength : -1, node.tint ? node.tint.color : "")
           ? record.signature
-          : `${lookKey(node.look)}|${node.tint ? `${node.tint.color}${node.tint.strength}` : ""}|${node.more ? node.size[1] : ""}|${node.far?.shape ?? ""}`;
+          : `${lookKey(node.look)}|${node.tint ? `${node.tint.color}${node.tint.strength}` : ""}|${node.more ? node.size[1] : ""}|${farName(node.far)}`;
       if (!record || record.signature !== signature) {
         const previous = record;
         // A node that just appeared starts where its container was, so it grows out of it.
@@ -1306,7 +1311,7 @@ export class SceneView {
       parts,
       far,
       near: near || !far,
-      ...(familyFar ? { family: true, farShape: node.far!.shape } : {}),
+      ...(familyFar ? { family: true, farShape: farName(node.far) } : {}),
       ...(familyFar && !template.parts ? { far: familyFar, farKey: `${key}|far`, rest: restParts } : {}),
       inner,
       signature,

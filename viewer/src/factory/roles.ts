@@ -15,6 +15,18 @@ import { moves, SENS } from "../circuit/roles";
 import { printed } from "../circuit/print";
 import { bodyOf, boxes, CONCRETE, LAMPS, mesh, own, plain, ring, SAFETY, STEEL, STEEL_DARK, type Box } from "./kit";
 import { machine } from "./parts";
+import { heroDesign, styleOf, type Hero, type Palette } from "../shapes/heroStyles";
+
+/** The factory's materials for the further designs of a special part: a concrete pad, steel, safety marks. */
+export const FACTORY_PALETTE: Palette = {
+  base: CONCRETE,
+  metal: STEEL,
+  metal2: STEEL_DARK,
+  ink: "#0b0d10",
+  body: (p, ctx) => own(p, ctx, bodyOf(p, ctx)),
+  bodyDark: (p, ctx) => own(p, ctx, mixHex(bodyOf(p, ctx), STEEL_DARK, 0.5)),
+};
+const designed = (hero: Hero, p: Params, ctx: BuildContext, size: [number, number, number]) => heroDesign(hero, styleOf(hero, p), p, ctx, size, FACTORY_PALETTE);
 
 const clampInt = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, Math.round(v)));
 const INK = "#0b0f14";
@@ -590,6 +602,8 @@ export const f_agent: NodeShape = {
   bounds: () => [1.35, 1.1, 1.0],
   build(p, ctx) {
     const [w, h, d] = this.bounds(p);
+    const variant = designed("agent", p, ctx, [w, h, d]);
+    if (variant) return variant;
     const floor = -h / 2;
     const style = str(p, "agentStyle", "beam");
     const out = group();
@@ -615,6 +629,8 @@ export const f_model: NodeShape = {
   bounds: () => [1.2, 1.05, 1.2],
   build(p, ctx) {
     const [w, h, d] = this.bounds(p);
+    const variant = designed("model", p, ctx, [w, h, d]);
+    if (variant) return variant;
     const floor = -h / 2;
     const out = group();
     out.add(mesh(boxes([[w, 0.06, d, 0, floor + 0.03, 0]]), plain(p, ctx, CONCRETE), true));
@@ -631,6 +647,8 @@ export const f_bot: NodeShape = {
   bounds: () => [1.3, 0.9, 1.0],
   build(p, ctx) {
     const [w, h, d] = this.bounds(p);
+    const variant = designed("bot", p, ctx, [w, h, d]);
+    if (variant) return variant;
     const floor = -h / 2;
     const out = group();
     out.add(mesh(boxes([[w, 0.06, d, 0, floor + 0.03, 0]]), plain(p, ctx, CONCRETE), true));
@@ -647,6 +665,8 @@ export const f_queue: NodeShape = {
   bounds: () => [1.6, 0.65, 1.0],
   build(p, ctx) {
     const [w, h, d] = this.bounds(p);
+    const variant = designed("queue", p, ctx, [w, h, d]);
+    if (variant) return variant;
     const floor = -h / 2;
     const out = group();
     out.add(mesh(boxes([[w, 0.06, d, 0, floor + 0.03, 0]]), plain(p, ctx, CONCRETE), true));
@@ -664,6 +684,8 @@ export const f_gateway: NodeShape = {
   bounds: () => [1.45, 0.8, 1.05],
   build(p, ctx) {
     const [w, h, d] = this.bounds(p);
+    const variant = designed("gateway", p, ctx, [w, h, d]);
+    if (variant) return variant;
     const floor = -h / 2;
     const out = group();
     out.add(mesh(boxes([[w, 0.06, d, 0, floor + 0.03, 0]]), plain(p, ctx, CONCRETE), true));
@@ -679,6 +701,8 @@ export const f_plugin: NodeShape = {
   bounds: () => [1.4, 0.72, 0.95],
   build(p, ctx) {
     const [w, h, d] = this.bounds(p);
+    const variant = designed("plugin", p, ctx, [w, h, d]);
+    if (variant) return variant;
     const floor = -h / 2;
     const out = group();
     out.add(mesh(boxes([[w, 0.06, d, 0, floor + 0.03, 0]]), plain(p, ctx, CONCRETE), true));
@@ -696,6 +720,8 @@ export const f_auth: NodeShape = {
   bounds: () => [1.3, 0.78, 0.95],
   build(p, ctx) {
     const [w, h, d] = this.bounds(p);
+    const variant = designed("auth", p, ctx, [w, h, d]);
+    if (variant) return variant;
     const floor = -h / 2;
     const out = group();
     out.add(mesh(boxes([[w, 0.06, d, 0, floor + 0.03, 0]]), plain(p, ctx, CONCRETE), true));
