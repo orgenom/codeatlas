@@ -64,6 +64,7 @@ def run_check(
     thresholds: Thresholds | None = None,
     surveys: dict[str, dict[str, Any]] | None = None,
     proposed: dict[str, Path] | None = None,
+    scaffold: dict[str, Any] | None = None,
 ) -> CheckResult:
     """Validate, check sources, measure coverage and evaluate every gate."""
     file, roots = Path(file), roots or {}
@@ -85,6 +86,7 @@ def run_check(
         thresholds or Thresholds(),
         surveys=surveys or {},
         proposed=proposed or {},
+        scaffold=scaffold or {},
     )
     result.gates = [fn(ctx) for fn in gates().values()]
     if atlas is not None and surveys:

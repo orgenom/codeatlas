@@ -4,7 +4,7 @@ Goal: say where work starts and how it moves. This phase decides how good the pi
 
 ## Entry points
 
-An entry point is where work enters. Start from the survey's candidates. If the survey summarised them, print the full list for each folder you map with `{{cli}} survey <work> --source <id> --section entry_points --under <folder>`. Open each one with {{tools.read}} and decide: is this really where something begins? Then look for ones the survey missed.
+An entry point is where work enters. Start from the scaffold's flow starts: `<work>/scaffold.json` lists, under `starts`, every entry point the survey found on a working part that a person, a request, an event or a timer sets off. Trace each one as a flow, or add a `why` note to the repository that names it and says why it has none (a health check, a copy of another start). A flow whose first step is at a module inside that part traces it too. `check` lists the ones with neither. Then go through the survey's other candidates. If the survey summarised them, print the full list for each folder you map with `{{cli}} survey <work> --source <id> --section entry_points --under <folder>`. Open each one with {{tools.read}} and decide: is this really where something begins? Then look for ones the survey missed.
 
 | Trigger | What to look for | Entry point is |
 |---|---|---|

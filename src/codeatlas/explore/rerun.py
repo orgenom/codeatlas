@@ -36,7 +36,7 @@ ID_FIELDS = frozenset({
     "near",
 })  # fmt: skip
 #: Fields whose value is a list of ids.
-ID_LISTS = frozenset({"members"})
+ID_LISTS = frozenset({"members", "near"})
 #: Subtrees whose ids are not atlas ids: a lifecycle's states and transitions.
 NOT_IDS = frozenset({"lifecycle", "state"})
 RENAMES_FILE = "renames.json"
