@@ -40,12 +40,9 @@ def test_the_release_leaves_the_development_pages_out(
     hook = load_hook(monkeypatch)
     for name in [
         "index.html",
-        "tuner.html",
         "gallery.html",
         "assets/main-abc.js",
         "assets/main-abc.css",
-        "assets/tuner-abc.js",
-        "assets/tuner-abc.css",
         "assets/gallery-abc.js",
         "assets/shapes-abc.js",
         "examples/tiny.atlas.json",
@@ -74,4 +71,4 @@ def test_missing_dev_page_reports_clear_error(tmp_path: Path) -> None:
     dist.mkdir()
     (dist / "index.html").write_text("<html></html>")
     with pytest.raises(SystemExit, match="Development pages"):
-        serve(ViewOptions(atlas=atlas, viewer_dir=dist, open_browser=False, page="tuner"))
+        serve(ViewOptions(atlas=atlas, viewer_dir=dist, open_browser=False, page="gallery"))

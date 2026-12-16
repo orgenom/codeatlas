@@ -440,7 +440,7 @@ def register_core(sub: Any, ctx: CliContext) -> None:
         "--page",
         default="",
         metavar="NAME",
-        help="Open this page of the viewer instead of the map: tuner or gallery.",
+        help="Open this page of the viewer instead of the map: gallery (the shape gallery).",
     )
     w.add_argument("--viewer-dir", help="Folder holding the built viewer. Found by default.")
     w.add_argument(
