@@ -15,6 +15,7 @@
 // Everything about order and placement is in model.ts. This file is DOM and
 // the small amount of state the reader changes: where they are, which branch
 // of each choice they took, and how many times round each loop they go.
+import { canonicalLens } from "../team/lensAlias";
 import { onSpaceTap } from "../ui/spaceTap";
 import { onEscape } from "../ui/escape";
 import type { World } from "../atlas/world";
@@ -1203,7 +1204,8 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     const byItself = hasPeople(world) ? world.flows.filter((f) => !started.has(f.id) && !inStories.has(f.id) && hit(f.raw.name, f.raw.trigger)) : [];
     // The reader's role first: a designer sees the recipes for designers at the front.
     const role = store.state.role;
-    const guidesShown = guides.filter((g) => hit(g.name, g.summary)).sort((a, b) => Number(Boolean(role && b.for?.includes(role))) - Number(Boolean(role && a.for?.includes(role))));
+    const forRole = (g: (typeof guides)[number]) => Boolean(role && g.for?.some((who) => canonicalLens(who) === canonicalLens(role)));
+    const guidesShown = guides.filter((g) => hit(g.name, g.summary)).sort((a, b) => Number(forRole(b)) - Number(forRole(a)));
     const byHome = new Map<string, typeof world.flows>();
     for (const flow of world.flows) {
       if (!hit(flow.raw.name, flow.raw.trigger)) continue;

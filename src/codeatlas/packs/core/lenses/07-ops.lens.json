@@ -1,9 +1,35 @@
 {
   "id": "ops",
-  "name": "DevOps or SRE",
-  "summary": "Runtimes, datastores and outside services, with runbooks and owners.",
+  "name": "Run",
+  "summary": "What runs, and what talks to what? For DevOps, SRE and on-call.",
   "labels": "code",
   "colour": "owner",
+  "bounds": [
+    "process",
+    "container"
+  ],
+  "links": {
+    "bright": [
+      "calls",
+      "reads",
+      "writes",
+      "publishes",
+      "consumes",
+      "notifies"
+    ],
+    "dim": [
+      "depends_on",
+      "generates",
+      "verifies",
+      "implements",
+      "extends"
+    ]
+  },
+  "names": [
+    "kind:datastore",
+    "kind:external_service",
+    "kind:interface"
+  ],
   "questions": [
     "Who owns \u2026?",
     "How do I run it?",

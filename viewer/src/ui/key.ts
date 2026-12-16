@@ -8,10 +8,17 @@ import { emptyLine, facet, format } from "../view/facets";
 import { h } from "./dom";
 
 export interface ShapeKeyEntry {
+  /** The shape as the frame names it (or the floor pattern). */
+  shape: string;
   family: string;
+  /** A plain glyph for the family; the key never shows a colour the map may not be drawing. */
+  glyph: string;
+  /** The family's colour, for the `swatch` key (UI knob `key`), the way 0.4.0 drew it. */
+  swatch: string;
   label: string;
   detail: string;
-  swatch: string;
+  /** How many of it the frame draws. */
+  count: number;
   tier: "base" | "hero" | "floor";
 }
 
@@ -80,58 +87,88 @@ const FLOOR_RULES: Record<string, { label: string; detail: string; swatch: strin
   dashes: { label: "Dashed floor", detail: "External integrations area", swatch: "#c58cff" },
 };
 
-/** Build a compact key describing only shapes and floor patterns present in the current frame. */
-export function shapeKeyEntries(frame: Frame, _strategy: string, plain = false): ShapeKeyEntry[] {
-  const seen = new Set<string>();
-  const out: ShapeKeyEntry[] = [];
+/** A plain glyph per family, drawn in the text colour: the key says what a shape is, not what colour it is today. */
+const GLYPHS: Record<string, string> = {
+  logic: "■",
+  store: "≡",
+  gate: "▶",
+  external: "◆",
+  person: "●",
+  shared: "━",
+  "floor-dots": "⠿",
+  "floor-grid": "▦",
+  "floor-dashes": "┅",
+};
+const glyphOf = (family: string) => GLYPHS[family] ?? (family.startsWith("hero-") ? "★" : "■");
+
+/**
+ * The shape key, built from the frame as drawn (round 22 research, report 01 F11): one row per shape that is on
+ * screen, with how many there are, never a row for a shape the map does not draw. `first` holds the ids the
+ * viewpoint asks about; the shapes they are drawn as come first, then the most common.
+ */
+export function shapeKeyEntries(frame: Frame, _strategy: string, plain = true, first?: ReadonlySet<string>): ShapeKeyEntry[] {
+  const rows = new Map<string, ShapeKeyEntry & { asked: boolean }>();
+  const count = (key: string, make: () => ShapeKeyEntry, asked: boolean) => {
+    const row = rows.get(key);
+    if (row) {
+      row.count += 1;
+      row.asked ||= asked;
+    } else rows.set(key, { ...make(), asked });
+  };
   for (const node of frame.nodes) {
     const rule = SHAPE_RULES[node.look.shape];
-    if (!rule || seen.has(rule.family)) continue;
-    seen.add(rule.family);
-    out.push({
-      family: rule.family,
-      label: plain ? rule.plainLabel : rule.label,
-      detail: plain ? rule.plainDetail : rule.detail,
-      swatch: rule.swatch,
-      tier: rule.tier,
-    });
+    if (!rule) continue;
+    const label = plain ? rule.plainLabel : rule.label;
+    const detail = plain ? rule.plainDetail : rule.detail;
+    // Two shapes that mean the same to a reader (a chip and a machine are both "Working part") share a row.
+    count(`${label}|${detail}`, () => ({ shape: node.look.shape, family: rule.family, glyph: glyphOf(rule.family), swatch: rule.swatch, label, detail, count: 1, tier: rule.tier }), first?.has(node.id) ?? false);
   }
   for (const enc of frame.enclosures) {
     const floor = typeof enc.look.params.floor === "string" ? enc.look.params.floor : "";
     const fr = FLOOR_RULES[floor];
-    if (!fr || seen.has(`floor-${floor}`)) continue;
-    seen.add(`floor-${floor}`);
-    out.push({
-      family: `floor-${floor}`,
-      label: fr.label,
-      detail: fr.detail,
-      swatch: fr.swatch,
-      tier: "floor",
-    });
+    if (!fr) continue;
+    count(`floor-${floor}`, () => ({ shape: floor, family: `floor-${floor}`, glyph: glyphOf(`floor-${floor}`), swatch: fr.swatch, label: fr.label, detail: fr.detail, count: 1, tier: "floor" }), first?.has(enc.id) ?? false);
   }
-  return out;
+  return [...rows.values()]
+    .sort((a, b) => Number(b.asked) - Number(a.asked) || Number(a.tier === "floor") - Number(b.tier === "floor") || b.count - a.count || a.label.localeCompare(b.label))
+    .map(({ asked: _asked, ...row }) => row);
 }
 
 const FAMILY_WORDS: Record<string, string> = {
-  sop: "small-outline package (few links)",
-  gull: "gull-wing chip (moderate links)",
-  qfn: "quad flat package (multi-link/data)",
-  bga: "ball-grid array (7+ links)",
+  sop: "a small chip: few links",
+  gull: "a chip with legs on two sides: a moderate number of links",
+  qfn: "a flat square chip: many links or data",
+  bga: "a ball-grid chip: seven links or more",
 };
 
 const STORE_WORDS: Record<string, string> = {
-  relational: "relational database",
-  kv: "key-value cache",
-  queue: "message queue / broker",
-  search: "search index",
-  vector: "vector store",
-  blob: "object / file storage",
+  relational: "a database",
+  kv: "a key-value cache",
+  queue: "a message queue",
+  search: "a search index",
+  vector: "a vector store",
+  blob: "file storage",
+};
+
+const article = (noun: string) => `${/^[aeiou]/i.test(noun) ? "an" : "a"} ${noun}`;
+
+/** Where a facet's values come from, said plainly for the "why" line. */
+const SOURCE_WORDS: Record<string, string> = {
+  git: "from git history",
+  code: "from the code",
+  runtime: "from live data",
+  derived: "worked out from the map",
+  overlay: "from an overlay file",
+  atlas: "from the atlas",
+  owners: "from CODEOWNERS and the team file",
+  tags: "from its tags",
+  tests: "from the test files",
 };
 
 /**
- * Two-clause explanation for a selected entity:
- *   1. `shape` — why it has its drawn shape (facts in the atlas).
- *   2. `colour` — what the current colour represents.
+ * The "why it looks like this" line for a selected part, in two plain clauses (round 22 research, report 10):
+ *   1. `shape`: what its shape says it is, from facts in the atlas.
+ *   2. `colour`: what its colour stands for now, with where that comes from, or why it has none.
  */
 export function explainLook(
   entity: EntityNode,
@@ -139,72 +176,74 @@ export function explainLook(
   frame: Frame | null,
   _strategy: string,
   colorBy: string,
-  plain = false,
+  plain = true,
 ): { shape: string; colour: string } {
   const drawn = frame?.nodes.find((n) => n.id === entity.id);
   const shapeName = drawn?.look.shape ?? "";
   const params = drawn?.look.params ?? {};
+  const kind = entity.raw.kind.replace(/_/g, " ");
 
-  let shape = "";
+  let shape: string;
   const hero = heroConcept(entity, world);
-  if (shapeName.startsWith("role-") || shapeName.startsWith("frole-")) {
-    const rule = SHAPE_RULES[shapeName];
-    shape = rule ? `${rule.label}: ${hero ? `detected from tags/tech (${hero})` : rule.detail}` : `Role shape (${shapeName})`;
+  const rule = SHAPE_RULES[shapeName];
+  const open = entity.children.length > 0 && (frame?.enclosures.some((e) => e.id === entity.id) ?? false);
+  const inside = drawn?.more && drawn.inside ? `, ${drawn.inside} inside` : "";
+  if (open) {
+    shape = `An open area: its ${entity.children.length} part${entity.children.length === 1 ? "" : "s"} sit on it`;
+  } else if (rule?.tier === "hero") {
+    shape = `Drawn as ${article(rule.plainLabel === "Auth" ? "security guard" : rule.plainLabel.toLowerCase())}${hero ? `, because its tags or tech say ${hero}` : ""}`;
   } else if (entity.raw.kind === "datastore") {
-    const sub = storeSubtype(entity);
-    const kindWord = STORE_WORDS[sub] ?? "datastore";
-    shape = plain ? `Data store (${kindWord})` : `Drawn as a ${kindWord} (${shapeName || "store"})`;
+    shape = `Drawn as ${STORE_WORDS[storeSubtype(entity)] ?? "a data store"}: where data is kept${inside}`;
   } else if (entity.raw.kind === "interface") {
     const proto = interfaceSubtype(entity);
-    shape = proto !== "generic" ? `${proto.toUpperCase()} interface (${shapeName || "entry"})` : `Interface entry point`;
-  } else if (entity.children.length > 0 && frame?.enclosures.some((e) => e.id === entity.id)) {
-    shape = plain ? "Open area holding its inner parts" : `Container with ${entity.children.length} items inside`;
+    shape = proto !== "generic" ? `An entry point (${proto.toUpperCase()}): where requests arrive` : "An entry point: where requests arrive";
+  } else if (entity.children.length > 0 && drawn?.more) {
+    shape = `Closed: ${drawn.inside} part${drawn.inside === 1 ? "" : "s"} inside, open it to see them`;
   } else if (typeof params.family === "string" && FAMILY_WORDS[params.family]) {
     const deg = world.relationshipsOf(entity.id).length;
-    shape = `${FAMILY_WORDS[params.family]}${deg ? ` · ${deg} links` : ""}`;
-  } else if (shapeName && SHAPE_RULES[shapeName]) {
-    const rule = SHAPE_RULES[shapeName]!;
-    shape = plain ? `${rule.plainLabel}: ${rule.plainDetail}` : `${rule.label}: ${rule.detail}`;
+    shape = `Drawn as ${FAMILY_WORDS[params.family]}${deg ? ` (${deg} here)` : ""}`;
+  } else if (rule) {
+    shape = plain ? `${rule.plainLabel}: ${rule.plainDetail.charAt(0).toLowerCase()}${rule.plainDetail.slice(1)}` : `${rule.label}: ${rule.detail}`;
+  } else if (entity.children.length > 0) {
+    const n = world.descendants(entity.id).length;
+    shape = `${article(kind).replace(/^a/, "A")} with ${n} part${n === 1 ? "" : "s"} inside`;
   } else {
-    shape = `${entity.raw.kind.replace(/_/g, " ")} shape`;
+    shape = article(kind).replace(/^a/, "A");
   }
 
   let colour: string;
   if (colorBy === "atlas") {
-    colour = "Atlas colour by kind and area";
+    colour = open || entity.children.length > 0 ? "Colour: this area's own colour" : `Colour: the colour for ${article(kind)}`;
   } else {
     const f = facet(world, colorBy);
     const rawVal = f?.value(entity, world) ?? null;
-    if (!f) colour = `Coloured by ${colorBy}`;
-    else if (rawVal == null) colour = `${f.label}: not recorded (${emptyLine(world, colorBy).replace(/\.$/, "")})`;
-    else colour = `${f.label}: ${format(rawVal, f.unit)}`;
+    const from = f?.source ? SOURCE_WORDS[f.source] : undefined;
+    if (!f) colour = `Colour: ${colorBy}`;
+    else if (rawVal == null) {
+      // Say "none here" when other parts have a value, and why the whole map has none when nothing does.
+      const anywhere = [...world.entities.values()].some((e) => f.value(e, world) != null);
+      colour = anywhere ? `No ${f.label.toLowerCase()} recorded for this part` : `No ${f.label.toLowerCase()} colour: ${emptyLine(world, colorBy).replace(/\.$/, "").replace(/^./, (c) => c.toLowerCase())}`;
+    }
+    else colour = `${f.label}: ${format(rawVal, f.unit)}${from ? `, ${from}` : ""}`;
   }
   return { shape, colour };
 }
 
-/** Render a compact Shape Key panel/tray fragment. */
+/**
+ * The shape key: a mark, the plain name, how many are drawn, and one line on what it is. How it is laid out
+ * (rows, chips, cards, bars; a glyph or the family's colour) is the style sheet's, from UI knob `key`.
+ */
 export function renderShapeKey(entries: ShapeKeyEntry[]): HTMLElement {
   if (!entries.length) return h("p", { class: "hint" }, "No parts in view.");
-  const base = entries.filter((e) => e.tier === "base");
-  const extra = entries.filter((e) => e.tier !== "base");
+  const most = Math.max(...entries.map((e) => e.count));
   const row = (e: ShapeKeyEntry) =>
     h(
       "div",
-      { class: "key-row" },
-      h("i", { class: "key-swatch", style: `background:${e.swatch}` }),
-      h("strong", {}, e.label),
-      h("span", { class: "hint" }, e.detail),
+      { class: "key-row", role: "listitem", title: e.detail, style: `--key-swatch:${e.swatch};--key-share:${(e.count / most).toFixed(3)}` },
+      h("span", { class: "key-glyph", "aria-hidden": "true" }, e.glyph),
+      h("strong", {}, e.label, h("span", { class: "key-count" }, ` × ${e.count}`)),
+      h("span", { class: "hint key-detail" }, e.detail),
+      h("i", { class: "key-bar", "aria-hidden": "true" }),
     );
-  return h(
-    "div",
-    { class: "key-list" },
-    base.map(row),
-    extra.length > 0 &&
-      h(
-        "details",
-        { class: "key-more" },
-        h("summary", {}, `Heroes & area floors (${extra.length})`),
-        h("div", { class: "key-list" }, extra.map(row)),
-      ),
-  );
+  return h("div", { class: "key-list", role: "list", "aria-label": "Shape key" }, entries.map(row));
 }

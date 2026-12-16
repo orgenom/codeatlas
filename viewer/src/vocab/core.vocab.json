@@ -1103,19 +1103,32 @@
       "lenses": {
         "newcomer": {
           "id": "newcomer",
-          "name": "New to the project",
-          "summary": "Where to start, how to run it, and who to ask.",
+          "name": "Start here",
+          "summary": "What is this, and where do I start? For newcomers, product, support and writers.",
           "labels": "plain",
           "show": [
             "homes"
           ],
           "colour": "owner",
           "depth": 1,
+          "links": {
+            "bright": [
+              "calls"
+            ],
+            "dim": [
+              "depends_on"
+            ]
+          },
+          "names": [
+            "kind:interface",
+            "kind:repository",
+            "kind:actor"
+          ],
           "questions": [
+            "Where do I start?",
             "How do I run it?",
             "What does \u2026 mean?",
-            "Who owns \u2026?",
-            "Where does \u2026 go?"
+            "Who owns \u2026?"
           ],
           "panels": [
             "run-it",
@@ -1125,11 +1138,22 @@
         },
         "programmer": {
           "id": "programmer",
-          "name": "Programmer",
-          "summary": "Where code goes, what uses what, and who reviews it.",
+          "name": "Build",
+          "summary": "Where does code go, and what depends on it? For programmers, contributors and leads.",
           "labels": "code",
           "show": [
             "homes"
+          ],
+          "links": {
+            "bright": [
+              "depends_on",
+              "calls",
+              "implements",
+              "extends"
+            ]
+          },
+          "names": [
+            "fan_in>=4"
           ],
           "questions": [
             "Where does \u2026 go?",
@@ -1143,36 +1167,33 @@
             "run-it"
           ]
         },
-        "lead": {
-          "id": "lead",
-          "name": "Lead or architect",
-          "summary": "Health, history, decisions and team boundaries.",
-          "labels": "code",
-          "show": [
-            "health",
-            "history",
-            "decisions"
-          ],
-          "colour": "owner",
-          "questions": [
-            "Who owns \u2026?",
-            "What uses \u2026?",
-            "Where is \u2026?"
-          ],
-          "panels": [
-            "decisions",
-            "team",
-            "health"
-          ]
-        },
         "designer": {
           "id": "designer",
-          "name": "UI or product designer",
-          "summary": "Where screens, components, icons and tokens live.",
+          "name": "Design",
+          "summary": "Where do screens and assets live, and where do new ones go? For designers and artists.",
           "labels": "plain",
           "show": [
             "homes"
           ],
+          "links": {
+            "bright": [
+              "loads",
+              "generates"
+            ],
+            "dim": [
+              "depends_on",
+              "calls",
+              "reads",
+              "writes",
+              "verifies"
+            ]
+          },
+          "names": [
+            "kind:asset_set",
+            "tag:role:ui",
+            "kind:artifact"
+          ],
+          "empty": "This map marks no screens or asset sets.",
           "questions": [
             "Where does \u2026 go?",
             "Where is \u2026?",
@@ -1184,66 +1205,73 @@
             "team"
           ]
         },
-        "artist": {
-          "id": "artist",
-          "name": "Artist, audio or level designer",
-          "summary": "Asset shelves, where new assets go, and what loads them.",
-          "labels": "plain",
-          "show": [
-            "homes"
-          ],
-          "filter": "kind:asset_set",
-          "questions": [
-            "Where does \u2026 go?",
-            "What uses \u2026?",
-            "Who owns \u2026?",
-            "How do I add \u2026?"
-          ],
-          "panels": [
-            "homes",
-            "assets",
-            "team"
-          ]
-        },
-        "product": {
-          "id": "product",
-          "name": "Product manager or owner",
-          "summary": "Features in plain words, and who looks after each.",
-          "labels": "plain",
-          "colour": "owner",
-          "depth": 1,
-          "questions": [
-            "Where is \u2026?",
-            "Who owns \u2026?",
-            "What does \u2026 mean?"
-          ],
-          "panels": [
-            "means",
-            "team"
-          ]
-        },
         "qa": {
           "id": "qa",
-          "name": "QA and test",
-          "summary": "What is tested, what a change reaches, how to run the tests.",
+          "name": "Test",
+          "summary": "What is untested, and what could break? For QA and leads.",
           "labels": "code",
+          "show": [
+            "health"
+          ],
           "colour": "tests",
+          "links": {
+            "bright": [
+              "verifies"
+            ],
+            "dim": [
+              "depends_on",
+              "generates"
+            ]
+          },
+          "names": [
+            "tests=0 kind:module",
+            "tests=0 kind:package"
+          ],
+          "empty": "Nothing in this map records tests: no verifies links.",
           "questions": [
+            "What is untested?",
             "What uses \u2026?",
             "How do I run it?",
             "Who owns \u2026?"
           ],
           "panels": [
             "run-it",
-            "team"
+            "team",
+            "health"
           ]
         },
         "ops": {
           "id": "ops",
-          "name": "DevOps or SRE",
-          "summary": "Runtimes, datastores and outside services, with runbooks and owners.",
+          "name": "Run",
+          "summary": "What runs, and what talks to what? For DevOps, SRE and on-call.",
           "labels": "code",
           "colour": "owner",
+          "links": {
+            "bright": [
+              "calls",
+              "reads",
+              "writes",
+              "publishes",
+              "consumes",
+              "notifies"
+            ],
+            "dim": [
+              "depends_on",
+              "generates",
+              "verifies",
+              "implements",
+              "extends"
+            ]
+          },
+          "names": [
+            "kind:datastore",
+            "kind:external_service",
+            "kind:interface"
+          ],
+          "bounds": [
+            "process",
+            "container"
+          ],
           "questions": [
             "Who owns \u2026?",
             "How do I run it?",
@@ -1257,14 +1285,38 @@
         },
         "security": {
           "id": "security",
-          "name": "Security",
-          "summary": "Sensitive data, entry points and trust boundaries.",
+          "name": "Secure",
+          "summary": "Where is sensitive data, and where does it enter? For security reviewers.",
           "labels": "code",
           "show": [
             "decisions"
           ],
           "colour": "sensitivity",
+          "links": {
+            "bright": [
+              "reads",
+              "writes",
+              "calls"
+            ],
+            "dim": [
+              "depends_on",
+              "generates",
+              "verifies"
+            ]
+          },
+          "names": [
+            "kind:interface",
+            "kind:external_service",
+            "sensitivity:secret",
+            "sensitivity:payment",
+            "sensitivity:pii"
+          ],
+          "bounds": [
+            "network"
+          ],
+          "empty": "No sensitive data is marked in this map.",
           "questions": [
+            "Where is sensitive data?",
             "Where is \u2026?",
             "What uses \u2026?",
             "Who owns \u2026?"
@@ -1274,70 +1326,37 @@
             "decisions"
           ]
         },
-        "writer": {
-          "id": "writer",
-          "name": "Technical writer",
-          "summary": "How well each part is explained, in the team's own words.",
-          "labels": "plain",
-          "colour": "notes",
-          "questions": [
-            "What does \u2026 mean?",
-            "Where is \u2026?",
-            "Who owns \u2026?"
-          ],
-          "panels": [
-            "means",
-            "team-links"
-          ]
-        },
         "data": {
           "id": "data",
-          "name": "Data, analytics or ML",
-          "summary": "Datastores, tables and what reads and writes them.",
+          "name": "Data",
+          "summary": "Which stores are there, and who reads and writes them? For data, analytics and ML.",
           "labels": "code",
           "filter": "kind:datastore",
+          "links": {
+            "bright": [
+              "reads",
+              "writes",
+              "publishes",
+              "consumes"
+            ],
+            "dim": [
+              "calls",
+              "depends_on",
+              "generates",
+              "verifies"
+            ]
+          },
+          "names": [
+            "kind:datastore",
+            "kind:table"
+          ],
+          "empty": "This map has no datastores.",
           "questions": [
             "What uses \u2026?",
             "Where is \u2026?",
             "Who owns \u2026?"
           ],
           "panels": [
-            "team"
-          ]
-        },
-        "support": {
-          "id": "support",
-          "name": "Support",
-          "summary": "Which part a user problem lives in, and who to ask.",
-          "labels": "plain",
-          "colour": "owner",
-          "questions": [
-            "Where is \u2026?",
-            "Who owns \u2026?",
-            "What does \u2026 mean?"
-          ],
-          "panels": [
-            "team",
-            "means"
-          ]
-        },
-        "contributor": {
-          "id": "contributor",
-          "name": "Outside contributor",
-          "summary": "How to run it, where changes go, who reviews them.",
-          "labels": "code",
-          "show": [
-            "homes"
-          ],
-          "depth": 1,
-          "questions": [
-            "How do I run it?",
-            "Where does \u2026 go?",
-            "Who owns \u2026?"
-          ],
-          "panels": [
-            "run-it",
-            "homes",
             "team"
           ]
         }

@@ -1,10 +1,21 @@
 {
   "id": "programmer",
-  "name": "Programmer",
-  "summary": "Where code goes, what uses what, and who reviews it.",
+  "name": "Build",
+  "summary": "Where does code go, and what depends on it? For programmers, contributors and leads.",
   "labels": "code",
   "show": [
     "homes"
+  ],
+  "links": {
+    "bright": [
+      "depends_on",
+      "calls",
+      "implements",
+      "extends"
+    ]
+  },
+  "names": [
+    "fan_in>=4"
   ],
   "questions": [
     "Where does \u2026 go?",

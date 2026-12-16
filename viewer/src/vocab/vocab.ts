@@ -65,9 +65,18 @@ export interface LensDef {
   show?: string[];
   hide?: string[];
   colour?: string;
+  /** Ignored: a viewpoint never changes sizes (kept so older atlases load). */
   height?: string;
   filter?: string;
   depth?: number;
+  /** Link kinds drawn at full strength, and those drawn quieter. */
+  links?: { bright?: string[] | null; dim?: string[] | null } | null;
+  /** Filters for things always named while nothing is in focus; any one matching is enough. */
+  names?: string[];
+  /** Group kinds whose boundaries the viewpoint draws. */
+  bounds?: string[];
+  /** Said when nothing in the map answers the viewpoint. */
+  empty?: string;
   start?: string;
   questions?: string[];
   panels?: string[];

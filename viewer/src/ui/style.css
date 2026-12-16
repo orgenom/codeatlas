@@ -18,13 +18,26 @@
   --ui-round: 1;
   /* The shadow under floating surfaces (cards, panels, menus). */
   --ui-shadow: 0 6px 24px rgba(0, 0, 0, 0.22);
-  /* Type scale tokens (UI pass, Round 22 Phase H). */
-  --ui-text-xs: 11px;
-  --ui-text-sm: 12px;
-  --ui-text-md: 13px;
-  --ui-text-lg: 15px;
+  /* Type scale: seven steps, and no text under the first (round 22 research, report 15 E1: a 12 px floor, 14 px
+     body in Carbon's productive set). Every font size in the UI is one of these. `html[data-ui-type="compact"]`
+     (UI knob `type`, ui/uiLook.ts) steps the scale down by about a pixel, close to the sizes before the scale. */
+  --ui-text-xs: 12px;
+  --ui-text-sm: 13px;
+  --ui-text-md: 14px;
+  --ui-text-lg: 16px;
   --ui-text-xl: 18px;
-  font: 13px/1.45 var(--ui-font);
+  --ui-text-2xl: 22px;
+  --ui-text-3xl: 28px;
+  font: var(--ui-text-sm) / 1.45 var(--ui-font);
+}
+html[data-ui-type="compact"] {
+  --ui-text-xs: 11px;
+  --ui-text-sm: 12.5px;
+  --ui-text-md: 13.5px;
+  --ui-text-lg: 15px;
+  --ui-text-xl: 17px;
+  --ui-text-2xl: 20px;
+  --ui-text-3xl: 26px;
 }
 html,
 body {
@@ -82,7 +95,7 @@ body {
   border: 1px solid var(--ui-border);
   background: var(--ui-panel);
   color: var(--ui-ink);
-  font-size: 11.5px;
+  font-size: var(--ui-text-xs);
   white-space: nowrap;
   user-select: none;
   margin-top: -14px;
@@ -106,7 +119,7 @@ body {
   background: rgba(0, 0, 0, 0.35);
   color: var(--ui-ink);
   font: inherit;
-  font-size: 10.5px;
+  font-size: var(--ui-text-xs);
   cursor: pointer;
 }
 .pin-more:hover,
@@ -126,12 +139,12 @@ body {
   background: var(--ui-accent);
   color: var(--ui-accent-ink);
   font: inherit;
-  font-size: 11px;
+  font-size: var(--ui-text-xs);
   font-weight: 600;
   cursor: pointer;
 }
 .pin-tab kbd {
-  font: 500 9.5px/1.4 var(--ui-mono);
+  font: 500 var(--ui-text-xs)/1.4 var(--ui-mono);
   border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
   border-radius: calc(3px * var(--ui-round));
   padding: 0 3px;
@@ -156,7 +169,7 @@ body {
   color: var(--ui-muted);
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  font-size: 10.5px;
+  font-size: var(--ui-text-xs);
 }
 .pin-enclosure::after {
   display: none;
@@ -215,9 +228,19 @@ button.ghost {
   background: transparent;
   border-color: transparent;
 }
+/* Every control is at least 24 by 24 CSS px to hit (WCAG 2.2 SC 2.5.8; round 22 research, report 15 D10). Name
+   pins on the map are exempt as inline targets, as the criterion allows. */
+button:not(.pin-more),
+select,
+summary {
+  min-height: 24px;
+}
+button:not(.pin-more) {
+  min-width: 24px;
+}
 button.small {
   padding: 0 6px;
-  font-size: 11px;
+  font-size: var(--ui-text-xs);
 }
 button[aria-pressed="true"],
 button[aria-current="true"] {
@@ -260,12 +283,12 @@ a {
   color: var(--ui-accent);
 }
 code {
-  font: 11px var(--ui-mono);
+  font: var(--ui-text-xs) var(--ui-mono);
   color: var(--ui-muted);
 }
 .hint {
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--ui-text-xs);
 }
 
 .toolbar {
@@ -326,7 +349,7 @@ code {
   border: 1px solid var(--ui-border);
   border-radius: calc(10px * var(--ui-round));
   padding: 0 8px;
-  font-size: 11.5px;
+  font-size: var(--ui-text-xs);
   background: transparent;
 }
 
@@ -364,7 +387,7 @@ code {
   font-weight: 700;
 }
 .caption {
-  font-size: 15px;
+  font-size: var(--ui-text-lg);
   line-height: 1.3;
 }
 .only-when {
@@ -398,7 +421,7 @@ code {
   align-self: flex-end;
   margin: -8px -10px -38px 0;
   z-index: 3;
-  font-size: 18px;
+  font-size: var(--ui-text-xl);
   line-height: 1;
   padding: 3px 8px;
 }
@@ -430,12 +453,12 @@ code {
   flex-wrap: wrap;
   gap: 0 4px;
   align-items: baseline;
-  font-size: 11.5px;
+  font-size: var(--ui-text-xs);
   color: var(--ui-muted);
 }
 .trail button {
   padding: 0;
-  font-size: 11.5px;
+  font-size: var(--ui-text-xs);
   color: var(--ui-muted);
 }
 .trail button:hover {
@@ -451,10 +474,10 @@ code {
 }
 .name-row .kind {
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--ui-text-xs);
 }
 .panel h2 {
-  font-size: 18px;
+  font-size: var(--ui-text-xl);
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
@@ -468,19 +491,19 @@ code {
   gap: 4px;
 }
 .actions button {
-  font-size: 11.5px;
+  font-size: var(--ui-text-xs);
   padding: 2px 7px;
 }
 .eyebrow .chip {
   color: var(--ui-muted);
 }
 .summary {
-  font-size: 13.5px;
+  font-size: var(--ui-text-md);
 }
 .lead-why {
   border-left: 2px solid var(--ui-accent);
   padding: 1px 0 1px 9px;
-  font-size: 12.5px;
+  font-size: var(--ui-text-sm);
   color: color-mix(in srgb, var(--ui-ink) 85%, var(--ui-muted));
 }
 .lead-why.inferred {
@@ -489,7 +512,7 @@ code {
 .lead-source {
   white-space: nowrap;
   color: var(--ui-muted);
-  font-size: 11px;
+  font-size: var(--ui-text-xs);
   margin-left: 6px;
   font-style: normal;
 }
@@ -504,12 +527,12 @@ code {
 }
 .panel h3,
 .panel h4 {
-  font-size: 12.5px;
+  font-size: var(--ui-text-sm);
   color: var(--ui-ink);
   font-weight: 600;
 }
 .panel h4 {
-  font-size: 11.5px;
+  font-size: var(--ui-text-xs);
   color: var(--ui-muted);
 }
 .panel .flag,
@@ -529,7 +552,7 @@ code {
   border-radius: 0;
   background: none;
   padding: 6px 7px;
-  font-size: 12px;
+  font-size: var(--ui-text-xs);
   color: var(--ui-muted);
   border-bottom: 2px solid transparent;
   white-space: nowrap;
@@ -575,17 +598,17 @@ code {
   border-color: var(--ui-accent);
 }
 .tile-label {
-  font-size: 11px;
+  font-size: var(--ui-text-xs);
   color: var(--ui-muted);
 }
 .tile-value {
-  font-size: 17px;
+  font-size: var(--ui-text-xl);
   font-weight: 600;
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
 }
 .tile-value small {
-  font-size: 11px;
+  font-size: var(--ui-text-xs);
   font-weight: 400;
   color: var(--ui-muted);
   margin-left: 4px;
@@ -596,7 +619,7 @@ svg.spark {
   height: 22px;
 }
 .glance-flags {
-  font-size: 12px;
+  font-size: var(--ui-text-xs);
 }
 .panel button.link {
   padding: 0;
@@ -610,7 +633,7 @@ svg.spark {
   grid-template-columns: 74px 1fr 76px;
   gap: 8px;
   align-items: center;
-  font-size: 12px;
+  font-size: var(--ui-text-xs);
 }
 .signal svg.spark {
   height: 20px;
@@ -628,7 +651,7 @@ svg.spark {
 }
 .aspect-tag {
   align-self: flex-start;
-  font-size: 10.5px;
+  font-size: var(--ui-text-xs);
   font-weight: 600;
   border-radius: calc(4px * var(--ui-round));
   padding: 0 5px;
@@ -657,7 +680,7 @@ svg.spark {
 }
 .note details.sources > summary {
   cursor: pointer;
-  font-size: 11px;
+  font-size: var(--ui-text-xs);
   color: var(--ui-muted);
   list-style-position: inside;
 }
@@ -672,7 +695,7 @@ svg.spark {
   border: 1px dashed var(--ui-muted);
   border-radius: calc(8px * var(--ui-round));
   padding: 0 6px;
-  font-size: 10.5px;
+  font-size: var(--ui-text-xs);
   color: var(--ui-muted);
 }
 .refs {
@@ -684,7 +707,7 @@ svg.spark {
   display: flex;
   gap: 6px;
   align-items: baseline;
-  font: 11px var(--ui-mono);
+  font: var(--ui-text-xs) var(--ui-mono);
 }
 .ref-source {
   color: var(--ui-muted);
@@ -706,7 +729,7 @@ code.path {
   display: grid;
   grid-template-columns: 64px 1fr;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--ui-text-xs);
   align-items: start;
 }
 .measure-label {
@@ -715,7 +738,7 @@ code.path {
 .measure .rank,
 .measure-note {
   color: var(--ui-muted);
-  font-size: 11px;
+  font-size: var(--ui-text-xs);
 }
 .measure svg.spark {
   height: 18px;
@@ -723,7 +746,7 @@ code.path {
 }
 .measure .flag {
   display: block;
-  font-size: 11.5px;
+  font-size: var(--ui-text-xs);
 }
 .gauges {
   display: flex;
@@ -735,7 +758,7 @@ code.path {
   grid-template-columns: 110px 1fr auto;
   gap: 8px;
   align-items: center;
-  font-size: 12px;
+  font-size: var(--ui-text-xs);
 }
 .gauge-bar {
   height: 6px;
@@ -761,7 +784,7 @@ svg.bowtie {
 }
 .bow-name {
   fill: var(--ui-ink);
-  font-size: 11.5px;
+  font-size: var(--ui-text-xs);
   cursor: pointer;
 }
 .bow-name:hover,
@@ -776,11 +799,11 @@ svg.bowtie {
 }
 .bow-self-name {
   fill: var(--ui-ink);
-  font-size: 10.5px;
+  font-size: var(--ui-text-xs);
   font-weight: 600;
 }
 .bow-key {
-  font-size: 11px;
+  font-size: var(--ui-text-xs);
 }
 .bow-key span {
   margin-right: 8px;
@@ -795,7 +818,7 @@ svg.bowtie {
 }
 .link-list > summary {
   cursor: pointer;
-  font-size: 11.5px;
+  font-size: var(--ui-text-xs);
   color: var(--ui-muted);
 }
 .link-groups {
@@ -823,7 +846,7 @@ svg.bowtie {
 .row .kind,
 .row .dir {
   color: var(--ui-muted);
-  font-size: 11.5px;
+  font-size: var(--ui-text-xs);
 }
 .row .name {
   overflow: hidden;
@@ -878,7 +901,7 @@ svg.bowtie {
 }
 .outline-kind {
   color: var(--ui-muted);
-  font-size: 10.5px;
+  font-size: var(--ui-text-xs);
   padding-right: 4px;
 }
 .popover {
@@ -895,7 +918,7 @@ svg.bowtie {
   z-index: 3;
 }
 .popover h3 {
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
 }
 .setting {
   display: flex;
@@ -914,7 +937,7 @@ svg.bowtie {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 12px;
+  font-size: var(--ui-text-xs);
 }
 .problems .error::marker {
   color: var(--bad);
@@ -938,7 +961,7 @@ svg.bowtie {
   padding: 0;
   overflow: hidden;
   pointer-events: auto;
-  font-size: 13.5px;
+  font-size: var(--ui-text-md);
   border-left: 3px solid var(--family, var(--ui-muted));
 }
 .chrome .card .card-head {
@@ -950,7 +973,7 @@ svg.bowtie {
   border-bottom: 1px solid color-mix(in srgb, var(--ui-ink) 8%, transparent);
 }
 .chrome .card .card-head strong {
-  font-size: 15px;
+  font-size: var(--ui-text-lg);
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
@@ -971,7 +994,7 @@ svg.bowtie {
   border-radius: calc(5px * var(--ui-round));
   background: color-mix(in srgb, var(--family, var(--ui-muted)) 22%, transparent);
   color: var(--family, var(--ui-muted));
-  font: 600 11px/1 var(--ui-mono);
+  font: 600 var(--ui-text-xs)/1 var(--ui-mono);
 }
 .chrome .card .card-close {
   margin-left: auto;
@@ -980,7 +1003,7 @@ svg.bowtie {
   border: 0;
   background: transparent;
   color: var(--ui-muted);
-  font-size: 16px;
+  font-size: var(--ui-text-lg);
   line-height: 1;
   padding: 2px 7px;
 }
@@ -1009,7 +1032,7 @@ svg.bowtie {
   background: none;
   padding: 0;
   color: var(--ui-accent);
-  font-size: 12.5px;
+  font-size: var(--ui-text-sm);
 }
 .chrome .card .card-notice {
   --tone: var(--ui-muted);
@@ -1019,7 +1042,7 @@ svg.bowtie {
   margin: 8px 0 0;
   padding: 5px 6px 5px 9px;
   border-radius: calc(7px * var(--ui-round));
-  font-size: 12.5px;
+  font-size: var(--ui-text-sm);
   background: color-mix(in srgb, var(--tone) 13%, transparent);
   border: 1px solid color-mix(in srgb, var(--tone) 35%, transparent);
 }
@@ -1039,14 +1062,14 @@ svg.bowtie {
 .chrome .card .card-notice button {
   margin-left: auto;
   flex: none;
-  font-size: 12px;
+  font-size: var(--ui-text-xs);
   padding: 1px 8px;
 }
 .chrome .card dl {
   grid-template-columns: minmax(96px, 42%) 1fr;
   gap: 3px 12px;
   margin: 8px 0 0;
-  font-size: 12.5px;
+  font-size: var(--ui-text-sm);
 }
 .chrome .card dd {
   text-align: left;
@@ -1072,12 +1095,12 @@ svg.bowtie {
   border: 1px solid color-mix(in srgb, var(--ui-ink) 7%, transparent);
 }
 .chrome .card dl.card-tiles dd {
-  font-size: 16px;
+  font-size: var(--ui-text-lg);
   font-weight: 600;
   white-space: nowrap;
 }
 .chrome .card dl.card-tiles dt {
-  font-size: 11.5px;
+  font-size: var(--ui-text-xs);
 }
 .chrome .card .glyph-at {
   display: inline-flex;
@@ -1101,7 +1124,7 @@ svg.bowtie {
   align-items: center;
   gap: 7px;
   padding: 4px 10px;
-  font-size: 12.5px;
+  font-size: var(--ui-text-sm);
 }
 .chrome .card .card-buttons button.card-details {
   /* Pick 3B: the way to Details is the first button, filled. */
@@ -1115,7 +1138,7 @@ svg.bowtie {
   background: color-mix(in srgb, var(--ui-accent) 85%, var(--ui-ink));
 }
 .chrome .card .card-key {
-  font: 500 10.5px/1.5 var(--ui-mono);
+  font: 500 var(--ui-text-xs)/1.5 var(--ui-mono);
   border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
   border-radius: calc(4px * var(--ui-round));
   padding: 0 4px;
@@ -1131,7 +1154,7 @@ svg.bowtie {
   background: var(--ui-panel);
   border: 1px solid var(--ui-border);
   color: var(--ui-ink);
-  font-size: 12px;
+  font-size: var(--ui-text-xs);
   white-space: nowrap;
 }
 .card .card-details {
@@ -1142,7 +1165,7 @@ svg.bowtie {
 .card .kind {
   color: var(--ui-muted);
   margin-left: 8px;
-  font-size: 11.5px;
+  font-size: var(--ui-text-xs);
 }
 .card p {
   margin-top: 3px;
@@ -1167,7 +1190,7 @@ svg.bowtie {
   padding: 6px 8px 6px 12px;
   border-color: color-mix(in srgb, var(--warn) 55%, transparent);
   z-index: 6;
-  font-size: 12.5px;
+  font-size: var(--ui-text-sm);
 }
 .graphics-notice-line {
   display: flex;
@@ -1238,7 +1261,7 @@ svg.bowtie {
   border-radius: calc(7px * var(--ui-round));
   border: 1px solid var(--ui-border);
   background: color-mix(in srgb, var(--ui-ink) 8%, transparent);
-  font-size: 15px;
+  font-size: var(--ui-text-lg);
 }
 .results {
   list-style: none;
@@ -1260,7 +1283,7 @@ svg.bowtie {
 .results .kind,
 .results .path {
   color: var(--ui-muted);
-  font-size: 11.5px;
+  font-size: var(--ui-text-xs);
 }
 .results .path {
   grid-column: 1 / -1;
@@ -1284,7 +1307,7 @@ svg.bowtie {
 }
 .welcome-box h1 {
   margin: 0;
-  font-size: 22px;
+  font-size: var(--ui-text-2xl);
 }
 
 @media (max-width: 900px) {
@@ -1331,7 +1354,7 @@ svg.bowtie {
   padding: 16px 16px 0;
 }
 .gallery-head h1 {
-  font-size: 18px;
+  font-size: var(--ui-text-xl);
   margin: 0 auto 0 0;
 }
 .tile {
@@ -1347,7 +1370,7 @@ svg.bowtie {
   display: block;
 }
 .tile h2 {
-  font-size: 15px;
+  font-size: var(--ui-text-lg);
 }
 .tile .meaning {
   color: var(--ui-muted);
@@ -1358,7 +1381,7 @@ svg.bowtie {
   grid-template-columns: 104px minmax(0, 1fr) 30px;
   gap: 8px;
   align-items: center;
-  font-size: 12px;
+  font-size: var(--ui-text-xs);
 }
 .tile .param input[type="range"],
 .tile .param select {
@@ -1380,7 +1403,7 @@ svg.bowtie {
   padding: 0;
   list-style: none;
   color: var(--ui-muted);
-  font-size: 11.5px;
+  font-size: var(--ui-text-xs);
   line-height: 1.55;
 }
 
@@ -1394,7 +1417,7 @@ svg.bowtie {
   background: var(--ui-panel);
   border: 1px solid var(--ui-border);
   color: var(--ui-muted);
-  font: 11px/1.4 var(--ui-mono);
+  font: var(--ui-text-xs)/1.4 var(--ui-mono);
   pointer-events: none;
   z-index: 5;
 }
@@ -1407,7 +1430,7 @@ svg.bowtie {
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  font-size: 10.5px;
+  font-size: var(--ui-text-xs);
 }
 .pin-start::after {
   background: var(--good);
@@ -1417,7 +1440,7 @@ svg.bowtie {
 /* Back and forward, the filter bar, the trace chip. */
 .toolbar .nav {
   padding: 2px 8px;
-  font-size: 16px;
+  font-size: var(--ui-text-lg);
 }
 .toolbar .filter {
   width: 210px;
@@ -1460,7 +1483,7 @@ svg.bowtie {
   background: none;
   color: var(--ui-ink);
   font: inherit;
-  font-size: 11px;
+  font-size: var(--ui-text-xs);
   cursor: pointer;
 }
 .legend-entry[aria-pressed="true"],
@@ -1490,7 +1513,7 @@ svg.bowtie {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 11px;
+  font-size: var(--ui-text-xs);
   color: var(--ui-muted);
 }
 
@@ -1500,7 +1523,7 @@ svg.bowtie {
   grid-template-columns: auto 1fr;
   gap: 2px 12px;
   margin: 6px 0 0;
-  font-size: 11.5px;
+  font-size: var(--ui-text-xs);
 }
 .card dt {
   color: var(--ui-muted);
@@ -1513,7 +1536,7 @@ svg.bowtie {
 .card .hint {
   margin: 6px 0 0;
   color: var(--ui-muted);
-  font-size: 11px;
+  font-size: var(--ui-text-xs);
 }
 .menu {
   position: absolute;
@@ -1553,7 +1576,7 @@ svg.bowtie {
 }
 .menu-key {
   color: var(--ui-muted);
-  font-size: 11px;
+  font-size: var(--ui-text-xs);
 }
 kbd.menu-key {
   font-family: inherit;
@@ -1561,7 +1584,7 @@ kbd.menu-key {
 .menu-group {
   padding: 6px 10px 2px;
   color: var(--ui-muted);
-  font-size: 10.5px;
+  font-size: var(--ui-text-xs);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -1581,7 +1604,7 @@ kbd.menu-key {
   grid-column: 2;
   margin-top: -6px;
   color: var(--ui-muted);
-  font-size: 11px;
+  font-size: var(--ui-text-xs);
   text-align: right;
 }
 .control select {
@@ -1635,12 +1658,12 @@ kbd.menu-key {
 .bar .nav {
   width: 30px;
   padding: 0;
-  font-size: 17px;
+  font-size: var(--ui-text-xl);
 }
 .bar .icon {
   width: 34px;
   padding: 0;
-  font-size: 15px;
+  font-size: var(--ui-text-lg);
 }
 /* The compass (camera pick 11B): a needle whose red end points the way straight on is. */
 .bar .compass {
@@ -1669,8 +1692,23 @@ kbd.menu-key {
   flex: 1;
   min-width: 8px;
 }
+/* The depth switch keeps its width: when the bar runs short it becomes − and + (chrome.ts fitBar). */
+.bar > .segmented.depth {
+  flex: none;
+}
+.more-list {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 180px;
+}
+.more-list > .more-row {
+  justify-content: flex-start;
+  text-align: left;
+  min-height: 32px;
+}
 .bar-label {
-  font-size: 10.5px;
+  font-size: var(--ui-text-xs);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ui-muted);
@@ -1755,8 +1793,7 @@ kbd.menu-key {
   border-top: 1px solid var(--ui-border);
   padding-top: 6px;
 }
-.shape-key > summary,
-.key-more > summary {
+.shape-key > summary {
   cursor: pointer;
   font-size: var(--ui-text-sm);
   color: var(--ui-muted);
@@ -1769,16 +1806,19 @@ kbd.menu-key {
 }
 .key-row {
   display: grid;
-  grid-template-columns: 10px auto 1fr;
+  grid-template-columns: 16px auto 1fr;
   align-items: baseline;
   gap: 6px;
   font-size: var(--ui-text-sm);
 }
-.key-swatch {
-  width: 10px;
-  height: 10px;
-  border-radius: calc(3px * var(--ui-round));
-  align-self: center;
+/* A glyph in the text colour, not a swatch: the key says what a shape is, the legend says what colour means. */
+.key-glyph {
+  text-align: center;
+  color: var(--ui-muted);
+}
+.key-count {
+  font-weight: 400;
+  color: var(--ui-muted);
 }
 /* Show: views as cards, the rest folded one line each. */
 .view-cards {
@@ -1802,7 +1842,7 @@ kbd.menu-key {
 }
 .view-card span {
   color: var(--ui-muted);
-  font-size: 11.5px;
+  font-size: var(--ui-text-xs);
   line-height: 1.35;
 }
 .view-card:hover,
@@ -1829,7 +1869,7 @@ kbd.menu-key {
 .results.palette .palette-section {
   padding: 6px 8px 2px;
   color: var(--ui-muted);
-  font-size: 10.5px;
+  font-size: var(--ui-text-xs);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   cursor: default;
@@ -1838,7 +1878,7 @@ kbd.menu-key {
 .palette-key {
   margin-left: auto;
   color: var(--ui-muted);
-  font-size: 11px;
+  font-size: var(--ui-text-xs);
 }
 .find-token {
   display: inline-flex;
@@ -1849,12 +1889,12 @@ kbd.menu-key {
   background: color-mix(in srgb, var(--ui-accent) 22%, transparent);
   border: 1px solid var(--ui-accent);
   font-family: var(--ui-mono);
-  font-size: 11.5px;
+  font-size: var(--ui-text-xs);
   white-space: nowrap;
 }
 .settings-group h4 {
   margin: 10px 0 4px;
-  font-size: 11px;
+  font-size: var(--ui-text-xs);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ui-muted);
@@ -1866,13 +1906,13 @@ kbd.menu-key {
 }
 .key-groups h4 {
   margin: 4px 0;
-  font-size: 11px;
+  font-size: var(--ui-text-xs);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ui-muted);
 }
 .bar .bar-group-label {
-  font-size: 9.5px;
+  font-size: var(--ui-text-xs);
   margin: 0 2px 0 4px;
 }
 /* The depth switch: each level named by what it shows, with how many. */
@@ -1896,7 +1936,7 @@ kbd.menu-key {
 .segmented.depth small {
   margin-left: 4px;
   color: var(--ui-muted);
-  font-size: 10.5px;
+  font-size: var(--ui-text-xs);
 }
 .bar .find {
   flex: 0 1 280px;
@@ -1931,7 +1971,7 @@ kbd.menu-key {
 .stepper > button {
   width: 30px;
   padding: 0;
-  font-size: 16px;
+  font-size: var(--ui-text-lg);
 }
 .stepper-value {
   min-width: 64px;
@@ -1950,7 +1990,7 @@ kbd.menu-key {
 .bar .play-glyph {
   margin-right: 6px;
   color: var(--good);
-  font-size: 10px;
+  font-size: var(--ui-text-xs);
 }
 .bar .badge.bad {
   border-color: color-mix(in srgb, var(--bad) 50%, transparent);
@@ -2003,12 +2043,12 @@ kbd.menu-key {
 }
 .view-name {
   width: 130px;
-  font-size: 12px;
+  font-size: var(--ui-text-xs);
   padding: 2px 8px;
 }
 .tray h3 {
   margin: 0;
-  font-size: 10.5px;
+  font-size: var(--ui-text-xs);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ui-muted);
@@ -2038,7 +2078,7 @@ kbd.menu-key {
 }
 .tray .chip {
   padding: 2px 10px;
-  font-size: 12px;
+  font-size: var(--ui-text-xs);
 }
 
 /* Above the bar, on the left: what narrows the scene right now. */
@@ -2057,7 +2097,7 @@ kbd.menu-key {
   gap: 4px;
   padding: 3px 4px 3px 10px;
   border-radius: calc(14px * var(--ui-round));
-  font-size: 12px;
+  font-size: var(--ui-text-xs);
 }
 .in-force-chip code {
   color: var(--ui-ink);
@@ -2085,7 +2125,7 @@ kbd.menu-key {
   text-shadow: 0 1px 3px var(--ui-bg);
 }
 .crumb strong {
-  font-size: 14px;
+  font-size: var(--ui-text-md);
   margin-right: 4px;
 }
 .crumb button {
@@ -2131,7 +2171,7 @@ kbd.menu-key {
   pointer-events: auto;
   margin: 0 0 0 auto;
   padding: 2px 8px;
-  font-size: 11.5px;
+  font-size: var(--ui-text-xs);
   border-radius: calc(6px * var(--ui-round));
   border: 1px solid color-mix(in srgb, var(--ui-accent) 55%, transparent);
   background: color-mix(in srgb, var(--ui-accent) 16%, transparent);
@@ -2157,7 +2197,7 @@ kbd.menu-key {
   writing-mode: vertical-rl;
   border-radius: calc(8px * var(--ui-round)) 0 0 calc(8px * var(--ui-round));
   border-right: none;
-  font-size: 12px;
+  font-size: var(--ui-text-xs);
   letter-spacing: 0.04em;
   cursor: pointer;
   color: var(--ui-ink);
@@ -2182,7 +2222,7 @@ kbd.menu-key {
   right: 10px;
   z-index: 6;
   padding: 5px 10px;
-  font-size: 12px;
+  font-size: var(--ui-text-xs);
   color: var(--ui-ink);
   text-decoration: none;
   opacity: 0.85;
@@ -2200,7 +2240,7 @@ kbd.menu-key {
   display: flex;
   align-items: center;
   padding: 3px;
-  font-size: 12px;
+  font-size: var(--ui-text-xs);
   opacity: 0.85;
 }
 .embed-depth:hover,
@@ -2220,7 +2260,7 @@ kbd.menu-key {
   display: flex;
   align-items: center;
   padding: 3px;
-  font-size: 12px;
+  font-size: var(--ui-text-xs);
   opacity: 0.85;
 }
 .embed:has(.embed-full) .embed-layout {
@@ -2312,7 +2352,7 @@ kbd.menu-key {
   .embed-corner-menu .embed-view-button {
     display: block;
     padding: 5px 10px;
-    font-size: 12px;
+    font-size: var(--ui-text-xs);
     color: var(--ui-ink);
     opacity: 0.85;
     cursor: pointer;
@@ -2410,7 +2450,7 @@ kbd.menu-key {
   transform: translate(-50%, -50%);
   z-index: 8;
   padding: 10px 16px;
-  font-size: 14px;
+  font-size: var(--ui-text-md);
   color: var(--ui-ink);
   pointer-events: none;
 }
@@ -2431,7 +2471,7 @@ kbd.menu-key {
   border-radius: 0;
   background: color-mix(in srgb, var(--ui-bg) 45%, transparent);
   color: var(--ui-ink);
-  font-size: 15px;
+  font-size: var(--ui-text-lg);
   cursor: pointer;
 }
 .embed-wake-label {
@@ -2461,24 +2501,44 @@ kbd.menu-key {
   text-transform: var(--ui-label-case);
   letter-spacing: var(--ui-label-spacing);
 }
-/* Look knob `ui: glass` (scene/look.ts): frosted panels. The blur keeps the rule above (no scene name reads
-   through a panel's text) while the map's colour still shows round the edges; a light top edge and a deeper
-   shadow lift the panel off the map. Blur is redrawn by the browser whenever the map under a panel moves.
-   A page's own look (`?ui=`, ui/pageTheme.ts) keeps its panels as it drew them. */
-html:not(.ui-page-theme) body[data-look-ui="glass"] .surface {
-  background: color-mix(in srgb, var(--ui-panel) 68%, transparent);
-  backdrop-filter: blur(16px) saturate(1.35);
-  -webkit-backdrop-filter: blur(16px) saturate(1.35);
+/* Look knob `ui` (scene/look.ts). `glass`: see-through, frosted surfaces with hairline borders, one corner radius
+   and one shadow everywhere. `frosted`: the same surfaces nearly opaque (95%) over the blur, so text on a panel
+   keeps its contrast whatever part of the map lies under it (round 22 research, report 15 E2: opaque, or at least
+   0.95 with blur; WCAG F83). Blur is redrawn by the browser whenever the map under a panel moves. A page's own
+   look (`?ui=`, ui/pageTheme.ts) keeps its panels as it drew them. The blur goes through a variable: given both
+   `backdrop-filter` and `-webkit-backdrop-filter` with one value, the CSS minifier keeps only the prefixed one,
+   which Chrome ignores (tests/ui-css.test.ts). */
+html:not(.ui-page-theme) body:is([data-look-ui="glass"], [data-look-ui="frosted"]) {
+  --ui-glass-blur: blur(16px) saturate(1.35);
+  --ui-glass-fill: 68%;
+}
+html:not(.ui-page-theme) body[data-look-ui="frosted"] {
+  --ui-glass-fill: 95%;
+}
+html:not(.ui-page-theme) body:is([data-look-ui="glass"], [data-look-ui="frosted"]) .surface {
+  background: color-mix(in srgb, var(--ui-panel) var(--ui-glass-fill), transparent);
+  background: color-mix(in srgb, rgb(from var(--ui-panel) r g b / 1) var(--ui-glass-fill), transparent);
+  -webkit-backdrop-filter: var(--ui-glass-blur);
+  backdrop-filter: var(--ui-glass-blur);
   border-color: color-mix(in srgb, var(--ui-ink) 14%, transparent);
   border-radius: calc(12px * var(--ui-round));
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, var(--ui-ink) 10%, transparent),
     0 12px 32px rgba(0, 0, 0, 0.34);
 }
-html:not(.ui-page-theme) body[data-look-ui="glass"] .pin {
+html:not(.ui-page-theme) body:is([data-look-ui="glass"], [data-look-ui="frosted"]) .pin {
+  --ui-pin-blur: blur(6px);
   background: color-mix(in srgb, var(--ui-panel) 74%, transparent);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: var(--ui-pin-blur);
+  backdrop-filter: var(--ui-pin-blur);
+}
+/* A reader who asked their system for less transparency or more contrast gets solid surfaces, whatever the knob. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  html:not(.ui-page-theme) body:is([data-look-ui="glass"], [data-look-ui="frosted"]) .surface {
+    background: linear-gradient(var(--ui-panel), var(--ui-panel)), var(--ui-bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 /* -- The first view (round 22, view/firstView.ts) -------------------------------------------------- */
@@ -2504,22 +2564,22 @@ html:not(.ui-page-theme) body[data-look-ui="glass"] .pin {
 }
 .crumb-about {
   color: var(--ui-muted);
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
 }
 .crumb-counts {
   margin-top: 1px;
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: var(--ui-text-xs);
 }
 .crumb.has-header strong {
-  font-size: 18px;
+  font-size: var(--ui-text-xl);
 }
 /* Names that must be read: landmarks at 12.5 px, region names at 14 px in ink on a backing that keeps them 4.5:1 over any board. */
 .first-legible .pin {
-  font-size: 12.5px;
+  font-size: var(--ui-text-sm);
 }
 .first-legible .pin-enclosure {
-  font-size: 14px;
+  font-size: var(--ui-text-md);
   font-weight: 600;
   color: var(--ui-ink);
   background: color-mix(in srgb, var(--ui-bg) 72%, transparent);
@@ -2537,7 +2597,7 @@ html:not(.ui-page-theme) body[data-look-ui="glass"] .pin {
   display: none;
 }
 .embed.first-embed-header .crumb.has-header strong {
-  font-size: 15px;
+  font-size: var(--ui-text-lg);
 }
 @media (max-width: 599px) {
   .embed-corner-menu.first-embed-header .crumb {
@@ -2552,4 +2612,203 @@ html:not(.ui-page-theme) body[data-look-ui="glass"] .pin {
   .first-phone .bar > .segmented.depth {
     order: -2;
   }
+}
+/* A phone: the find box gives up width before Back and Forward fold (chrome.ts fitBar). */
+.bar.is-tight .find {
+  min-width: 96px;
+}
+
+/* -- App chrome variations (UI knobs in ui/uiLook.ts, rows on the tuner; round 22 UI rework) --------------- */
+/* Type `large`: a step up everywhere, for reading at a distance. `tight`: the standard floor, a flatter ratio
+   and closer lines. `mono`: the code face for everything. `editorial`: a serif for names, spaced capitals for
+   small labels. */
+html[data-ui-type="large"] {
+  --ui-text-xs: 13px;
+  --ui-text-sm: 14px;
+  --ui-text-md: 15px;
+  --ui-text-lg: 17px;
+  --ui-text-xl: 20px;
+  --ui-text-2xl: 24px;
+  --ui-text-3xl: 30px;
+}
+html[data-ui-type="tight"] {
+  --ui-text-xs: 12px;
+  --ui-text-sm: 12.5px;
+  --ui-text-md: 13px;
+  --ui-text-lg: 14.5px;
+  --ui-text-xl: 16px;
+  --ui-text-2xl: 19px;
+  --ui-text-3xl: 23px;
+  line-height: 1.3;
+}
+html[data-ui-type="mono"] :is(body, #app) {
+  --ui-font: var(--ui-mono);
+  --ui-display: var(--ui-mono);
+  --ui-label-font: var(--ui-mono);
+  font-family: var(--ui-mono);
+}
+html[data-ui-type="editorial"] :is(body, #app) {
+  --ui-display: Georgia, "Iowan Old Style", "Times New Roman", serif;
+  --ui-label-case: uppercase;
+  --ui-label-spacing: 0.08em;
+}
+html[data-ui-type="editorial"] :is(.panel h2, .tray h3, .crumb-title, .role strong, .card h3) {
+  font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
+  font-weight: 600;
+}
+
+/* Bar `plain`: no group names. `pills`: no names or lines, each group a rounded block. `floating`: as wide as
+   its buttons, centred. `slim`: lower, with smaller buttons (still 24 px targets). */
+html:is([data-ui-bar="plain"], [data-ui-bar="pills"], [data-ui-bar="floating"]) .bar .bar-group-label {
+  display: none;
+}
+html[data-ui-bar="pills"] .bar {
+  gap: 4px;
+}
+html[data-ui-bar="pills"] .bar .sep {
+  width: 6px;
+  background: none;
+  margin: 0;
+}
+html[data-ui-bar="pills"] .bar > :is(button, .stepper, .segmented) {
+  background: color-mix(in srgb, var(--ui-ink) 6%, transparent);
+  border-radius: calc(17px * var(--ui-round));
+}
+html[data-ui-bar="floating"] .bar {
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  border-radius: calc(24px * var(--ui-round));
+}
+html[data-ui-bar="floating"] .bar .spacer {
+  flex: none;
+  min-width: 6px;
+}
+html[data-ui-bar="slim"] .bar {
+  height: 40px;
+}
+html[data-ui-bar="slim"] .bar > button,
+html[data-ui-bar="slim"] .stepper > button {
+  height: 28px;
+  padding: 0 8px;
+}
+html[data-ui-bar="slim"] .bar .find {
+  height: 28px;
+}
+
+/* Shape key `swatch`: the family's colour in place of the glyph. `chips`: one wrapped line, what it is on hover.
+   `grid`: two columns of small cards. `bars`: a bar per shape as long as its count, under its name. */
+.key-bar {
+  display: none;
+}
+html[data-ui-key="swatch"] .key-glyph {
+  width: 10px;
+  height: 10px;
+  justify-self: center;
+  align-self: center;
+  border-radius: calc(3px * var(--ui-round));
+  background: var(--key-swatch);
+  color: transparent;
+  overflow: hidden;
+}
+html[data-ui-key="chips"] .key-list {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+html[data-ui-key="chips"] .key-row {
+  display: inline-flex;
+  gap: 4px;
+  padding: 1px 8px;
+  border: 1px solid var(--ui-border);
+  border-radius: calc(12px * var(--ui-round));
+}
+html[data-ui-key="chips"] .key-detail {
+  display: none;
+}
+html[data-ui-key="grid"] .key-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+html[data-ui-key="grid"] .key-row {
+  grid-template-columns: 16px 1fr;
+  padding: 5px 7px;
+  border: 1px solid var(--ui-border);
+  border-radius: calc(8px * var(--ui-round));
+}
+html[data-ui-key="grid"] .key-detail {
+  grid-column: 1 / -1;
+}
+html[data-ui-key="bars"] .key-row {
+  grid-template-columns: 16px auto 1fr;
+}
+html[data-ui-key="bars"] .key-detail {
+  display: none;
+}
+html[data-ui-key="bars"] .key-bar {
+  display: block;
+  grid-column: 2 / -1;
+  height: 4px;
+  width: calc(var(--key-share) * 100%);
+  min-width: 4px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--ui-accent) 70%, transparent);
+}
+
+/* The "why" line `stacked`: two lines headed Shape and Colour. `chips`: two small pills. `fold`: folded. */
+.look-why-stacked {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1px 8px;
+}
+.look-why-stacked dt {
+  font-family: var(--ui-label-font);
+  text-transform: var(--ui-label-case);
+  letter-spacing: var(--ui-label-spacing);
+  color: var(--ui-muted);
+}
+.look-why-stacked dd {
+  margin: 0;
+  color: var(--ui-ink);
+}
+.look-why-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.look-why-chips .chip {
+  white-space: normal;
+}
+.look-why-fold > summary {
+  cursor: pointer;
+}
+.look-why-fold > p {
+  margin: 2px 0 0;
+}
+
+/* Panels (look knob `ui`, scene/look.ts), the solid variations. `tinted`: washed with the accent. `outline`: a
+   drawing's line on the page's dark, square, no shadow. `slate`: raised and lighter. `ink`: highest contrast. */
+html:not(.ui-page-theme) body[data-look-ui="tinted"] .surface {
+  background: linear-gradient(color-mix(in srgb, var(--ui-accent) 18%, var(--ui-panel)), color-mix(in srgb, var(--ui-accent) 18%, var(--ui-panel))), var(--ui-bg);
+  border-color: color-mix(in srgb, var(--ui-accent) 45%, transparent);
+}
+html:not(.ui-page-theme) body[data-look-ui="outline"] .surface {
+  background: var(--ui-bg);
+  border-color: color-mix(in srgb, var(--ui-ink) 38%, transparent);
+  border-radius: calc(3px * var(--ui-round));
+  box-shadow: none;
+}
+html:not(.ui-page-theme) body[data-look-ui="slate"] .surface {
+  background: linear-gradient(color-mix(in srgb, var(--ui-ink) 7%, var(--ui-panel)), color-mix(in srgb, var(--ui-ink) 3%, var(--ui-panel))), var(--ui-bg);
+  border-color: transparent;
+  border-radius: calc(16px * var(--ui-round));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--ui-ink) 16%, transparent),
+    0 18px 44px rgba(0, 0, 0, 0.45);
+}
+html:not(.ui-page-theme) body[data-look-ui="ink"] .surface {
+  background: var(--ui-bg);
+  border: 2px solid color-mix(in srgb, var(--ui-ink) 55%, transparent);
+  box-shadow: none;
 }
