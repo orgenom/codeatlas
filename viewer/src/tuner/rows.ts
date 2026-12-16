@@ -188,6 +188,7 @@ export const KNOB_SETS: KnobSet[] = [
       amount("bandMin", "Narrowest board ratio", "Minimum width-over-depth ratio before Fit would turn the map sideways.", 0.5, 1.2, 0.05),
       amount("bandMax", "Widest board ratio", "Maximum width-over-depth ratio before the band guard tries squarer layouts.", 1.6, 3.2, 0.1),
       flag("sides", "Outside services on the right", "An area or board that holds an outside service stands in the last column, where calls leave the map; one that holds people or entry points stands in the first."),
+      pick("hints", "An atlas's own arrangement", "How a ring, grid or layers the atlas asked for itself is placed. By flow: as before round 22. New placers: a ring as a packed block, a grid as a grid, layers as bands.", "flow:By flow", "placers:New placers"),
       flag("blockAtRoots", "Pack cyclic roots as blocks", "Allow the block archetype at repository roots instead of keeping top-level regions left to right."),
     ],
   },

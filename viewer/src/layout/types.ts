@@ -11,8 +11,10 @@ export interface LayoutNode {
   size: Vec3;
   expanded: boolean;
   children: LayoutNode[];
-  /** The atlas's `layout.arrangement` hint for this entity's children. */
+  /** The atlas's `layout.arrangement` hint for this entity's children, or else its computed `layout.archetype`. */
   arrangement: string | null;
+  /** `arrangement` is the atlas's own hint (`layout.arrangement`), not a computed archetype. See `EngineOptions.hinted`. */
+  hinted?: boolean;
   importance: number;
   /** Space between an open enclosure's wall and its children. */
   padding: number;

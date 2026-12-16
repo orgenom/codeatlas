@@ -82,6 +82,12 @@ export const SMALL = {
    * holding people or entry points in the first (`Item.side`). Off: only work passing decides.
    */
   sides: true,
+  /**
+   * How an atlas's own arrangement hint (`layout.arrangement` ring, grid, layers) is placed: `flow` as before
+   * round 22 (ring and grid by how work passes, layers as a row), `placers` with the archetype placers of the same
+   * name (a ring as a block, a grid as a grid, layers as bands). Computed archetypes always use the placers.
+   */
+  hints: "flow" as "flow" | "placers",
   /** Allow the topology block archetype at repository roots (default false keeps roots in flow/regions). */
   blockAtRoots: false,
 };

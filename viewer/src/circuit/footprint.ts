@@ -54,6 +54,8 @@ export function layoutSmall(input: LayoutInput, gap = SMALL.gap, aspect?: number
       strip: STRIP,
       row,
     },
+    // An atlas's own ring, grid or layers hint is placed as before round 22 unless `SMALL.hints` asks for the new placers.
+    hinted: SMALL.hints === "flow" ? { grid: pcb, free: pcb, ring: pcb, layers: row } : undefined,
     fallback: "pcb",
     rootArrangement: "pcb",
     gap,

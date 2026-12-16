@@ -131,6 +131,7 @@ export function buildLayoutInput(
       expanded: v.expanded,
       children: v.children.map(node),
       arrangement: rawLayout?.arrangement ?? arch ?? null,
+      hinted: rawLayout?.arrangement ? true : undefined,
       importance: Number(rawLayout?.importance ?? 0.5),
       padding: typeof padding === "number" ? padding : 0.5,
       plate: typeof plate === "number" ? plate : undefined,
