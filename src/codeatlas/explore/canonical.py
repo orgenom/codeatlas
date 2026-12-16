@@ -172,13 +172,44 @@ def _product(entity: dict[str, Any]) -> tuple[str, Product] | None:
     return None
 
 
+#: Files with no extension that are still files, not folders.
+_BARE_FILES = frozenset({
+    "makefile", "dockerfile", "jenkinsfile", "procfile", "gemfile", "rakefile", "vagrantfile",
+    "justfile", "brewfile", "caddyfile", "license", "pipfile",
+})  # fmt: skip
+
+
+def is_file_path(path: str) -> bool:
+    """Whether a claimed path names a file: it has an extension, or a well-known bare name."""
+    last = path.rstrip("/").rsplit("/", 1)[-1]
+    return "." in last.lstrip(".") or last.lower() in _BARE_FILES or "/bin/" in f"/{path}"
+
+
+def kind_by_shape(entity: dict[str, Any]) -> str | None:
+    """``module`` for code that is files, ``package`` for code that is a folder.
+
+    Three runs called the same folder a module, a package and a module again. The
+    shape of what the entity claims settles it: one rule, the same on every run.
+    """
+    if entity.get("kind") not in ("package", "module"):
+        return None
+    own = claims(entity)
+    if not own:
+        return None
+    return "module" if all(is_file_path(p) for _, p in own) else "package"
+
+
 def canonical_kinds(doc: dict[str, Any], report: CanonReport | None = None) -> None:
-    """Settle kinds by rule, in place. See :data:`PRODUCTS`."""
+    """Settle kinds by rule, in place. See :data:`PRODUCTS` and :func:`kind_by_shape`."""
     for entity in doc.get("entities", []):
         kind = str(entity.get("kind") or "")
         eid = str(entity.get("id") or "")
         new = KIND_ALIASES.get(kind, kind)
         why = "not a core kind" if new != kind else ""
+        shaped = kind_by_shape(entity)
+        if shaped and shaped != new:
+            new, why = shaped, f"it claims {'files' if shaped == 'module' else 'a folder'}"
+            entity["kind"] = new  # the product check below reads it
         hit = _product(entity) if new in PRODUCT_KINDS else None
         if hit is not None:
             word, product = hit
@@ -440,7 +471,7 @@ def canonical_order(doc: dict[str, Any], previous: dict[str, Any] | None = None)
             group["members"] = _sorted_unique(group["members"])
 
 
-def _fold_stubs(doc: dict[str, Any], renames: dict[str, str]) -> None:
+def _fold_stubs(doc: dict[str, Any], renames: dict[str, str]) -> set[str]:
     """Fold an entity written only as notes under a canonical id into the one that gets it.
 
     A later fragment may add notes to ``shop/openai`` after seeing it in an assembled
@@ -472,6 +503,7 @@ def _fold_stubs(doc: dict[str, Any], renames: dict[str, str]) -> None:
         doc["entities"] = [
             e for e in entities if not (isinstance(e, dict) and e.get("id") in folded)
         ]
+    return folded
 
 
 def apply_canonical(
@@ -489,7 +521,13 @@ def apply_canonical(
     if not ids:
         return doc
     renames = canonical_ids(doc, report, keep)
-    _fold_stubs(doc, renames)
+    folded = _fold_stubs(doc, renames)
+    if report is not None and folded:
+        # A folded stub never clashed in the end: its notes joined the entity it named.
+        report.clashes = [
+            c for c in report.clashes
+            if not any(c.startswith(f"{s} and ") or f" and {s} both" in c for s in folded)
+        ]  # fmt: skip
     if report is not None:
         report.renamed.update(renames)
     doc = apply_renames(doc, renames) if renames else doc

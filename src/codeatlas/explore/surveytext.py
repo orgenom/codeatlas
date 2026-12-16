@@ -636,4 +636,19 @@ def _ignored(result: dict[str, Any], view: View) -> list[str]:
         view.summarised.append("ignored")
         out.append(f"  ... and {len(rows) - limit} more: {view.hint('ignored', '--full')}")
     out.append("  To count something back in, add a glob to the source's `include`.")
+    kept = result.get("kept") or []
+    if kept:
+        out.append(
+            f"  Kept {len(kept)} manifest(s) an ignore glob matched (a manifest is never ignored):"
+        )
+        out += [f"    {d['path']}  ({d['rule']})" for d in kept[:10]]
+    code = result.get("ignored_code") or []
+    if code:
+        folders = sorted({p.rsplit("/", 1)[0] if "/" in p else "." for p in code})
+        out.append(
+            f"  WARNING: the source's ignore removes {len(code)} code file(s) in "
+            f"{len(folders)} folder(s): {', '.join(folders[:8])}"
+            + (" ..." if len(folders) > 8 else "")
+            + ". Code stays in the map, generated code too: drop those globs."
+        )
     return out

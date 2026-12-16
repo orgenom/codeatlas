@@ -21,7 +21,7 @@ You never write the atlas file. You write **fragments**: small JSON files in `<w
 
 ## Three tiers of extraction
 
-1. **Tier 0 (deterministic):** Run `{{cli}} scaffold <work>` after surveying. It writes the parts, their ids and kinds, the links the code proves, the regions, the landmarks and the flow starts as a fragment you start from (phase 2): two runs that keep the scaffold draw the same map. Then run `{{cli}} propose <work>` after surveying to get candidate splits, datastores, interfaces, roles, and links, and, once the atlas is assembled (phase 8), run `{{cli}} enrich <atlas file> --work <work> --write` to backfill canonical metadata (`role:*`, `attrs.trigger`, `attrs.engine`, `attrs.protocol`) with `x-prov` provenance without overwriting your choices.
+1. **Tier 0 (deterministic):** Run `{{cli}} scaffold <work>` after surveying. It writes the parts, their ids and kinds, the links the code proves, the regions, the landmarks and the flow starts as a fragment you start from (phase 2): two runs that keep the scaffold draw the same map. Then run `{{cli}} propose <work>` after surveying to get candidate splits, datastores, interfaces, roles, and links. `assemble` fills missing canonical metadata (`role:*`, `attrs.trigger`, `attrs.engine`, `attrs.protocol`) with `x-prov` provenance on every run, without overwriting your choices.
 2. **Tier 1 (lazy folder summaries):** On large codebases, use lazy folder packets (`PROMPT_VERSION` 2) to populate summaries, roles, protocols, stores, schedules, and providers quickly.
 3. **Tier 2 (agent judgement):** Read entry points, call chains, boundaries, notes, working regions (`3-7`), and stories carefully in the code, and check completeness with `{{cli}} score <atlas file>`.
 
