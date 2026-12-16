@@ -2,9 +2,10 @@
 
     python3 pack.py out page
 
-- Thumbnails of one row go into one sprite (sprites/<row>.webp), stacked top to bottom, so a row's film strip is one
-  request and the page holds a few dozen files instead of hundreds.
-- Full pictures of one row in one situation go into one file (full/<row>--<situation>.webp), loaded when looked at.
+- Thumbnails of one row go into one sprite (sprites/<row>.webp), stacked top to bottom, so a
+  row's film strip is one request and the page holds a few dozen files instead of hundreds.
+- Full pictures of one row in one situation go into one file (full/<row>--<situation>.webp),
+  loaded when looked at.
 - manifest.json is rewritten with each cell's place in its sprite.
 """
 
@@ -29,12 +30,13 @@ for section in manifest["sections"]:
         slug = row["id"].replace(".", "-")
         tiles: list[tuple[dict, Image.Image]] = []
         for sit, cells in row["cells"].items():
-            # Every option of one row in one situation is one file, so flipping between options never waits.
+            # Every option of one row in one situation is one file, so flipping between options
+            # never waits.
             fulls = [Image.open(out / cell["full"]).convert("RGB") for cell in cells]
             sheet = Image.new("RGB", (max(i.width for i in fulls), sum(i.height for i in fulls)))
             y = 0
             src = f"full/{slug}--{sit}.webp"
-            for cell, img in zip(cells, fulls):
+            for cell, img in zip(cells, fulls, strict=True):
                 sheet.paste(img, (0, y))
                 cell["full"] = {"src": src, "y": y, "w": img.width, "h": img.height}
                 y += img.height
@@ -43,7 +45,8 @@ for section in manifest["sections"]:
                 tiles.append((cell, Image.open(out / cell.pop("thumb")).convert("RGB")))
         if not tiles:
             continue
-        # WebP stops at 16383 px a side: a long strip wraps into more columns, each cell keeps its x and y.
+        # WebP stops at 16383 px a side: a long strip wraps into more columns, each cell keeps
+        # its x and y.
         LIMIT = 16000
         columns: list[list[tuple[dict, Image.Image]]] = [[]]
         for cell, img in tiles:
@@ -63,5 +66,5 @@ for section in manifest["sections"]:
         row["sprite"] = sprite
 
 (page / "manifest.json").write_text(json.dumps(manifest, separators=(",", ":")))
-files = list(page.rglob("*"))
-print(f"{sum(1 for f in files if f.is_file())} files, {sum(f.stat().st_size for f in files if f.is_file()) / 1e6:.1f} MB")
+files = [f for f in page.rglob("*") if f.is_file()]
+print(f"{len(files)} files, {sum(f.stat().st_size for f in files) / 1e6:.1f} MB")
