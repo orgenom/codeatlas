@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { isSoftware } from "../src/scene/graphics";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { isPhone, isSoftware } from "../src/scene/graphics";
 import { GUIDES, guideFor } from "../src/ui/graphicsGuide";
 import { noGraphics, noticeDue, UNAVAILABLE } from "../src/ui/graphicsNotice";
 
@@ -69,5 +69,32 @@ describe("no 3D graphics at all", () => {
     expect(UNAVAILABLE.intro).toMatch(/atlas file itself is fine/);
     expect(`${UNAVAILABLE.title} ${UNAVAILABLE.intro}`).not.toMatch(/not a valid atlas|WebGLRenderer/);
     expect(UNAVAILABLE.tries.length).toBeGreaterThan(1);
+  });
+});
+
+describe("a phone", () => {
+  const stub = (coarse: boolean, width: number, height: number, search = "") => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("coarse") && coarse }));
+    vi.stubGlobal("screen", { width, height });
+    vi.stubGlobal("location", { search });
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("is a touch screen whose short side is under 600 px", () => {
+    stub(true, 390, 844);
+    expect(isPhone()).toBe(true);
+    stub(true, 844, 390);
+    expect(isPhone()).toBe(true);
+    stub(true, 820, 1180); // a tablet
+    expect(isPhone()).toBe(false);
+    stub(false, 390, 844); // a narrow desktop window has a mouse
+    expect(isPhone()).toBe(false);
+  });
+
+  it("follows ?look= when asked", () => {
+    stub(true, 390, 844, "?look=full");
+    expect(isPhone()).toBe(false);
+    stub(false, 1920, 1080, "?embed=1&look=lite");
+    expect(isPhone()).toBe(true);
   });
 });

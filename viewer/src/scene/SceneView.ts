@@ -32,7 +32,7 @@ import { MarksLayer, type MarkAnchors } from "./marksLayer";
 import { fitParts, InstanceStore, joinParts, partsOf, stillParts, type Parts } from "./instances";
 import { FAMILY, partPx, showsPattern, showsVariant } from "../view/families";
 import { FloorGrid } from "./floorGrid";
-import { readGraphics, type Graphics } from "./graphics";
+import { isPhone, readGraphics, type Graphics } from "./graphics";
 import { ProgramKeeper } from "./programs";
 import { Finishing } from "./finishing";
 import { LOOK } from "./look";
@@ -760,7 +760,9 @@ export class SceneView {
     const device = window.devicePixelRatio || 1;
     // `aa: super` draws more pixels than the screen has, up to twice, and lets the browser shrink them.
     const extra = Finishing.supersample();
-    return this.quality === "fast" ? Math.min(1, device) : Math.min(Math.max(2, device), device * extra);
+    if (this.quality === "fast") return Math.min(1, device);
+    // A phone draws at most two device pixels to the CSS pixel: a third is 2.25 times the pixels, hardly seen there.
+    return Math.min(isPhone() ? 2 : Infinity, Math.max(2, device), device * extra);
   }
 
   /**
