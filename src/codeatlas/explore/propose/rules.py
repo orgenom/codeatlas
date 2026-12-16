@@ -145,7 +145,7 @@ ROLE_TAGS: tuple[str, ...] = (
 #: Role tag -> path/name token hints (checked in order; more specific roles first).
 ROLE_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("role:tests", ("test", "tests", "testing", "e2e", "spec", "specs", "cypress", "playwright")),
-    ("role:auth", ("auth", "oauth", "oidc", "jwt", "session", "rbac", "acl", "login", "sso")),
+    ("role:auth", ("auth", "oauth", "oidc", "jwt", "rbac", "acl", "login", "sso")),
     ("role:migration", ("migration", "migrations", "migrate", "alembic", "flyway", "liquibase")),
     (
         "role:telemetry",

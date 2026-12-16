@@ -3601,12 +3601,12 @@
         }
       ],
       "tags": [
-        "role:auth"
+        "role:gateway"
       ],
       "x-prov": {
         "tags.role": {
           "tier": "propose",
-          "source": "keyword:session"
+          "source": "keyword:gateway"
         }
       }
     },
