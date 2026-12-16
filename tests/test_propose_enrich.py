@@ -162,3 +162,69 @@ def test_enrich_atlas_normalises_engines_fills_missing_and_preserves_manual(tmp_
     written = json.loads(in_file.read_text(encoding="utf-8"))
     db_ent = next(e for e in written["entities"] if e["id"] == "s/db")
     assert db_ent["attrs"]["engine"] == "postgresql"
+
+
+def test_proposed_entities_and_links_have_the_atlas_shape(tmp_path: Path) -> None:
+    """Every proposal must fit the atlas format as it stands: entities cite code in
+    ``source``, links in ``evidence``. A proposer that writes ``evidence`` on an entity
+    fails the structure check (E100) the moment its proposal is merged."""
+    from codeatlas.validate import _structure
+
+    code = tmp_path / "repo"
+    (code / "app").mkdir(parents=True)
+    (code / "pyproject.toml").write_text('[project]\ndependencies = ["openai"]\n', encoding="utf-8")
+    (code / "docker-compose.yml").write_text(
+        "services:\n  app:\n    environment:\n"
+        "      DATABASE_URL: postgresql://db/app\n      EVENTS_URL: kafka://events:9092\n",
+        encoding="utf-8",
+    )
+    (code / "app" / "models.py").write_text("CREATE TABLE users (id INT);\n", encoding="utf-8")
+    (code / "schema.sql").write_text("CREATE TABLE orders (id INT);\n", encoding="utf-8")
+    work = tmp_path / "work"
+    assert main(["init", str(work), "--root", f"svc={code}", "--no-sim"]) == 0
+    (work / "fragments" / "10-svc.entities.json").write_text(
+        json.dumps({"entities": [{"id": "svc", "kind": "repository", "name": "svc"}]}),
+        encoding="utf-8",
+    )
+    bundle = propose_workspace(Workspace.load(work))
+    kinds = {e["kind"] for e in bundle["entities"]}
+    assert {"table", "external_service", "datastore"} <= kinds, kinds
+    for entity in bundle["entities"]:
+        assert "evidence" not in entity, entity
+    # The schema has no broker kind: a queue is a datastore whose role tag says so.
+    queue = next(e for e in bundle["entities"] if e["name"] == "kafka")
+    assert queue["kind"] == "datastore" and "role:queue" in queue["tags"], queue
+    doc = {
+        "atlas_version": "0.2.0",
+        "meta": {"title": "t"},
+        "sources": [{"id": "svc", "kind": "git"}],
+        "entities": [{"id": "svc", "kind": "repository", "name": "svc"}, *bundle["entities"]],
+        "relationships": bundle["relationships"],
+    }
+    _, found = _structure(doc)
+    assert [d for d in found if d.code == "E100"] == []
+    from importlib.resources import files
+
+    kinds = json.loads(files("codeatlas.packs.core").joinpath("kinds.json").read_text("utf-8"))
+    known = set(kinds["entity_kinds"])
+    assert {e["kind"] for e in bundle["entities"]} <= known
+
+
+def test_a_role_comes_from_the_things_own_words_not_its_parents() -> None:
+    from codeatlas.explore.propose.builtin import _infer_role
+
+    def role(id_: str, *paths: str, kind: str = "package") -> str | None:
+        source = [{"source": "s", "path": p} for p in paths]
+        return _infer_role(
+            {"id": id_, "name": id_.rsplit("/", 1)[-1], "kind": kind, "source": source}
+        )[0]
+
+    # Under a telemetry area, the docs are docs and the image provider serves images.
+    assert role("shop/telemetry/docs", "docs") is None
+    assert role("shop/edge/image-provider", "src/image-provider") is None
+    # A frontend's end-to-end tests are tests.
+    assert role("shop/edge/frontend/e2e", "src/frontend/cypress/e2e") == "role:tests"
+    # Data models are not AI models.
+    assert role("todo/server/models", "server/models.py", kind="module") is None
+    assert role("shop/ai/llm", kind="external_service") == "role:model"
+    assert role("shop/telemetry/collector", "src/otel-collector") == "role:telemetry"

@@ -22,7 +22,7 @@ import {
 import { CUE, CUE_PICKED, CueTracker } from "../src/view/cues";
 import { initialState } from "../src/view/state";
 import { openToLevel } from "../src/view/visible";
-import { ctx as baseCtx } from "./helpers";
+import { atlas, ctx as baseCtx } from "./helpers";
 
 afterEach(() => {
   Object.assign(HERO, HERO_PICKED);
@@ -233,5 +233,36 @@ describe("CueTracker one-shot timing (Phase G)", () => {
     expect(tracker.phase("n3", 2.1)).toBeNull();
     expect(tracker.phase("n3", 2.3)?.t).toBeCloseTo(0.5, 5);
     expect(tracker.active(2.5)).toBe(false);
+  });
+});
+
+describe("heroes on the OpenTelemetry demo", () => {
+  const otel = () => {
+    const world = new World(baseCtx);
+    world.addDoc(atlas("examples/otel-demo/otel-demo.atlas.json"));
+    return world;
+  };
+
+  it("does not make a gateway of a web server that serves docs or images", () => {
+    const world = otel();
+    expect(heroConcept(world.entities.get("shop/telemetry/docs")!)).toBeNull();
+    expect(heroConcept(world.entities.get("shop/edge/image-provider")!)).toBeNull();
+    expect(heroConcept(world.entities.get("shop/edge/front-door")!)).toBe("gateway");
+    expect(heroConcept(world.entities.get("shop/edge/proxy")!)).toBe("gateway");
+  });
+
+  it("draws the broker as the queue, not the code that publishes to it or the topic inside it", () => {
+    const world = otel();
+    expect(heroConcept(world.entities.get("shop/data/kafka")!)).toBe("queue");
+    expect(heroConcept(world.entities.get("shop/services/checkout/kafka")!)).toBeNull();
+    expect(heroConcept(world.entities.get("shop/data/kafka/orders")!)).toBeNull();
+  });
+
+  it("picks the agent and the model it calls", () => {
+    const world = otel();
+    const heroes = heroesOf(world);
+    expect(heroes.get("shop/ai/agent")).toBe("agent");
+    expect(heroes.get("shop/ai/llm")).toBe("model");
+    expect([...heroes.values()].filter((c) => c === "gateway").length).toBeLessThanOrEqual(3);
   });
 });

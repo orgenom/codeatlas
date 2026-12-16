@@ -17,6 +17,7 @@ import json
 from pathlib import Path
 
 from codeatlas.coverage import source_files
+from codeatlas.explore.propose import enrich_atlas
 from codeatlas.team import apply as apply_team
 from codeatlas.team.assets import apply_metrics
 
@@ -926,6 +927,9 @@ if __name__ == "__main__":
     for line in apply_team(ATLAS, {S: project}, {S: files}).lines():
         print(f"team: {line}")
     MAILER["sources"] = ATLAS["sources"]
+    # Role tags and triggers the deterministic rules can tell, as `codeatlas enrich` adds them.
+    ATLAS, _ = enrich_atlas(ATLAS)
+    MAILER, _ = enrich_atlas(MAILER)
     for name, doc in (("tiny.atlas.json", ATLAS), ("mailer.atlas.json", MAILER)):
         (HERE / name).write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
         print(f"wrote {name}")

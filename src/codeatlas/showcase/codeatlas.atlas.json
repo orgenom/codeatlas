@@ -184,7 +184,17 @@
             }
           ]
         }
-      ]
+      ],
+      "attrs": {},
+      "tags": [
+        "role:storage"
+      ],
+      "x-prov": {
+        "tags.role": {
+          "tier": "propose",
+          "source": "kind:datastore"
+        }
+      }
     },
     {
       "id": "codeatlas/beside",
@@ -222,7 +232,17 @@
             }
           ]
         }
-      ]
+      ],
+      "attrs": {},
+      "tags": [
+        "role:storage"
+      ],
+      "x-prov": {
+        "tags.role": {
+          "tier": "propose",
+          "source": "kind:datastore"
+        }
+      }
     },
     {
       "id": "codeatlas/browser-storage",
@@ -260,7 +280,17 @@
             }
           ]
         }
-      ]
+      ],
+      "attrs": {},
+      "tags": [
+        "role:storage"
+      ],
+      "x-prov": {
+        "tags.role": {
+          "tier": "propose",
+          "source": "kind:datastore"
+        }
+      }
     },
     {
       "id": "codeatlas/examples",
@@ -281,7 +311,8 @@
       "name": "Python tests",
       "parent": "codeatlas",
       "tags": [
-        "tests"
+        "tests",
+        "role:tests"
       ],
       "summary": "pytest suite: the validator on every example, each ecosystem pack, gates, live, team, history and the CLI.",
       "tech": [
@@ -313,6 +344,12 @@
       ],
       "metrics": {
         "loc": 20241
+      },
+      "x-prov": {
+        "tags.role": {
+          "tier": "propose",
+          "source": "keyword:tests"
+        }
       }
     },
     {
@@ -718,6 +755,15 @@
       ],
       "metrics": {
         "loc": 6368
+      },
+      "tags": [
+        "role:schema"
+      ],
+      "x-prov": {
+        "tags.role": {
+          "tier": "propose",
+          "source": "keyword:schema"
+        }
       }
     },
     {
@@ -815,6 +861,15 @@
       ],
       "metrics": {
         "loc": 419
+      },
+      "tags": [
+        "role:tooling"
+      ],
+      "x-prov": {
+        "tags.role": {
+          "tier": "propose",
+          "source": "place:tooling"
+        }
       }
     },
     {
@@ -1147,7 +1202,16 @@
             }
           ]
         }
-      ]
+      ],
+      "tags": [
+        "role:config"
+      ],
+      "x-prov": {
+        "tags.role": {
+          "tier": "propose",
+          "source": "keyword:config"
+        }
+      }
     },
     {
       "id": "codeatlas/examples/tiny",
@@ -1199,6 +1263,15 @@
       ],
       "metrics": {
         "loc": 5709
+      },
+      "tags": [
+        "role:tooling"
+      ],
+      "x-prov": {
+        "tags.role": {
+          "tier": "propose",
+          "source": "place:tooling"
+        }
       }
     },
     {
@@ -1236,6 +1309,15 @@
       ],
       "metrics": {
         "loc": 9963
+      },
+      "tags": [
+        "role:tooling"
+      ],
+      "x-prov": {
+        "tags.role": {
+          "tier": "propose",
+          "source": "place:tooling"
+        }
       }
     },
     {
@@ -1273,6 +1355,15 @@
       ],
       "metrics": {
         "loc": 158
+      },
+      "tags": [
+        "role:tooling"
+      ],
+      "x-prov": {
+        "tags.role": {
+          "tier": "propose",
+          "source": "place:tooling"
+        }
       }
     },
     {
@@ -1309,6 +1400,15 @@
       ],
       "metrics": {
         "loc": 256
+      },
+      "tags": [
+        "role:tooling"
+      ],
+      "x-prov": {
+        "tags.role": {
+          "tier": "propose",
+          "source": "place:tooling"
+        }
       }
     },
     {
@@ -1318,7 +1418,8 @@
       "parent": "codeatlas/ci",
       "tags": [
         "ci",
-        "entry-point"
+        "entry-point",
+        "role:tooling"
       ],
       "summary": "Runs scripts/check.py on Linux and Windows, Python 3.11 and 3.13; the browser smoke test on one Linux job.",
       "tech": [
@@ -1350,6 +1451,19 @@
       ],
       "metrics": {
         "loc": 50
+      },
+      "attrs": {
+        "trigger": "pipeline"
+      },
+      "x-prov": {
+        "attrs.trigger": {
+          "tier": "propose",
+          "source": "rule:trigger:pipeline"
+        },
+        "tags.role": {
+          "tier": "propose",
+          "source": "place:tooling"
+        }
       }
     },
     {
@@ -1359,7 +1473,8 @@
       "parent": "codeatlas/ci",
       "tags": [
         "tooling",
-        "minor-entry"
+        "minor-entry",
+        "role:tooling"
       ],
       "summary": "Every check in order (ruff, pyright, pytest, drift, viewer typecheck, tests, build, smoke), each pass or FAIL with its time.",
       "tech": [
@@ -1390,6 +1505,19 @@
       ],
       "metrics": {
         "loc": 120
+      },
+      "attrs": {
+        "trigger": "pipeline"
+      },
+      "x-prov": {
+        "attrs.trigger": {
+          "tier": "propose",
+          "source": "rule:trigger:pipeline"
+        },
+        "tags.role": {
+          "tier": "propose",
+          "source": "place:tooling"
+        }
       }
     },
     {
@@ -1429,7 +1557,8 @@
       ],
       "metrics": {
         "loc": 288
-      }
+      },
+      "attrs": {}
     },
     {
       "id": "codeatlas/proposals/sdf",
@@ -1484,7 +1613,8 @@
       ],
       "metrics": {
         "loc": 42
-      }
+      },
+      "attrs": {}
     },
     {
       "id": "codeatlas/py/cli",
@@ -1548,7 +1678,8 @@
       ],
       "metrics": {
         "loc": 485
-      }
+      },
+      "attrs": {}
     },
     {
       "id": "codeatlas/py/core",
@@ -1600,6 +1731,15 @@
       ],
       "metrics": {
         "loc": 34105
+      },
+      "tags": [
+        "role:tools"
+      ],
+      "x-prov": {
+        "tags.role": {
+          "tier": "propose",
+          "source": "keyword:tools"
+        }
       }
     },
     {
@@ -1820,7 +1960,16 @@
           "aspect": "when",
           "text": "Called by the page on load (config, vocab, layout) and whenever the reader saves positions or opens evidence."
         }
-      ]
+      ],
+      "attrs": {
+        "trigger": "request"
+      },
+      "x-prov": {
+        "attrs.trigger": {
+          "tier": "propose",
+          "source": "rule:trigger:request"
+        }
+      }
     },
     {
       "id": "codeatlas/py/live",
@@ -1896,7 +2045,8 @@
       ],
       "metrics": {
         "loc": 13
-      }
+      },
+      "attrs": {}
     },
     {
       "id": "codeatlas/viewer/shell",
@@ -2159,6 +2309,15 @@
       ],
       "metrics": {
         "loc": 2753
+      },
+      "tags": [
+        "role:ui"
+      ],
+      "x-prov": {
+        "tags.role": {
+          "tier": "propose",
+          "source": "keyword:ui"
+        }
       }
     },
     {
@@ -2407,10 +2566,18 @@
         }
       ],
       "tags": [
-        "minor-entry"
+        "minor-entry",
+        "role:tooling"
       ],
       "metrics": {
         "loc": 985
+      },
+      "attrs": {},
+      "x-prov": {
+        "tags.role": {
+          "tier": "propose",
+          "source": "place:tooling"
+        }
       }
     },
     {
@@ -2559,6 +2726,15 @@
       ],
       "metrics": {
         "loc": 905
+      },
+      "tags": [
+        "role:core"
+      ],
+      "x-prov": {
+        "tags.role": {
+          "tier": "propose",
+          "source": "keyword:core"
+        }
       }
     },
     {
@@ -3065,6 +3241,15 @@
       ],
       "metrics": {
         "loc": 593
+      },
+      "tags": [
+        "role:core"
+      ],
+      "x-prov": {
+        "tags.role": {
+          "tier": "propose",
+          "source": "keyword:core"
+        }
       }
     },
     {
@@ -3238,6 +3423,15 @@
       ],
       "metrics": {
         "loc": 346
+      },
+      "tags": [
+        "role:telemetry"
+      ],
+      "x-prov": {
+        "tags.role": {
+          "tier": "propose",
+          "source": "keyword:metrics"
+        }
       }
     },
     {
@@ -3350,7 +3544,16 @@
             }
           ]
         }
-      ]
+      ],
+      "attrs": {
+        "trigger": "request"
+      },
+      "x-prov": {
+        "attrs.trigger": {
+          "tier": "propose",
+          "source": "rule:trigger:request"
+        }
+      }
     },
     {
       "id": "codeatlas/py/live/live-api",
@@ -3389,7 +3592,16 @@
             }
           ]
         }
-      ]
+      ],
+      "attrs": {
+        "trigger": "request"
+      },
+      "x-prov": {
+        "attrs.trigger": {
+          "tier": "propose",
+          "source": "rule:trigger:request"
+        }
+      }
     },
     {
       "id": "codeatlas/py/live/adapters",
@@ -3462,7 +3674,8 @@
         }
       ],
       "tags": [
-        "entry-point"
+        "entry-point",
+        "role:client"
       ],
       "lifecycle": {
         "of": "a live source",
@@ -3572,6 +3785,13 @@
       },
       "metrics": {
         "loc": 1473
+      },
+      "attrs": {},
+      "x-prov": {
+        "tags.role": {
+          "tier": "propose",
+          "source": "keyword:adapters"
+        }
       }
     },
     {
@@ -3812,6 +4032,15 @@
       ],
       "metrics": {
         "loc": 121
+      },
+      "tags": [
+        "role:config"
+      ],
+      "x-prov": {
+        "tags.role": {
+          "tier": "propose",
+          "source": "keyword:config"
+        }
       }
     },
     {
@@ -4130,7 +4359,23 @@
       ],
       "metrics": {
         "loc": 125
-      }
+      },
+      "attrs": {
+        "trigger": "request"
+      },
+      "x-prov": {
+        "attrs.trigger": {
+          "tier": "propose",
+          "source": "rule:trigger:request"
+        },
+        "tags.role": {
+          "tier": "propose",
+          "source": "keyword:plugin"
+        }
+      },
+      "tags": [
+        "role:plugin"
+      ]
     },
     {
       "id": "codeatlas/viewer/atlas/load",
@@ -4321,6 +4566,15 @@
       ],
       "metrics": {
         "loc": 6530
+      },
+      "tags": [
+        "role:core"
+      ],
+      "x-prov": {
+        "tags.role": {
+          "tier": "propose",
+          "source": "keyword:core"
+        }
       }
     },
     {
@@ -4563,6 +4817,15 @@
       ],
       "metrics": {
         "loc": 582
+      },
+      "tags": [
+        "role:core"
+      ],
+      "x-prov": {
+        "tags.role": {
+          "tier": "propose",
+          "source": "keyword:engine"
+        }
       }
     },
     {
@@ -4659,6 +4922,15 @@
       ],
       "metrics": {
         "loc": 72
+      },
+      "tags": [
+        "role:worker"
+      ],
+      "x-prov": {
+        "tags.role": {
+          "tier": "propose",
+          "source": "keyword:worker"
+        }
       }
     },
     {
@@ -4746,7 +5018,8 @@
       ],
       "metrics": {
         "loc": 1940
-      }
+      },
+      "attrs": {}
     },
     {
       "id": "codeatlas/viewer/ui/panel",
@@ -4804,10 +5077,18 @@
         }
       ],
       "tags": [
-        "entry-point"
+        "entry-point",
+        "role:config"
       ],
       "metrics": {
         "loc": 760
+      },
+      "attrs": {},
+      "x-prov": {
+        "tags.role": {
+          "tier": "propose",
+          "source": "keyword:settings"
+        }
       }
     },
     {
@@ -4844,6 +5125,15 @@
       ],
       "metrics": {
         "loc": 53
+      },
+      "tags": [
+        "role:ui"
+      ],
+      "x-prov": {
+        "tags.role": {
+          "tier": "propose",
+          "source": "keyword:ui"
+        }
       }
     },
     {
@@ -5233,7 +5523,8 @@
       ],
       "metrics": {
         "loc": 254
-      }
+      },
+      "attrs": {}
     },
     {
       "id": "codeatlas/viewer/proposals",
@@ -5385,7 +5676,8 @@
       "name": "Viewer tests",
       "parent": "codeatlas/viewer/build",
       "tags": [
-        "tests"
+        "tests",
+        "role:tests"
       ],
       "summary": "vitest suites for the pipeline, layout, routing speed, health, stories, live, team, time and plugins, with no browser.",
       "tech": [
@@ -5417,6 +5709,12 @@
       ],
       "metrics": {
         "loc": 2560
+      },
+      "x-prov": {
+        "tags.role": {
+          "tier": "propose",
+          "source": "keyword:tests"
+        }
       }
     },
     {
@@ -17468,7 +17766,7 @@
     }
   ],
   "layout": {
-    "strategy": "factory",
+    "strategy": "circuit",
     "seed": 7
   }
 }

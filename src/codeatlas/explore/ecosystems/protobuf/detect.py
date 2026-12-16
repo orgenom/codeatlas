@@ -150,6 +150,21 @@ _COMMAND_NAMES = ("package.json", "makefile", "justfile", "taskfile.yml", "taskf
 _COMMAND_SUFFIXES = (".sh", ".ps1", ".mk", ".go")
 
 
+_CD = re.compile(r"""^\s*(?:cd|pushd|Set-Location|Push-Location)\s+["']?([^\s"';|&]+)""")
+
+
+def _moved(base: str, here: str, to: str) -> str:
+    """Where a script stands after ``cd TO``. A folder named by a variable (``cd src/$1``)
+    is not one folder, so what it writes there is left as a template and not marked."""
+    if any(c in to for c in "$%`{"):
+        return "${cwd}"
+    if to.startswith("/") or to.startswith("~"):
+        return "${cwd}"
+    if "${cwd}" in here:
+        return here
+    return join_path(here, to) or "."
+
+
 def _protoc_lines(files: SourceFiles) -> Findings:
     """``protoc`` runs in scripts, make rules, package scripts and ``go:generate`` lines."""
     found = Findings()
@@ -160,7 +175,11 @@ def _protoc_lines(files: SourceFiles) -> Findings:
         if not (named or workflow or low.endswith(_COMMAND_SUFFIXES)):
             continue
         base = "." if workflow else folder_of(path)
+        here = base  # where a script stands after its last `cd`
+        shell = low.endswith((".sh", ".ps1"))
         for number, line in enumerate(files.lines(path), start=1):
+            if shell and (moved := _CD.match(line)):
+                here = _moved(base, here, moved.group(1))
             if not _PROTOC.search(line) or (low.endswith(".go") and "go:generate" not in line):
                 continue
             sources = [local_path(files, base, m) for m in _PROTO_ARG.findall(line)]
@@ -173,7 +192,7 @@ def _protoc_lines(files: SourceFiles) -> Findings:
                     continue
                 found.units.append(
                     _stub_unit(
-                        files, join_path(base, out) or ".", path, f"protoc:{plugin}", sources
+                        files, join_path(here, out) or ".", path, f"protoc:{plugin}", sources
                     )
                 )
     return found

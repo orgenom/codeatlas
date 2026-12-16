@@ -5,7 +5,35 @@
 //   names ≥ 12 px     printed names and floating name pins in view whose letters are 12 CSS px or more
 //   map share         the share of the frame the map's outline covers (its boxes' bounding area, so a little high)
 //   backward links    the share of routed links whose far end stands left of where they start
-import type { FrameCamera, FrameLike } from "./frame";
+
+// The parts of the frame (`codeatlas.debug()` in app.ts) these numbers read, typed loosely: a capture script
+// reaches them in another window, so its objects are not this module's classes.
+export interface Matrix {
+  elements: ArrayLike<number>;
+}
+
+export interface FrameCamera {
+  fov: number;
+  projectionMatrix: Matrix;
+  matrixWorldInverse: Matrix;
+  updateMatrixWorld(): void;
+}
+
+export interface FrameNodeLike {
+  id: string;
+  name: string;
+  look: { shape: string; params: Record<string, unknown> };
+  center: [number, number, number];
+  size: [number, number, number];
+  glass: boolean;
+}
+
+export interface FrameLike {
+  nodes: FrameNodeLike[];
+  enclosures: (FrameNodeLike & { key: string; type: string; depth?: number })[];
+  edges: { key: string; a: string; b: string; path: [number, number, number][] | null }[];
+  extras: { kind: string; key: string; [k: string]: unknown }[];
+}
 
 type V3 = [number, number, number];
 

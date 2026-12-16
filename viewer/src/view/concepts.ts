@@ -197,17 +197,36 @@ const MODEL_TECH = new Set([
 ]);
 const BOT_TECH = new Set(["discord.py", "discord", "nextcord", "py-cord", "slack-bolt", "slack_sdk", "telegraf", "twitchio"]);
 const QUEUE_TECH = new Set(["kafka", "sarama", "rabbitmq", "amqp", "nats", "pulsar", "bullmq"]);
-const GATEWAY_TECH = new Set(["envoy", "nginx", "traefik", "haproxy", "caddy", "kong"]);
+/** Proxies whose only job is to stand in front of other services. */
+const GATEWAY_TECH = new Set(["envoy", "traefik", "haproxy", "kong", "istio", "linkerd", "apisix", "tyk"]);
+/** Web servers: as often a static file server (docs, images) as a gateway, so they count only with a word that says gateway. */
+const WEB_SERVER_TECH = new Set(["nginx", "caddy", "apache", "httpd"]);
+const GATEWAY_WORDS = new Set(["gateway", "proxy", "ingress", "edge", "router", "lb", "loadbalancer", "front", "door"]);
 const PLUGIN_TECH = new Set(["gdextension"]);
 const AUTH_TECH = new Set(["oauth", "oauth2", "jwt", "keycloak", "auth0", "oidc", "identityserver"]);
 
+/** Kinds that are never a hero: data inside a store, code symbols, files and the containers that hold whole systems. */
+const NEVER_HERO = new Set(["table", "symbol", "artifact", "file", "repository", "system", "cluster", "actor"]);
+/** A queue hero is the broker itself, not the code that talks to it. */
+const QUEUE_KINDS = new Set(["datastore", "broker", "external_service"]);
+
+const wordsOf = (entity: EntityNode): Set<string> =>
+  new Set(`${entity.id.split("/").pop() ?? ""} ${entity.raw.name ?? ""}`.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean));
+
+/**
+ * The hero an entity may draw as, from its own facts only: a role tag (as a person or `codeatlas enrich` set it)
+ * or a technology that means one thing. A web server alone (nginx serving a docs site or images) is not a gateway,
+ * a module that publishes to Kafka is not the queue, and tables, symbols and files are never heroes.
+ */
 export function heroConcept(entity: EntityNode, _world?: World): HeroConcept | null {
+  const kind = entity.raw.kind;
+  if (NEVER_HERO.has(kind)) return null;
   const tags = entity.raw.tags ?? [];
   for (const tag of tags) {
     if (tag === "role:agent") return "agent";
     if (tag === "role:model") return "model";
     if (tag === "role:bot") return "bot";
-    if (tag === "role:queue") return "queue";
+    if (tag === "role:queue" && QUEUE_KINDS.has(kind)) return "queue";
     if (tag === "role:gateway") return "gateway";
     if (tag === "role:plugin") return "plugin";
     if (tag === "role:auth") return "auth";
@@ -217,8 +236,9 @@ export function heroConcept(entity: EntityNode, _world?: World): HeroConcept | n
   if (has(AGENT_TECH)) return "agent";
   if (has(MODEL_TECH)) return "model";
   if (has(BOT_TECH)) return "bot";
-  if (entity.raw.kind === "datastore" && has(QUEUE_TECH)) return "queue";
+  if (QUEUE_KINDS.has(kind) && has(QUEUE_TECH)) return "queue";
   if (has(GATEWAY_TECH)) return "gateway";
+  if (has(WEB_SERVER_TECH) && [...wordsOf(entity)].some((w) => GATEWAY_WORDS.has(w))) return "gateway";
   if (has(PLUGIN_TECH)) return "plugin";
   if (has(AUTH_TECH)) return "auth";
   return null;
