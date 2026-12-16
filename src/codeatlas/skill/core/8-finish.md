@@ -6,12 +6,13 @@ Goal: an atlas that passes the checker, with nothing edited by hand in the atlas
 
 ```
 {{cli}} assemble <work> -o <atlas file> --profile {{profile}} [--model <your model name>] [--keep-ids]
-{{cli}} enrich <atlas file> --work <work> --write
 {{cli}} check <atlas file> --work <work>
 {{cli}} score <atlas file>
 ```
 
-`--profile` and `--model` only record who wrote the atlas, in `meta.generator`.
+`--profile` and `--model` only record who wrote the atlas, in `meta.generator`. `--model` is free text: your model's name as you know it (`claude-opus-5-5`, `gemini-3-pro`).
+
+`assemble` also fills what is missing and can be read off the code: `role:*` tags, `attrs.trigger`, `attrs.engine`, `attrs.protocol` (the `enrich:` line says how many). It never overwrites a value a fragment wrote, and since it happens on every assemble, nothing is lost the next time. To change one, write it in a fragment.
 
 `assemble` stops if two fragments disagree about a value, and names both files. Fix the fragment and run it again.
 
@@ -31,8 +32,8 @@ Goal: an atlas that passes the checker, with nothing edited by hand in the atlas
 | `health` | A link breaks one of the atlas's own `constraints`. | Open the link's evidence. If the link is wrong, fix it. If the constraint is wrong or wider than the rule it came from, correct it. If the rule's own source names this link as allowed, add it to the constraint's `except` with a `why` and that evidence. If the code really breaks the rule, keep the link and add a `risk` note to it citing the line: never delete a true link to close this gate. |
 | `behaviour` | Never open. It warns when the code suggests phase 6b has more to record: test files but no `verifies` link, table names but no `table`, flows starting at an interface but no `actor`, lines that look like named states but no `lifecycle`. | Open what the warning names. Add the missing part if the code has it; if it does not, leave it and say so in your report. |
 | `team` | A source has no CODEOWNERS, no `.codeatlas/team.toml` and no proposal, or a proposal file does not parse. | Phase 6c is unfinished. Run it, or fix the TOML the message names. |
-| `scaffold` | Never keeps `check` from `DONE`. Lists what the atlas changed from the scaffold: parts dropped, parts moved to another region, flow starts with no flow, landmarks dropped. `WARN` while any change has no note naming the part, `PASS` once each has one. | For each unexplained line, either put the scaffold's choice back or add a `why` note to the repository that names the id and says why. |
-| `richness` | Never open (advisory `WARN`). Reports missing `role:*` tags, `attrs.trigger`, `attrs.engine`, `attrs.protocol`, step `why`, or out-of-range working regions (`3-7`). | Run `{{cli}} enrich <atlas file> --work <work> --write` and inspect remaining items via `{{cli}} score <atlas file>`. |
+| `scaffold` | Never keeps `check` from `DONE`. Lists what the atlas changed from the scaffold: parts dropped, parts moved to another region, flow starts with no flow, landmarks dropped. `WARN` while any change has no note naming the part, `PASS` once each has one. | For each unexplained line, either put the scaffold's choice back or add a `why` note to the repository whose text starts with the id: `"shop/src/payment: no flow starts here; checkout calls it."` |
+| `richness` | Never open (advisory `WARN`). Reports missing `role:*` tags, `attrs.trigger`, `attrs.engine`, `attrs.protocol`, step `why`, or out-of-range working regions (`3-7`). | `assemble` already filled what the code shows. Write the rest in a fragment, and see what remains with `{{cli}} score <atlas file>`. |
 
 `health` also prints lines starting with `!`. They do not keep the gate open, but read each one:
 

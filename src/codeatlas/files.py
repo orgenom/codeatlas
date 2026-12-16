@@ -32,6 +32,44 @@ FALLBACK_IGNORE = [
     ".env.test", ".env.dev", ".env.prod",
 ]  # fmt: skip
 
+#: What ``init`` writes as each new source's ``ignore``: files no reader of the code needs.
+#: The same list on every run, so two runs of one codebase count the same files. A run adds
+#: globs only for more of the same (a docs site, exported dashboards), never for code.
+STANDARD_IGNORE = [
+    "**/*.md", "**/*.markdown", "**/*.rst", "**/LICENSE", "**/LICENSE.*", "**/NOTICE",
+    "**/CODEOWNERS", "**/.gitignore", "**/.gitattributes", "**/.dockerignore", ".chloggen/**",
+    ".github/ISSUE_TEMPLATE/**", ".github/PULL_REQUEST_TEMPLATE*",
+    "**/*.lock", "**/*.lockfile", "**/package-lock.json", "**/packages.lock.json",
+    "**/pnpm-lock.yaml", "**/go.sum", "**/Gemfile.lock", "**/composer.lock", "**/gradlew",
+    "**/gradlew.bat", "**/gradle/wrapper/**",
+    "**/*.png", "**/*.jpg", "**/*.jpeg", "**/*.gif", "**/*.ico", "**/*.svg", "**/*.webp",
+    "**/*.ttf", "**/*.otf", "**/*.woff", "**/*.woff2", "**/*.eot",
+    "**/.markdownlint*", "**/.yamllint*", "**/.yamlignore", "**/.licenserc*", "**/.editorconfig",
+    "**/.prettierrc*", "**/.prettierignore", "**/.eslintignore", "**/robots.txt",
+]  # fmt: skip
+
+#: Files that declare a unit: what it is called, what it needs, how it builds. An ignore glob
+#: never removes one (a run that ignored ``requirements.txt`` lost every Python unit), and the
+#: survey says which it kept.
+MANIFEST_NAMES = {
+    "requirements.txt", "pyproject.toml", "setup.py", "setup.cfg", "Pipfile", "package.json",
+    "go.mod", "Cargo.toml", "pom.xml", "build.gradle", "build.gradle.kts", "settings.gradle",
+    "settings.gradle.kts", "Gemfile", "composer.json", "mix.exs", "CMakeLists.txt",
+    "pubspec.yaml", "Package.swift", "Dockerfile", "project.godot", "deno.json", "rebar.config",
+}  # fmt: skip
+MANIFEST_SUFFIXES = (".csproj", ".fsproj", ".vbproj", ".sln", ".gemspec", ".cabal", ".nimble")
+
+
+def is_manifest(path: str) -> bool:
+    """Whether a file declares a unit (``requirements*.txt`` and ``Dockerfile.*`` too)."""
+    name = path.rsplit("/", 1)[-1]
+    if name in MANIFEST_NAMES or name.endswith(MANIFEST_SUFFIXES):
+        return True
+    return (name.startswith("requirements") and name.endswith(".txt")) or name.startswith(
+        "Dockerfile."
+    )
+
+
 #: ``(rule name, glob)`` pairs an ecosystem adds once it has seen the source's files.
 PackIgnore = Callable[[list[str]], list[tuple[str, str]]]
 
@@ -57,6 +95,8 @@ class Listing:
     dropped: list[Dropped] = field(default_factory=list)
     #: Files an ecosystem rule removed. Not counted, and still readable (engine metadata).
     generated: list[str] = field(default_factory=list)
+    #: Manifests the source's ``ignore`` matched and that were kept anyway.
+    kept: list[Dropped] = field(default_factory=list)
 
 
 def matching(patterns: Iterable[str], path: str) -> str | None:
@@ -159,13 +199,24 @@ def _left_out_by_git(root: Path, kept: set[str]) -> list[Dropped]:
     return sorted(out, key=lambda d: d.path)
 
 
-def _apply(files: list[str], rules: list[tuple[str, str]], dropped: list[Dropped]) -> list[str]:
-    """Remove files matching ``(rule name, glob)`` pairs, one report line per rule."""
+def _apply(
+    files: list[str],
+    rules: list[tuple[str, str]],
+    dropped: list[Dropped],
+    spared: list[Dropped] | None = None,
+) -> list[str]:
+    """Remove files matching ``(rule name, glob)`` pairs, one report line per rule.
+
+    With ``spared``, a manifest a rule matches stays, and is reported there instead.
+    """
     counts: dict[tuple[str, str], int] = {}
     kept: list[str] = []
     for path in files:
         hit = next(((name, glob) for name, glob in rules if matching([glob], path)), None)
-        if hit:
+        if hit and spared is not None and is_manifest(path):
+            spared.append(Dropped(path, hit[1], 1))
+            kept.append(path)
+        elif hit:
             counts[hit] = counts.get(hit, 0) + 1
         else:
             kept.append(path)
@@ -199,7 +250,8 @@ def list_files(
     if pack_ignore is not None:
         files = _apply(files, pack_ignore(files), dropped)
     generated = sorted(before - set(files))
-    files = _apply(files, [("source ignore", glob) for glob in ignore], dropped)
+    spared: list[Dropped] = []
+    files = _apply(files, [("source ignore", glob) for glob in ignore], dropped, spared)
     wanted = list(include)
     if wanted:
         everything = _walk(root, ALWAYS_IGNORE)
@@ -207,4 +259,4 @@ def list_files(
         files = sorted({*files, *back})
         gone = set(back)
         dropped = [d for d in dropped if d.path.rstrip("/") not in gone]
-    return Listing(sorted(files), mode, dropped, generated)
+    return Listing(sorted(files), mode, dropped, generated, spared)

@@ -121,15 +121,24 @@ class TeamFileError(Exception):
     pass
 
 
-def parse(text: str, name: str = PATH, roots: dict[str, Path] | None = None) -> TeamFile:
+def parse(
+    text: str,
+    name: str = PATH,
+    roots: dict[str, Path] | None = None,
+    renames: dict[str, str] | None = None,
+) -> TeamFile:
     """Read a team file.
 
-    With ``roots``, a guide's ``show = { ..., find = "..." }`` is cited by quote.
+    With ``roots``, a guide's ``show = { ..., find = "..." }`` is cited by quote. With
+    ``renames`` (old id to new), every value that is exactly an old id is read as the new
+    one: proposals written before ``assemble`` settled the ids still land.
     """
     try:
         data = tomllib.loads(text)
     except tomllib.TOMLDecodeError as exc:
         raise TeamFileError(f"{name}: not valid TOML: {exc}") from exc
+    if renames:
+        data = _renamed(data, renames)
     _quotes(data, roots or {}, name)
     try:
         found = TeamFile.model_validate(data)
@@ -140,6 +149,16 @@ def parse(text: str, name: str = PATH, roots: dict[str, Path] | None = None) -> 
             for err in exc.errors()
         ]
         raise TeamFileError("\n".join(lines)) from exc
+
+
+def _renamed(value: Any, renames: dict[str, str]) -> Any:
+    if isinstance(value, str):
+        return renames.get(value, value)
+    if isinstance(value, list):
+        return [_renamed(v, renames) for v in value]
+    if isinstance(value, dict):
+        return {k: _renamed(v, renames) for k, v in value.items()}
+    return value
 
 
 def _quotes(data: dict[str, Any], roots: dict[str, Path], name: str) -> None:
@@ -165,9 +184,12 @@ def read(root: Path, name: str = PATH, roots: dict[str, Path] | None = None) -> 
 
 
 def read_file(
-    path: Path, label: str | None = None, roots: dict[str, Path] | None = None
+    path: Path,
+    label: str | None = None,
+    roots: dict[str, Path] | None = None,
+    renames: dict[str, str] | None = None,
 ) -> TeamFile | None:
     """A team file at any path. ``label`` names it in messages and decides agreed or proposed."""
     if not path.is_file():
         return None
-    return parse(path.read_text(encoding="utf-8"), label or path.name, roots)
+    return parse(path.read_text(encoding="utf-8"), label or path.name, roots, renames)

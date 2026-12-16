@@ -8,10 +8,10 @@ description = "SQL files: migration folders by convention, their order, and the 
 # its map should say so in words.
 ".sql" = { name = "sql", role = "data" }
 
-# One row per created table, with the line. Group 1 is the bare name: a schema prefix and
-# quotes ("public"."users", `users`, [dbo].[users]) are dropped so the name pairs with an ORM
-# model. Temporary tables are left out on purpose (nothing outside the session sees them),
+# One row per created table, with the line. The unnamed group is the bare name: quotes
+# ("public"."users", `users`, [dbo].[users]) are dropped so the name pairs with an ORM
+# model, and a schema prefix is kept as detail.schema. Temporary tables are left out on purpose (nothing outside the session sees them),
 # and so are ALTER and DROP: the map wants what exists, not each change to it.
 [[tables]]
 suffixes = [".sql"]
-pattern = '''(?i)^\s*create\s+(?:or\s+replace\s+)?(?:unlogged\s+)?table\s+(?:if\s+not\s+exists\s+)?(?:[\w"`\[\]]+\.)?["`\[]?(\w+)'''
+pattern = '''(?i)^\s*create\s+(?:or\s+replace\s+)?(?:unlogged\s+)?table\s+(?:if\s+not\s+exists\s+)?(?:["`\[]?(?P<schema>\w+)["`\]]?\.)?["`\[]?(\w+)'''

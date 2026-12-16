@@ -216,7 +216,7 @@ def test_assemble_keeps_the_simulation_in_step(copy: Path, atlas: dict[str, Any]
     from codeatlas.live.sim import save_profile
 
     save_profile(profile, sim_path(copy))
-    assert refresh_profile(copy, atlas)[0] == "kept"
+    assert refresh_profile(copy, atlas)[0].startswith("kept")
     # A flow goes, another comes: the tuning of the rest stays.
     changed = dict(atlas)
     changed["flows"] = [f for f in atlas["flows"] if f["id"] != "add-todo-rejected"] + [

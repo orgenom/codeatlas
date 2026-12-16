@@ -96,7 +96,12 @@ def _add_loc(doc: dict[str, Any], workspace: Workspace) -> None:
         doc.setdefault("metric_defs", {}).setdefault("loc", dict(LOC_DEF))
 
 
-def _add_team(doc: dict[str, Any], workspace: Workspace, out: list[str] | None) -> None:
+def _add_team(
+    doc: dict[str, Any],
+    workspace: Workspace,
+    out: list[str] | None,
+    renames: dict[str, str] | None = None,
+) -> None:
     """Teams and owners from CODEOWNERS and the team file, over the files coverage counts."""
     from ..coverage import source_files
 
@@ -110,7 +115,7 @@ def _add_team(doc: dict[str, Any], workspace: Workspace, out: list[str] | None) 
     from ..team.assets import apply_metrics
 
     apply_metrics(doc, workspace.roots, files)
-    report = apply_team(doc, workspace.roots, files, workspace.proposed_files())
+    report = apply_team(doc, workspace.roots, files, workspace.proposed_files(), renames)
     if out is not None:
         out += report.lines()
 
@@ -151,6 +156,7 @@ def assemble(
     carry_report: CarryReport | None = None,
     ids: str | None = None,
     canon_report: CanonReport | None = None,
+    enrich_report: dict[str, int] | None = None,
 ) -> dict[str, Any]:
     """Merge a work folder's fragments into one atlas document.
 
@@ -160,8 +166,9 @@ def assemble(
     Each source's CODEOWNERS and ``.codeatlas/team.toml`` are folded in. What they
     said is appended to ``team_report`` when one is given.
 
-    ``ids`` overrules the work folder's id policy. Under ``canonical`` kinds and ids
-    are settled by rule (:mod:`.canonical`) and every section is sorted, so the same
+    ``ids`` overrules the work folder's id policy. Under ``canonical`` missing metadata
+    is filled (``enrich``), kinds and ids are settled by rule (:mod:`.canonical`) and
+    every section is sorted, so the same
     fragments always give the same file, whatever order they were written in. Ids an
     earlier atlas (``previous``) already holds are never renamed.
     """
@@ -187,6 +194,14 @@ def assemble(
     policy = ids or workspace.ids
     old_doc = _read_previous(workspace)
     if policy == "canonical":
+        # Missing roles, triggers, engines and protocols are filled here, so the atlas
+        # file is never edited after assembling and the next assemble keeps them.
+        from .propose import enrich_atlas
+
+        doc, filled = enrich_atlas(doc, workspace=workspace)
+        if enrich_report is not None:
+            enrich_report.update(filled)
+        canon_report = canon_report if canon_report is not None else CanonReport()
         doc = apply_canonical(doc, ids=True, report=canon_report,
                               keep=_ids_of(old_doc))  # fmt: skip
 
@@ -205,7 +220,7 @@ def assemble(
     doc.setdefault("extensions", [{"pack": "core", "version": "0.1"}])
     doc["entities"] = _parents_first(doc.get("entities", []))
     _add_loc(doc, workspace)
-    _add_team(doc, workspace, team_report)
+    _add_team(doc, workspace, team_report, canon_report.renamed if canon_report else None)
     if old_doc is not None:
         doc, report = carry_forward(
             old_doc, doc, keep_ids=keep_ids, previous=workspace.previous

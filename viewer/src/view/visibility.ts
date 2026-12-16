@@ -90,7 +90,9 @@ export function applyVisibility(world: World, state: ViewState, frame: Frame): F
     inventory.edgeKinds.set(kind, (inventory.edgeKinds.get(kind) ?? 0) + 1);
     if (e.inferred) inventory.inferred++;
   }
-  for (const m of frame.marks) inventory.markKinds.set(m.kind, (inventory.markKinds.get(m.kind) ?? 0) + 1);
+  // A notes mast's pole is part of the notes: it counts, shows and hides with them.
+  const markKind = (kind: string) => (kind === "mast" ? "pip" : kind);
+  for (const m of frame.marks) if (m.kind !== "mast") inventory.markKinds.set(m.kind, (inventory.markKinds.get(m.kind) ?? 0) + 1);
   if (!hidesAnything(state)) return { ...frame, inventory };
 
   const hide = state.hide;
@@ -117,7 +119,7 @@ export function applyVisibility(world: World, state: ViewState, frame: Frame): F
     return true;
   };
   const marks = frame.marks.filter((m) => {
-    if (hide.has(`mark:${m.kind}`)) return false;
+    if (hide.has(`mark:${markKind(m.kind)}`)) return false;
     if ("node" in m.on) return !gone(m.on.node);
     return edgeKeys.has(m.on.edge);
   });

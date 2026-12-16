@@ -14,22 +14,26 @@ regions, different links. Most of that was never a judgement. Run this first:
 It writes `fragments/05-<id>.scaffold.json` from the survey and prints what it made:
 
 - **Parts**: every build unit, every folder beside one, every top-level folder, and every compose service that runs a stock image (a store or an outside service). Ids come from paths and are never yours to choose.
-- **Kinds** from the product table: Postgres, Redis, Kafka and the like are `datastore` with `attrs.engine`; Grafana, Envoy and the like are `package`.
+- **Inner parts**: inside each part, every folder with 3 or more code files (wrapper folders such as `src/main/java/...` are stepped through), and every folder of generated code (`origin: generated`, `role:schema`) whatever its size. This is the granularity: keep it.
+- **Start modules**: the file each flow start is in, as a `module` (phase 4 starts its flow there).
+- **Data**: a `table` per `CREATE TABLE` (`<store>/<schema>.<table>`), a topic per name a client reads with a default (`<broker>/<topic>`, linked `publishes`/`consumes`), and an `external_service` per address variable that points outside the stack (`LLM_BASE_URL=https://...`), named by the API key its service is given (`OPENAI_API_KEY` makes `openai`).
+- **Kinds** from the product table: Postgres, Redis, Kafka and the like are `datastore` with `attrs.engine`; Grafana, Envoy and the like are `package`. Elsewhere the shape decides, here and at every assemble: an entity that claims files is a `module`, one that claims a folder is a `package`.
+- **Roles**: one `role:*` tag where a rule settles it (a load generator is `role:tests`, a docs site `role:tooling`, static files with no code `role:storage`). Keep it unless the code says otherwise.
 - **Regions**: `cluster` entities. Working regions are `<id>/zone-N`, grouped by their links; the edges are `<id>/people`, `<id>/outside`, `<id>/stores` and `<id>/tools`.
 - **Links**, **landmarks** and **flow starts**: phases 3 and 4 use them.
 
 Your part in this phase:
 
 1. **Name every working region.** Repeat its id in your own fragment with a `name` that says its job in two or three words (`Ordering`, `Storefront`, `Telemetry`), never a folder name, and a one-sentence `summary`. Your value replaces the scaffold's placeholder. Keep the edge regions' names.
-2. **Write each part's** `summary`, `tech` and one `role:*` tag, as for any entity (rules below).
-3. **Add what is finer**: modules, interfaces and inner packages under the scaffold's parts, and outside services the code calls that compose does not run.
+2. **Write each part's** `summary` and `tech`. Keep the scaffold's `role:*` tag: `check` lists a changed role like a dropped part, and it needs a `why` note that starts with the part's id.
+3. **Add nothing finer.** No inner packages, modules or interfaces beyond the scaffold's: its rule is the granularity two runs share, and flow steps go at its parts and modules. The one addition is an outside service the code calls that no variable names.
 
-To overrule the scaffold, write the new value in your own fragment: any plain value you write (a `kind`, a `parent`, a `name`) replaces the scaffold's instead of clashing with it. To drop a part or a link, delete it from `05-<id>.scaffold.json`. Either way, add a `why` note to the repository entity that names the part's id and says why. `check` lists every change from the scaffold under its `scaffold` gate, and the ones with no such note. A change with no reason is the first thing that makes two runs differ.
+To overrule the scaffold, write the new value in your own fragment: any plain value you write (a `kind`, a `parent`, a `name`) replaces the scaffold's instead of clashing with it. To drop a part or a link, delete it from `05-<id>.scaffold.json`. Either way, add a `why` note to the repository entity whose text starts with the part's id and says why (`"shop/src/x: ..."`). `check` lists every change from the scaffold under its `scaffold` gate, and the ones with no such note. A change with no reason is the first thing that makes two runs differ.
 
 ### Regions
 
-- **3 to 7 working regions** per repository, each of 3 or more parts. The scaffold already meets this; merge or split only where the code says the grouping is wrong (a `domain` group, a README section, a deploy unit).
-- A part sits in exactly one region. The edges hold only their kind: `stores` holds datastores, `outside` outside services, `people` actors, `tools` CI, tests and tooling.
+- **3 to 7 working regions** per repository, most of 3 or more parts. The scaffold's regions are 3 to 7; one of them may hold only 2 when it is the shared infrastructure everything calls or the parts nothing links to. Merge or split only where the code says the grouping is wrong (a `domain` group, a README section, a deploy unit).
+- A part sits in exactly one region. The edges hold only their kind: `stores` holds datastores, `outside` outside services, `people` actors, `tools` CI, tests and tooling. A datastore only one working region uses sits inside that region instead (the scaffold puts it there): keep it there.
 - A part that many others call (a collector, a feature-flag service) may have a region of its own: the scaffold gives it one.
 
 ## What becomes an entity

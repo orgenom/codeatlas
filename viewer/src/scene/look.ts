@@ -60,10 +60,15 @@ export const TODAY = {
    */
   backdrop: "today" as "today" | "vignette" | "bench",
   /**
-   * The page around the map (bar, menus, name pins, panel). `today`. `glass`: frosted, see-through surfaces with
-   * hairline borders, one corner radius and one shadow everywhere, quieter names.
+   * The page around the map (bar, menus, name pins, panel). `today`: solid surfaces. `glass`: frosted, see-through
+   * surfaces with hairline borders, one corner radius and one shadow everywhere, quieter names. `frosted`: as
+   * glass, but the surfaces 95% opaque over the blur, so a panel's text keeps its contrast over any part of the
+   * map (round 22 research, report 15 E2). `tinted`: solid, washed with the accent, an accent hairline. `outline`:
+   * the page's own dark, a bright hairline, square corners and no shadow, like a drawing. `slate`: raised, lighter
+   * slabs with a soft top light and deep shadow. `ink`: the highest contrast, pure background and a 2 px rule.
+   * A reader's system asking for less transparency gets solid surfaces.
    */
-  ui: "today" as "today" | "glass",
+  ui: "today" as "today" | "glass" | "frosted" | "tinted" | "outline" | "slate" | "ink",
 };
 
 export type Look = typeof TODAY;
@@ -80,7 +85,7 @@ export const SUGGESTED: Look = {
   glow: "lights",
   aa: "super",
   backdrop: "vignette",
-  ui: "glass",
+  ui: "frosted",
 };
 
 /** What was picked on the combined tuner page (2026-12-15), for every layout. */
@@ -95,7 +100,7 @@ export const PICKED: Look = {
   glow: "lights",
   aa: "super",
   backdrop: "vignette",
-  ui: "glass",
+  ui: "frosted",
 };
 
 /** Where a layout's picks differ from `PICKED`. None today: circuit takes the outline as well. */

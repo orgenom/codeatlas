@@ -167,8 +167,12 @@ def apply(
     roots: dict[str, Path],
     files: dict[str, list[str]],
     proposed: dict[str, Path] | None = None,
+    renames: dict[str, str] | None = None,
 ) -> TeamReport:
     """Read each source's CODEOWNERS and team files and write team knowledge into ``doc``.
+
+    ``renames`` (old id to new, from the canonical pass) applies to proposals only: a
+    proposal written with an id ``assemble`` then renamed still finds its entity.
 
     ``files`` lists each source's files (POSIX, relative to its root). Proposals are read
     from ``proposed[source]`` when given (the skill keeps them in its work folder, since it
@@ -202,7 +206,9 @@ def apply(
             path = elsewhere if origin == "proposed" and elsewhere else root / name
             name = path.name if origin == "proposed" and elsewhere else name
             try:
-                tf = teamfile.read_file(path, name, roots)
+                tf = teamfile.read_file(
+                    path, name, roots, renames if origin == "proposed" else None
+                )
             except teamfile.TeamFileError as exc:
                 report.problems.append(f"{sid}: {exc}")
                 tf = None

@@ -35,11 +35,11 @@ Goal: a work folder, a survey of each codebase, and agreement with yourself on w
 
 3. Read the "Read first" files with {{tools.read}}, all of them, in the order listed. Each has a role: an `overview` says what the thing is, a `map` names the parts (use its names), `rules` are house rules that become `rule` notes in phase 5, a `decision` explains why something is the way it is. Then the manifests and deployment files the survey names. These tell you what the authors think the parts are.
 
-   Then print each field guide the survey lists with `{{cli}} guide <name>`. A guide says what is true of that ecosystem and what the survey cannot decide for you.
+   Then print the field guides the survey lists. A guide says what is true of that ecosystem and what the survey cannot decide for you. Print in full the guides of the ecosystems that hold most of the code (`{{cli}} guide <name> <name> ...`), and the rest with `--brief` (their links and traps only): `{{cli}} guide <name> <name> ... --brief`.
 
 4. Edit `<work>/fragments/00-sources.json`. For each source:
    - `name`: a display name.
-   - `ignore`: globs for what is not code a reader needs. Typical: `docs`, `*.md`, `*.lock`, images, fixtures, editor settings. Build output and dependency folders are already ignored. Be honest: ignoring source code to pass the coverage gate defeats the map.
+   - `ignore`: `init` wrote the standard list (docs text, lock files, images, fonts, licences, lint settings). Keep it as it is, so every run of this codebase counts the same files. Add a glob only for more of the same: a docs site, exported dashboards, a folder of fixtures. Never ignore code, generated code that is committed, or a manifest: a manifest is kept whatever the glob says, and the survey warns when the ignore removes code. Build output and dependency folders are already ignored.
    - `include`: globs for files the survey left out that are source after all. Rarely needed.
    - `depth`: the deepest kind you will go to. Use `package` unless the person asked for more.
    - `commands`: how a newcomer sets it up, builds, tests and runs it, each `{"does": "setup|build|test|run|lint|deploy", "cmd": "...", "cwd": "..."}`. Take them from the survey's entry candidates that a person runs (package scripts, just or make recipes, task runners) and from the README. Pick the main one per verb, not every script. Leave out a verb the repository does not have.

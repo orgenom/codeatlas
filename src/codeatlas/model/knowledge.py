@@ -92,11 +92,40 @@ class Term(AtlasModel):
     status: Status = "proposed"
 
 
-class Lens(AtlasModel):
-    """A way of looking at the same map: one role's labels, layers, colours and questions.
+class LensLinks(AtlasModel):
+    """Which relationship kinds a viewpoint draws at full strength and which it quiets.
 
-    Packs ship lenses for common roles. A team's lenses add to them or change them; ``from``
+    A viewpoint changes how strongly a link is drawn, never its pattern or route.
+    """
+
+    bright: list[VocabName] | None = Field(
+        default=None, description="Kinds drawn at full strength."
+    )
+    dim: list[VocabName] | None = Field(default=None, description="Kinds drawn quieter.")
+
+
+# Pack lenses folded into the seven question-led viewpoints in 0.4.1. An atlas lens that starts
+# `from` one of these, a guide written `for` one, and a `role=` link still work through this map.
+LENS_ALIASES: dict[str, str] = {
+    "product": "newcomer",
+    "support": "newcomer",
+    "writer": "newcomer",
+    "contributor": "programmer",
+    "lead": "programmer",
+    "artist": "designer",
+}
+
+
+class Lens(AtlasModel):
+    """A viewpoint: one question asked of the same map.
+
+    It carries its colour, emphasis, names and questions.
+
+    Packs ship seven viewpoints. A team's lenses add to them or change them; ``from``
     starts a lens from another one, and only the fields given replace that lens's values.
+    A viewpoint may change colour, which links are bright or quiet, which things are always
+    named, layers, boundaries and the opening view; never a shape, a position, a size or a
+    link's pattern, so switching viewpoint never moves anything.
     """
 
     id: Id
@@ -109,9 +138,31 @@ class Lens(AtlasModel):
     show: list[NonEmptyStr] | None = Field(default=None, description="Layers to switch on.")
     hide: list[NonEmptyStr] | None = Field(default=None, description="Layers to switch off.")
     colour: str | None = Field(default=None, description="The facet that colours the map.")
-    height: str | None = Field(default=None, description="The facet that sets heights.")
+    height: str | None = Field(
+        default=None,
+        description=(
+            "Ignored since 0.4.1: a viewpoint never changes sizes. Kept so older atlases load."
+        ),
+    )
     filter: str | None = Field(default=None, description="A filter in the viewer's grammar.")
     depth: int | None = Field(default=None, ge=0, description="How many levels to open.")
+    links: LensLinks | None = Field(default=None, description="Link kinds drawn bright or quiet.")
+    names: list[NonEmptyStr] | None = Field(
+        default=None,
+        description=(
+            "Filters, in the viewer's grammar, for things always named; any one matching is enough."
+        ),
+    )
+    bounds: list[VocabName] | None = Field(
+        default=None, description="Group kinds whose boundaries are drawn, such as `process`."
+    )
+    empty: str | None = Field(
+        default=None,
+        description=(
+            "Said when nothing in the map answers this viewpoint, "
+            "such as 'This map has no datastores.'"
+        ),
+    )
     start: Id | None = Field(default=None, description="A guide to offer on first open.")
     questions: list[NonEmptyStr] | None = Field(
         default=None, description="One-click questions for this role, in the Ask grammar."

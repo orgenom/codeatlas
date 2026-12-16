@@ -23,6 +23,7 @@ import { computeVisible, nearestVisible, type Visible } from "./visible";
 import { FAMILY, farLook } from "./families";
 import { FIRST } from "./firstView";
 import { rankLandmarks, roleOf, type LandmarkFacts } from "./landmarks";
+import { UI } from "../ui/uiLook";
 import { railUsers, smallRails } from "./rails";
 import { applyVisibility, hiddenEntities, type Inventory } from "./visibility";
 
@@ -421,6 +422,27 @@ function inside(point: Vec3, box: { center: Vec3; size: Vec3 }): boolean {
  */
 export const sceneNames: ((world: World, id: string, state: ViewState) => string | null)[] = [];
 
+/**
+ * What a viewpoint stresses (team/lens.ts): which link kinds are drawn at full strength or quieter, and which
+ * things are always named while nothing is in focus. A viewpoint never changes a link's pattern or route, a
+ * shape, a size or a position (the channel budget, round 22 research, report 11 §2.10.a).
+ */
+export interface Emphasis {
+  link(kind: string): "bright" | "dim" | null;
+  named: ReadonlySet<string>;
+}
+
+/** The emphasis of the view on screen, from the first hook that gives one. */
+export const emphasisHooks: ((world: World, state: ViewState) => Emphasis | null)[] = [];
+
+export function emphasisOf(world: World, state: ViewState): Emphasis | null {
+  for (const hook of emphasisHooks) {
+    const found = hook(world, state);
+    if (found) return found;
+  }
+  return null;
+}
+
 function sceneName(world: World, id: string, state: ViewState): string {
   for (const name of sceneNames) {
     const found = name(world, id, state);
@@ -695,9 +717,12 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
   // With nothing in focus, a few landmarks ranked from facts are named, in place of the most important dozen (view/landmarks.ts).
   // A thing that prints its own name (`label: "print"`) may be one: the scene drops its pin while the print reads.
   const landmarks = !focus && !state.info && state.labels === "few" && FIRST.landmarks > 0 ? landmarksOf(world, nodes, enclosures, bundles, hidden) : null;
+  const emphasis = emphasisOf(world, state);
   if (state.labels !== "off" || state.info) {
     const wants = (n: FrameNode): number => {
       if (hidden?.(n.id)) return -1;
+      // What the viewpoint asks about is named first while nothing is in focus.
+      if (!focus && !state.info && emphasis?.named.has(n.id) && n.look.params.label !== "never") return 1.75;
       // Pulled apart by a layout's own X-ray, a thing is named on what is drawn: a tag would lie over it.
       if (n.id === state.xray && xrayStyles.get(state.strategy)) return -1;
       if (n.selected || n.lit) return 3;
@@ -730,6 +755,7 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
         if (landmarks && e.label) e.order = 2 * i;
       });
     for (const e of containers) if (e.selected || e.lit) e.label = true;
+    if (emphasis && !focus) for (const e of enclosures) if (e.type === "entity" && !e.glass && emphasis.named.has(e.id) && e.look.params.label !== "never") e.label = true;
     // An open datastore or outside area that is a landmark is named whatever its depth.
     if (landmarks) {
       for (const e of enclosures) {
@@ -753,6 +779,13 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
   for (const bundle of bundles) {
     const inFocus = focus?.edges.has(bundle.key) ?? false;
     if (state.edges === "focus" && !inFocus) continue;
+    const stress = focus ? null : (emphasis?.link(bundle.kind) ?? null);
+    // UI knob `dim` (ui/uiLook.ts). `hide` drops what a viewpoint dims, which breaks the channel budget's
+    // "same link pattern"; it is on the tuner to compare, not suggested.
+    if (stress === "dim" && UI.dim === "hide") continue;
+    const dimGlass = stress === "dim" && UI.dim === "glass";
+    // `rest`: under a viewpoint that stresses something, every link it does not stress is quieter too.
+    const dimFaint = (stress === "dim" && UI.dim !== "off" && UI.dim !== "glass") || (UI.dim === "rest" && emphasis != null && !focus && stress !== "bright");
     edges.push({
       key: bundle.key,
       a: bundle.a,
@@ -760,8 +793,8 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
       look: skin?.edge ? edgeLook(bundle) : bundle.look,
       directed: bundle.directed,
       bundle: bundleScale(bundle.rels.length),
-      glass: Boolean(focus) && !inFocus,
-      faint: !focus && bundle.look.shape === "line",
+      glass: (Boolean(focus) && !inFocus) || dimGlass,
+      faint: !focus && stress !== "bright" && (bundle.look.shape === "line" || dimFaint),
       selected: selectedEdge === bundle.key,
       inferred: inferred(world, bundle),
       ...(linkRole.has(bundle.key) ? { role: linkRole.get(bundle.key) } : {}),

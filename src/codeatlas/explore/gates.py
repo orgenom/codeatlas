@@ -612,7 +612,8 @@ def scaffold(ctx: GateContext) -> GateResult:
     doc = ctx.atlas.model_dump(mode="json", by_alias=True, exclude_none=True)
     explained: list[str] = []
     unexplained: list[str] = []
-    total = {"parts": 0, "kept": 0, "moved": 0, "starts": 0, "traced": 0}
+    total = {"parts": 0, "kept": 0, "moved": 0, "starts": 0, "traced": 0, "off_starts": 0,
+             "finer_links": 0, "inner_links": 0}  # fmt: skip
     for report in ctx.scaffold.values():
         ok, todo, counts = compare_to_scaffold(doc, report)
         explained += ok
@@ -621,7 +622,9 @@ def scaffold(ctx: GateContext) -> GateResult:
             total[key] += counts.get(key, 0)
     summary = (
         f"kept {total['kept']} of {total['parts']} scaffold parts, {total['moved']} moved region, "
-        f"{total['traced']} of {total['starts']} flow starts traced; "
+        f"{total['traced']} of {total['starts']} flow starts traced, "
+        f"{total['off_starts']} flow(s) from elsewhere, "
+        f"{total['finer_links'] + total['inner_links']} link(s) the scaffold already makes; "
         f"{len(explained)} change(s) explained, {len(unexplained)} without a reason."
     )
     return GateResult("scaffold", True, summary,
