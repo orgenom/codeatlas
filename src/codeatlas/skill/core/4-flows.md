@@ -4,9 +4,11 @@ Goal: say where work starts and how it moves. This phase decides how good the pi
 
 ## Entry points
 
-An entry point is where work enters. Start from the scaffold's flow starts: `<work>/scaffold.json` lists, under `starts`, the places work begins: browser pages and API routes, timers, topic consumers, and the start of every part that no other part's code calls (a service other code calls is a step in their flows, not a start). Each start is at the module of the file it is in, or at the part for a start script or a list of routes, and the scaffold already tags it `entry-point` with its `attrs.trigger`. Trace each one as a flow whose first step is at that place, or add a `why` note to the repository whose text starts with its id and says why it has none. A flow whose first step is at a module inside that place traces it too; tag that module `entry-point` with a trigger, since a flow's first step must be an entry point.
+An entry point is where work enters. Start from the scaffold's flow starts: `<work>/scaffold.json` lists, under `starts`, the places work begins: browser pages and API routes, timers, topic consumers, and the start of every part that no other part's code calls (a service other code calls is a step in their flows, not a start). Each start is at the module of the file it is in, or at the part for a start script or a list of routes, and the scaffold already tags it `entry-point` with its `attrs.trigger`. Trace each one as a flow whose first step is at that place, or add a `why` note to the repository whose text starts with its id and says why it has none. Flows start only there: work that enters elsewhere (a collector receiving telemetry, a service called by another) is a step in a flow, and its entry is a `minor-entry`. `check` lists a flow that starts anywhere else, and it needs a `why` note that starts with its first step's id.
 
-`attrs.trigger` takes one value. A file that both serves requests and runs a timer gets the trigger of the flow that starts there (the scaffold lists only one start per place): `timer` when its handlers are steps in other flows. `check` lists the ones with neither. Then go through the survey's other candidates. If the survey summarised them, print the full list for each folder you map with `{{cli}} survey <work> --source <id> --section entry_points --under <folder>`. Open each one with {{tools.read}} and decide: is this really where something begins? Then look for ones the survey missed.
+`attrs.trigger` takes one value. A file that both serves requests and runs a timer gets the trigger of the flow that starts there (the scaffold lists only one start per place): `timer` when its handlers are steps in other flows. `check` lists the starts with neither a flow nor a note.
+
+Then go through the survey's other candidates. If the survey summarised them, print the full list for each folder you map with `{{cli}} survey <work> --source <id> --section entry_points --under <folder>`. Each real one (a request handler other parts call, a CI workflow, a contract others derive from) gets `minor-entry` and its `attrs.trigger` on the scaffold part or module that holds it. Make no new module or interface for it.
 
 | Trigger | What to look for | Entry point is |
 |---|---|---|
@@ -18,7 +20,7 @@ An entry point is where work enters. Start from the scaffold's flow starts: `<wo
 | A developer pushes | a CI workflow, a release tag, a migration | the workflow or script |
 | A file is edited that others derive from | a contract, a schema | the artifact itself |
 
-Tag each with `entry-point` (an `interface` already counts) and set `attrs.trigger` to one of `person`, `request`, `timer`, `event`, `pipeline`, `lifecycle` on every entry point when tagging `entry-point` or `minor-entry`. If the entry point is one file inside a package, make it a `module` entity and tag that, so the start is a visible thing and not lost inside a block. Add these to a fragment as `{"id": ..., "tags": ["entry-point"], "attrs": {"trigger": "request"}}`.
+`attrs.trigger` is one of `person`, `request`, `timer`, `event`, `pipeline`, `lifecycle` on every `entry-point` and `minor-entry`. Add these to a fragment as `{"id": ..., "tags": ["minor-entry"], "attrs": {"trigger": "request"}}`. With no scaffold (it was skipped), make the file a flow starts in a `module` tagged `entry-point`, so the start is a visible thing.
 
 Do not tag everything. Forty route handlers are one entry point: the API interface.
 

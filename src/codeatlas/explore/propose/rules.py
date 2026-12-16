@@ -149,7 +149,7 @@ ROLE_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("role:migration", ("migration", "migrations", "migrate", "alembic", "flyway", "liquibase")),
     (
         "role:telemetry",
-        ("telemetry", "metrics", "tracing", "otel", "opentelemetry", "observability"),
+        ("telemetry", "metrics", "tracing", "otel", "opentelemetry", "observability", "opamp"),
     ),
     ("role:scheduler", ("scheduler", "cron", "schedule", "beat", "ticker")),
     ("role:worker", ("worker", "workers", "consumer", "consumers", "celery", "bullmq", "sidekiq")),
@@ -160,7 +160,7 @@ ROLE_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
         "role:notify",
         ("notify", "notification", "notifications", "mailer", "email", "mail", "sms", "webhook"),
     ),
-    ("role:gateway", ("gateway", "proxy", "ingress", "bff", "envoy", "nginx")),
+    ("role:gateway", ("gateway", "gateways", "proxy", "ingress", "bff", "envoy", "nginx")),
     ("role:ui", ("ui", "frontend", "pages", "screens", "views", "components", "web")),
     ("role:bot", ("bot", "discord", "slack", "telegram")),
     ("role:agent", ("agent", "agents", "orchestrator", "swarm")),
@@ -174,7 +174,7 @@ ROLE_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
         "role:schema",
         ("schema", "schemas", "proto", "protos", "protobuf", "openapi", "dto", "contract"),
     ),
-    ("role:config", ("config", "configs", "settings", "feature_flags", "wiring")),
+    ("role:config", ("config", "configs", "settings", "feature_flags", "flagd", "wiring")),
     (
         "role:storage",
         ("storage", "persistence", "repository", "repo", "dao", "database", "db", "blob"),

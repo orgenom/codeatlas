@@ -25,8 +25,8 @@ It writes `fragments/05-<id>.scaffold.json` from the survey and prints what it m
 Your part in this phase:
 
 1. **Name every working region.** Repeat its id in your own fragment with a `name` that says its job in two or three words (`Ordering`, `Storefront`, `Telemetry`), never a folder name, and a one-sentence `summary`. Your value replaces the scaffold's placeholder. Keep the edge regions' names.
-2. **Write each part's** `summary`, `tech`, and a `role:*` tag where the scaffold left none, as for any entity (rules below).
-3. **Add what is finer only where it is a real thing**: an interface, a module a flow passes through, an outside service the code calls that no variable names. Do not add inner packages beyond the scaffold's: the scaffold's rule is the granularity two runs share.
+2. **Write each part's** `summary` and `tech`. Keep the scaffold's `role:*` tag: `check` lists a changed role like a dropped part, and it needs a `why` note that starts with the part's id.
+3. **Add nothing finer.** No inner packages, modules or interfaces beyond the scaffold's: its rule is the granularity two runs share, and flow steps go at its parts and modules. The one addition is an outside service the code calls that no variable names.
 
 To overrule the scaffold, write the new value in your own fragment: any plain value you write (a `kind`, a `parent`, a `name`) replaces the scaffold's instead of clashing with it. To drop a part or a link, delete it from `05-<id>.scaffold.json`. Either way, add a `why` note to the repository entity whose text starts with the part's id and says why (`"shop/src/x: ..."`). `check` lists every change from the scaffold under its `scaffold` gate, and the ones with no such note. A change with no reason is the first thing that makes two runs differ.
 

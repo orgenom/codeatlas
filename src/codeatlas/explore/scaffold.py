@@ -134,9 +134,13 @@ class Scaffold:
         parts = sorted(
             e["id"] for e in self.entities if e.get("kind") not in ("cluster", "repository")
         )
+        roles = {
+            e["id"]: t for e in self.entities for t in e.get("tags", [])
+            if str(t).startswith("role:") and e["id"] in parts
+        }  # fmt: skip
         return {
             "parts": parts, "regions": self.regions, "landmarks": self.landmarks,
-            "starts": self.starts,
+            "starts": self.starts, "roles": dict(sorted(roles.items())),
         }  # fmt: skip
 
 
@@ -226,6 +230,9 @@ _GENERATED_FILE = re.compile(
     r"(\.pb\.(go|cc|h|swift)|_pb2(_grpc)?\.pyi?|_grpc\.pb\.go|\.g\.cs|\.generated\.\w+"
     r"|_pb\.(js|ts|d\.ts|rb)|Grpc\.cs)$"
 )
+#: Technologies that make a part a user interface when nothing in its name says otherwise.
+UI_TECH = {"react", "react-native", "expo", "vue", "angular", "svelte", "flutter", "nextjs",
+           "next.js", "nuxt", "remix", "solid"}  # fmt: skip
 #: A folder inside a part becomes a part of its own at this many code files.
 INNER_MIN_FILES = 3
 #: At most this many inner parts per part, the largest first: no parent gets more than 12.
@@ -303,15 +310,45 @@ def _inner_parts(parts: dict[str, dict[str, Any]], code: list[str]) -> dict[str,
     return out
 
 
-def _set_roles(out: Scaffold, code: list[str], files: list[str]) -> None:
-    """One role tag on every part that has none yet (:func:`_role_for`)."""
+def _set_roles(out: Scaffold, code: list[str], files: list[str], final: bool = False) -> None:
+    """One role tag on every part that has none yet (:func:`_role_for`).
+
+    A table is storage and a topic a queue. A part inside another that no rule settles
+    takes its parent's role (a UI's hooks are UI), so runs do not each pick one.
+    """
+
+    def role_of(entity: dict[str, Any]) -> str | None:
+        return next((str(t) for t in entity.get("tags", []) if str(t).startswith("role:")), None)
+
+    def give(entity: dict[str, Any], role: str) -> None:
+        entity["tags"] = sorted({*entity.get("tags", []), role})
+
     for entity in out.entities:
-        if entity.get("kind") in ("package", "module") and not any(
-            str(t).startswith("role:") for t in entity.get("tags", [])
-        ):
+        if role_of(entity):
+            continue
+        if entity.get("kind") == "table":
+            topic = (entity.get("attrs") or {}).get("topic")
+            give(entity, "role:queue" if topic else "role:storage")
+        elif entity.get("kind") in ("package", "module"):
             role = _role_for(entity, code, files)
             if role:
-                entity["tags"] = sorted({*entity.get("tags", []), role})
+                give(entity, role)
+    # A part that consumes a topic is a worker.
+    by_id = {e["id"]: e for e in out.entities}
+    for part, *_ in out.x_consumers:
+        # The consumer and the parts that hold it, up to the top (``fraud-detection``).
+        while part in by_id and by_id[part].get("kind") in ("package", "module"):
+            if not role_of(by_id[part]):
+                give(by_id[part], "role:worker")
+            part = str(by_id[part].get("parent"))
+    for entity in sorted(out.entities, key=lambda e: (str(e["id"]).count("/"), e["id"])):
+        if role_of(entity) or entity.get("kind") not in ("package", "module"):
+            continue
+        parent = by_id.get(str(entity.get("parent")))
+        if parent and parent.get("kind") in ("package", "module") and (up := role_of(parent)):
+            give(entity, up)
+        elif final:
+            give(entity, "role:none")  # nothing fits: the skill's own word for that
 
 
 def _role_for(entity: dict[str, Any], code: list[str], files: list[str]) -> str | None:
@@ -326,6 +363,8 @@ def _role_for(entity: dict[str, Any], code: list[str], files: list[str]) -> str 
     paths = [str(r.get("path") or "") for r in entity.get("source", []) if not r.get("lines")]
     words = {t for p in paths for t in tokens_of(p.rsplit("/", 1)[-1])}
     words |= set(tokens_of(str(entity.get("name") or "")))
+    if entity.get("kind") in ("package", "module") and set(entity.get("tech", [])) & UI_TECH:
+        return "role:ui"
     if entity.get("kind") in ("package", "module") and paths:
         if words & {"locust", "loadgen", "k6", "gatling", "jmeter", "loadtest"} or (
             "load" in words and words & {"generator", "gen", "test", "tests"}
@@ -696,6 +735,30 @@ def build_scaffold(work: Workspace, source: str) -> Scaffold:
             rule = "rule:code-address"
         if src:
             add(src, target, "calls", rule, path, line)
+    # Code that reads an address variable by name (``mustMapEnv(&a, "CART_ADDR")``,
+    # ``const { CART_ADDR } = process.env``): the part holding that code calls the service
+    # the variable names. The survey's literals miss many of these spellings.
+    addresses = {var: t for var in sorted(env) if (t := address_target(var))}
+    if root is not None and addresses:
+        word = re.compile(r"\b(" + "|".join(map(re.escape, addresses)) + r")\b")
+        for rel in code:
+            if _not_config(rel):
+                continue
+            src = next(
+                (f"{source}/{p}" for p in sorted(parts, key=len, reverse=True)
+                 if rel.startswith(p + "/")), None,
+            )  # fmt: skip
+            if src is None:
+                continue
+            try:
+                text = (root / rel).read_text(encoding="utf-8", errors="replace")[:64_000]
+            except OSError:
+                continue
+            for number, line in enumerate(text.splitlines(), start=1):
+                if line.lstrip().startswith(("#", "//", "*", "--")):
+                    continue
+                for var in sorted(set(word.findall(line))):
+                    add(src, addresses[var], "calls", "rule:code-address", rel, number)
     # Imports and includes, folded onto the parts (the same rule ``propose`` uses).
     from .refs import Ref, fold
 
@@ -771,7 +834,7 @@ def build_scaffold(work: Workspace, source: str) -> Scaffold:
     _regions(out, source)
     _set_roles(out, code, all_files)
     _landmarks_and_starts(out, survey, source, owner_of, code)
-    _set_roles(out, code, all_files)  # the start modules
+    _set_roles(out, code, all_files, final=True)  # the start modules, and role:none last
     canon = CanonReport()
     doc = apply_canonical(out.fragment(), ids=True, report=canon)
     canonical_order(doc)
@@ -1243,7 +1306,8 @@ def compare_to_scaffold(
 
     ok: list[str] = []
     todo: list[str] = []
-    counts = {"parts": 0, "kept": 0, "moved": 0, "starts": 0, "traced": 0, "landmarks_kept": 0}
+    counts = {"parts": 0, "kept": 0, "moved": 0, "starts": 0, "traced": 0, "landmarks_kept": 0,
+              "roles_kept": 0, "off_starts": 0}  # fmt: skip
     top_ids = [e for e, v in entities.items() if v.get("kind") in ("repository", "system")]
     for part in report.get("parts", []):
         counts["parts"] += 1
@@ -1285,6 +1349,27 @@ def compare_to_scaffold(
         else:
             line = f"no flow starts at {at}"
             (ok if explained(at, *top_ids) else todo).append(line)
+    # Flows that start somewhere the scaffold did not list.
+    listed = set().union(*(holders(at) for at in starts if at)) if starts else set()
+    for flow in doc.get("flows", []) or []:
+        steps = flow.get("steps") or []
+        if not steps or flow.get("forks"):
+            continue
+        at = str(steps[0].get("at"))
+        if starts and at not in listed and not (holders(at) & starts):
+            counts["off_starts"] += 1
+            line = f"flow {flow.get('id')} starts at {at}, not at a scaffold start"
+            (ok if explained(at, *top_ids) else todo).append(line)
+    # Roles the atlas changed.
+    for part, role in (report.get("roles") or {}).items():
+        if part not in entities:
+            continue
+        now = [t for t in entities[part].get("tags", []) or [] if str(t).startswith("role:")]
+        if role in now:
+            counts["roles_kept"] += 1
+            continue
+        line = f"role of {part} changed from {role} to {now[0] if now else 'none'}"
+        (ok if explained(part, *top_ids) else todo).append(line)
     marks = {
         e for e, v in entities.items()
         if isinstance((v.get("layout") or {}).get("importance"), (int, float))

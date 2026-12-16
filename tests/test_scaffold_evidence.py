@@ -49,11 +49,11 @@ services:
 def _project(root: Path) -> Path:
     files = {
         "docker-compose.yml": COMPOSE,
-        ".env": "LLM_BASE_URL=https://llm.example.com\nAPI_KEY=\n",
+        ".env": "LLM_BASE_URL=https://llm.example.com\nAPI_KEY=\nAPI_ADDR=api:8080\n",
         "src/web/package.json": '{"name": "web", "scripts": {"start": "node index.js"}}\n',
         "src/web/index.js": "const api = process.env.API_ADDR;\nconsole.log(api);\n",
         "src/web/Dockerfile": "FROM node:20\n",
-        "src/web/components/a.js": "export const a = 1;\n",
+        "src/web/components/a.js": "export const a = process.env.API_ADDR;\n",
         "src/web/components/b.js": "export const b = 1;\n",
         "src/web/components/c.js": "export const c = 1;\n",
         "src/web/lib/one.js": "export const one = 1;\n",
@@ -267,3 +267,44 @@ def test_each_start_is_tagged_an_entry_point_with_one_trigger(work: Workspace) -
         place = ids[start["at"]]
         assert "entry-point" in place["tags"]
         assert place["attrs"]["trigger"] == start["trigger"]
+
+
+def test_code_that_reads_an_address_calls_from_its_own_part(work: Workspace) -> None:
+    sc = build_scaffold(work, "shop")
+    links = {(r["from"], r["to"]): r for r in sc.relationships}
+    # The variable is read in an inner part: the link starts there, not at its parent.
+    link = links["shop/src/web/components", "shop/src/api"]
+    assert link["kind"] == "calls"
+
+
+def test_roles_cover_every_part_and_follow_the_data(work: Workspace) -> None:
+    sc = build_scaffold(work, "shop")
+    ids = {e["id"]: e for e in sc.entities}
+    roles = sc.report()["roles"]
+    for eid, entity in ids.items():
+        if entity.get("kind") in ("package", "module", "table"):
+            assert eid in roles, eid
+    topic = next(e for e in sc.entities if e.get("attrs", {}).get("topic"))
+    assert roles[topic["id"]] == "role:queue"
+    assert roles["shop/src/postgres/plain"] == "role:storage"
+    assert roles["shop/src/ledger"] == "role:worker"  # it consumes a topic
+    assert roles["shop/src/web/components"] == roles["shop/src/web"]  # inherits
+
+
+def test_gate_lists_changed_roles_and_flows_from_elsewhere(work: Workspace) -> None:
+    from codeatlas.explore.scaffold import compare_to_scaffold
+
+    sc = build_scaffold(work, "shop")
+    report = sc.report()
+    doc = json.loads(json.dumps(sc.fragment()))
+    ids = {e["id"]: e for e in doc["entities"]}
+    ledger = ids["shop/src/ledger"]
+    ledger["tags"] = [t for t in ledger["tags"] if not t.startswith("role:")] + ["role:core"]
+    doc["flows"] = [{"id": "x", "steps": [{"at": "shop/src/helper"}]}]
+    _, unexplained, counts = compare_to_scaffold(doc, report)
+    assert "role of shop/src/ledger changed from role:worker to role:core" in unexplained
+    assert "flow x starts at shop/src/helper, not at a scaffold start" in unexplained
+    assert counts["off_starts"] == 1
+    ledger["notes"] = [{"aspect": "why", "text": "shop/src/ledger: it also serves reports."}]
+    explained, _, _ = compare_to_scaffold(doc, report)
+    assert any(line.startswith("role of shop/src/ledger") for line in explained)
