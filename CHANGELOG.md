@@ -5,6 +5,7 @@ They moved together for 0.2.0. The 0.2.0 tools were never published, so the firs
 
 ## Unreleased
 
+- **Stories keep the order they were written in** (found by the site refresh on 0.5.0). With canonical ids `assemble` sorted stories by id, so a page that leads with the first story led with whichever sorted first. Stories now keep the fragment's order; flows, groups and constraints are still sorted. Test in tests/test_determinism_gaps.py.
 - **A mast of notes stands on the board.** Its pole started at the roof of the part's box, so over a special part drawn lower than its box (an agent, a model, the load generator) it floated in mid-air (seen on a graphics card after 0.5.0). The pole now rises from the board at the back corner. Test in viewer/tests/part-marks.test.ts.
 - **A viewer built on Windows carries the licence notices again.** `viewer/notices.ts` looked for bundled packages by the system's path separator, but Vite names modules with forward slashes on Windows too, so a Windows build wrote a notices file with no packages in it. Both separators count now. The 0.5.0 release files were built on Linux and are not affected.
 
