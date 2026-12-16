@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from datetime import UTC, datetime
 from typing import Any
 
@@ -11,6 +12,7 @@ from ..paths import covers
 from ..schema_export import schema_id
 from ..team import apply as apply_team
 from .archetype import assign_archetypes
+from .canonical import CanonReport, apply_canonical, canonical_order
 from .cite import resolve_quotes
 from .fragments import Clash, merge_fragments
 from .rerun import CarryReport, carry_forward
@@ -113,6 +115,29 @@ def _add_team(doc: dict[str, Any], workspace: Workspace, out: list[str] | None) 
         out += report.lines()
 
 
+def _build_time() -> datetime:
+    """Now, or ``SOURCE_DATE_EPOCH`` when set, so a build can be reproduced byte for byte."""
+    epoch = os.environ.get("SOURCE_DATE_EPOCH", "").strip()
+    if epoch.isdigit():
+        return datetime.fromtimestamp(int(epoch), UTC)
+    return datetime.now(UTC)
+
+
+def _read_previous(workspace: Workspace) -> dict[str, Any] | None:
+    if workspace.previous is None or not workspace.previous.is_file():
+        return None
+    try:
+        loaded = json.loads(workspace.previous.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return loaded if isinstance(loaded, dict) else None
+
+
+def _ids_of(doc: dict[str, Any] | None) -> set[str]:
+    entities = (doc or {}).get("entities", [])
+    return {str(e["id"]) for e in entities if isinstance(e, dict) and e.get("id")}
+
+
 def assemble(
     workspace: Workspace,
     *,
@@ -124,6 +149,8 @@ def assemble(
     team_report: list[str] | None = None,
     keep_ids: bool = False,
     carry_report: CarryReport | None = None,
+    ids: str | None = None,
+    canon_report: CanonReport | None = None,
 ) -> dict[str, Any]:
     """Merge a work folder's fragments into one atlas document.
 
@@ -132,6 +159,11 @@ def assemble(
 
     Each source's CODEOWNERS and ``.codeatlas/team.toml`` are folded in. What they
     said is appended to ``team_report`` when one is given.
+
+    ``ids`` overrules the work folder's id policy. Under ``canonical`` kinds and ids
+    are settled by rule (:mod:`.canonical`) and every section is sorted, so the same
+    fragments always give the same file, whatever order they were written in. Ids an
+    earlier atlas (``previous``) already holds are never renamed.
     """
     files = workspace.fragment_files()
     if not files:
@@ -152,43 +184,44 @@ def assemble(
         if "include" in source:
             source["x-include"] = source.pop("include")
 
+    policy = ids or workspace.ids
+    old_doc = _read_previous(workspace)
+    if policy == "canonical":
+        doc = apply_canonical(doc, ids=True, report=canon_report,
+                              keep=_ids_of(old_doc))  # fmt: skip
+
     doc["$schema"] = SCHEMA_URL
     doc["atlas_version"] = ATLAS_VERSION
     meta = doc.setdefault("meta", {})
     meta.setdefault("title", workspace.title)
-    meta["generated_at"] = (now or datetime.now(UTC)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    meta["generated_at"] = (now or _build_time()).strftime("%Y-%m-%dT%H:%M:%SZ")
     generator = {"name": "codeatlas-skill", "version": __version__, **workspace.generator}
     if model:
         generator["model"] = model
     if profile:
         generator["profile"] = profile
+    generator["x-ids"] = policy
     meta["generator"] = {**generator, **meta.get("generator", {})}
     doc.setdefault("extensions", [{"pack": "core", "version": "0.1"}])
     doc["entities"] = _parents_first(doc.get("entities", []))
     _add_loc(doc, workspace)
     _add_team(doc, workspace, team_report)
-    old_doc: dict[str, Any] | None = None
-    if workspace.previous is not None and workspace.previous.is_file():
-        try:
-            loaded = json.loads(workspace.previous.read_text(encoding="utf-8"))
-            if isinstance(loaded, dict):
-                old_doc = loaded
-        except (OSError, ValueError):
-            old_doc = None
-        if old_doc is not None:
-            doc, report = carry_forward(
-                old_doc, doc, keep_ids=keep_ids, previous=workspace.previous
+    if old_doc is not None:
+        doc, report = carry_forward(
+            old_doc, doc, keep_ids=keep_ids, previous=workspace.previous
+        )
+        if report.proposed_renames and not keep_ids:
+            (workspace.path / "renames.proposed.json").write_text(
+                json.dumps({"rename": report.proposed_renames}, indent=2) + "\n",
+                encoding="utf-8",
             )
-            if report.proposed_renames and not keep_ids:
-                (workspace.path / "renames.proposed.json").write_text(
-                    json.dumps({"rename": report.proposed_renames}, indent=2) + "\n",
-                    encoding="utf-8",
-                )
-            if carry_report is not None:
-                carry_report.kept.update(report.kept)
-                carry_report.proposed_renames.update(report.proposed_renames)
-                carry_report.carried_fields.extend(report.carried_fields)
-                carry_report.dropped.extend(report.dropped)
+        if carry_report is not None:
+            carry_report.kept.update(report.kept)
+            carry_report.proposed_renames.update(report.proposed_renames)
+            carry_report.carried_fields.extend(report.carried_fields)
+            carry_report.dropped.extend(report.dropped)
+    if policy == "canonical":
+        canonical_order(doc, previous=old_doc)
     assign_archetypes(doc, previous=old_doc)
     if default_stylesheet:
         doc["styles"] = default_styles(doc) + doc.get("styles", [])

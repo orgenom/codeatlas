@@ -199,7 +199,8 @@ def test_carry_forward_matches_paths_and_keep_ids_preserves_old_ids(tmp_path: Pa
     )
     assert main(["assemble", str(work)]) == 0
     proposed = json.loads((work / "renames.proposed.json").read_text(encoding="utf-8"))
-    assert proposed == {"rename": {"web/shopping-cart": "web/old-cart"}}
+    # Canonical ids (the default) name the part by its folder first.
+    assert proposed == {"rename": {"web/cart": "web/old-cart"}}
 
     assert main(["assemble", str(work), "--keep-ids"]) == 0
     assembled = json.loads((work / "atlas.json").read_text(encoding="utf-8"))
