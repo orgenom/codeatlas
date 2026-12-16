@@ -24,7 +24,7 @@ It writes `fragments/05-<id>.scaffold.json` from the survey and prints what it m
 
 Your part in this phase:
 
-1. **Name every working region.** Repeat its id in your own fragment with a `name` that says its job in two or three words (`Ordering`, `Storefront`, `Telemetry`), never a folder name, and a one-sentence `summary`. Your value replaces the scaffold's placeholder. Keep the edge regions' names.
+1. **Describe every region, and leave its name alone.** Repeat each region's id in your own fragment with a one-sentence `summary` of its job. Region names are the person's: the scaffold's placeholder (`Zone 3 (around cart)`) stays until they name it with `{{cli}} regions <work> --name <id>=<name>`, and `assemble` writes those names over any a fragment gives. When you finish, list the regions with `{{cli}} regions <work>` in your report and suggest a two- or three-word name for each (`Ordering`, `Storefront`), so the person can pick.
 2. **Write each part's** `summary` and `tech`. Keep the scaffold's `role:*` tag: `check` lists a changed role like a dropped part, and it needs a `why` note that starts with the part's id.
 3. **Add nothing finer.** No inner packages, modules or interfaces beyond the scaffold's: its rule is the granularity two runs share, and flow steps go at its parts and modules. The one addition is an outside service the code calls that no variable names.
 
@@ -87,4 +87,4 @@ Write `10-<source>.entities.json`:
 
 ## Done when
 
-Every folder in the survey's table is accounted for by an entity or by `ignore`, every working region has a name, and no parent has more than 12 children.
+Every folder in the survey's table is accounted for by an entity or by `ignore`, every region has a summary, and no parent has more than 12 children.

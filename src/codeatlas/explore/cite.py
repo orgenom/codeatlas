@@ -104,6 +104,10 @@ def find_lines(
             and not row[len(indent) :][:1].isspace()
             and _norm(row).startswith(needle.split(" ", 1)[0])
         ]  # fmt: skip
+    if len(hits) > 1 and (needle[-1:].isalnum() or needle[-1:] == "_"):
+        # ``container_name: frontend`` is the word, not the start of ``frontend-proxy``.
+        whole = [h for h in hits if not re.match(r"[\w-]", flat.text[h + len(needle):][:1])]
+        hits = whole or hits
     if not hits:
         where = " after the `after` phrase" if after else ""
         raise CiteError(f"not found{where}: {find!r}")
