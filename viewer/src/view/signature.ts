@@ -61,6 +61,12 @@ function extra(e: Record<string, unknown>): string {
     .join(";");
 }
 
+/** A mark as a stable string: kind, colour, size, where it sits, its form, turn and swing, and how near it shows. */
+function mark(m: Frame["marks"][number]): string {
+  const on = "node" in m.on ? `${m.on.node}@${vec(m.on.offset)}` : `${m.on.edge}~${round(m.on.t)},${round(m.on.lift)},${round(m.on.side ?? 0)}${m.on.travel ? `>${m.on.travel.reversed ? "-" : "+"}${round(m.on.travel.speed)}` : ""}`;
+  return `${m.kind}|${m.color}|${vec(m.size)}|${on}|${m.form ?? "box"}|${m.turn ? vec(m.turn) : ""}|${m.swing ?? ""}|${round(m.reach)}|${m.glass ? 1 : 0}`;
+}
+
 export interface SignatureParts {
   /** The whole fingerprint. */
   all: string;
@@ -98,6 +104,9 @@ export function frameSignature(frame: Pick<Frame, "nodes" | "enclosures" | "edge
     all.add(`l|${look}|${edge.path ? edge.path.map(vec).join("/") : "-"}`);
   }
   for (const e of frame.extras) all.add(`x|${extra(e as unknown as Record<string, unknown>)}`);
+  // Marks by where they sit and what they look like, not only how many: moving notes off a part's front, a
+  // lever to its foot or lamps onto the board behind it changes no count (view/partMarks.ts).
+  for (const m of frame.marks) all.add(`k|${mark(m)}`);
   all.add(`m|${frame.marks.length}|s|${frame.starts.map((s) => `${s.id}${s.primary ? "+" : ""}`).join(",")}`);
   return {
     all: all.hex(),
