@@ -5,6 +5,8 @@ They moved together for 0.2.0. The 0.2.0 tools were never published, so the firs
 
 ## Unreleased
 
+- **Five or more designs for every piece, on both layouts** (round 22 follow-up). Each of the seven special parts (agent, model, chat bot, queue, gateway, plugin, auth) gains five designs drawn in each layout's own materials (a six-legged walker, a drone, a brain under glass, a speech bubble, capsules in a tube, a portcullis, a jigsaw piece, a padlock and more; `viewer/src/shapes/heroStyles.ts`), and each of the twelve parts a family draws as from afar (circuit chip, memory, header, jack, standee, bus bar; factory machine, racks, gatehouse, truck, worker, utility main) gains five or six (database drums, a bare die, a USB socket, a cloud, a map pin, a ribbon cable; silos, a press, a boom gate, a container ship, a forklift driver, a cable ladder and more; `viewer/src/shapes/familyStyles.ts`). Every design is a choice on a tuner row (`heroes` and `families` knobs); today's look stays the default. A design fills the part's own room, so picking one never moves the layout, and family designs show only from afar. A queue named by its facts and a model now draw their design on both layouts. Tests in viewer/tests/hero-styles.test.ts and family-styles.test.ts.
+
 ## 0.4.1, 2026-12-16
 
 Tools 0.4.1; atlas format stays 0.2.0. A fix pass on 0.4.0, and runs of the same code that give the same atlas.
