@@ -896,3 +896,23 @@ export class InstanceStore {
 }
 
 export { IDENTITY };
+
+/**
+ * Parts built for a shape `bounds` big, scaled evenly to stand inside `size` and set down on its floor. Used for a
+ * part's family stand-in from afar (view/families.ts), which must take no more room than the part it stands in for.
+ * Parts that turn to face the camera keep their own size.
+ */
+export function fitParts(parts: Parts, bounds: readonly number[], size: readonly number[]): Parts {
+  if (parts.turn) return parts;
+  const ratio = Math.min(size[0]! / Math.max(1e-6, bounds[0]!), size[1]! / Math.max(1e-6, bounds[1]!), size[2]! / Math.max(1e-6, bounds[2]!));
+  const s = Number.isFinite(ratio) && ratio > 0 ? Math.min(1, ratio) : 1;
+  const drop = -size[1]! / 2 + (bounds[1]! * s) / 2;
+  const fit = new THREE.Matrix4().makeTranslation(0, drop, 0).multiply(new THREE.Matrix4().makeScale(s, s, s));
+  const local = new Float32Array(parts.local.length);
+  const m = new THREE.Matrix4();
+  for (let i = 0; i < parts.count; i++) {
+    m.fromArray(parts.local, i * 16).premultiply(fit);
+    m.toArray(local, i * 16);
+  }
+  return { ...parts, local };
+}

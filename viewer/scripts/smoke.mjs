@@ -667,7 +667,7 @@ try {
   await settle(300);
   const roles = await page.locator(".tray .role").count();
   check("the role tray offers the role lenses", roles >= 13, String(roles));
-  await page.locator(".tray .role", { hasText: "UI or product designer" }).click();
+  await page.locator(".tray .role", { hasText: "Design and assets" }).click();
   await settle(700);
   const role = await page.evaluate(() => {
     const s = window.codeatlas.debug().store.state;

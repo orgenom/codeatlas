@@ -26,6 +26,7 @@ import { LANDMARK } from "../view/landmarks";
 import { REVEAL } from "../view/reveal";
 import { HERO_PICKED, HERO_TODAY } from "../view/concepts";
 import { CUE_PICKED, CUE_TODAY } from "../view/cues";
+import { FAMILY_PICKED, FAMILY_TODAY } from "../view/families";
 
 export type Value = string | number | boolean | null;
 export type Kind = "enum" | "boolean" | "number" | "range";
@@ -186,6 +187,8 @@ export const KNOB_SETS: KnobSet[] = [
       flag("bandGuard", "Keep board proportions readable", "When the default layout would draw a thin strip or tall tower, step through candidate shapes until the board sits in band."),
       amount("bandMin", "Narrowest board ratio", "Minimum width-over-depth ratio before Fit would turn the map sideways.", 0.5, 1.2, 0.05),
       amount("bandMax", "Widest board ratio", "Maximum width-over-depth ratio before the band guard tries squarer layouts.", 1.6, 3.2, 0.1),
+      flag("sides", "Outside services on the right", "An area or board that holds an outside service stands in the last column, where calls leave the map; one that holds people or entry points stands in the first."),
+      pick("hints", "An atlas's own arrangement", "How a ring, grid or layers the atlas asked for itself is placed. By flow: as before round 22. New placers: a ring as a packed block, a grid as a grid, layers as bands.", "flow:By flow", "placers:New placers"),
       flag("blockAtRoots", "Pack cyclic roots as blocks", "Allow the block archetype at repository roots instead of keeping top-level regions left to right."),
     ],
   },
@@ -208,6 +211,7 @@ export const KNOB_SETS: KnobSet[] = [
       amount("size", "Cost of a big chassis", "How much the chassis's size counts against cable length.", 0, 8, 0.25),
       amount("shape", "Cost of an odd shape", "How much missing the aimed-for chassis shape counts.", 0, 3, 0.1),
       amount("aspect", "Chassis shape", "Width-over-depth target for the chassis holding multiple boards, independent of each board's own aspect.", 0.7, 2.0, 0.1),
+      amount("side", "Pull to its side", "How strongly a board holding outside services is pulled to the right edge of the chassis, and one holding people or entry points to the left. Needs Outside services on the right.", 0, 6, 0.25),
       amount("sticky", "Order stickiness margin", "Fraction by which a new board order must beat the listed atlas order before boards swap places.", 0, 0.25, 0.05),
     ],
   },
@@ -597,6 +601,24 @@ export const KNOB_SETS: KnobSet[] = [
       flag("linkKinds", "Link treatments", "Give call, event, store, and auth links distinct accents and dash patterns."),
       flag("subtypes", "Subtype accents", "Show IC package families, datastore subtypes, and interface protocols."),
       pick("agentStyle", "Agent silhouette", "Silhouette style for AI agent parts: BEAM robot, visor pedestal, or dual-core tower.", "beam:BEAM bot", "visor:Visor head", "tower:Dual-core tower"),
+    ],
+  },
+  {
+    name: "families",
+    label: "Shape families at Fit",
+    about: "At Fit every part draws as one of six families (code, store, way in, outside service, person, shared rail); what each part is for shows once you zoom in.",
+    file: "viewer/src/view/families.ts",
+    constName: "FAMILY_PICKED",
+    layouts: ["circuit", "factory"],
+    apply: "build",
+    probe: "frame",
+    picked: copy(FAMILY_PICKED),
+    today: copy(FAMILY_TODAY),
+    rows: [
+      flag("twoLevel", "Six families from afar", "From afar every part draws as its family's plain part; up close it draws as what it is for. Off: every part as itself at every distance."),
+      amount("zoomIn", "Zoom past Fit", "How many times nearer than Fit the camera must be before parts show what they are for.", 1, 4, 0.1),
+      amount("nearPx", "Part size on screen (px)", "How big a part must be on screen, in pixels, before it shows what it is for.", 12, 120, 4),
+      flag("patternsNear", "Link kinds only up close", "At Fit links are plain copper or belts; reads, writes and notifies show their patterns once you zoom past Fit. Off: patterns at every distance."),
     ],
   },
   {

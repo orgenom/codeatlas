@@ -7,7 +7,7 @@ The sdist carries ``viewer/dist`` too, so a wheel built from the sdist (what
 ``uv build`` does) gets it as well. Without a build, both are made anyway and
 the viewer is found in a source checkout instead. Editable installs skip it.
 
-The development pages (the tuner and the shape gallery, ``DEV_PAGES``) and the
+The development pages (the shape gallery, ``DEV_PAGES``) and the
 scripts only they load are left out: they are for working on the viewer from a
 source checkout, not for a user's install.
 """
@@ -20,8 +20,8 @@ from typing import Any
 from hatchling.builders.hooks.plugin.interface import BuildHookInterface
 
 #: Pages of the built viewer that stay in the source checkout. Vite names each page's own
-#: script and stylesheet after it (``assets/tuner-<hash>.js``), so those are left out too.
-DEV_PAGES = ("tuner", "gallery")
+#: script and stylesheet after it (``assets/gallery-<hash>.js``), so those are left out too.
+DEV_PAGES = ("gallery",)
 
 
 def shipped(dist: Path) -> list[Path]:

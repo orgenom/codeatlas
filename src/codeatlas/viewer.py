@@ -66,7 +66,7 @@ class ViewOptions:
     #: More names the page may be reached by (``--allow-host``), such as a forwarded port's.
     #: 127.0.0.1 and localhost are always allowed.
     allowed_hosts: list[str] = field(default_factory=list)
-    #: A page of the built viewer to open instead of the map (``--page``): ``tuner`` or ``gallery``.
+    #: A page of the built viewer to open instead of the map (``--page``), such as ``gallery``.
     page: str = ""
 
 
@@ -529,7 +529,7 @@ def serve(options: ViewOptions) -> int:
             app.hub.stop()
         server.server_close()
         raise SystemExit(
-            f"Page '{page}' is not in {app.viewer_dir}. Development pages (tuner, gallery) "
+            f"Page '{page}' is not in {app.viewer_dir}. Development pages (gallery) "
             "are left out of the release wheel; run from a source checkout with "
             "`cd viewer && npm run build`."
         )

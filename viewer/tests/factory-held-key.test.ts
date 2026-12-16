@@ -19,7 +19,8 @@ describe("the factory's held plan", () => {
     const before = footprints(world, factorySkin.entity!);
     expect(before?.size).toBeGreaterThan(0);
     expect(footprints(world, factorySkin.entity!)).toBe(before);
-    SMALL.aspect = SMALL_DEFAULT.aspect * 2;
+    // Not `aspect`: the band guard would bring a doubled aspect back into band and the same plan.
+    SMALL.aisle = SMALL_DEFAULT.aisle * 2;
     const after = footprints(world, factorySkin.entity!);
     expect(after).not.toBe(before);
     const moved = [...after!].some(([id, [w, d]]) => Math.abs(w - before!.get(id)![0]) + Math.abs(d - before!.get(id)![1]) > 1e-6);

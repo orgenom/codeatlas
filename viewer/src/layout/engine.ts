@@ -16,6 +16,11 @@ import {
 export interface EngineOptions {
   mode: "space" | "ground";
   arrangements: Record<string, Arrangement>;
+  /**
+   * Arrangements for names an atlas gave as its own hint (`layout.arrangement`), where they should be placed
+   * differently from the computed archetype of the same name. Missing: `arrangements` serves both.
+   */
+  hinted?: Record<string, Arrangement>;
   /** Used when a container names no arrangement, or one this strategy lacks. */
   fallback: string;
   /** How the root entities sit relative to each other. */
@@ -43,9 +48,12 @@ export function runLayout(input: LayoutInput, options: EngineOptions): Placement
     name: string | null,
     children: Measured[],
     rows?: number,
+    hinted = false,
   ): Vec3[] => {
     const arrangement =
-      options.arrangements[name ?? options.fallback] ?? options.arrangements[options.fallback]!;
+      (hinted && name ? options.hinted?.[name] : undefined) ??
+      options.arrangements[name ?? options.fallback] ??
+      options.arrangements[options.fallback]!;
     const items: Item[] = children.map((c) => ({
       id: c.node.id,
       size: c.size,
@@ -53,6 +61,7 @@ export function runLayout(input: LayoutInput, options: EngineOptions): Placement
       mount: c.node.mount,
       name: c.node.name,
       band: c.node.band,
+      side: c.node.side,
     }));
     const locals = arrangement(items, {
       links: input.affinities.get(containerId) ?? [],
@@ -88,7 +97,7 @@ export function runLayout(input: LayoutInput, options: EngineOptions): Placement
       return { node, size: node.size, children: [], locals: [] };
     }
     const children = node.children.map(measure);
-    const locals = arrange(node.id, node.arrangement, children, node.rows);
+    const locals = arrange(node.id, node.arrangement, children, node.rows, node.hinted);
     const [min, max] = bounds(children.map((c, i) => ({ center: locals[i]!, size: c.size })));
     const pad = node.padding;
     // A symmetric box around the origin keeps the centre stable when children are pinned.

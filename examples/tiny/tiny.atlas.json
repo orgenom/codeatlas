@@ -222,7 +222,8 @@
         "python"
       ],
       "tags": [
-        "tooling"
+        "tooling",
+        "role:tools"
       ],
       "notes": [
         {
@@ -255,7 +256,13 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ]
+      ],
+      "x-prov": {
+        "tags.role": {
+          "tier": "propose",
+          "source": "keyword:tools"
+        }
+      }
     },
     {
       "id": "todo/server/http",
@@ -298,7 +305,16 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ]
+      ],
+      "attrs": {
+        "trigger": "request"
+      },
+      "x-prov": {
+        "attrs.trigger": {
+          "tier": "propose",
+          "source": "rule:trigger:request"
+        }
+      }
     },
     {
       "id": "todo/server/api",
@@ -725,7 +741,16 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ]
+      ],
+      "tags": [
+        "role:notify"
+      ],
+      "x-prov": {
+        "tags.role": {
+          "tier": "propose",
+          "source": "keyword:mailer"
+        }
+      }
     },
     {
       "id": "todo/server/audit",
@@ -825,7 +850,8 @@
         "loc": 18
       },
       "tags": [
-        "tooling"
+        "tooling",
+        "role:tooling"
       ],
       "notes": [
         {
@@ -865,7 +891,13 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ]
+      ],
+      "x-prov": {
+        "tags.role": {
+          "tier": "propose",
+          "source": "place:tooling"
+        }
+      }
     },
     {
       "id": "todo/server/contract",
@@ -892,10 +924,12 @@
         }
       ],
       "tags": [
-        "entry-point"
+        "entry-point",
+        "role:schema"
       ],
       "attrs": {
-        "format": "openapi-3.1"
+        "format": "openapi-3.1",
+        "trigger": "request"
       },
       "layout": {
         "order": 7
@@ -906,7 +940,17 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ]
+      ],
+      "x-prov": {
+        "attrs.trigger": {
+          "tier": "propose",
+          "source": "rule:trigger:request"
+        },
+        "tags.role": {
+          "tier": "propose",
+          "source": "keyword:contract"
+        }
+      }
     },
     {
       "id": "todo/db",
@@ -955,6 +999,27 @@
           "share": 1.0,
           "origin": "codeowners"
         }
+      ],
+      "attrs": {
+        "engine": "sqlite",
+        "family": "relational"
+      },
+      "x-prov": {
+        "attrs.engine": {
+          "tier": "propose",
+          "source": "rule:store-token"
+        },
+        "attrs.family": {
+          "tier": "propose",
+          "source": "rule:engine-family"
+        },
+        "tags.role": {
+          "tier": "propose",
+          "source": "kind:datastore"
+        }
+      },
+      "tags": [
+        "role:storage"
       ]
     },
     {
@@ -996,6 +1061,15 @@
       "visual": {
         "params": {
           "ring": true
+        }
+      },
+      "tags": [
+        "role:notify"
+      ],
+      "x-prov": {
+        "tags.role": {
+          "tier": "propose",
+          "source": "keyword:mail"
         }
       }
     },
@@ -1081,7 +1155,8 @@
         "python"
       ],
       "tags": [
-        "tooling"
+        "tooling",
+        "role:tests"
       ],
       "notes": [
         {
@@ -1110,7 +1185,13 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ]
+      ],
+      "x-prov": {
+        "tags.role": {
+          "tier": "propose",
+          "source": "keyword:tests"
+        }
+      }
     },
     {
       "id": "todo/server/tests/service",
@@ -1152,7 +1233,16 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ]
+      ],
+      "tags": [
+        "role:tests"
+      ],
+      "x-prov": {
+        "tags.role": {
+          "tier": "propose",
+          "source": "place:tests"
+        }
+      }
     },
     {
       "id": "todo/server/icons",

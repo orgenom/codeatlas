@@ -9,13 +9,13 @@
 // building reveals its machines where the model showed them.
 import type { World } from "../atlas/world";
 import { CHASSIS } from "../circuit/chassis";
-import { layoutSmall } from "../circuit/footprint";
+import { guardBand, layoutSmall } from "../circuit/footprint";
 import { SMALL } from "../circuit/small";
 import { runLayout } from "../layout/engine";
 import { type Dress, type Footprints, heldPlans, measureOpen, themeId } from "../layout/held";
 import { line } from "../layout/line";
 import { row } from "../layout/arrangements";
-import type { LayoutInput, Placement } from "../layout/types";
+import { setChosenAspect, type LayoutInput, type Placement } from "../layout/types";
 import { railRule } from "../view/rails";
 import { FACTORY, factoryKey } from "./knobs";
 
@@ -40,13 +40,24 @@ export function layoutFactory(input: LayoutInput): Placement {
 export type { Footprints } from "../layout/held";
 
 const held = heldPlans();
+const aspects = new WeakMap<World, { key: string; aspect: number }>();
 
 /** Each container's outline when everything is open. Null unless the plan is held, and while it is being worked out. */
 export function footprints(world: World, dress: Dress): Footprints | null {
   if (FACTORY.plan === "line") return null;
   // The flow plan lays boards out with the circuit's small-map placer, and miniatures wear the active theme's colours.
   const key = `${world.entities.size}|${world.revision}|${railRule()}|${themeId(world.theme)}|${factoryKey()}|${JSON.stringify(SMALL)}|${JSON.stringify(CHASSIS)}`;
-  return held.footprints(world, key, () => measureOpen(world, layoutFactory, dress));
+  // The flow plan is guarded like the circuit: a hall that comes out a thin strip is laid out again squarer.
+  const flowPlan = FACTORY.plan === "flow";
+  const cached = aspects.get(world);
+  if (flowPlan && cached?.key === key) setChosenAspect(world, cached.aspect);
+  return held.footprints(world, key, () => {
+    if (!flowPlan) return measureOpen(world, layoutFactory, dress);
+    const { plan, aspect } = guardBand(world, (at) => measureOpen(world, (inp) => layoutSmall(inp, PLAN.cellGap, at), dress));
+    aspects.set(world, { key, aspect });
+    setChosenAspect(world, aspect);
+    return plan;
+  });
 }
 
 /** What stands inside a container when everything is open, relative to its centre. Empty until `footprints` ran. */

@@ -54,6 +54,8 @@ export function layoutSmall(input: LayoutInput, gap = SMALL.gap, aspect?: number
       strip: STRIP,
       row,
     },
+    // An atlas's own ring, grid or layers hint is placed as before round 22 unless `SMALL.hints` asks for the new placers.
+    hinted: SMALL.hints === "flow" ? { grid: pcb, free: pcb, ring: pcb, layers: row } : undefined,
     fallback: "pcb",
     rootArrangement: "pcb",
     gap,
@@ -86,25 +88,35 @@ export function footprints(world: World, dress: Dress): Footprints | null {
   if (cachedAspect && cachedAspect.key === key) setChosenAspect(world, cachedAspect.aspect);
   return held.footprints(world, key, () => {
     if (planOf(treeOf(world))) return null;
-    const pinnedAspect = world.docs[0]?.atlas.layout?.aspect;
-    const baseAspect = pinnedAspect ?? SMALL.aspect;
-    let best = baseAspect;
-    let plan = measureOpen(world, (inp) => layoutSmall(inp, SMALL.gap, baseAspect), dress);
-    const inBand = (r: number) => r >= SMALL.bandMin && r <= SMALL.bandMax;
-    if (pinnedAspect == null && SMALL.bandGuard && !inBand(ratioOf(plan.outline))) {
-      for (const candidate of BAND_CANDIDATES) {
-        const tried = measureOpen(world, (inp) => layoutSmall(inp, SMALL.gap, candidate), dress);
-        if (inBand(ratioOf(tried.outline))) {
-          best = candidate;
-          plan = tried;
-          break;
-        }
-      }
-    }
+    const { plan, aspect: best } = guardBand(world, (aspect) => measureOpen(world, (inp) => layoutSmall(inp, SMALL.gap, aspect), dress));
     aspectCache.set(world, { key, aspect: best });
     setChosenAspect(world, best);
     return plan;
   });
+}
+
+/**
+ * Lay a small map out open at the aspect the atlas pins, or else at `SMALL.aspect`, and when its outline comes out
+ * a thin strip or a tall tower (outside `SMALL.bandMin`..`SMALL.bandMax`) try `BAND_CANDIDATES` in turn and keep
+ * the first that is in band. The circuit and the factory's flow plan both use it.
+ */
+export function guardBand<P extends { outline: readonly [number, number] }>(world: World, measure: (aspect: number) => P): { plan: P; aspect: number } {
+  const pinnedAspect = world.docs[0]?.atlas.layout?.aspect;
+  const baseAspect = pinnedAspect ?? SMALL.aspect;
+  let best = baseAspect;
+  let plan = measure(baseAspect);
+  const inBand = (r: number) => r >= SMALL.bandMin && r <= SMALL.bandMax;
+  if (pinnedAspect == null && SMALL.bandGuard && !inBand(ratioOf(plan.outline))) {
+    for (const candidate of BAND_CANDIDATES) {
+      const tried = measure(candidate);
+      if (inBand(ratioOf(tried.outline))) {
+        best = candidate;
+        plan = tried;
+        break;
+      }
+    }
+  }
+  return { plan, aspect: best };
 }
 
 /** The aspect chosen by the band guard for this world, or SMALL.aspect when unguarded/default. */

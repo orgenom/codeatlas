@@ -690,3 +690,22 @@ def test_broken_contract_files_are_skipped_not_fatal(tmp_path: Path) -> None:
     assert {"openapi", "asyncapi", "protobuf"} <= _packs(result)
     assert not _units(result, "openapi-document") and not _generated(result)
     assert not result["dependencies"] and not result["literals"]
+
+
+def test_a_script_that_cds_into_a_variable_folder_marks_no_stub_folder(tmp_path: Path) -> None:
+    """``cd src/"$1"`` then ``protoc --ts_proto_out=./protos``: the stubs go under each
+    service the script is called for, not into ``protos`` beside the script."""
+    result = _survey(tmp_path, {
+        "pb/demo.proto": 'syntax = "proto3";\npackage demo;\nservice Cart { rpc Get (A) returns (A); }\nmessage A {}\n',
+        "gen-proto.sh": (
+            "#!/bin/sh\nbase_dir=$(pwd)\n"
+            "gen_ts() {\n  cd \"$base_dir\"/src/\"$1\" || return\n"
+            "  protoc -I ./pb --ts_proto_out=./protos demo.proto\n  cd \"$base_dir\" || return\n}\n"
+            "gen_ts frontend\n"
+        ),
+        "tools/gen.sh": "cd ../web\nprotoc -I ../pb --ts_proto_out=./stubs demo.proto\n",
+        "web/main.ts": "export const a = 1;\n",
+    })  # fmt: skip
+    stubs = _generated(result)
+    assert "protos" not in stubs
+    assert "web/stubs" in stubs and stubs["web/stubs"]["detail"]["absent"] is True

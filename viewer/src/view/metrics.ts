@@ -4,88 +4,10 @@ import type { World } from "../atlas/world";
 import { FIT, NO_COVERS, fitDirection, frameBox, type V3 } from "../scene/framing";
 import { judgePrint } from "../scene/legible";
 import { compose, type Frame } from "./compose";
+import { partPx, showsVariant } from "./families";
 import { FIRST, headerLine } from "./firstView";
 import { initialState } from "./state";
 import { defaultOpen } from "./visible";
-
-export type ShapeFamily = "logic" | "store" | "gate" | "external" | "person" | "shared" | "container";
-
-export const BASE_FAMILY: Record<string, ShapeFamily> = {
-  // Circuit & core parts
-  chip: "logic",
-  module: "logic",
-  package: "logic",
-  rom: "logic",
-  smd: "logic",
-  crystal: "logic",
-  block: "logic",
-  tablet: "logic",
-  pebble: "logic",
-  hub: "logic",
-  memory: "store",
-  drum: "store",
-  shelf: "store",
-  header: "gate",
-  led: "gate",
-  gate: "gate",
-  beacon: "gate",
-  jack: "external",
-  orb: "external",
-  standee: "person",
-  figure: "person",
-  rail: "shared",
-  // Factory twins
-  machine: "logic",
-  cabinet: "logic",
-  clock: "logic",
-  crate: "logic",
-  bin: "logic",
-  notices: "logic",
-  arm: "logic",
-  sorter: "logic",
-  shed: "container",
-  tanks: "store",
-  racks: "store",
-  totes: "store",
-  dock: "gate",
-  gatehouse: "gate",
-  truck: "external",
-  container: "external",
-  worker: "person",
-  main: "shared",
-  // Containers / enclosures
-  board: "container",
-  zone: "container",
-  chassis: "container",
-  yard: "container",
-  building: "container",
-  bay: "container",
-  backplane: "container",
-  card: "container",
-};
-
-const HERO_BASE: Record<string, ShapeFamily> = {
-  agent: "logic",
-  model: "external",
-  bot: "gate",
-  queue: "store",
-  gateway: "gate",
-  plugin: "logic",
-  auth: "logic",
-  // Legacy / round-21 role shapes fold onto logic except trigger (gate) & storage (store)
-  trigger: "gate",
-  storage: "store",
-};
-
-/** Resolve any drawn shape (including role-* and frole-*) onto its far-view base family. */
-export function familyOf(shape: string): ShapeFamily {
-  if (BASE_FAMILY[shape]) return BASE_FAMILY[shape]!;
-  if (shape.startsWith("role-") || shape.startsWith("frole-")) {
-    const key = shape.replace(/^(?:role|frole)-/, "");
-    return HERO_BASE[key] ?? "logic";
-  }
-  return "logic";
-}
 
 function segmentsIntersect2D(
   ax: number,
@@ -120,7 +42,11 @@ export interface ComprehensionReport {
   crossingsPerLink: number;
   medianBends: number;
   p90Bends: number;
-  farFamilies: Set<ShapeFamily>;
+  /**
+   * M13: the shapes drawn at Fit, by name, counting parts at least 8 px on screen there. Every variant, role part
+   * and hero that is not stood in for by its family (view/families.ts) adds one, so this can exceed six.
+   */
+  fitShapes: Map<string, number>;
   distinctDistrictHues: number;
   hasTitle: boolean;
   labelNoiseCount: number;
@@ -237,11 +163,6 @@ export function evaluateComprehension(
   if (!Number.isFinite(minX)) [minX, minY, minZ, maxX, maxY, maxZ] = [-1, -1, -1, 1, 1, 1];
   const aspect = +((maxX - minX) / Math.max(1e-4, maxZ - minZ)).toFixed(3);
 
-  const farFamilies = new Set<ShapeFamily>();
-  for (const node of frame.nodes) {
-    const fam = familyOf(node.look.shape);
-    if (fam !== "container") farFamilies.add(fam);
-  }
 
   const NEUTRAL_DISTRICT_TONES = new Set(["#6a7386", "#5d6676", "#1d2026", "#4a4f5a", "#2b4a58", "#4f7b8a"]);
   const distinctDistrictHues = new Set(
@@ -325,6 +246,16 @@ export function evaluateComprehension(
   const fitDir = fitDirection(FIT, frame.viewFrom, lo, hi);
   const fitCam = frameBox({ lo, hi, direction: fitDir, fov: 42, width: vw, height: vh, covers: NO_COVERS, margin: FIT.margin });
   const project = makeProjector(fitCam.position, fitCam.target, 42, vw, vh);
+
+  // M13 what is drawn at Fit: each part as the scene would draw it from the Fit camera (scene/SceneView.ts `variantShows`).
+  const fitShapes = new Map<string, number>();
+  for (const node of frame.nodes) {
+    const d = Math.hypot(node.center[0] - fitCam.position[0], node.center[1] - fitCam.position[1], node.center[2] - fitCam.position[2]);
+    const px = partPx(node.size, d, 42, vh);
+    if (px < 8) continue;
+    const shape = node.far && !showsVariant(d, d, px) ? node.far.shape : node.look.shape;
+    fitShapes.set(shape, (fitShapes.get(shape) ?? 0) + 1);
+  }
   let labelNoiseCount = 0;
   for (const r of regions) {
     const at: [number, number, number] = [r.center[0], r.center[1] - r.size[1] / 2 + 0.05, r.center[2] - r.size[2] / 2 + 0.2];
@@ -350,7 +281,7 @@ export function evaluateComprehension(
     crossingsPerLink: totalDirected ? crossings / totalDirected : 0,
     medianBends: bends.length ? bends[Math.floor(bends.length / 2)]! : 0,
     p90Bends: bends.length ? bends[Math.floor(bends.length * 0.9)]! : 0,
-    farFamilies,
+    fitShapes,
     distinctDistrictHues,
     hasTitle: header.title.length > 0,
     labelNoiseCount,
