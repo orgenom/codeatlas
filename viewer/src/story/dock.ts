@@ -559,6 +559,9 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
       return;
     }
     if (!playing) {
+      // The ride stopped on the chapter's last stop (at once, for a one-stop chapter picked while paused): Play holds
+      // it as it would have and goes on from there, rather than past a chapter that was never read.
+      paused = { ...riding, cursor };
       riding = null;
       return;
     }
