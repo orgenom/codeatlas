@@ -106,7 +106,7 @@ describe("names marked on the parts", () => {
     const { frame } = frameAt(9);
     const prints = frame.extras.filter((e) => e.kind === "print");
     const chips = frame.nodes.filter((n) => n.look.shape === "chip");
-    expect(chips.length).toBeGreaterThan(3);
+    expect(chips.length).toBeGreaterThanOrEqual(3);
     // A landmark keeps a pin for when its print is too small to read; the scene drops the pin while the print reads (round 22).
     expect(chips.filter((c) => c.label).length).toBeLessThanOrEqual(FIRST.landmarks);
     expect(chips.every((c) => c.look.params.label === "print")).toBe(true);

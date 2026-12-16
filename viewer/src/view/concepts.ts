@@ -26,8 +26,15 @@ export const HERO_SUGGESTED = {
   linkKinds: true,
   /** Show store engines, interface protocols, chip balance, and factory machine family subtypes. */
   subtypes: true,
-  /** Hero design option for AI agent robots (A: BEAM legs, B: visor dome, C: dual-rack tower). */
-  agentStyle: "beam" as "beam" | "visor" | "tower",
+  /** Hero design for AI agents: BEAM legs, visor dome, dual-rack tower, or one of the further designs in shapes/heroStyles.ts. */
+  agentStyle: "beam" as "beam" | "visor" | "tower" | "spider" | "drone" | "sentinel" | "arm" | "rover",
+  /** Design for a model: today's jar or a further design (shapes/heroStyles.ts). */
+  modelStyle: "today" as "today" | "brain" | "monolith" | "tensor" | "reactor" | "crystal",
+  botStyle: "today" as "today" | "speech" | "dish" | "terminal" | "antenna" | "puck",
+  queueStyle: "today" as "today" | "tube" | "conveyor" | "stack" | "ring" | "hopper",
+  gatewayStyle: "today" as "today" | "arch" | "turnstile" | "portcullis" | "valve" | "router",
+  pluginStyle: "today" as "today" | "puzzle" | "socket" | "dock" | "brick" | "stick",
+  authStyle: "today" as "today" | "padlock" | "vault" | "keycard" | "shield" | "print",
 };
 export type HeroKnobs = typeof HERO_SUGGESTED;
 
@@ -37,6 +44,12 @@ export const HERO_TODAY: HeroKnobs = {
   linkKinds: false,
   subtypes: false,
   agentStyle: "beam",
+  modelStyle: "today",
+  botStyle: "today",
+  queueStyle: "today",
+  gatewayStyle: "today",
+  pluginStyle: "today",
+  authStyle: "today",
 };
 
 export const HERO_PICKED: HeroKnobs = { ...HERO_SUGGESTED, mode: "all", max: 10 };
@@ -197,17 +210,36 @@ const MODEL_TECH = new Set([
 ]);
 const BOT_TECH = new Set(["discord.py", "discord", "nextcord", "py-cord", "slack-bolt", "slack_sdk", "telegraf", "twitchio"]);
 const QUEUE_TECH = new Set(["kafka", "sarama", "rabbitmq", "amqp", "nats", "pulsar", "bullmq"]);
-const GATEWAY_TECH = new Set(["envoy", "nginx", "traefik", "haproxy", "caddy", "kong"]);
+/** Proxies whose only job is to stand in front of other services. */
+const GATEWAY_TECH = new Set(["envoy", "traefik", "haproxy", "kong", "istio", "linkerd", "apisix", "tyk"]);
+/** Web servers: as often a static file server (docs, images) as a gateway, so they count only with a word that says gateway. */
+const WEB_SERVER_TECH = new Set(["nginx", "caddy", "apache", "httpd"]);
+const GATEWAY_WORDS = new Set(["gateway", "proxy", "ingress", "edge", "router", "lb", "loadbalancer", "front", "door"]);
 const PLUGIN_TECH = new Set(["gdextension"]);
 const AUTH_TECH = new Set(["oauth", "oauth2", "jwt", "keycloak", "auth0", "oidc", "identityserver"]);
 
+/** Kinds that are never a hero: data inside a store, code symbols, files and the containers that hold whole systems. */
+const NEVER_HERO = new Set(["table", "symbol", "artifact", "file", "repository", "system", "cluster", "actor"]);
+/** A queue hero is the broker itself, not the code that talks to it. */
+const QUEUE_KINDS = new Set(["datastore", "broker", "external_service"]);
+
+const wordsOf = (entity: EntityNode): Set<string> =>
+  new Set(`${entity.id.split("/").pop() ?? ""} ${entity.raw.name ?? ""}`.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean));
+
+/**
+ * The hero an entity may draw as, from its own facts only: a role tag (as a person or `codeatlas enrich` set it)
+ * or a technology that means one thing. A web server alone (nginx serving a docs site or images) is not a gateway,
+ * a module that publishes to Kafka is not the queue, and tables, symbols and files are never heroes.
+ */
 export function heroConcept(entity: EntityNode, _world?: World): HeroConcept | null {
+  const kind = entity.raw.kind;
+  if (NEVER_HERO.has(kind)) return null;
   const tags = entity.raw.tags ?? [];
   for (const tag of tags) {
     if (tag === "role:agent") return "agent";
     if (tag === "role:model") return "model";
     if (tag === "role:bot") return "bot";
-    if (tag === "role:queue") return "queue";
+    if (tag === "role:queue" && QUEUE_KINDS.has(kind)) return "queue";
     if (tag === "role:gateway") return "gateway";
     if (tag === "role:plugin") return "plugin";
     if (tag === "role:auth") return "auth";
@@ -217,8 +249,9 @@ export function heroConcept(entity: EntityNode, _world?: World): HeroConcept | n
   if (has(AGENT_TECH)) return "agent";
   if (has(MODEL_TECH)) return "model";
   if (has(BOT_TECH)) return "bot";
-  if (entity.raw.kind === "datastore" && has(QUEUE_TECH)) return "queue";
+  if (QUEUE_KINDS.has(kind) && has(QUEUE_TECH)) return "queue";
   if (has(GATEWAY_TECH)) return "gateway";
+  if (has(WEB_SERVER_TECH) && [...wordsOf(entity)].some((w) => GATEWAY_WORDS.has(w))) return "gateway";
   if (has(PLUGIN_TECH)) return "plugin";
   if (has(AUTH_TECH)) return "auth";
   return null;

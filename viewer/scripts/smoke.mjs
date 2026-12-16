@@ -167,7 +167,8 @@ try {
     d.play();
     return at;
   });
-  await page.waitForFunction(() => window.codeatlas.debug().stories().reading()?.fork?.waiting === true, null, { timeout: 20000 }).catch(() => {});
+  // Play carries on the chapter picked while paused (its five stops and an ask on the way), then stops at the decision.
+  await page.waitForFunction(() => window.codeatlas.debug().stories().reading()?.fork?.waiting === true, null, { timeout: 60000 }).catch(() => {});
   check("playback stops at a decision and asks on the map", await page.locator(".story-fork").isVisible(), String(fork));
   await page.locator(".story-fork-way").nth(1).click();
   const picked = await page.evaluate(() => window.codeatlas.debug().stories().reading());
@@ -598,7 +599,8 @@ try {
     const choiceAt = reading.chapters.findIndex((c) => c.kind === "choice");
     await send({ type: "chapter", chapter: choiceAt - 1 });
     await send({ type: "play" });
-    await host.waitForFunction(() => window.got.filter((m) => m.type === "story").at(-1)?.fork?.waiting === true, null, { timeout: 20000 }).catch(() => {});
+    // As on the desktop: the picked chapter plays out first, then playback stops at the decision.
+    await host.waitForFunction(() => window.got.filter((m) => m.type === "story").at(-1)?.fork?.waiting === true, null, { timeout: 60000 }).catch(() => {});
     const asked = await host.evaluate(() => window.got.filter((m) => m.type === "story").at(-1)?.fork);
     check("an embed asks which way on the map and tells the page", asked?.ways?.length === 2 && (await host.frameLocator("#map").locator(".story-fork").isVisible()), JSON.stringify(asked));
     await send({ type: "close" });

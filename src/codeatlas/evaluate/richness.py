@@ -144,7 +144,10 @@ def score_atlas(atlas: Atlas | dict[str, Any]) -> RichnessReport:
     level = by_parent.get(None, [])
     while len(level) == 1 and by_parent.get(level[0]):
         level = by_parent[level[0]]
-    n_reg = len(level)
+    # Edge regions (people, outside services, stores, tooling: tagged ``edge:*``) sit on the
+    # board's rim and are not working regions.
+    edge_ids = {e.id for e in model.entities if any(t.startswith("edge:") for t in e.tags)}
+    n_reg = len([i for i in level if i not in edge_ids])
     if n_reg > 7:
         regions_fam = FamilyScore(
             "regions",

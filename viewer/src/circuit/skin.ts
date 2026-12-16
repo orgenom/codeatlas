@@ -30,7 +30,7 @@ import { lensColor } from "../view/facets";
 import { SMALL } from "./small";
 import { bundleScale } from "../view/edges";
 import { lanesFor, TRACE } from "./trace";
-import { entryLook, roleLook } from "./role";
+import { entryLook, heroStyleParams, roleLook } from "./role";
 import { maskIndex, VARIETY, zonePattern } from "./variety";
 import { FIRST, printedLabel } from "../view/firstView";
 import { dominantRelKind, HERO, heroesOf, interfaceSubtype, storeSubtype } from "../view/concepts";
@@ -321,7 +321,10 @@ export const circuitSkin: Skin = {
       shape = "module";
       params.mask = maskFor(entity, world);
     } else if (shape === "jack" && SMALL.roles && HERO.mode !== "off" && heroesOf(world).get(entity.id) === "model") {
-      return { shape: "role-model", requested: look.requested, params, expanded };
+      return { shape: "role-model", requested: look.requested, params: { ...params, ...heroStyleParams("model") }, expanded };
+    } else if (shape === "memory" && SMALL.roles && HERO.mode !== "off" && heroesOf(world).get(entity.id) === "queue") {
+      // A queue the facts name (Kafka, RabbitMQ...) draws as a queue near; at Fit it is a store like the rest.
+      return { shape: "role-queue", requested: look.requested, params: { ...params, ...heroStyleParams("queue") }, expanded };
     } else if (shape === "chip" && SMALL.roles) {
       // What it is for, how sensitive, generated or bought in, how hot (circuit/role.ts).
       const role = roleLook(entity, world, params);

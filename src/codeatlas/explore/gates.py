@@ -42,6 +42,8 @@ class GateContext:
     surveys: dict[str, dict[str, Any]] = field(default_factory=dict)
     #: Proposal files the Team phase wrote in the work folder, by source id.
     proposed: dict[str, Path] = field(default_factory=dict)
+    #: What ``codeatlas scaffold`` proposed, by source id (the work folder's scaffold.json).
+    scaffold: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -590,3 +592,37 @@ def richness(ctx: GateContext) -> GateResult:
         summary,
         warnings=_cut(warnings, ctx.thresholds.todo_limit),
     )
+
+
+@gate("scaffold")
+def scaffold(ctx: GateContext) -> GateResult:
+    """Non-blocking: what the run changed from the scaffold, and whether it said why.
+
+    Two runs agree where both keep the scaffold. Every part dropped, part moved to
+    another region, flow start left untraced or landmark taken away is listed; one
+    with a note that names the part (on it, its region or the repository) counts as
+    explained.
+    """
+    if not ctx.scaffold:
+        return GateResult("scaffold", True, "No scaffold in the work folder (codeatlas scaffold).")
+    if ctx.atlas is None:
+        return GateResult("scaffold", False, "Not checked: the atlas is not valid yet.")
+    from .scaffold import compare_to_scaffold
+
+    doc = ctx.atlas.model_dump(mode="json", by_alias=True, exclude_none=True)
+    explained: list[str] = []
+    unexplained: list[str] = []
+    total = {"parts": 0, "kept": 0, "moved": 0, "starts": 0, "traced": 0}
+    for report in ctx.scaffold.values():
+        ok, todo, counts = compare_to_scaffold(doc, report)
+        explained += ok
+        unexplained += todo
+        for key in total:
+            total[key] += counts.get(key, 0)
+    summary = (
+        f"kept {total['kept']} of {total['parts']} scaffold parts, {total['moved']} moved region, "
+        f"{total['traced']} of {total['starts']} flow starts traced; "
+        f"{len(explained)} change(s) explained, {len(unexplained)} without a reason."
+    )
+    return GateResult("scaffold", True, summary,
+                      warnings=_cut(unexplained, ctx.thresholds.todo_limit))  # fmt: skip

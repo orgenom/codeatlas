@@ -24,7 +24,7 @@ Then your browser opens with the map. Keep the window open while you look; close
 Download the `.whl` file from the [Releases page](../../releases/latest), then in a terminal:
 
 ```
-uv tool install ./codeatlas-0.4.0-py3-none-any.whl
+uv tool install ./codeatlas-0.4.1-py3-none-any.whl
 codeatlas demo
 ```
 

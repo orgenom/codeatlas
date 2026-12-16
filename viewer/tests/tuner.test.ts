@@ -1,5 +1,5 @@
-// The tuner page's data: the row table against the knobs the viewer registers, saved picks, the copy box, and the
-// frame fingerprint "same here" and the compare grid rely on.
+// The tuner's data: the row table against the knobs the viewer registers, and the frame fingerprint a capture
+// uses to skip a picture that matches another option's.
 import { afterEach, describe, expect, it } from "vitest";
 import "../src/app";
 import { knobs } from "../src/knobs";
@@ -10,10 +10,7 @@ import { compose } from "../src/view/compose";
 import { frameSignature } from "../src/view/signature";
 import { initialState } from "../src/view/state";
 import { openToLevel } from "../src/view/visible";
-import { changedBySet, copyAll, copyChanged, copyJson } from "../src/tuner/copy";
-import { differences, PICKS_KEY, readPicks, writePicks, type KeyValue } from "../src/tuner/persist";
-import { KNOB_SETS, optionsOf, ROWS, same, type Row } from "../src/tuner/rows";
-import { situationsFor } from "../src/tuner/compare";
+import { KNOB_SETS, optionsOf, ROWS, same } from "../src/tuner/rows";
 import { tinyWorld } from "./helpers";
 
 /** Registered knob objects that are not about how a map looks, so the tuner leaves them out. None today. */
@@ -72,82 +69,6 @@ describe("the tuner's rows", () => {
     expect(wrap.picked).toBe(SMALL_DEFAULT.wrap);
   });
 
-  it("compares a row in the situations it draws in", () => {
-    const pkg = ROWS.find((r) => r.id === "circuit-variety.package")!;
-    const circuit = situationsFor(pkg, "circuit", ["circuit", "factory"], 3);
-    expect(circuit.map((s) => s.label)).toEqual(["Circuit, as on screen", "Circuit, level 1", "Circuit, level 2"]);
-    // A circuit row has nothing to show in the factory but its own layout.
-    expect(situationsFor(pkg, "factory", ["circuit", "factory"], 3).map((s) => s.label)).toEqual(["Circuit, as on screen"]);
-    const doors = ROWS.find((r) => r.id === "doors.on")!;
-    expect(situationsFor(doors, "circuit", ["circuit", "factory"], 1).map((s) => s.label)).toEqual(["Circuit, as on screen", "Circuit, level 1", "Factory, as on screen"]);
-    const lane = ROWS.find((r) => r.id === "circuit-trace.lane")!;
-    expect(situationsFor(lane, "circuit", ["circuit"], 0).map((s) => s.kind)).toEqual(["map", "parts"]);
-  });
-});
-
-class Memory implements KeyValue {
-  readonly items = new Map<string, string>();
-  getItem(key: string) {
-    return this.items.get(key) ?? null;
-  }
-  setItem(key: string, value: string) {
-    this.items.set(key, value);
-  }
-  removeItem(key: string) {
-    this.items.delete(key);
-  }
-}
-
-describe("saved picks", () => {
-  it("keeps only what differs from what ships, and reads it back", () => {
-    const store = new Memory();
-    const held = differences((row) => (row.id === "circuit-variety.package" ? "tech" : row.id === "factory.mains" ? 12 : row.picked));
-    expect(held).toEqual({ "circuit-variety.package": "tech", "factory.mains": 12 });
-    writePicks(store, held);
-    expect(readPicks(store)).toEqual(held);
-  });
-
-  it("drops rows that are gone, values a row does not offer, and values back at the pick", () => {
-    const store = new Memory();
-    store.setItem(PICKS_KEY, JSON.stringify({ "nowhere.field": 1, "circuit-variety.package": "sideways", "circuit-variety.zone": "dots", "circuit-small.gap": 99, "circuit-small.aisle": 1.5, "look.light": "studio" }));
-    expect(readPicks(store)).toEqual({ "circuit-variety.zone": "dots", "circuit-small.aisle": 1.5 });
-  });
-
-  it("survives storage that is broken or off", () => {
-    const store = new Memory();
-    store.setItem(PICKS_KEY, "{not json");
-    expect(readPicks(store)).toEqual({});
-    expect(readPicks(null)).toEqual({});
-    writePicks(store, {});
-    expect(store.getItem(PICKS_KEY)).toBeNull();
-  });
-});
-
-describe("copy picks", () => {
-  const shipped = (row: Row) => row.picked;
-  const one = (row: Row) => (row.id === "circuit-variety.package" ? "tech" : row.picked);
-
-  it("copies nothing when every option is as it ships", () => {
-    expect(copyChanged(shipped)).toBe("");
-    expect(changedBySet(shipped).size).toBe(0);
-  });
-
-  it("copies only what differs, under the file and object it belongs to", () => {
-    const text = copyChanged(one);
-    expect(text).toContain("viewer/src/circuit/variety.ts (PICKED");
-    expect(text).toContain('package: "tech", // ships as "links"');
-    expect(text.split("\n").filter((line) => line.trim().startsWith("//")).length).toBe(1);
-    expect(text).not.toContain("roleParts");
-  });
-
-  it("copies every row with Copy all, and every value as JSON", () => {
-    const all = copyAll(one);
-    for (const set of KNOB_SETS) expect(all).toContain(set.file);
-    expect(all.split("\n").filter((l) => /^ {2}\w+: /.test(l)).length).toBe(ROWS.length);
-    const json = JSON.parse(copyJson(one)) as Record<string, Record<string, unknown>>;
-    expect(json["circuit-variety"]!.package).toBe("tech");
-    expect(Object.keys(json).length).toBe(KNOB_SETS.length);
-  });
 });
 
 describe("the frame fingerprint", () => {

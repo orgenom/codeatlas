@@ -138,8 +138,16 @@ export function levelNames(world: World): { label: string; count: number }[] {
       if (d === level) kinds.set(node.raw.kind, (kinds.get(node.raw.kind) ?? 0) + 1);
     }
     const atDepth = [...kinds.values()].reduce((a, b) => a + b, 0);
-    const [kind, n] = [...kinds].sort((a, b) => b[1] - a[1])[0] ?? ["", 0];
-    const label = kind && n * 2 >= atDepth ? plural(kind) : level === 0 ? "Top" : level === total ? "Inside" : `Level ${level}`;
+    const [[kind, n] = ["", 0], [, second] = ["", 0]] = [...kinds].sort((a, b) => b[1] - a[1]);
+    const label = !kind
+      ? level === 0 ? "Top" : level === total ? "Inside" : `Level ${level}`
+      : n * 2 >= atDepth
+        ? plural(kind)
+        : // No kind is half the level, but one leads (Praxis's second level: 21 packages among actors, stores and services):
+          // name it by that one rather than by a number, which tells the reader nothing.
+          n > second && n * 4 >= atDepth
+          ? `${plural(kind)} & more`
+          : level === 0 ? "Top" : level === total ? "Inside" : `Level ${level}`;
     // Packages inside packages: the second level of the same kind says where it is, so two buttons never share a name.
     const seen = out.some((o) => o.label === label);
     out.push({ label: seen ? `Inside ${label.toLowerCase()}` : label, count });

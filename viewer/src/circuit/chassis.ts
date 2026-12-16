@@ -17,6 +17,9 @@
 //   direction  work that would run right to left, or bottom to top, costs extra,
 //              so who starts (people) ends up on the left and who is called on the right
 //   shape      the chassis aims for the same width over depth as a board does
+//   side       a board holding outside services is priced by how far it stands
+//              from the right edge, one holding people or entry points by how far
+//              from the left (`Item.side`), so calls leave the map on the right
 //
 // Up to `CHASSIS.exhaustive` boards every order is tried. Above that the
 // search starts from the order by signal flow and swaps boards while it helps.
@@ -41,6 +44,8 @@ export const CHASSIS = {
   aspect: 1.0,
   /** Minimum fractional cost improvement needed to abandon the atlas board order. */
   sticky: 0.05,
+  /** Price of a board that leans to a side (`Item.side`) standing away from that edge, per unit of distance and of lean. 0 ignores the lean. */
+  side: 2,
 };
 
 export interface TrafficOptions {
@@ -138,6 +143,9 @@ export function traffic(items: Item[], ctx: ArrangeContext, opts?: TrafficOption
   const againstCost = opts?.against ?? CHASSIS.against;
   const stickyMargin = opts?.sticky ?? CHASSIS.sticky;
 
+  const lean = items.map((item) => item.side ?? 0);
+  const leaning = SMALL.sides && CHASSIS.side > 0 && lean.some((v) => v !== 0);
+
   const price = (): number => {
     let [x0, x1, z0, z1] = [Infinity, -Infinity, Infinity, -Infinity];
     for (let i = 0; i < n; i++) {
@@ -147,6 +155,16 @@ export function traffic(items: Item[], ctx: ArrangeContext, opts?: TrafficOption
       z1 = Math.max(z1, at[1]![i]! + size[1]![i]! / 2);
     }
     let cost = 0;
+    if (leaning) {
+      for (let i = 0; i < n; i++) {
+        const v = lean[i]!;
+        if (!v) continue;
+        // How far the board's own edge stands from the chassis edge it leans to. A lean of a quarter or more pulls
+        // fully, so one part added to a board does not reorder the chassis.
+        const away = v > 0 ? x1 - (at[0]![i]! + size[0]![i]! / 2) : at[0]![i]! - size[0]![i]! / 2 - x0;
+        cost += CHASSIS.side * total * Math.min(1, Math.abs(v) * 4) * away;
+      }
+    }
     for (const p of pairs) {
       const ax = at[0]![p.a]! - at[0]![p.b]!;
       const az = at[1]![p.a]! - at[1]![p.b]!;

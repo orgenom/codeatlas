@@ -11,8 +11,10 @@ export interface LayoutNode {
   size: Vec3;
   expanded: boolean;
   children: LayoutNode[];
-  /** The atlas's `layout.arrangement` hint for this entity's children. */
+  /** The atlas's `layout.arrangement` hint for this entity's children, or else its computed `layout.archetype`. */
   arrangement: string | null;
+  /** `arrangement` is the atlas's own hint (`layout.arrangement`), not a computed archetype. See `EngineOptions.hinted`. */
+  hinted?: boolean;
   importance: number;
   /** Space between an open enclosure's wall and its children. */
   padding: number;
@@ -28,6 +30,8 @@ export interface LayoutNode {
   band?: number;
   /** Pinned row count for wrapped flow or strip containers. */
   rows?: number;
+  /** Which side of its container it leans to: below zero left (people, entry points), above zero right (outside services). See `Item.side`. */
+  side?: number;
 }
 
 /** Two siblings that should sit close: they talk, share a group, or name each other in `near`. */
@@ -109,6 +113,12 @@ export interface Item {
   name?: string;
   /** Ordered layer band index when declared via `layer` groups. */
   band?: number;
+  /**
+   * Which side of the container it leans to, from -1 to 1: below zero the
+   * left, where work arrives (it holds people or entry points), above zero
+   * the right, where calls leave (it holds outside services).
+   */
+  side?: number;
 }
 
 export interface ArrangeContext {

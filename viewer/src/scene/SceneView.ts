@@ -29,7 +29,8 @@ import { audit, exempt, refKey, tag, type DataRef } from "./dataref";
 import { Outline, RelatedOutlines, RouteLight } from "./highlights";
 import { ExtrasLayer } from "./extrasLayer";
 import { MarksLayer, type MarkAnchors } from "./marksLayer";
-import { InstanceStore, joinParts, partsOf, stillParts, type Parts } from "./instances";
+import { fitParts, InstanceStore, joinParts, partsOf, stillParts, type Parts } from "./instances";
+import { FAMILY, partPx, showsPattern, showsVariant } from "../view/families";
 import { FloorGrid } from "./floorGrid";
 import { readGraphics, type Graphics } from "./graphics";
 import { ProgramKeeper } from "./programs";
@@ -149,6 +150,13 @@ interface NodeRecord {
   parts: Parts | null;
   far: Parts | null;
   near: boolean;
+  /** `far` is the part's family stand-in (view/families.ts), not a plain box: it shows from afar on a map of any size. */
+  family?: boolean;
+  /** The family part it stands in with, for telling when that changes. */
+  farShape?: string;
+  /** For a shape with objects of its own: the instance key its family stand-in is drawn under, and its still pieces. */
+  farKey?: string;
+  rest?: Parts | null;
   /** The part animations move, so they never fight the layout. Null for a still shape drawn as copies. */
   inner: THREE.Object3D | null;
   signature: string;
@@ -238,6 +246,10 @@ interface EdgeRecord {
   to: THREE.Vector3;
   /** The route the layout gave this link, or null when it is drawn straight between its ends. */
   path: Vec3[] | null;
+  /** It carries a kind pattern (reads, writes, notifies...) that shows only once the camera is closer than Fit (view/families.ts). */
+  kinded?: boolean;
+  /** Built without its kind pattern, because the camera is at Fit or further. */
+  plain?: boolean;
 }
 
 /** The shared stretch of a trunk (view/trunks.ts), drawn once over the belts that ride it. */
@@ -411,6 +423,11 @@ function exitPoint(center: THREE.Vector3, size: Vec3, towards: THREE.Vector3, ou
     if (p > 1e-9) t = Math.min(t, half[i]! / p);
   }
   return out.copy(center).addScaledVector(d, Math.min(1, t));
+}
+
+/** A far stand-in by its shape and design: a new design on the same shape is a new stand-in. */
+function farName(far: { shape: string; params: Record<string, unknown> } | undefined): string {
+  return far ? `${far.shape}${far.params.famStyle ? `:${String(far.params.famStyle)}` : ""}` : "";
 }
 
 export class SceneView {
@@ -924,9 +941,9 @@ export class SceneView {
       if (node.role) this.related.push({ id: node.id, role: node.role });
       let record = this.nodes.get(node.id);
       const signature =
-        record && sameAs(record.seen, node.look, node.more ? node.size[1] : -1, node.tint ? node.tint.strength : -1, node.tint ? node.tint.color : "")
+        record && (record.farShape ?? "") === farName(node.far) && sameAs(record.seen, node.look, node.more ? node.size[1] : -1, node.tint ? node.tint.strength : -1, node.tint ? node.tint.color : "")
           ? record.signature
-          : `${lookKey(node.look)}|${node.tint ? `${node.tint.color}${node.tint.strength}` : ""}|${node.more ? node.size[1] : ""}`;
+          : `${lookKey(node.look)}|${node.tint ? `${node.tint.color}${node.tint.strength}` : ""}|${node.more ? node.size[1] : ""}|${farName(node.far)}`;
       if (!record || record.signature !== signature) {
         const previous = record;
         // A node that just appeared starts where its container was, so it grows out of it.
@@ -935,6 +952,7 @@ export class SceneView {
         record = this.buildNode(node, ctx, signature, origin);
         sameAs(record.seen, node.look, node.more ? node.size[1] : -1, node.tint ? node.tint.strength : -1, node.tint ? node.tint.color : "");
         this.nodes.set(node.id, record);
+        if (record.family) this.hasFamilies = true;
       }
       record.target.set(node.center[0], node.center[1], node.center[2]);
       record.size = node.size;
@@ -945,6 +963,7 @@ export class SceneView {
       if (record.glass !== node.glass || Boolean(record.faint) !== Boolean(node.faint)) {
         if (record.root && record.glass !== node.glass) setGlass(record.inner!, node.glass, this.glass);
         if (!record.root || record.still) this.store.glass(record.key, node.glass, node.faint);
+        if (record.farKey) this.store.glass(record.farKey, node.glass, node.faint);
         record.glass = node.glass;
         record.faint = node.faint;
       }
@@ -1037,6 +1056,9 @@ export class SceneView {
         this.staleEdges.add(edge.key);
       }
       record.asked = edge.faint;
+      record.kinded = FAMILY.patternsNear && Boolean(edge.look.params.relKind);
+      if (record.kinded) this.hasFamilies = true;
+      else record.plain = false;
       if (record.glass !== edge.glass) {
         record.glass = edge.glass;
         // Copies only change draws. A link drawn as its own objects swaps its materials.
@@ -1189,6 +1211,37 @@ export class SceneView {
     return this.pins.make(at, className, () => this.callbacks.onSelect(pick), () => this.callbacks.onOpen(pick));
   }
 
+  /** A part's family stand-in, as copies, scaled into the part's own footprint. Null when it cannot be drawn as copies. */
+  private familyParts(node: FrameNode, ctx: ReturnType<typeof buildContext>): Parts | null {
+    const far = node.far!;
+    const shape = shapes.getOr(far.shape, "block") as NodeShape;
+    let params = far.params;
+    if (node.tint) params = { ...params, color: mixHex(String(params.color), node.tint.color, node.tint.strength) };
+    const bounds = shape.bounds(params);
+    const template = this.template(far.shape, params, ctx, bounds, (context) =>
+      this.safely(
+        far.shape,
+        () => shape.build(params, context),
+        () => (shapes.getOr("block", "block") as NodeShape).build(params, context),
+      ),
+    );
+    return template.parts ? fitParts(template.parts, bounds, node.size) : null;
+  }
+
+  /** Whether a link draws its kind pattern at this view: closer than Fit, or picked, or in focus. */
+  private patternShows(record: EdgeRecord, eye: THREE.Vector3, focus: boolean): boolean {
+    if (record.edge.selected || record.edge.role || (focus && !record.glass)) return true;
+    return showsPattern(record.line.distanceTo(eye), this.fitCamera ? record.line.distanceTo(this.fitCamera.position) : null);
+  }
+
+  /** Whether a part with a family stand-in draws as itself at this view: near enough, big enough, or being looked at. */
+  private variantShows(record: NodeRecord, id: string, eye: THREE.Vector3, focus: boolean): boolean {
+    if (id === this.selected || (focus && !record.glass)) return true;
+    const distance = eye.distanceTo(record.position);
+    const fit = this.fitCamera ? this.fitCamera.position.distanceTo(record.position) : null;
+    return showsVariant(distance, fit, partPx(record.size, distance, this.camera.fov, this.host.clientHeight || 1));
+  }
+
   private buildNode(node: FrameNode, ctx: ReturnType<typeof buildContext>, signature: string, position: THREE.Vector3): NodeRecord {
     const shape = shapes.getOr(node.look.shape, "block") as NodeShape;
     let params = node.look.params;
@@ -1212,13 +1265,17 @@ export class SceneView {
     let parts: Parts | null = null;
     let far: Parts | null = null;
     let still = false;
+    let restParts: Parts | null = null;
     // A big scene starts with plain boxes; `updateDetail` draws what is near in full.
     const near = !this.lodNodes || animated;
+    // From afar a part draws as its family (view/families.ts) on a map small enough to be drawn in full.
+    const familyFar = node.far && !this.lodNodes ? this.familyParts(node, ctx) : null;
     if (template.parts) {
       // Drawn as copies: nothing of its own in the scene.
       const badge = node.more ? this.badgeParts(node.id, node.size[1]) : null;
       parts = badge ? joinParts(template.parts, badge) : template.parts;
-      far = template.far && badge ? joinParts(template.far, badge) : template.far;
+      const farParts = familyFar ?? template.far;
+      far = farParts && badge ? joinParts(farParts, badge) : farParts;
       this.store.put(key, near || !far ? parts : far, ref, false, position.x, position.y, position.z);
       if (animated) inner = new THREE.Object3D();
     } else {
@@ -1240,6 +1297,7 @@ export class SceneView {
       this.nodeLayer.add(root);
       // Most of a self-moving shape stands still: only what its tick touches keeps objects of its own.
       const rest = tick ? stillParts(template.source, tick) : null;
+      restParts = rest;
       if (rest) {
         this.store.put(key, rest, ref, false, position.x, position.y, position.z);
         still = true;
@@ -1253,6 +1311,8 @@ export class SceneView {
       parts,
       far,
       near: near || !far,
+      ...(familyFar ? { family: true, farShape: farName(node.far) } : {}),
+      ...(familyFar && !template.parts ? { far: familyFar, farKey: `${key}|far`, rest: restParts } : {}),
       inner,
       signature,
       target: new THREE.Vector3(),
@@ -1275,6 +1335,7 @@ export class SceneView {
   private placeNode(record: NodeRecord, cueLift = 0): void {
     const p = record.position;
     const y = p.y + cueLift;
+    if (record.farKey && !record.near) this.store.place(record.farKey, p.x, y, p.z);
     if (record.root) {
       record.root.position.set(p.x, y, p.z);
       if (record.still) {
@@ -1386,7 +1447,10 @@ export class SceneView {
     const context = trunk
       ? { ...ctx, finish: this.edgeFinish, directed: false, bundle: edge.bundle, routing, trunk: record.riders }
       : { ...ctx, finish: this.edgeFinish, directed: edge.directed, bundle: edge.bundle, routing, inferred: edge.inferred };
-    const connector = this.buildConnector(edge, this.edgeParams(edge, trunk ? false : edge.selected, trunk ? `t:${key}` : `l:${key}`), context);
+    let params = this.edgeParams(edge, trunk ? false : edge.selected, trunk ? `t:${key}` : `l:${key}`);
+    // At Fit a link draws as plain copper: what kind of link it is shows once you come closer.
+    if (!trunk && record.plain) params = Object.fromEntries(Object.entries(params).filter(([name]) => name !== "relKind"));
+    const connector = this.buildConnector(edge, params, context);
     tag(connector.object, trunk ? { type: "edge", id: key, part: "trunk" } : { type: "edge", id: key });
     record.connector = connector;
     this.layConnector(record);
@@ -1510,6 +1574,8 @@ export class SceneView {
 
   private lodLinks = false;
   private lodNodes = false;
+  /** Some part draws as its family from afar (view/families.ts), so the camera's moves are looked at on any map. */
+  private hasFamilies = false;
   /** The share of each link's reach in use: under 1 while the full links would not fit `FULL_LINK_PIECES`. */
   private linkReach = 1;
   /** Pieces the links in full came to at the last look. */
@@ -1527,7 +1593,8 @@ export class SceneView {
   private updateDetail(): void {
     const eye = this.camera.position;
     // A small scene is drawn in full wherever the camera is, so only a new frame can change anything.
-    if (!this.detailStale && !this.lodLinks && !this.lodNodes) return;
+    const families = this.hasFamilies;
+    if (!this.detailStale && !this.lodLinks && !this.lodNodes && !families) return;
     const step = eye.distanceTo(this.controls.target) * DETAIL_STEP;
     const recount = this.detailRecount;
     this.detailRecount = false;
@@ -1557,7 +1624,8 @@ export class SceneView {
       for (const [key, record] of this.edges) consider({ kind: 0, key, edge: record, pass: 0 }, record.line.center.x, record.line.center.z, record.reach * HOLD + record.line.radius);
       for (const [key, record] of this.trunks) consider({ kind: 1, key, trunk: record, pass: 0 }, record.line.center.x, record.line.center.z, record.reach * HOLD + record.line.radius);
       for (const [id, record] of this.nodes) {
-        if (!record.parts) continue;
+        // A shape with objects of its own has no parts to swap, unless it has a family stand-in.
+        if (!record.parts && !record.family) continue;
         consider({ kind: 2, key: id, node: record, pass: 0 }, record.target.x, record.target.z, Math.max(record.size[0], record.size[1], record.size[2]) * NODE_REACH * HOLD);
       }
       this.fitLinks(eye, focus);
@@ -1577,6 +1645,11 @@ export class SceneView {
     };
     for (const item of this.detailNear) visit(item);
     grid.near(eye.x, eye.z, visit);
+    // Family stand-ins on a map drawn in full are few: each is looked at again wherever it is.
+    if (families) {
+      for (const [key, record] of this.nodes) if (record.family) visit({ kind: 2, key, node: record, pass: 0 });
+      for (const [key, record] of this.edges) if (record.kinded) visit({ kind: 0, key, edge: record, pass: 0 });
+    }
     this.detailNear = next;
     this.fitLinks(eye, focus);
   }
@@ -1613,6 +1686,14 @@ export class SceneView {
   private detail(item: DetailItem, eye: THREE.Vector3, focus: boolean): void {
     if (item.kind === 0) {
       const record = item.edge;
+      if (record.kinded) {
+        const plain = !this.patternShows(record, eye, focus);
+        if (plain !== Boolean(record.plain)) {
+          record.plain = plain;
+          this.dropConnector(record);
+          this.staleEdges.add(item.key);
+        }
+      }
       // What is selected or in focus is what the reader is looking at: always in full.
       // A link that crosses a huge map would be tens of thousands of pieces in full, so it stays a line whatever it is.
       const short = record.loose || record.line.length <= FULL_LINK_MAX;
@@ -1630,6 +1711,13 @@ export class SceneView {
     } else {
       const record = item.node;
       const reach = Math.max(record.size[0], record.size[1], record.size[2]) * NODE_REACH * (record.near ? HOLD : 1);
+      if (record.family) {
+        const near = this.variantShows(record, item.key, eye, focus);
+        if (near === record.near) return;
+        record.near = near;
+        this.flipFamily(record, item.key);
+        return;
+      }
       const near = !this.lodNodes || !record.far || record.animated || item.key === this.selected || (focus && !record.glass) || eye.distanceToSquared(record.position) < reach * reach;
       if (near === record.near) return;
       record.near = near;
@@ -1638,10 +1726,30 @@ export class SceneView {
     }
   }
 
+  /** Draw a part as itself or as its family stand-in, whichever `record.near` now says. */
+  private flipFamily(record: NodeRecord, id: string): void {
+    const ref: Pick = { type: "entity", id, part: "body" };
+    if (record.parts) {
+      this.store.put(record.key, record.near ? record.parts : record.far!, ref, record.glass);
+    } else {
+      // A shape with objects of its own is hidden while its stand-in, drawn as copies under a key of its own, shows.
+      record.root!.visible = record.near;
+      if (record.near) {
+        this.store.drop(record.farKey!);
+        if (record.rest) this.store.put(record.key, record.rest, ref, record.glass);
+      } else {
+        if (record.rest) this.store.drop(record.key);
+        this.store.put(record.farKey!, record.far!, ref, record.glass);
+      }
+    }
+    this.placeNode(record);
+  }
+
   private removeNode(id: string): void {
     const record = this.nodes.get(id);
     if (!record) return;
     this.store.drop(record.key);
+    if (record.farKey) this.store.drop(record.farKey);
     if (record.root) {
       this.nodeLayer.remove(record.root);
       dispose(record.root);

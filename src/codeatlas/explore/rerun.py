@@ -17,6 +17,7 @@ citations that still point at the same code. Three helpers do that:
 from __future__ import annotations
 
 import copy
+import json
 import re
 import subprocess
 from collections.abc import Callable, Iterator
@@ -36,7 +37,7 @@ ID_FIELDS = frozenset({
     "near",
 })  # fmt: skip
 #: Fields whose value is a list of ids.
-ID_LISTS = frozenset({"members"})
+ID_LISTS = frozenset({"members", "near"})
 #: Subtrees whose ids are not atlas ids: a lifecycle's states and transitions.
 NOT_IDS = frozenset({"lifecycle", "state"})
 RENAMES_FILE = "renames.json"
@@ -393,17 +394,40 @@ def path_id_matches(old_doc: dict[str, Any], new_doc: dict[str, Any]) -> dict[st
     return matches
 
 
+def sidecar_aspect(previous: Path | None) -> float | None:
+    """The board aspect the viewer's band guard chose for the previous atlas, from its sidecar.
+
+    The viewer writes it into ``<name>.layout.json`` beside the atlas when it had to step away from
+    its default to keep the board readable. Anything missing or malformed gives None.
+    """
+    if previous is None:
+        return None
+    from ..viewer import sidecar_path
+
+    try:
+        data = json.loads(sidecar_path(previous).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    aspect = data.get("aspect") if isinstance(data, dict) else None
+    if isinstance(aspect, bool) or not isinstance(aspect, int | float) or not 0.2 <= aspect <= 6:
+        return None
+    return float(aspect)
+
+
 def carry_forward(
     old_doc: dict[str, Any],
     new_doc: dict[str, Any],
     *,
     keep_ids: bool = False,
+    previous: Path | None = None,
 ) -> tuple[dict[str, Any], CarryReport]:
     """Carry stable annotations from ``old_doc`` onto ``new_doc`` without clobbering new edits.
 
     When ``keep_ids`` is True, entities whose source paths match an old entity uniquely
     are renamed back to the old entity's id. Otherwise ``report.proposed_renames`` records
     those ``new_id -> old_id`` matches so ``assemble`` can write ``renames.proposed.json``.
+    ``previous`` is the old atlas's path: the board aspect saved in its sidecar is carried when
+    the old atlas itself holds none.
     """
     report = CarryReport()
     matches = path_id_matches(old_doc, new_doc)
@@ -442,7 +466,7 @@ def carry_forward(
             if not entity.get("attrs"):
                 entity.pop("attrs", None)
 
-    old_aspect = (old_doc.get("layout") or {}).get("aspect")
+    old_aspect = (old_doc.get("layout") or {}).get("aspect") or sidecar_aspect(previous)
     if old_aspect is not None and "aspect" not in (out.get("layout") or {}):
         out.setdefault("layout", {})["aspect"] = old_aspect
         report.carried_fields.append("layout.aspect")

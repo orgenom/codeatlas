@@ -6,7 +6,9 @@
 // is told where the reader is instead. Messages go both ways with `postMessage`:
 //
 //   frame to page, `{ source: "codeatlas", ... }`:
-//     type "stories"  once the map is up: `stories`, each `{ id, name, summary, actor }`
+//     type "stories"  once the map is up: `stories`, each `{ id, name, summary, actor }`, and
+//                     `software` (true when the browser draws the map without the graphics card,
+//                     scene/graphics.ts), so the page can say so in its own words
 //     type "story"    after every change: a `Reading` (story/dock.ts) spread in, or `story: null`
 //   page to frame, `{ target: "codeatlas", ... }`:
 //     type "open"     `story` (an id), optional `chapter` (from 0) and `play` (true starts it playing)
@@ -24,6 +26,7 @@
 // Only messages from the page that holds the frame are read. What is sent out is what
 // the atlas already shows anyone who opens it: names, summaries and captions.
 import type { Api } from "../ui/api";
+import type { Graphics } from "../scene/graphics";
 import { isEmbedded } from "../ui/embed";
 import { storyDock } from "./dock";
 import { storiesOf } from "./model";
@@ -72,8 +75,11 @@ export function commandOf(data: unknown): Command | null {
 
 let stop: (() => void) | null = null;
 
-/** Talk to the page around the frame, when the address asks for it. Call once the Stories dock is mounted. */
-export function mountStoryHost(api: Api): void {
+/**
+ * Talk to the page around the frame, when the address asks for it. Call once the Stories dock is mounted.
+ * `graphics` is what draws the map; the page is told only whether that is software.
+ */
+export function mountStoryHost(api: Api, graphics?: Graphics): void {
   stop?.();
   stop = null;
   const dock = storyDock();
@@ -81,7 +87,7 @@ export function mountStoryHost(api: Api): void {
   document.documentElement.classList.add("stories-on-page");
   const post = (message: Record<string, unknown>) => window.parent.postMessage({ source: "codeatlas", ...message }, "*");
   const stories = storiesOf(api.world).filter((s) => !s.guide);
-  post({ type: "stories", stories: stories.map((s) => ({ id: s.id, name: s.name, summary: s.summary, actor: s.actor })) });
+  post({ type: "stories", stories: stories.map((s) => ({ id: s.id, name: s.name, summary: s.summary, actor: s.actor })), software: graphics?.software === true });
   let last = "";
   const tell = () => {
     const reading = dock.reading();

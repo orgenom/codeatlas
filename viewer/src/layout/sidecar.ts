@@ -8,6 +8,12 @@ export interface Sidecar {
   /** Dragged positions, per strategy, relative to the parent's centre and keyed by entity id. */
   positions: Record<string, Record<string, Vec3>>;
   view?: Record<string, unknown>;
+  /**
+   * The board's width over depth that the band guard stepped to (circuit/footprint.ts `guardBand`) because the
+   * default drew a strip or a tower. Read back as if the atlas pinned it, so the map keeps its shape, and carried
+   * into the atlas's `layout.aspect` by the next re-run.
+   */
+  aspect?: number;
 }
 
 export function emptySidecar(): Sidecar {
@@ -32,6 +38,7 @@ export function readSidecar(value: unknown): Sidecar {
     }
   }
   if (typeof raw.view === "object" && raw.view !== null) out.view = raw.view as Record<string, unknown>;
+  if (typeof raw.aspect === "number" && raw.aspect >= 0.2 && raw.aspect <= 6) out.aspect = raw.aspect;
   return out;
 }
 

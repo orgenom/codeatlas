@@ -27,6 +27,8 @@ import { REVEAL } from "../view/reveal";
 import { HERO_PICKED, HERO_TODAY } from "../view/concepts";
 import { CUE_PICKED, CUE_TODAY } from "../view/cues";
 import { PICKED as UI_PICKED, TODAY as UI_TODAY } from "../ui/uiLook";
+import { FAMILY_PICKED, FAMILY_TODAY } from "../view/families";
+import { familyStyleChoices } from "../shapes/familyStyles";
 
 export type Value = string | number | boolean | null;
 export type Kind = "enum" | "boolean" | "number" | "range";
@@ -123,6 +125,22 @@ const amount = (field: string, label: string, hint: string, min: number, max: nu
 
 const copy = (o: object): Record<string, unknown> => ({ ...(o as Record<string, unknown>) });
 
+/** One design row per family part, circuit first: which design it draws in from afar. */
+const FAMILY_PART_ROWS: [string, string, string][] = [
+  ["chip", "Circuit code part", "How a code part reads from afar on the circuit: today's chip, a square package, a die on balls, a long two-row package, a bare die, under a heat sink, or stacked dies."],
+  ["memory", "Circuit store", "How a store reads from afar on the circuit: today's memory carrier, database drums, an open drive, flash sticks, a tape cassette, an array of cells, or a card in a slot."],
+  ["header", "Circuit way in", "How a way in reads from afar on the circuit: today's pin header, a USB socket, a funnel, arrows pointing in, a card-edge slot, a D-sub plug, or a ramp."],
+  ["jack", "Circuit outside service", "How an outside service reads from afar on the circuit: today's jack, a network jack, a cloud, a coax socket, a dish, a fibre module, or a globe."],
+  ["standee", "Circuit person", "How a person reads from afar on the circuit: today's standee, a pawn, a meeple, a map pin, an ID badge, a bust, or a head with a headset."],
+  ["rail", "Circuit shared rail", "How the shared rail reads from afar on the circuit: today's bus bar, a copper bar on bolts, a ribbon cable, a finned heat pipe, a long slot, or a spine with taps."],
+  ["machine", "Factory code part", "How a code part reads from afar in the factory: today's machine, a press, a lathe, a kiln, a mixing vat, an enclosed mill, or a robot cell."],
+  ["racks", "Factory store", "How a store reads from afar in the factory: today's racks, silos, tanks on saddles, a barrel-roofed store, pallets of crates, a vertical carousel, or a vault door."],
+  ["gatehouse", "Factory way in", "How a way in reads from afar in the factory: today's gatehouse, a booth and boom, a roller door, turnstiles, an arch with a sign, an intake hopper, or a loading ramp."],
+  ["truck", "Factory outside service", "How an outside service reads from afar in the factory: today's truck, a van, a wagon on rails, a container ship, a cargo plane, a port crane, or a delivery drone."],
+  ["worker", "Factory person", "How a person reads from afar in the factory: today's worker, a pawn, a meeple, a map pin, a hi-vis vest, a forklift driver, or someone at a desk."],
+  ["main", "Factory shared main", "How the shared main reads from afar in the factory: today's utility main, pipes on stands, a cable ladder, a bus duct, an overhead hook line, or a lagged pipe with valves."],
+];
+
 // -- the table ---------------------------------------------------------------------------------------------------
 
 export const KNOB_SETS: KnobSet[] = [
@@ -187,6 +205,8 @@ export const KNOB_SETS: KnobSet[] = [
       flag("bandGuard", "Keep board proportions readable", "When the default layout would draw a thin strip or tall tower, step through candidate shapes until the board sits in band."),
       amount("bandMin", "Narrowest board ratio", "Minimum width-over-depth ratio before Fit would turn the map sideways.", 0.5, 1.2, 0.05),
       amount("bandMax", "Widest board ratio", "Maximum width-over-depth ratio before the band guard tries squarer layouts.", 1.6, 3.2, 0.1),
+      flag("sides", "Outside services on the right", "An area or board that holds an outside service stands in the last column, where calls leave the map; one that holds people or entry points stands in the first."),
+      pick("hints", "An atlas's own arrangement", "How a ring, grid or layers the atlas asked for itself is placed. By flow: as before round 22. New placers: a ring as a packed block, a grid as a grid, layers as bands.", "flow:By flow", "placers:New placers"),
       flag("blockAtRoots", "Pack cyclic roots as blocks", "Allow the block archetype at repository roots instead of keeping top-level regions left to right."),
     ],
   },
@@ -209,6 +229,7 @@ export const KNOB_SETS: KnobSet[] = [
       amount("size", "Cost of a big chassis", "How much the chassis's size counts against cable length.", 0, 8, 0.25),
       amount("shape", "Cost of an odd shape", "How much missing the aimed-for chassis shape counts.", 0, 3, 0.1),
       amount("aspect", "Chassis shape", "Width-over-depth target for the chassis holding multiple boards, independent of each board's own aspect.", 0.7, 2.0, 0.1),
+      amount("side", "Pull to its side", "How strongly a board holding outside services is pulled to the right edge of the chassis, and one holding people or entry points to the left. Needs Outside services on the right.", 0, 6, 0.25),
       amount("sticky", "Order stickiness margin", "Fraction by which a new board order must beat the listed atlas order before boards swap places.", 0, 0.25, 0.05),
     ],
   },
@@ -597,7 +618,32 @@ export const KNOB_SETS: KnobSet[] = [
       amount("max", "Hero budget", "Maximum number of parts per scene upgraded to hero shapes.", 0, 12, 1),
       flag("linkKinds", "Link treatments", "Give call, event, store, and auth links distinct accents and dash patterns."),
       flag("subtypes", "Subtype accents", "Show IC package families, datastore subtypes, and interface protocols."),
-      pick("agentStyle", "Agent silhouette", "Silhouette style for AI agent parts: BEAM robot, visor pedestal, or dual-core tower.", "beam:BEAM bot", "visor:Visor head", "tower:Dual-core tower"),
+      pick("agentStyle", "Agent design", "How an AI agent is drawn: a robot on legs, under a visor dome, a tower of racks, a six-legged walker, a drone over its pad, one great eye on a mast, a robot arm, or a tracked rover.", "beam:BEAM bot", "visor:Visor head", "tower:Dual-core tower", "spider:Six-legged walker", "drone:Drone over its pad", "sentinel:Eye on a mast", "arm:Robot arm", "rover:Tracked rover"),
+      pick("modelStyle", "Model design", "How an AI model is drawn: a jar with a glowing core, a folded brain under glass, a black slab with lit strata, a cube of cubes, a core held by rings, or a cut crystal.", "today:Jar with a core", "brain:Brain under glass", "monolith:Lit slab", "tensor:Cube of cubes", "reactor:Core in rings", "crystal:Cut crystal"),
+      pick("botStyle", "Chat bot design", "How a chat bot is drawn: today's masts, a speech bubble, a satellite dish, an old terminal, a radio mast, or a smart speaker.", "today:Masts", "speech:Speech bubble", "dish:Satellite dish", "terminal:Old terminal", "antenna:Radio mast", "puck:Smart speaker"),
+      pick("queueStyle", "Queue design", "How a message queue is drawn: today's slot rack, capsules in a tube, parcels on a conveyor, stacked trays, a ring buffer, or a hopper.", "today:Slot rack", "tube:Capsules in a tube", "conveyor:Parcels on a belt", "stack:Stacked trays", "ring:Ring buffer", "hopper:Hopper"),
+      pick("gatewayStyle", "Gateway design", "How a gateway is drawn: today's bridge, a gate arch, a turnstile, a portcullis, a valve on a pipe, or a router with antennas.", "today:Bridge", "arch:Gate arch", "turnstile:Turnstile", "portcullis:Portcullis", "valve:Valve on a pipe", "router:Router"),
+      pick("pluginStyle", "Plugin design", "How a plugin is drawn: today's cartridge, a jigsaw piece, a plug over its socket, a card in a dock, stacked bricks, or a stick in a port.", "today:Cartridge", "puzzle:Jigsaw piece", "socket:Plug and socket", "dock:Card in a dock", "brick:Stacked bricks", "stick:Stick in a port"),
+      pick("authStyle", "Auth design", "How sign-in and security are drawn: today's isolator, a padlock, a vault door, a card reader, a shield, or a fingerprint pad.", "today:Isolator", "padlock:Padlock", "vault:Vault door", "keycard:Card reader", "shield:Shield", "print:Fingerprint pad"),
+    ],
+  },
+  {
+    name: "families",
+    label: "Shape families at Fit",
+    about: "At Fit every part draws as one of six families (code, store, way in, outside service, person, shared rail); what each part is for shows once you zoom in.",
+    file: "viewer/src/view/families.ts",
+    constName: "FAMILY_PICKED",
+    layouts: ["circuit", "factory"],
+    apply: "build",
+    probe: "frame",
+    picked: copy(FAMILY_PICKED),
+    today: copy(FAMILY_TODAY),
+    rows: [
+      flag("twoLevel", "Six families from afar", "From afar every part draws as its family's plain part; up close it draws as what it is for. Off: every part as itself at every distance."),
+      amount("zoomIn", "Zoom past Fit", "How many times nearer than Fit the camera must be before parts show what they are for.", 1, 4, 0.1),
+      amount("nearPx", "Part size on screen (px)", "How big a part must be on screen, in pixels, before it shows what it is for.", 12, 120, 4),
+      flag("patternsNear", "Link kinds only up close", "At Fit links are plain copper or belts; reads, writes and notifies show their patterns once you zoom past Fit. Off: patterns at every distance."),
+      ...FAMILY_PART_ROWS.map(([base, label, hint]) => pick(`${base}Style`, label, hint, ...familyStyleChoices(base))),
     ],
   },
   {

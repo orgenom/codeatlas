@@ -20,6 +20,7 @@ import { findTrunks, type FrameTrunk } from "./trunks";
 import { feed } from "./feeds";
 import type { ViewState } from "./state";
 import { computeVisible, nearestVisible, type Visible } from "./visible";
+import { FAMILY, farLook } from "./families";
 import { FIRST } from "./firstView";
 import { rankLandmarks, roleOf, type LandmarkFacts } from "./landmarks";
 import { UI } from "../ui/uiLook";
@@ -50,6 +51,8 @@ export interface FrameNode {
   role?: Related;
   /** Its place among the first view's names (view/landmarks.ts), lower first: a small screen shows only the first few. */
   order?: number;
+  /** What it draws as from afar: its family's own part (view/families.ts). Absent: itself at every distance. */
+  far?: Look;
 }
 
 /** How a part or link stands to the selected part: it is used by the selection, or it uses the selection. */
@@ -684,10 +687,13 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
         center = [center[0], floor + now[1] / 2, center[2]];
       }
     }
+    const look = lookOf(v.id);
+    const far = FAMILY.twoLevel ? farLook(world, v.id, look, strategy.skin) : null;
     nodes.push({
       id: v.id,
       name: sceneName(world, entity.id, state),
-      look: lookOf(v.id),
+      look,
+      ...(far ? { far } : {}),
       center,
       size,
       glass: isGlass,

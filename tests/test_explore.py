@@ -33,7 +33,8 @@ SECTIONS = (
 @pytest.fixture
 def work(tmp_path: Path) -> Workspace:
     """A work folder holding the tiny atlas cut into fragments, one per section."""
-    assert main(["init", str(tmp_path / "w"), "--title", "x", "--root",
+    # Written ids: these tests assemble the tiny atlas back to itself, ids and all.
+    assert main(["init", str(tmp_path / "w"), "--title", "x", "--ids", "written", "--root",
                  f"tinytodo={TINY / 'project'}"]) == 0  # fmt: skip
     ws = Workspace.load(tmp_path / "w")
     tiny = json.loads((TINY / "tiny.atlas.json").read_text())
