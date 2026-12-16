@@ -1,13 +1,37 @@
 {
   "id": "security",
-  "name": "Security",
-  "summary": "Sensitive data, entry points and trust boundaries.",
+  "name": "Secure",
+  "summary": "Where is sensitive data, and where does it enter? For security reviewers.",
   "labels": "code",
   "colour": "sensitivity",
   "show": [
     "decisions"
   ],
+  "bounds": [
+    "network"
+  ],
+  "links": {
+    "bright": [
+      "reads",
+      "writes",
+      "calls"
+    ],
+    "dim": [
+      "depends_on",
+      "generates",
+      "verifies"
+    ]
+  },
+  "names": [
+    "kind:interface",
+    "kind:external_service",
+    "sensitivity:secret",
+    "sensitivity:payment",
+    "sensitivity:pii"
+  ],
+  "empty": "No sensitive data is marked in this map.",
   "questions": [
+    "Where is sensitive data?",
     "Where is \u2026?",
     "What uses \u2026?",
     "Who owns \u2026?"

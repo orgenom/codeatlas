@@ -27,6 +27,7 @@ import { REVEAL } from "../view/reveal";
 import { HERO_PICKED, HERO_TODAY } from "../view/concepts";
 import { CUE_PICKED, CUE_TODAY } from "../view/cues";
 import { PART_MARK_PICKED, PART_MARK_TODAY } from "../view/partMarks";
+import { PICKED as UI_PICKED, TODAY as UI_TODAY } from "../ui/uiLook";
 import { FAMILY_PICKED, FAMILY_TODAY } from "../view/families";
 import { familyStyleChoices } from "../shapes/familyStyles";
 
@@ -481,7 +482,7 @@ export const KNOB_SETS: KnobSet[] = [
       pick("glow", "Glow", "What is lit to be seen (lights, gauges, the selection) glows softly into the dark round it.", "off:Off", "lights:Lights glow"),
       pick("aa", "Sharpness", "Smoothed at the screen's resolution, drawn larger and shrunk (sharpest), or one cheap smoothing pass.", "msaa:Smoothed", "super:Extra sharp", "fast:Fast"),
       pick("backdrop", "Behind the map", "One flat colour, lighter behind the map and darker at the corners, or a workbench mat under it.", "today:Flat", "vignette:Vignette", "bench:Workbench"),
-      pick("ui", "Panels", "Solid panels, or frosted see-through ones with hairline borders.", "today:Solid", "glass:Frosted"),
+      pick("ui", "Panels", "Solid; see-through glass (68% over a blur); frosted, 95% over the blur so text reads over any part of the map; tinted with the accent; a drawing's outline on the page's dark; raised slate slabs; or ink, the highest contrast.", "today:Solid", "glass:Glass", "frosted:Frosted", "tinted:Tinted", "outline:Outline", "slate:Slate", "ink:Ink"),
     ],
   },
   {
@@ -680,6 +681,27 @@ export const KNOB_SETS: KnobSet[] = [
       amount("hoverMs", "Hover pulse (ms)", "Duration of the brief upward nudge when pointing at a part.", 0, 600, 20),
       amount("selectMs", "Select pulse (ms)", "Duration of the brief settle bounce when selecting a part.", 0, 800, 20),
       flag("bootWave", "Reveal boot wave", "Ripple a gentle wave across start parts once an opening reveal finishes."),
+    ],
+  },
+  {
+    name: "ui",
+    label: "App chrome",
+    about: "The panels, bar and pickers around the map: text sizes, the bar, the shape key, the \"why\" line, the viewpoint picker, and how viewpoints show what they ask about (round 22 UI rework).",
+    file: "viewer/src/ui/uiLook.ts",
+    constName: "PICKED",
+    layouts: null,
+    apply: "light",
+    probe: "always",
+    picked: copy(UI_PICKED),
+    today: copy(UI_TODAY),
+    rows: [
+      pick("type", "Text sizes", "Seven text sizes for the whole UI: compact, close to 0.4.0 (smallest 11 px); standard, nothing under 12 px; large, a step up for reading at a distance; tight, the 12 px floor with flatter steps and closer lines; mono, the code face for everything; or editorial, serif names and spaced capitals for small labels.", "compact:Compact (11 px floor)", "standard:Standard (12 px floor)", "large:Large (13 px floor)", "tight:Tight", "mono:Mono", "editorial:Editorial"),
+      pick("unavailable", "A viewpoint with no data", "When the map cannot answer a viewpoint (no tests recorded, nothing marked sensitive): offer it anyway; grey it out with the reason; grey it out and put it last; offer it with a 'nothing here yet' tag; or leave it out.", "show:Offer it", "disable:Grey out with reason", "last:Grey out, last", "note:Offer with a tag", "hide:Leave out"),
+      pick("dim", "Links a viewpoint does not ask about", "Quieter; glass, the way a filter does; quieter, and so is every link it does not stress; left as drawn, so only the stressed links change; or not drawn at all (breaks the research's rule that the pattern of links never changes; here to compare).", "faint:Quieter", "glass:Glass", "rest:All but stressed quieter", "off:As drawn", "hide:Not drawn"),
+      pick("bar", "The bar", "Its groups named (Go, Depth, Look, Read); no names, a line between groups; each group a rounded block; as wide as its buttons and centred; or slim, 40 px high.", "labels:Named groups", "plain:Plain", "pills:Pills", "floating:Floating", "slim:Slim"),
+      pick("key", "Shape key", "Rows with a plain mark, the name, how many and what it is; the family's colour in place of the mark (0.4.0); one line of chips; two columns of cards; or a bar per shape as long as its count.", "glyph:Marks", "swatch:Colour squares", "chips:Chips", "grid:Cards", "bars:Count bars"),
+      pick("why", "Why it looks like this", "Under a selected part's name: both clauses on one line; two lines headed Shape and Colour; two pills; folded under a 'Why it looks like this' toggle; or not shown.", "sentence:One line", "stacked:Two lines", "chips:Pills", "fold:Folded", "off:Off"),
+      pick("cards", "Viewpoint picker", "A card each with its question and who it is for; name and question only; one column of rows; a row of names, the question on hover; or cards that say how many things on this map answer them.", "cards:Cards", "compact:Compact", "list:List", "chips:Names", "count:With counts"),
     ],
   },
 ];
