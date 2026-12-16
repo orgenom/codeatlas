@@ -10,7 +10,7 @@ import { compose } from "../src/view/compose";
 import { frameSignature } from "../src/view/signature";
 import { initialState } from "../src/view/state";
 import { openToLevel } from "../src/view/visible";
-import { KNOB_SETS, optionsOf, ROWS, same, type Row } from "../src/tuner/rows";
+import { KNOB_SETS, optionsOf, ROWS, same } from "../src/tuner/rows";
 import { tinyWorld } from "./helpers";
 
 /** Registered knob objects that are not about how a map looks, so the tuner leaves them out. None today. */
