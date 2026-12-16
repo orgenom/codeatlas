@@ -88,7 +88,30 @@ export function drawFork(el: HTMLElement, view: ForkView, on: ForkActions): void
           ),
         ),
       ),
-      h("div", { class: "story-fork-preview" }),
+      // Every way's preview is built here, once, and all of them sit in one grid cell, so the box
+      // is as tall as the tallest and hovering only changes which one shows. Were the box to grow
+      // or shrink with the way hovered, the card (anchored at its foot) would slide the rows under
+      // a still pointer, which hovers another row, which resizes the card again: a loop.
+      h(
+        "div",
+        { class: "story-fork-preview" },
+        h(
+          "div",
+          { class: "story-fork-panes" },
+          h("p", { class: "story-fork-pane story-fork-idle muted" }, "Point at a way to see where it leads."),
+          view.ways.map((w) => {
+            const chapters = w.chapters ? `${w.chapters} ${w.chapters === 1 ? "chapter" : "chapters"} on this way` : "No chapters of its own";
+            return h(
+              "div",
+              { class: "story-fork-pane" },
+              h("strong", {}, `→ ${w.what}`),
+              w.why && h("span", {}, w.why),
+              h("span", { class: "muted" }, chapters, h("span", { class: "story-fork-click" }, " · click to take this way")),
+            );
+          }),
+        ),
+        h("button", { class: "story-fork-take", onclick: () => now().view.preview != null && now().on.take(now().view.preview!) }, "Take it"),
+      ),
     );
     el.onpointerleave = (event: PointerEvent) => event.pointerType === "mouse" && now().on.preview(null);
   }
@@ -97,19 +120,20 @@ export function drawFork(el: HTMLElement, view: ForkView, on: ForkActions): void
     b.setAttribute("aria-pressed", String(i === view.taken));
     b.classList.toggle("is-previewed", i === view.preview);
   });
-  const box = el.querySelector<HTMLElement>(".story-fork-preview")!;
-  clear(box);
+  // Which pane shows: the way previewed, else the way taken, else (waiting, nothing hovered) the hint.
   const shown = view.preview ?? (view.waiting ? null : view.taken);
-  const way = shown != null ? view.ways[shown] : undefined;
-  box.hidden = !way;
-  if (!way) return;
-  box.style.setProperty("--way", view.colour(shown!));
-  const chapters = way.chapters ? `${way.chapters} ${way.chapters === 1 ? "chapter" : "chapters"} on this way` : "No chapters of its own";
-  add(
-    box,
-    h("div", {}, h("strong", {}, `→ ${way.what}`), way.why && h("span", {}, way.why), h("span", { class: "muted" }, view.preview != null && view.preview !== view.taken ? `${chapters} · click to take this way` : chapters)),
-    view.preview != null && h("button", { class: "story-fork-take", onclick: () => now().on.take(view.preview!) }, "Take it"),
-  );
+  el.querySelectorAll<HTMLElement>(".story-fork-pane").forEach((pane, k) => {
+    const way = k - 1;
+    const on = shown == null ? k === 0 : way === shown;
+    pane.classList.toggle("is-shown", on);
+    pane.setAttribute("aria-hidden", String(!on));
+    if (way >= 0) {
+      pane.style.setProperty("--way", view.colour(way));
+      pane.querySelector<HTMLElement>(".story-fork-click")!.classList.toggle("is-on", view.preview === way && way !== view.taken);
+    }
+  });
+  // "Take it" keeps its place when there is nothing to take, so the row does not reflow either.
+  el.querySelector<HTMLElement>(".story-fork-take")!.classList.toggle("is-off", view.preview == null);
 }
 
 /** Draw the card for a step that does not always happen into `el`. */

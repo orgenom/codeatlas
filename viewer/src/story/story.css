@@ -1020,15 +1020,33 @@ button.story-at:hover {
   padding-top: 8px;
   border-top: 1px solid var(--ui-border);
 }
-.story-fork-preview > div {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
+.story-fork-preview strong {
+  color: var(--way);
+}
+/* Every preview stacked in one cell: the box keeps the tallest one's height whatever is hovered. */
+.story-fork-panes {
+  display: grid;
   flex: 1;
   min-width: 0;
 }
-.story-fork-preview strong {
-  color: var(--way);
+.story-fork-pane {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  margin: 0;
+  visibility: hidden;
+}
+.story-fork-pane.is-shown {
+  visibility: visible;
+}
+.story-fork-idle {
+  justify-content: center;
+}
+.story-fork-click:not(.is-on),
+.story-fork-take.is-off {
+  visibility: hidden;
 }
 .story-fork-take {
   flex: none;
@@ -1106,5 +1124,21 @@ button.story-at:hover {
   .story-fork-ways {
     display: grid;
     grid-template-columns: 1fr 1fr;
+  }
+}
+/* A short frame (an embed on a phone): the card never runs past the top, where the question and the
+   first ways would be cut off. It stands at the foot, as an embed has no bar there, and scrolls if a
+   long set of ways still does not fit. */
+@media (max-height: 420px) {
+  .story-fork {
+    max-height: calc(100% - var(--bar-h, 0px) - var(--story-dock, 0px) - 16px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .embed .story-fork {
+    bottom: calc(var(--story-dock, 0px) + 8px);
+    max-height: calc(100% - var(--story-dock, 0px) - 16px);
   }
 }
