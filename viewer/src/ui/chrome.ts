@@ -26,8 +26,10 @@ import { layoutSwitch } from "./layoutSwitch";
 import { cornerOnPage, isEmbedded } from "./embed";
 import { EMBED, applyEmbedLook, narrowFrame } from "./embedLook";
 import { FIRST, applyFirstView, countsLine, headerLine } from "../view/firstView";
+import { applyUiLook } from "./uiLook";
 import { FIT } from "../scene/framing";
 import { renderShapeKey, shapeKeyEntries } from "./key";
+import { emphasisOf } from "../view/compose";
 
 export interface Chrome {
   root: HTMLElement;
@@ -266,7 +268,9 @@ export function createChrome(host: HTMLElement): Chrome {
     placeTray();
   };
   const placeTray = () => {
-    const anchor = trayKind ? bar.querySelector<HTMLElement>(`[data-tray="${trayKind}"]`) ?? trayAnchor : trayAnchor;
+    let anchor = trayKind ? bar.querySelector<HTMLElement>(`[data-tray="${trayKind}"]`) ?? trayAnchor : trayAnchor;
+    // A button folded into More opens its tray over More.
+    if (anchor?.hidden) anchor = bar.querySelector<HTMLElement>('[data-tray="more"]') ?? anchor;
     if (!anchor) return;
     const bounds = root.getBoundingClientRect();
     const at = anchor.getBoundingClientRect();
@@ -569,7 +573,7 @@ export function createChrome(host: HTMLElement): Chrome {
       sep(),
       total > 0 && label("Depth"),
       // On a phone the bar scrolls sideways: the depth control comes first, as − and + (FIRST.phone).
-      depthControl(api, FIRST.phone && narrowFrame() ? "stepper" : undefined),
+      depthControl(api, (FIRST.phone && narrowFrame()) || depthFolded ? "stepper" : undefined),
       sep(),
       label("Look"),
       trayButton(api, "look", () => fillLook(api), [h("i", { class: "swatch", "aria-hidden": "true" }), colour ? `Colour: ${colour}` : "Colour"], {
@@ -618,7 +622,87 @@ export function createChrome(host: HTMLElement): Chrome {
           class: `ghost badge${errors ? " bad" : ""}`,
         }),
     );
+    compass.hidden = false;
+    bar.classList.remove("is-tight");
+    fitBar(api);
   }
+
+  // -- the bar never runs off the screen -------------------------------------------------------------------
+  // Round 22 research (report 15 C4, report 11 R12): on a laptop or a phone the bar used to run past the edge,
+  // so Colour, Viewpoint or Stories could only be reached by scrolling it sideways. Now, while it is too wide,
+  // the depth switch becomes − and +, then the group labels go, then the quietest buttons fold, the last
+  // first, into a "More" tray at the end. Nothing is lost: every folded button is a row there.
+  let depthFolded = false;
+  let fitting = false;
+  const FOLD_ORDER = ["Timeline", "Map", "Matrix", "Outline", "Stories", "Show", "Viewpoint", "Colour"];
+  function fitBar(api: Api): void {
+    if (fitting || embedded) return;
+    const over = () => bar.scrollWidth > bar.clientWidth + 1;
+    if (!over()) return;
+    if (!depthFolded && bar.querySelector(":scope > .segmented.depth")) {
+      depthFolded = true;
+      fitting = true;
+      try {
+        renderBar(api);
+      } finally {
+        fitting = false;
+      }
+      return;
+    }
+    for (const label of bar.querySelectorAll<HTMLElement>(":scope > .bar-group-label")) label.hidden = true;
+    const buttons = [...bar.querySelectorAll<HTMLButtonElement>(":scope > button")];
+    const named = (word: string) =>
+      buttons.find((b) => !b.hidden && (b.getAttribute("aria-label") === word || (b.textContent ?? "").replace(/^▶/, "").trim().split(/[\s:·]/)[0] === word));
+    const folded: HTMLButtonElement[] = [];
+    const more = trayButton(api, "more", () => fillMore(folded), ["More"], { title: "The rest of the bar", "aria-haspopup": "true" });
+    bar.querySelector(":scope > .spacer")?.before(more);
+    const fold = (b: HTMLButtonElement | undefined) => {
+      if (!b || !over()) return;
+      b.hidden = true;
+      folded.unshift(b);
+    };
+    for (const word of FOLD_ORDER) fold(named(word));
+    // A phone: the separators go, the find box gives up width, then the corner buttons and Back/Forward fold too.
+    if (over()) {
+      bar.classList.add("is-tight");
+      for (const sep of bar.querySelectorAll<HTMLElement>(":scope > .sep")) sep.hidden = true;
+    }
+    for (const word of TIGHT_ORDER) fold(named(word));
+    if (!folded.length) more.remove();
+  }
+  /** Folded after FOLD_ORDER, only when the bar is still too wide (a phone): by aria-label or text. */
+  const TIGHT_ORDER = ["Controls", "Settings", "Turn back to straight on", "Fit", "Forward", "Back"];
+  /** The More tray: each folded button as a row that does what the button does. */
+  function fillMore(folded: HTMLButtonElement[]): void {
+    add(
+      tray,
+      h(
+        "div",
+        { class: "more-list", role: "group", "aria-label": "More" },
+        folded.map((b) =>
+          h(
+            "button",
+            {
+              class: "ghost more-row",
+              "aria-pressed": b.getAttribute("aria-pressed") ?? undefined,
+              disabled: b.disabled,
+              title: b.title,
+              onclick: () => {
+                closeTray();
+                b.click();
+              },
+            },
+            b.getAttribute("aria-label") ?? (b.textContent ?? "").replace(/^▶/, "").trim(),
+          ),
+        ),
+      ),
+    );
+  }
+  window.addEventListener("resize", () => {
+    if (!lastApi || embedded) return;
+    depthFolded = false;
+    renderBar(lastApi);
+  });
 
   /** Top left: the atlas, and where the selection sits in it. Each name is a way back up. */
   function renderCrumb(api: Api): void {
@@ -631,6 +715,7 @@ export function createChrome(host: HTMLElement): Chrome {
     const top = path[0] !== undefined && api.world.entities.get(path[0])?.raw.name === title ? path.shift() : undefined;
     clear(crumb);
     applyFirstView();
+    applyUiLook();
     // The header (view/firstView.ts): what this is, in one line, until something is picked and the line becomes the path to it.
     const line = FIRST.header !== "title" && !path.length ? headerLine(title, meta?.description) : null;
     const tip = line?.full ?? meta?.description ?? undefined;
@@ -753,12 +838,12 @@ export function createChrome(host: HTMLElement): Chrome {
         channelChooser(api, "Base", "baseBy", "What the footprint of a shape stands for. Changing it lays the scene out again.", true),
       ),
     );
-    // Open as the reader left it; a colour chosen from the lists, not a lens, keeps the lists open.
+    // Open as the reader left it; a colour chosen from the lists, not a preset, keeps the lists open.
     channels.open = channelsOpen || (colorBy !== "atlas" && !picked);
     channels.addEventListener("toggle", () => (channelsOpen = channels.open));
     add(tray,
       h("h3", {}, "Colour by"),
-      h("div", { class: "lenses", role: "group", "aria-label": "Lenses" },
+      h("div", { class: "lenses", role: "group", "aria-label": "Colour presets" },
         h("button", { class: "lens", "aria-pressed": String(colorBy === "atlas"), title: "As the atlas draws it", onclick: () => api.store.set({ colorBy: "atlas" }) }, "As drawn"),
         lenses.map((l) =>
           l.empty
@@ -767,13 +852,13 @@ export function createChrome(host: HTMLElement): Chrome {
         ),
       ),
       channels,
-      emptyLegend(api) ?? renderLegend(api, api.frame()?.encoding.legend ?? null) ?? h("p", { class: "hint" }, "Pick a lens to get a legend. Each of its entries is a filter."),
+      emptyLegend(api) ?? renderLegend(api, api.frame()?.encoding.legend ?? null) ?? h("p", { class: "hint" }, "Pick a colour to get a legend. Each of its entries is a filter."),
       api.frame() &&
         h(
           "details",
           { class: "shape-key" },
           h("summary", {}, "Shape key · what the parts mean"),
-          renderShapeKey(shapeKeyEntries(api.frame()!, api.store.state.strategy)),
+          renderShapeKey(shapeKeyEntries(api.frame()!, api.store.state.strategy, true, emphasisOf(api.world, api.store.state)?.named)),
         ),
     );
   }
@@ -803,7 +888,7 @@ export function createChrome(host: HTMLElement): Chrome {
       ),
       legend,
       source && h("p", { class: "hint legend-source" }, source),
-      legendKeyOpen && api.frame() && h("div", { class: "legend-dock-key" }, renderShapeKey(shapeKeyEntries(api.frame()!, api.store.state.strategy))),
+      legendKeyOpen && api.frame() && h("div", { class: "legend-dock-key" }, renderShapeKey(shapeKeyEntries(api.frame()!, api.store.state.strategy, true, emphasisOf(api.world, api.store.state)?.named))),
     );
   }
 

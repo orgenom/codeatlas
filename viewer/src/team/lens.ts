@@ -1,44 +1,39 @@
-// Role lenses: the same map, started from where each role starts.
+// Viewpoints: one question asked of the same map ("What runs, and what talks to what?").
 //
-// A lens is a starting view, never a wall. Picking one sets what colours the
-// scene, which layers are on, a filter, how far it is opened, plain or code
-// labels, which panel sections come first, and the questions that role asks
-// first. Everything stays reachable, and any control still changes the view.
+// A viewpoint is a starting view, never a wall. Picking one sets what colours the
+// scene, which links are bright and which quiet, which things are always named,
+// which layers and boundaries are on, a filter, how far it is opened, plain or code
+// labels, which panel sections come first, and the questions it asks first. It never
+// changes a shape, a size, a position or a link's pattern, so switching viewpoint
+// moves nothing (the channel budget, round 22 research, report 11 §2.10.a).
+// Everything stays reachable, and any control still changes the view.
 //
-// Lenses come from the vocabulary packs (13 in core) and from the atlas, where
-// a team's own lens starts `from` a pack lens and changes what it needs. The
-// reader is asked once which role fits, the answer is remembered in the
-// browser, and `role=` in the address carries it in a shared link.
+// Viewpoints come from the vocabulary packs (seven in core, named by their question,
+// with job titles only as examples) and from the atlas, where a team's own lens starts
+// `from` a pack one and changes what it needs. The pick is remembered in the browser,
+// and `viewpoint=` (or the older `role=`) in the address carries it in a shared link.
+// In code a viewpoint is still a "lens" and the state key is still `role`.
 import type { World } from "../atlas/world";
 import type { Api } from "../ui/api";
 import { bar, barTrays } from "../ui/answers";
-import { add, clear, h } from "../ui/dom";
+import { add, h } from "../ui/dom";
 import { isEmbedded } from "../ui/embed";
 import { panelFirst } from "../ui/panel";
-import { sceneNames } from "../view/compose";
+import { emphasisHooks, sceneNames, type Emphasis } from "../view/compose";
 import { emptyLine, facet, populated } from "../view/facets";
+import { matchFilter } from "../view/filter";
 import { layers } from "../view/layers";
 import type { ViewState } from "../view/state";
 import type { LensDef } from "../vocab/vocab";
 import { knowledge } from "./knowledge";
 import { hasTeams } from "./model";
+import { canonicalLens } from "./lensAlias";
 import { plainName } from "./terms";
+import { UI } from "../ui/uiLook";
 
 export type ResolvedLens = LensDef & { id: string; name: string };
 
-/** Question-led primary viewpoints (ISO 42010 / Round 22 Phase H): core lenses kept as aliases. */
-export const VIEWPOINTS: Record<string, { label: string; summary: string }> = {
-  newcomer: { label: "New here", summary: "Where to start, main areas, and who to ask." },
-  programmer: { label: "Build or contribute", summary: "Where code goes, dependencies, and homes." },
-  designer: { label: "Design and assets", summary: "UI surfaces, assets, and where new files go." },
-  qa: { label: "Test and verify", summary: "Untested parts, verification links, and test suites." },
-  ops: { label: "Run in production", summary: "Runtime services, stores, owners, and live load." },
-  security: { label: "Review security", summary: "Sensitive data by rank, entry points, and decisions." },
-  product: { label: "Explain the system", summary: "High-level overview, plain names, and team ownership." },
-  data: { label: "Find data and stores", summary: "Datastores, tables, readers, and writers." },
-};
-
-const viewpointTitle = (lens: ResolvedLens): string => VIEWPOINTS[lens.id]?.label ?? lens.name;
+const viewpointTitle = (lens: ResolvedLens): string => lens.name;
 
 const STORE_ROLE = "codeatlas.role";
 const STORE_ASKED = "codeatlas.role-asked";
@@ -49,7 +44,7 @@ export function lensesOf(api: Pick<Api, "vocab" | "world">): Map<string, Resolve
   for (const [id, lens] of api.vocab.lenses()) out.set(id, { ...lens, id, name: lens.name ?? id });
   for (const lens of knowledge(api.world).lenses as LensDef[]) {
     if (!lens.id) continue;
-    const base = lens.from ? out.get(lens.from) : undefined;
+    const base = lens.from ? out.get(canonicalLens(lens.from)) : undefined;
     const given = Object.fromEntries(Object.entries(lens).filter(([, v]) => v != null)) as LensDef;
     out.set(lens.id, { ...base, ...given, id: lens.id, name: lens.name ?? base?.name ?? lens.id });
   }
@@ -58,11 +53,11 @@ export function lensesOf(api: Pick<Api, "vocab" | "world">): Map<string, Resolve
 
 export function currentLens(api: Pick<Api, "vocab" | "world" | "store">): ResolvedLens | null {
   const id = api.store.state.role;
-  return id ? (lensesOf(api).get(id) ?? null) : null;
+  return id ? (lensesOf(api).get(id) ?? lensesOf(api).get(canonicalLens(id)) ?? null) : null;
 }
 
 /** What a lens sets. Everything else (the selection, a trace, the camera) it leaves alone. */
-type Before = Pick<ViewState, "open" | "tierCap" | "colorBy" | "sizeBy" | "filter">;
+type Before = Pick<ViewState, "open" | "tierCap" | "colorBy" | "sizeBy" | "filter" | "lenses">;
 
 /**
  * The view from before the first lens: each lens starts from it, so a lens looks the same whichever came before,
@@ -84,7 +79,8 @@ export function forgetLens(): void {
  * nothing in the map has is not used, and the reader is told so in plain words.
  */
 export function applyLens(api: Api, id: string | null, options: { remember?: boolean } = {}): void {
-  const lens = id ? lensesOf(api).get(id) : undefined;
+  const all = id ? lensesOf(api) : null;
+  const lens = id ? (all!.get(id) ?? all!.get(canonicalLens(id))) : undefined;
   const world = api.world;
   const state = api.store.state;
   if (options.remember !== false) {
@@ -96,7 +92,7 @@ export function applyLens(api: Api, id: string | null, options: { remember?: boo
     }
   }
   if (!state.role || !before) {
-    before = { open: new Set(state.open), tierCap: state.tierCap, colorBy: state.colorBy, sizeBy: state.sizeBy, filter: state.filter };
+    before = { open: new Set(state.open), tierCap: state.tierCap, colorBy: state.colorBy, sizeBy: state.sizeBy, filter: state.filter, lenses: new Set(state.lenses) };
     if (!state.role) turned = { on: new Set(), off: new Set() };
   }
   const base = before;
@@ -106,7 +102,7 @@ export function applyLens(api: Api, id: string | null, options: { remember?: boo
   for (const name of turned.off) own.add(name);
   const depth = (n: number | null | undefined) => (n == null ? { open: new Set(base.open), tierCap: base.tierCap } : {});
   if (!lens) {
-    api.store.set({ role: null, colorBy: base.colorBy, sizeBy: base.sizeBy, filter: base.filter, show: own, ...depth(null) });
+    api.store.set({ role: null, colorBy: base.colorBy, sizeBy: base.sizeBy, filter: base.filter, lenses: new Set(base.lenses), show: own, ...depth(null) });
     api.store.flush();
     forgetLens();
     return;
@@ -128,6 +124,8 @@ export function applyLens(api: Api, id: string | null, options: { remember?: boo
     // Channel budget: a viewpoint never changes shape, position, size, or link pattern.
     sizeBy: base.sizeBy,
     filter: lens.filter && matchesSomething(world, lens.filter) ? lens.filter : base.filter,
+    // Boundaries the viewpoint asks for, on top of the reader's own; only kinds this map has.
+    lenses: new Set([...base.lenses, ...(lens.bounds ?? []).filter((kind) => world.groupKinds().includes(kind))]),
     show,
     ...depth(lens.depth),
   });
@@ -165,77 +163,85 @@ sceneNames.push((world, id, state) => (state.role && known.get(state.role)?.labe
 
 panelFirst.names = (api) => currentLens(api)?.panels ?? [];
 
-/** The first time the map asks, it asks short: six broad roles (UI study round 13, pick 12C). */
-let firstAsk = false;
-const BROAD: [string, string, string][] = [
-  ["Build it", "Programmer, contributor", "programmer"],
-  ["Lead it", "Architect, lead", "lead"],
-  ["Design it", "UI, art, audio, levels", "designer"],
-  ["Test and run it", "QA, DevOps, SRE, security", "qa"],
-  ["Explain it", "Product, writer, support", "product"],
-  ["New here", "Where to start and who to ask", "newcomer"],
-];
+/**
+ * Why a viewpoint has nothing to show on this map, or null when it has: its colour has values, or one of its
+ * names or its filter matches something. Shown on its card, which stays (disabled) or goes (UI knob
+ * `unavailable`), rather than offering a view that turns the map grey (round 22 research, report 15 D6).
+ */
+export function unanswered(world: World, lens: LensDef): string | null {
+  const colour = lens.colour && facet(world, lens.colour) ? populated(world, lens.colour) : false;
+  const named = (lens.names ?? []).some((q) => (matchFilter(world, q)?.size ?? 0) > 0);
+  const filtered = lens.filter ? matchesSomething(world, lens.filter) : false;
+  if (colour || named || filtered) return null;
+  if (!lens.colour && !lens.names?.length && !lens.filter) return null;
+  return lens.empty ?? (lens.colour ? emptyLine(world, lens.colour) : "Nothing in this map answers it.");
+}
 
-function fillShortAsk(api: Api, tray: HTMLElement, close: () => void): void {
-  const have = lensesOf(api);
-  const broad = BROAD.filter(([, , id]) => have.has(id));
-  add(
-    tray,
-    h("h3", {}, "What are you here to do?"),
-    h("p", { class: "hint" }, "Sets a viewpoint: colour, layers, and starter questions without moving parts. Change it anytime from Viewpoint in the bar."),
-    h("div", { class: "role-list role-short" },
-      broad.map(([name, who, id]) => h("button", { class: "role", onclick: () => ((firstAsk = false), applyLens(api, id), close()) }, h("strong", {}, name), h("span", { class: "muted" }, who))),
-    ),
-    h("div", { class: "role-skip" },
-      h("button", { class: "ghost", onclick: () => ((firstAsk = false), clear(tray), fillRoles(api, tray, close)) }, `All viewpoints (${have.size})`),
-      h("button", { class: "primary", onclick: () => ((firstAsk = false), applyLens(api, null), close()) }, "Just show me the map"),
-    ),
+/** How many things on this map answer a viewpoint: what its names or filter match, or what its colour has a value for. */
+export function answers(world: World, lens: LensDef): number {
+  const ids = new Set<string>();
+  for (const q of lens.names ?? []) for (const id of matchFilter(world, q) ?? []) ids.add(id);
+  if (lens.filter) for (const id of matchFilter(world, lens.filter) ?? []) ids.add(id);
+  if (!ids.size && lens.colour) {
+    const f = facet(world, lens.colour);
+    if (f) for (const e of world.entities.values()) if (f.value(e, world) != null) ids.add(e.id);
+  }
+  return ids.size;
+}
+
+/**
+ * A viewpoint's card: its short name, its question, who it is for; greyed with the reason when the map cannot
+ * answer it. UI knobs `unavailable` and `cards` (ui/uiLook.ts) choose how much it says and how it looks.
+ */
+function viewpointCard(api: Api, lens: ResolvedLens, now: ResolvedLens | null, close: () => void): { el: HTMLElement; empty: boolean } | null {
+  const reason = UI.unavailable === "show" ? null : unanswered(api.world, lens);
+  if (reason && UI.unavailable === "hide") return null;
+  const greyed = reason != null && UI.unavailable !== "note";
+  const [question, ...rest] = (lens.summary ?? "").split(/(?<=\?)\s+/);
+  const n = UI.cards === "count" && !reason ? answers(api.world, lens) : 0;
+  const el = h(
+    "button",
+    {
+      class: "role",
+      "aria-pressed": String(now?.id === lens.id),
+      disabled: greyed ? true : undefined,
+      title: reason ?? (UI.cards === "chips" ? lens.summary : undefined),
+      onclick: () => (applyLens(api, lens.id), close()),
+    },
+    h("strong", {}, viewpointTitle(lens), n > 0 && h("span", { class: "role-count" }, String(n))),
+    question && h("span", { class: "role-question" }, question),
+    reason
+      ? h("span", { class: `muted role-why${greyed ? "" : " role-note"}` }, greyed ? reason : "Nothing here yet")
+      : rest.length > 0 && h("span", { class: "muted role-for" }, rest.join(" ")),
   );
+  return { el, empty: reason != null };
 }
 
 function fillRoles(api: Api, tray: HTMLElement, close: () => void): void {
   const lenses = [...lensesOf(api).values()];
   const now = currentLens(api);
-  if (firstAsk && !now) return fillShortAsk(api, tray, close);
   const questions = (now?.questions ?? []).map((q) => fillQuestion(api.world, q));
-  const primary = lenses.filter((l) => Boolean(VIEWPOINTS[l.id]) || !["lead", "artist", "writer", "support", "contributor"].includes(l.id));
-  const secondary = lenses.filter((l) => !primary.includes(l));
-  const card = (lens: ResolvedLens, title = viewpointTitle(lens), summary = VIEWPOINTS[lens.id]?.summary ?? lens.summary) =>
-    h(
-      "button",
-      { class: "role", "aria-pressed": String(now?.id === lens.id), onclick: () => (applyLens(api, lens.id), close()) },
-      h("strong", {}, title),
-      summary && h("span", { class: "muted" }, summary),
-    );
-  const moreDetails =
-    secondary.length > 0
-      ? h(
-          "details",
-          { class: "role-more" },
-          h("summary", {}, `More viewpoints (${secondary.length})`),
-          h("div", { class: "role-list" }, secondary.map((lens) => card(lens, lens.name, lens.summary))),
-        )
-      : null;
-  if (moreDetails && now && secondary.some((s) => s.id === now.id)) (moreDetails as HTMLDetailsElement).open = true;
+  const cards = lenses.map((lens) => viewpointCard(api, lens, now, close)).filter((c) => c != null);
+  // `last`: the ones this map cannot answer go after the rest.
+  if (UI.unavailable === "last") cards.sort((a, b) => Number(a.empty) - Number(b.empty));
   add(
     tray,
+    h("h3", {}, "Viewpoint"),
+    h("p", { class: "hint" }, "Each asks one question of the map. It changes colours, which links stand out and what is named; nothing moves."),
+    h(
+      "div",
+      { class: "role-list" },
+      cards.map((c) => c.el),
+      h("button", { class: "role", "aria-pressed": String(!now), onclick: () => (applyLens(api, null), close()) }, h("strong", {}, "Just looking"), h("span", { class: "muted role-for" }, "The map as drawn.")),
+    ),
     now &&
       questions.length > 0 &&
       h(
         "section",
         { class: "role-questions" },
-        h("h3", {}, `${viewpointTitle(now)}: ask`),
+        h("h3", {}, `Ask (${viewpointTitle(now)})`),
         h("div", { class: "chips" }, questions.map((q) => h("button", { class: "chip", onclick: () => (close(), bar.find(q)) }, q))),
       ),
-    h("h3", {}, now ? "Switch viewpoint" : "What brings you here?"),
-    h("p", { class: "hint" }, "A viewpoint highlights what answers a question — colours, layers, and labels — while keeping every part in its fixed place."),
-    h(
-      "div",
-      { class: "role-list" },
-      primary.map((lens) => card(lens)),
-      h("button", { class: "role", "aria-pressed": String(!now), onclick: () => (applyLens(api, null), close()) }, h("strong", {}, "Just looking"), h("span", { class: "muted" }, "No viewpoint: the map as drawn.")),
-    ),
-    moreDetails,
   );
 }
 
@@ -250,14 +256,35 @@ barTrays.register("role", {
     const now = currentLens(api);
     return now ? `Viewpoint: ${viewpointTitle(now)}` : "Viewpoint";
   },
-  title: "Choose a viewpoint: test, run, secure, build, explain, or explore data",
+  title: "Viewpoint: ask the map one question, such as what runs or where sensitive data is",
   available: (api) => api.vocab.lenses().size > 0 || knowledge(api.world).lenses.length > 0,
   fill: fillRoles,
+});
+
+/** What the viewpoint on screen stresses, worked out once per world and viewpoint. */
+let stressed: { world: World; id: string; emphasis: Emphasis } | null = null;
+emphasisHooks.push((world, state) => {
+  const lens = state.role ? (known.get(state.role) ?? known.get(canonicalLens(state.role))) : undefined;
+  if (!lens || (!lens.links && !lens.names?.length)) return null;
+  if (stressed?.world === world && stressed.id === lens.id) return stressed.emphasis;
+  const bright = new Set(lens.links?.bright ?? []);
+  const dim = new Set(lens.links?.dim ?? []);
+  const named = new Set<string>();
+  for (const query of lens.names ?? []) for (const id of matchFilter(world, query) ?? []) named.add(id);
+  // With bright kinds given and no dim ones, every other kind is quieter.
+  const quietRest = bright.size > 0 && dim.size === 0;
+  const emphasis: Emphasis = {
+    link: (kind) => (bright.has(kind) ? "bright" : dim.has(kind) || quietRest ? "dim" : null),
+    named,
+  };
+  stressed = { world, id: lens.id, emphasis };
+  return emphasis;
 });
 
 /** Remember this atlas's lenses for the scene's labels. */
 export function knowLenses(api: Pick<Api, "vocab" | "world">): void {
   known = lensesOf(api);
+  stressed = null;
 }
 
 /** What the address said on load: its `role=`, and whether it held any other view state (a selection, a filter...). */
@@ -292,6 +319,10 @@ export function mountRoles(api: Api, root: HTMLElement, link: LinkRole): void {
     asked = true;
   }
   const lenses = lensesOf(api);
+  // An old id (a link's `role=lead`, a pick remembered before the seven viewpoints) stands for the one it joined.
+  const resolve = (id: string | null) => (id == null || lenses.has(id) ? id : canonicalLens(id));
+  link = { ...link, role: resolve(link.role) };
+  remembered = resolve(remembered);
   const plan = rolePlan(link, (id) => lenses.has(id), remembered, isEmbedded(location.href));
   if (plan.drop) api.store.set({ role: null });
   if (plan.apply) applyLens(api, plan.apply, { remember: plan.apply === remembered });
@@ -315,7 +346,7 @@ function offerRoles(api: Api, root: HTMLElement): void {
     const chip = h(
       "div",
       { class: "role-offer surface", role: "status" },
-      h("button", { class: "ghost small role-offer-pick", onclick: () => (chip.remove(), (firstAsk = true), bar.openTray("role")) }, "What brings you here? Pick a viewpoint ›"),
+      h("button", { class: "ghost small role-offer-pick", onclick: () => (chip.remove(), bar.openTray("role")) }, "Here to answer a question? Pick a viewpoint ›"),
       h("button", { class: "ghost small", "aria-label": "No thanks", title: "No thanks: Viewpoint in the bar is always there", onclick: () => chip.remove() }, "×"),
     );
     root.append(chip);

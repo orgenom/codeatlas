@@ -1757,7 +1757,7 @@
     },
     "Lens": {
       "additionalProperties": false,
-      "description": "A way of looking at the same map: one role's labels, layers, colours and questions.\n\nPacks ship lenses for common roles. A team's lenses add to them or change them; ``from``\nstarts a lens from another one, and only the fields given replace that lens's values.",
+      "description": "A viewpoint: one question asked of the same map.\n\nIt carries its colour, emphasis, names and questions.\n\nPacks ship seven viewpoints. A team's lenses add to them or change them; ``from``\nstarts a lens from another one, and only the fields given replace that lens's values.\nA viewpoint may change colour, which links are bright or quiet, which things are always\nnamed, layers, boundaries and the opening view; never a shape, a position, a size or a\nlink's pattern, so switching viewpoint never moves anything.",
       "patternProperties": {
         "^x-": {}
       },
@@ -1885,7 +1885,7 @@
             }
           ],
           "default": null,
-          "description": "The facet that sets heights.",
+          "description": "Ignored since 0.4.1: a viewpoint never changes sizes. Kept so older atlases load.",
           "title": "Height"
         },
         "filter": {
@@ -1914,6 +1914,66 @@
           "default": null,
           "description": "How many levels to open.",
           "title": "Depth"
+        },
+        "links": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LensLinks"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Link kinds drawn bright or quiet."
+        },
+        "names": {
+          "anyOf": [
+            {
+              "items": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Filters, in the viewer's grammar, for things always named; any one matching is enough.",
+          "title": "Names"
+        },
+        "bounds": {
+          "anyOf": [
+            {
+              "items": {
+                "maxLength": 80,
+                "pattern": "^([a-z0-9][a-z0-9_-]*:)?[a-z][a-z0-9_-]*$",
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Group kinds whose boundaries are drawn, such as `process`.",
+          "title": "Bounds"
+        },
+        "empty": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Said when nothing in the map answers this viewpoint, such as 'This map has no datastores.'",
+          "title": "Empty"
         },
         "start": {
           "anyOf": [
@@ -1971,6 +2031,53 @@
         "id"
       ],
       "title": "Lens",
+      "type": "object"
+    },
+    "LensLinks": {
+      "additionalProperties": false,
+      "description": "Which relationship kinds a viewpoint draws at full strength and which it quiets.\n\nA viewpoint changes how strongly a link is drawn, never its pattern or route.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "bright": {
+          "anyOf": [
+            {
+              "items": {
+                "maxLength": 80,
+                "pattern": "^([a-z0-9][a-z0-9_-]*:)?[a-z][a-z0-9_-]*$",
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Kinds drawn at full strength.",
+          "title": "Bright"
+        },
+        "dim": {
+          "anyOf": [
+            {
+              "items": {
+                "maxLength": 80,
+                "pattern": "^([a-z0-9][a-z0-9_-]*:)?[a-z][a-z0-9_-]*$",
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Kinds drawn quieter.",
+          "title": "Dim"
+        }
+      },
+      "title": "LensLinks",
       "type": "object"
     },
     "Lifecycle": {

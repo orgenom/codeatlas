@@ -67,7 +67,7 @@
 }
 .matrix h3 {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--ui-text-xs);
   color: var(--ui-muted);
   font-weight: 600;
 }
@@ -75,7 +75,7 @@
   display: grid;
   gap: 1px;
   align-items: center;
-  font-size: 10px;
+  font-size: var(--ui-text-xs);
 }
 .matrix-grid button {
   all: unset;
@@ -92,7 +92,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   padding-right: 6px;
-  font-size: 11px;
+  font-size: var(--ui-text-xs);
   height: 16px;
   line-height: 16px;
 }
@@ -185,7 +185,7 @@
   display: grid;
   grid-template-columns: 14px auto;
   column-gap: 4px;
-  font-size: 12px;
+  font-size: var(--ui-text-xs);
 }
 .lifecycle .move .when,
 .lifecycle .move .refs {
@@ -210,14 +210,14 @@
 details.cite summary {
   cursor: pointer;
   font-family: var(--ui-mono);
-  font-size: 12px;
+  font-size: var(--ui-text-xs);
 }
 pre.code {
   margin: 6px 0 8px;
   padding: 8px;
   max-height: 260px;
   overflow: auto;
-  font-size: 11px;
+  font-size: var(--ui-text-xs);
   line-height: 1.45;
   background: rgba(0, 0, 0, 0.28);
   border-radius: calc(6px * var(--ui-round));

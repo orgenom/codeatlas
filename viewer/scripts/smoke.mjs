@@ -666,18 +666,18 @@ try {
   await page.locator('.bar [data-tray="role"]').click();
   await settle(300);
   const roles = await page.locator(".tray .role").count();
-  check("the role tray offers the role lenses", roles >= 13, String(roles));
-  await page.locator(".tray .role", { hasText: "UI or product designer" }).click();
+  check("the viewpoint tray offers the seven viewpoints and Just looking", roles >= 8, String(roles));
+  await page.locator(".tray .role", { hasText: "Design" }).first().click();
   await settle(700);
   const role = await page.evaluate(() => {
     const s = window.codeatlas.debug().store.state;
     return { role: s.role, homes: s.show.has("homes"), hash: location.hash };
   });
-  check("picking a role sets its view and goes in the link", role.role === "designer" && role.homes && /role=designer/.test(role.hash), JSON.stringify(role));
+  check("picking a viewpoint sets its view and goes in the link", role.role === "designer" && role.homes && /role=designer/.test(role.hash), JSON.stringify(role));
   await page.locator('.bar [data-tray="role"]').click();
   await settle(300);
   const asks = await page.locator(".tray .role-questions .chip").allTextContents();
-  check("a role brings the questions it asks first, filled in from this atlas", asks.includes("Where does icon go?"), asks.join(" | "));
+  check("a viewpoint brings the questions it asks first, filled in from this atlas", asks.includes("Where does icon go?"), asks.join(" | "));
   await page.screenshot({ path: resolve(repo, "viewer/shots/team-roles.png") }).catch(() => {});
   await page.keyboard.press("Escape");
   await page.evaluate(() => window.codeatlas.debug().store.set({ role: null }));

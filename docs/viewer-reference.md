@@ -174,7 +174,7 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 
 | Name | Title |
 |---|---|
-| `role` | Choose a viewpoint: test, run, secure, build, explain, or explore data |
+| `role` | Viewpoint: ask the map one question, such as what runs or where sensitive data is |
 
 ## Shapes
 

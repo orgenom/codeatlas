@@ -83,7 +83,7 @@ term = "Reminder"
 means = "An e-mail sent when a to-do with a due date is saved."
 maps = ["todo/server/mailer"]        # entities or groups it names in the code
 
-[[lens]]                             # a role view of your own, built on one of the 13 in the core pack
+[[lens]]                             # a viewpoint of your own, built on one of the 7 in the core pack
 id = "mail-on-call"
 name = "Mail on call"
 from = "ops"
@@ -117,9 +117,9 @@ stage = "production"
 
 `examples/tiny/project` has a full example beside a CODEOWNERS file, a decision record, a glossary and a CodeTour.
 
-## Role lenses
+## Viewpoints
 
-The core pack ships 13 lenses in `packs/core/lenses/`: newcomer, programmer, lead, designer, artist, product, qa, ops, security, writer, data, support and contributor. A lens is a starting view, never a wall: it picks plain or code labels, what colours the scene, which layers are on, a filter, how deep to open and the questions that role asks first. Packs can add lenses; a team adds its own with `[[lens]]` and `from`.
+The core pack ships 7 viewpoints in `packs/core/lenses/`: newcomer (Start here), programmer (Build), designer (Design), qa (Test), ops (Run), security (Secure) and data (Data). Each asks one question of the map and is a starting view, never a wall. It may set what colours the scene, `links` (link kinds to make `bright` or `dim`), `names` (filter queries whose matches are named first), `bounds` (runtime boundary kinds to draw: `process`, `container`, `network`), which layers are on, a filter, how deep to open, plain or code labels, `empty` (what to say when the map cannot answer) and the questions it asks first. It never sets size, place or shape: `height` is ignored since 0.4.1. The 0.4.0 ids `product`, `support` and `writer` now open newcomer, `contributor` and `lead` open programmer and `artist` opens designer, in links, team files and `from`. Packs can add viewpoints; a team adds its own with `[[lens]]` and `from`.
 
 ## Commands
 
