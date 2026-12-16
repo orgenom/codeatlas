@@ -315,7 +315,7 @@ export class App {
     // Stories and flows are stepped through in one dock. It drives `state.flow`, so it mounts once the scene is up.
     mountStories(this.chrome.root, this.api);
     // `?embed=1&stories=page`: the page around the frame lists and follows the stories itself (story/host.ts).
-    mountStoryHost(this.api);
+    mountStoryHost(this.api, this.scene.graphics());
     // A small embedded frame: the "Tap to explore" cover, the two-finger note, Details to full screen (ui/embedLook.ts).
     mountEmbedLook(this.chrome.root, this.api);
     mountStructures(this.chrome.root, this.api);
