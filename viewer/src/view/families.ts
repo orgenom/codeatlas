@@ -30,10 +30,15 @@ export const FAMILY_TODAY = {
   zoomIn: 1.6,
   /** ...and its longest side is at least this many CSS pixels on screen. */
   nearPx: 36,
+  /**
+   * A link's kind pattern (reads dashed, writes in a colour, notifies with a ring...) shows only once the camera is
+   * `zoomIn` times nearer than Fit; at Fit links are plain copper and belts. Off (today): patterns at every distance.
+   */
+  patternsNear: false,
 };
 export type FamilyKnobs = typeof FAMILY_TODAY;
 
-export const FAMILY_PICKED: FamilyKnobs = { ...FAMILY_TODAY, twoLevel: true };
+export const FAMILY_PICKED: FamilyKnobs = { ...FAMILY_TODAY, twoLevel: true, patternsNear: true };
 export const FAMILY: FamilyKnobs = { ...FAMILY_PICKED };
 
 knobs.register("families", FAMILY as unknown as Record<string, unknown>);
@@ -87,6 +92,12 @@ function farParams(params: Look["params"]): Look["params"] {
 export function partPx(size: readonly number[], distance: number, fov: number, height: number): number {
   const longest = Math.max(size[0] ?? 0, size[1] ?? 0, size[2] ?? 0);
   return (longest * height) / (2 * Math.max(1e-6, distance) * Math.tan((fov * Math.PI) / 360));
+}
+
+/** Whether a link shows its kind pattern this far from the camera, when Fit puts it `fitDistance` away. */
+export function showsPattern(distance: number, fitDistance: number | null, knobs: FamilyKnobs = FAMILY): boolean {
+  if (!knobs.patternsNear || fitDistance == null) return true;
+  return distance * knobs.zoomIn <= fitDistance + 1e-6;
 }
 
 /**

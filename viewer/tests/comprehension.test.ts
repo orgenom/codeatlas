@@ -144,3 +144,13 @@ describe("when a part shows what it is for", () => {
     expect(showsVariant(100, 100, 1, { ...picked, twoLevel: false })).toBe(true);
   });
 });
+
+describe("when a link shows what kind it is", () => {
+  it("is plain at Fit and patterned once the camera is well inside it", async () => {
+    const { showsPattern, FAMILY_PICKED: picked, FAMILY_TODAY: today } = await import("../src/view/families");
+    expect(showsPattern(100, 100, picked)).toBe(false);
+    expect(showsPattern(50, 100, picked)).toBe(true);
+    // Before the round: patterns at every distance.
+    expect(showsPattern(100, 100, today)).toBe(true);
+  });
+});

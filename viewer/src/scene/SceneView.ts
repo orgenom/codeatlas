@@ -30,7 +30,7 @@ import { Outline, RelatedOutlines, RouteLight } from "./highlights";
 import { ExtrasLayer } from "./extrasLayer";
 import { MarksLayer, type MarkAnchors } from "./marksLayer";
 import { fitParts, InstanceStore, joinParts, partsOf, stillParts, type Parts } from "./instances";
-import { partPx, showsVariant } from "../view/families";
+import { FAMILY, partPx, showsPattern, showsVariant } from "../view/families";
 import { FloorGrid } from "./floorGrid";
 import { readGraphics, type Graphics } from "./graphics";
 import { ProgramKeeper } from "./programs";
@@ -246,6 +246,10 @@ interface EdgeRecord {
   to: THREE.Vector3;
   /** The route the layout gave this link, or null when it is drawn straight between its ends. */
   path: Vec3[] | null;
+  /** It carries a kind pattern (reads, writes, notifies...) that shows only once the camera is closer than Fit (view/families.ts). */
+  kinded?: boolean;
+  /** Built without its kind pattern, because the camera is at Fit or further. */
+  plain?: boolean;
 }
 
 /** The shared stretch of a trunk (view/trunks.ts), drawn once over the belts that ride it. */
@@ -1047,6 +1051,9 @@ export class SceneView {
         this.staleEdges.add(edge.key);
       }
       record.asked = edge.faint;
+      record.kinded = FAMILY.patternsNear && Boolean(edge.look.params.relKind);
+      if (record.kinded) this.hasFamilies = true;
+      else record.plain = false;
       if (record.glass !== edge.glass) {
         record.glass = edge.glass;
         // Copies only change draws. A link drawn as its own objects swaps its materials.
@@ -1214,6 +1221,12 @@ export class SceneView {
       ),
     );
     return template.parts ? fitParts(template.parts, bounds, node.size) : null;
+  }
+
+  /** Whether a link draws its kind pattern at this view: closer than Fit, or picked, or in focus. */
+  private patternShows(record: EdgeRecord, eye: THREE.Vector3, focus: boolean): boolean {
+    if (record.edge.selected || record.edge.role || (focus && !record.glass)) return true;
+    return showsPattern(record.line.distanceTo(eye), this.fitCamera ? record.line.distanceTo(this.fitCamera.position) : null);
   }
 
   /** Whether a part with a family stand-in draws as itself at this view: near enough, big enough, or being looked at. */
@@ -1429,7 +1442,10 @@ export class SceneView {
     const context = trunk
       ? { ...ctx, finish: this.edgeFinish, directed: false, bundle: edge.bundle, routing, trunk: record.riders }
       : { ...ctx, finish: this.edgeFinish, directed: edge.directed, bundle: edge.bundle, routing, inferred: edge.inferred };
-    const connector = this.buildConnector(edge, this.edgeParams(edge, trunk ? false : edge.selected, trunk ? `t:${key}` : `l:${key}`), context);
+    let params = this.edgeParams(edge, trunk ? false : edge.selected, trunk ? `t:${key}` : `l:${key}`);
+    // At Fit a link draws as plain copper: what kind of link it is shows once you come closer.
+    if (!trunk && record.plain) params = Object.fromEntries(Object.entries(params).filter(([name]) => name !== "relKind"));
+    const connector = this.buildConnector(edge, params, context);
     tag(connector.object, trunk ? { type: "edge", id: key, part: "trunk" } : { type: "edge", id: key });
     record.connector = connector;
     this.layConnector(record);
@@ -1625,7 +1641,10 @@ export class SceneView {
     for (const item of this.detailNear) visit(item);
     grid.near(eye.x, eye.z, visit);
     // Family stand-ins on a map drawn in full are few: each is looked at again wherever it is.
-    if (families) for (const [key, record] of this.nodes) if (record.family) visit({ kind: 2, key, node: record, pass: 0 });
+    if (families) {
+      for (const [key, record] of this.nodes) if (record.family) visit({ kind: 2, key, node: record, pass: 0 });
+      for (const [key, record] of this.edges) if (record.kinded) visit({ kind: 0, key, edge: record, pass: 0 });
+    }
     this.detailNear = next;
     this.fitLinks(eye, focus);
   }
@@ -1662,6 +1681,14 @@ export class SceneView {
   private detail(item: DetailItem, eye: THREE.Vector3, focus: boolean): void {
     if (item.kind === 0) {
       const record = item.edge;
+      if (record.kinded) {
+        const plain = !this.patternShows(record, eye, focus);
+        if (plain !== Boolean(record.plain)) {
+          record.plain = plain;
+          this.dropConnector(record);
+          this.staleEdges.add(item.key);
+        }
+      }
       // What is selected or in focus is what the reader is looking at: always in full.
       // A link that crosses a huge map would be tens of thousands of pieces in full, so it stays a line whatever it is.
       const short = record.loose || record.line.length <= FULL_LINK_MAX;
