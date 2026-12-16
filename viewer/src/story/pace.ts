@@ -15,7 +15,51 @@ export const READ_EVEN_SECONDS = 2.2;
 /** Seconds a stop is held at speed 1: time to see the marker arrive, then read one line. */
 export const HOLD_SECONDS = 4.5;
 
-import { MOTION } from "./motion";
+import { knobs } from "../knobs";
+import { MOTION, TITLE_SECONDS, TRACE_SECONDS } from "./motion";
+import { ASK_SECONDS } from "./fork";
+
+/**
+ * How long each stage of a played story lasts, in seconds at speed 1: one knob per stage, so a tuner page
+ * (or a page around an embed, story/host.ts "pace") can set the pace of each without touching the others.
+ * The speed divides all of them. `travel`, `read` and `end` are the even beat's (MOTION.beat "even", the
+ * pick; "words" uses `travel` too); the beat from before round 19 ("today") keeps its own sums.
+ */
+export const PACE_PICKED = {
+  /** A chapter's name over the map (MOTION.chapter "title" or "both"). */
+  title: TITLE_SECONDS,
+  /** A chapter's route drawing itself in before the marker sets off (MOTION.chapter "trace" or "both"). */
+  trace: TRACE_SECONDS,
+  /** The chapter's wide shot, held before the marker sets off. */
+  establish: 1.4,
+  /** The marker travelling one hop. */
+  travel: TRAVEL_SECONDS,
+  /** Reading a stop once the marker has landed, inside a chapter. */
+  read: READ_EVEN_SECONDS,
+  /** Reading the chapter's last stop, before the next chapter begins. */
+  end: READ_EVEN_SECONDS,
+  /** How long the "why" card keeps a stop, as a share of the time its sentence takes to read (1: about three words a second). */
+  why: 1,
+  /** The countdown before a step that does not always happen goes on by itself. */
+  ask: ASK_SECONDS,
+  /** Each chapter's route drawing itself in on the story's overview, before Start (MOTION.overview "draw"). */
+  overview: 0.6,
+};
+
+export type Pace = typeof PACE_PICKED;
+
+/** The stage lengths everything reads: the picks, until a tuner, a page or a test changes them in place. */
+export const PACE: Pace = { ...PACE_PICKED };
+knobs.register("story-pace", PACE as unknown as Record<string, unknown>);
+
+/** Set stage lengths from a page or a tuner: known stages only, each a number of seconds from 0 to 30 (a share from 0 to 4 for `why`). */
+export function setPace(values: Record<string, unknown>): void {
+  for (const key of Object.keys(PACE_PICKED) as (keyof Pace)[]) {
+    const value = values[key];
+    if (typeof value !== "number" || !Number.isFinite(value)) continue;
+    PACE[key] = Math.max(0, Math.min(key === "why" ? 4 : 30, value));
+  }
+}
 
 let speed = 1;
 try {
@@ -44,11 +88,11 @@ export const pace = {
   /** Seconds to hold one stop at the current speed. */
   hold: (): number => HOLD_SECONDS / speed,
   /** Seconds a step's opening wide shot is held before the marker sets off: time to see where it goes from and to. */
-  establish: (): number => 1.4 / speed,
+  establish: (): number => PACE.establish / speed,
   /** Seconds left to read a stop once the marker has arrived. */
   read: (): number => 2.7 / speed,
   /** Seconds the marker takes over a belt this long (scene units): long trips take longer, so the eye can follow. */
-  travel: (length: number): number => (MOTION.beat === "today" ? Math.min(4, Math.max(1.6, 1.2 + length * 0.11)) : TRAVEL_SECONDS) / speed,
+  travel: (length: number): number => (MOTION.beat === "today" ? Math.min(4, Math.max(1.6, 1.2 + length * 0.11)) : PACE.travel) / speed,
   subscribe(listener: () => void): () => void {
     listeners.add(listener);
     return () => listeners.delete(listener);
