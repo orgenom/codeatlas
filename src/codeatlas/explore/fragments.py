@@ -78,6 +78,15 @@ def _setter(where: str, setters: dict[str, str], default: str) -> str:
     return default
 
 
+#: Fragments a tool wrote as a proposal (``codeatlas scaffold``): their plain values
+#: give way to a later fragment's instead of clashing.
+PROPOSAL_SUFFIXES = (".scaffold.json",)
+
+
+def is_proposal(fragment_name: str) -> bool:
+    return fragment_name.endswith(PROPOSAL_SUFFIXES)
+
+
 def _merge_value(
     old: Any,
     new: Any,
@@ -105,6 +114,12 @@ def _merge_value(
         return old + [v for v in new if _canon(v) not in seen]
     if _canon(old) != _canon(new):
         first = _setter(where, setters, origin[0])
+        if is_proposal(first) and not is_proposal(origin[1]):
+            # The scaffold proposes; a fragment the model wrote may overrule any plain
+            # value (a region's name, a part's kind or parent). The scaffold gate lists
+            # what changed and whether a note says why.
+            setters[where] = origin[1]
+            return new
         clashes.append(
             Clash(where, first, origin[1], f"{_canon(old)[:80]} is not {_canon(new)[:80]}")
         )

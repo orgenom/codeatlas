@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any
 
 from ..ownership import Owners
 from .assemble import AssembleError, assemble
+from .canonical import CanonReport
 from .check import run_check
 from .cite import CiteError, find_lines
 from .ecosystems import ecosystems
@@ -110,6 +111,7 @@ def register(sub: Any, ctx: CliContext) -> None:
             roots={k: v.resolve() for k, v in roots.items()},
             previous=Path(earlier).resolve() if earlier else None,
             simulate=not args.no_sim,
+            ids=args.ids,
         )
         work.save()
         kept = {s.get("id"): s for s in old.get("sources", [])}
@@ -237,11 +239,13 @@ def register(sub: Any, ctx: CliContext) -> None:
         work = Workspace.load(args.workdir)
         team: list[str] = []
         carry = CarryReport()
+        canon = CanonReport()
         try:
             doc = assemble(work, model=args.model, profile=args.profile,
                            default_stylesheet=not args.no_default_styles,
                            only_source=args.source, team_report=team,
-                           keep_ids=args.keep_ids, carry_report=carry)  # fmt: skip
+                           keep_ids=args.keep_ids, carry_report=carry,
+                           ids=args.ids, canon_report=canon)  # fmt: skip
         except AssembleError as exc:
             print(f"Could not assemble:\n{exc}", file=sys.stderr)
             return 1
@@ -259,9 +263,40 @@ def register(sub: Any, ctx: CliContext) -> None:
         )
         for line in team:
             print(f"team: {line}")
+        for line in canon.lines():
+            print(f"canon: {line}")
         for line in carry.lines():
             print(f"carry: {line}")
         print(f"Wrote {out}: {counts}. Next: codeatlas check {out} --work {work.path}")
+        return 0
+
+    def cmd_scaffold(args: argparse.Namespace) -> int:
+        from .scaffold import FRAGMENT, write_scaffold
+
+        work = Workspace.load(args.workdir)
+        sources = args.source or sorted(work.roots)
+        for source_id in sources:
+            target = work.fragments_dir / FRAGMENT.format(source=source_id)
+            if target.exists() and not args.force:
+                print(f"Kept {target}: it is the run's to edit now (--force writes it again).")
+                continue
+            try:
+                written, scaffold = write_scaffold(work, source_id)
+            except FileNotFoundError as exc:
+                raise SystemExit(str(exc)) from exc
+            kinds: dict[str, int] = {}
+            for rel in scaffold.relationships:
+                kinds[rel["kind"]] = kinds.get(rel["kind"], 0) + 1
+            parts = sum(1 for e in scaffold.entities if e["kind"] != "cluster")
+            print(
+                f"{source_id}: {parts} parts, {len(scaffold.regions)} regions, "
+                f"{len(scaffold.relationships)} links ("
+                + ", ".join(f"{n} {k}" for k, n in sorted(kinds.items()))
+                + f"), {len(scaffold.landmarks)} landmarks, {len(scaffold.starts)} flow starts"
+            )
+            for rid, members in scaffold.regions.items():
+                print(f"  {rid}: {', '.join(m.split('/', 1)[-1] for m in members)}")
+            print(f"Wrote {written} and {work.path / 'scaffold.json'}")
         return 0
 
     def cmd_propose(args: argparse.Namespace) -> int:
@@ -321,13 +356,17 @@ def register(sub: Any, ctx: CliContext) -> None:
         thresholds = Thresholds(min_coverage=args.min_coverage, min_evidence=args.min_evidence)
         surveys: dict[str, dict[str, Any]] = {}
         proposed: dict[str, Path] = {}
+        scaffold: dict[str, Any] = {}
         if args.work:
             work = Workspace.load(args.work)
             surveys = {sid: s for sid in work.roots if (s := work.read_survey(sid))}
             proposed = work.proposed_files()
+            scaffold_file = work.path / "scaffold.json"
+            if scaffold_file.is_file():
+                scaffold = json.loads(scaffold_file.read_text(encoding="utf-8"))
         result = run_check(args.file, roots=ctx.work_roots(args),
                            registry=ctx.registry(args), thresholds=thresholds,
-                           surveys=surveys, proposed=proposed)  # fmt: skip
+                           surveys=surveys, proposed=proposed, scaffold=scaffold)  # fmt: skip
         if args.format == "json":
             print(json.dumps(result.to_dict(), indent=2))
         else:
@@ -432,6 +471,11 @@ def register(sub: Any, ctx: CliContext) -> None:
         action="store_true",
         help="Do not write a simulated environment (<name>.sim.json) beside the atlas.",
     )
+    i.add_argument(
+        "--ids", choices=("canonical", "written"), default="canonical",
+        help="How assemble names entities: canonical (computed from what each one is, so two "
+        "runs over the same code agree; the default) or written (as the fragments say).",
+    )  # fmt: skip
     roots(i)
     i.set_defaults(func=cmd_init)
 
@@ -467,7 +511,20 @@ def register(sub: Any, ctx: CliContext) -> None:
         action="store_true",
         help="With --from/--previous: keep old ids when entities match the same source paths.",
     )
+    a.add_argument(
+        "--ids", choices=("canonical", "written"),
+        help="Overrule the work folder's id policy for this assemble (see init --ids).",
+    )  # fmt: skip
     a.set_defaults(func=cmd_assemble)
+
+    sc = sub.add_parser(
+        "scaffold",
+        help="Write the parts, links and regions a script can settle, as a fragment to start from.",
+    )
+    sc.add_argument("workdir")
+    sc.add_argument("--source", action="append", metavar="ID", help="Only this source. Repeatable.")
+    sc.add_argument("--force", action="store_true", help="Write the scaffold fragment again.")
+    sc.set_defaults(func=cmd_scaffold)
 
     pr = sub.add_parser(
         "propose",
