@@ -53,6 +53,7 @@ export function runLayout(input: LayoutInput, options: EngineOptions): Placement
       mount: c.node.mount,
       name: c.node.name,
       band: c.node.band,
+      side: c.node.side,
     }));
     const locals = arrangement(items, {
       links: input.affinities.get(containerId) ?? [],

@@ -1603,7 +1603,8 @@ export class SceneView {
       for (const [key, record] of this.edges) consider({ kind: 0, key, edge: record, pass: 0 }, record.line.center.x, record.line.center.z, record.reach * HOLD + record.line.radius);
       for (const [key, record] of this.trunks) consider({ kind: 1, key, trunk: record, pass: 0 }, record.line.center.x, record.line.center.z, record.reach * HOLD + record.line.radius);
       for (const [id, record] of this.nodes) {
-        if (!record.parts) continue;
+        // A shape with objects of its own has no parts to swap, unless it has a family stand-in.
+        if (!record.parts && !record.family) continue;
         consider({ kind: 2, key: id, node: record, pass: 0 }, record.target.x, record.target.z, Math.max(record.size[0], record.size[1], record.size[2]) * NODE_REACH * HOLD);
       }
       this.fitLinks(eye, focus);

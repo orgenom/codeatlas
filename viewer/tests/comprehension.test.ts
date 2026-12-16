@@ -5,6 +5,7 @@ import "../src/factory";
 import "../src/layout/strategies";
 import type { Atlas } from "../src/atlas/types";
 import { World } from "../src/atlas/world";
+import { SMALL } from "../src/circuit/small";
 import { FAMILY, FAMILY_PICKED, HOLDERS } from "../src/view/families";
 import { evaluateComprehension, silhouetteIoU } from "../src/view/metrics";
 import { atlas, ctx } from "./helpers";
@@ -80,6 +81,29 @@ describe("headless comprehension metrics (Phase I)", () => {
 
     expect(silhouetteIoU(mTiny.silhouette, mEdited.silhouette)).toBeGreaterThanOrEqual(0.7);
     expect(silhouetteIoU(mTiny.silhouette, mShow.silhouette)).toBeLessThan(0.95);
+  });
+});
+
+describe("outside services on the right, people on the left", () => {
+  afterEach(() => {
+    SMALL.sides = true;
+  });
+
+  it.each(PUBLIC_ATLASES)("%s puts every outside service right of the middle and every entry left of it", (relPath) => {
+    const world = new World(ctx);
+    world.addDoc(atlas(relPath));
+    for (const strategy of ["circuit", "factory"] as const) {
+      const { grammar } = evaluateComprehension(world, strategy);
+      expect(grammar.externalRightShare, `${relPath} ${strategy} outside on the right`).toBe(1);
+      expect(grammar.entryLeftShare, `${relPath} ${strategy} entries on the left`).toBe(1);
+    }
+  });
+
+  it("fails on the OpenTelemetry demo without the lean, so the check above can fail", () => {
+    SMALL.sides = false;
+    const world = new World(ctx);
+    world.addDoc(atlas("examples/otel-demo/otel-demo.atlas.json"));
+    expect(evaluateComprehension(world, "circuit").grammar.externalRightShare).toBeLessThan(1);
   });
 });
 

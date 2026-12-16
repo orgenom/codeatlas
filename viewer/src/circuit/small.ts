@@ -77,6 +77,11 @@ export const SMALL = {
   bandGuard: true,
   bandMin: 0.95,
   bandMax: 2.2,
+  /**
+   * A zone or board holding outside services stands in the last column, at the right where calls leave, and one
+   * holding people or entry points in the first (`Item.side`). Off: only work passing decides.
+   */
+  sides: true,
   /** Allow the topology block archetype at repository roots (default false keeps roots in flow/regions). */
   blockAtRoots: false,
 };
@@ -161,6 +166,14 @@ export function flow(items: Item[], ctx: ArrangeContext, knobs: Small = SMALL): 
     else for (let s = 1; s <= last; s++) if (load[s]! < load[best]! - 1e-9) best = s;
     stage[i] = best;
     load[best]! += depth(i) + gap;
+  }
+  // Calls leave on the right and work arrives on the left, whatever else the flow says.
+  if (knobs.sides && last > 0) {
+    for (let i = 0; i < n; i++) {
+      const side = items[i]!.side ?? 0;
+      if (side > 0) stage[i] = last;
+      else if (side < 0) stage[i] = 0;
+    }
   }
 
   // Neighbours, for ordering and for standing level. Closeness without direction counts a little.
