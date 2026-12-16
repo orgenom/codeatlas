@@ -464,7 +464,9 @@ def canonical_order(doc: dict[str, Any], previous: dict[str, Any] | None = None)
                 str(r.get("id")),
             ),
         )
-    for section in ("groups", "flows", "stories", "constraints"):
+    # Stories stay in the order the exploration wrote them: it is the telling order (a
+    # site leads with the first), and the same fragments always give the same order.
+    for section in ("groups", "flows", "constraints"):
         if isinstance(doc.get(section), list):
             doc[section] = sorted(doc[section], key=lambda x: str(x.get("id")))
     for group in doc.get("groups", []) or []:

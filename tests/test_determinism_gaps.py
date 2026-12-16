@@ -108,3 +108,14 @@ def test_the_tag_list_names_only_valid_triggers() -> None:
 
     text = Path(stylesheet.__file__).read_text()
     assert "lifecycle, data)" not in text
+
+
+def test_stories_keep_the_order_they_were_written_in() -> None:
+    from codeatlas.explore.canonical import canonical_order
+
+    doc = {"entities": [], "relationships": [],
+           "stories": [{"id": "s/zeta"}, {"id": "s/alpha"}, {"id": "s/mid"}],
+           "flows": [{"id": "s/b"}, {"id": "s/a"}]}  # fmt: skip
+    canonical_order(doc)
+    assert [x["id"] for x in doc["stories"]] == ["s/zeta", "s/alpha", "s/mid"]
+    assert [x["id"] for x in doc["flows"]] == ["s/a", "s/b"]  # flows are still sorted
