@@ -141,6 +141,7 @@ class Scaffold:
         return {
             "parts": parts, "regions": self.regions, "landmarks": self.landmarks,
             "starts": self.starts, "roles": dict(sorted(roles.items())),
+            "links": sorted({(r["from"], r["to"]) for r in self.relationships}),
         }  # fmt: skip
 
 
@@ -411,8 +412,15 @@ def _expand(value: str, env: dict[str, str], depth: int = 0) -> str:
 
 
 def _host(value: str) -> str:
+    """The host an address names: ``http://user:pw@db:5432/x``, ``db:5432``, ``Host=db;...``."""
+    keyed = re.search(r"(?i)(?:^|;)\s*(?:host|server|data source|address)\s*=\s*([^;,\s]+)", value)
+    if keyed and "://" not in value:
+        value = keyed.group(1)
     value = value.split("://", 1)[-1]
-    return re.split(r"[:/,\s]", value, maxsplit=1)[0].lower()
+    authority = re.split(r"[/?#]", value, maxsplit=1)[0]
+    if "@" in authority:  # user and password in front of the host
+        value = value[authority.rindex("@") + 1 :]
+    return re.split(r"[:/,;\s]", value, maxsplit=1)[0].lower()
 
 
 @dataclass
@@ -649,7 +657,7 @@ def build_scaffold(work: Workspace, source: str) -> Scaffold:
     def add(a: str, b: str, kind: str, rule: str, path: str, line: int) -> None:
         if a == b or not a or not b:
             return
-        if top(a) == top(b) and kind != "verifies":
+        if top(a) == top(b) and kind not in ("verifies", "generates"):
             return
         key = (a, b)
         if key in links and (links[key]["kind"] == "calls" or kind != "calls"):
@@ -789,6 +797,33 @@ def build_scaffold(work: Workspace, source: str) -> Scaffold:
         a = holder(str(dep.get("unit") or "")) if dep.get("unit") not in (None, ".") else None
         if a and b:
             add(a, b, "depends_on", "rule:codegen", str(dep.get("path")), int(dep.get("line") or 0))
+    # A contract generates the code a generator wrote from it (``demo.proto`` makes
+    # ``genproto/oteldemo``): matched by file name, so runs need not each draw it their way.
+    protos: dict[str, list[str]] = {}
+    for f in files:
+        if f.endswith(".proto"):
+            protos.setdefault(f.rsplit("/", 1)[-1][: -len(".proto")], []).append(f)
+    for path in sorted(parts):
+        if entities[path].get("origin") != "generated" or not protos:
+            continue
+        deeper = [p for p in parts if p.startswith(path + "/")]
+        mine = [f for f in code if f.startswith(path + "/")]
+        if not mine and root is not None and (root / path).is_dir():
+            # A build folder the survey leaves out: its files, read from the disk.
+            mine = sorted(x.relative_to(root).as_posix() for x in (root / path).rglob("*")
+                          if x.is_file())  # fmt: skip
+        stems: dict[str, int] = {}
+        for f in mine:
+            if not any(f.startswith(d + "/") for d in deeper):
+                stem = re.sub(r"(_pb2|_pb|_grpc|_mock)+$", "", f.rsplit("/", 1)[-1].split(".")[0])
+                stems[stem] = stems.get(stem, 0) + 1
+        for stem in sorted(stems, key=lambda x: (-stems[x], x)):
+            if len(protos.get(stem, [])) == 1:
+                contract = holder(protos[stem][0])
+                if contract:
+                    add(contract, f"{source}/{path}", "generates", "rule:codegen",
+                        protos[stem][0], 1)  # fmt: skip
+                break
     # Configuration that names another service's host (``http://jaeger:16686``).
     if root is not None and names:
         alts = "|".join(sorted((re.escape(n) for n in names), key=len, reverse=True))
@@ -1307,7 +1342,7 @@ def compare_to_scaffold(
     ok: list[str] = []
     todo: list[str] = []
     counts = {"parts": 0, "kept": 0, "moved": 0, "starts": 0, "traced": 0, "landmarks_kept": 0,
-              "roles_kept": 0, "off_starts": 0}  # fmt: skip
+              "roles_kept": 0, "off_starts": 0, "finer_links": 0, "inner_links": 0}  # fmt: skip
     top_ids = [e for e, v in entities.items() if v.get("kind") in ("repository", "system")]
     for part in report.get("parts", []):
         counts["parts"] += 1
@@ -1360,6 +1395,28 @@ def compare_to_scaffold(
             counts["off_starts"] += 1
             line = f"flow {flow.get('id')} starts at {at}, not at a scaffold start"
             (ok if explained(at, *top_ids) else todo).append(line)
+    # Links the scaffold already makes, drawn again from a finer start, and links from a part to
+    # what it holds (nesting already says that): two runs each add a different few.
+    made = {tuple(x) for x in report.get("links") or []}
+    if made:
+        pairs = sorted({(str(r.get("from")), str(r.get("to")))
+                        for r in doc.get("relationships", []) or []})  # fmt: skip
+        for a, b in pairs:
+            if (a, b) in made or a not in entities or b not in entities:
+                continue
+            up_a, up_b = holders(a), holders(b)
+            if a in up_b or b in up_a:
+                counts["inner_links"] += 1
+                line = f"link {a} -> {b} joins a part to what it holds"
+            else:
+                # The same end from a finer start. A finer end (a table inside the store
+                # the scaffold links to) is new knowledge, not a repeat.
+                cover = sorted((f, t) for f, t in made if f in up_a and t == b)
+                if not cover:
+                    continue
+                counts["finer_links"] += 1
+                line = f"link {a} -> {b} repeats scaffold link {cover[0][0]} -> {cover[0][1]}"
+            (ok if explained(a, *top_ids) else todo).append(line)
     # Roles the atlas changed.
     for part, role in (report.get("roles") or {}).items():
         if part not in entities:

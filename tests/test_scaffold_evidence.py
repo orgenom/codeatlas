@@ -30,6 +30,7 @@ services:
     build: ./src/api
     environment:
       - KAFKA_ADDR=kafka:9092
+      - DB_URL=postgres://app:${DB_PASSWORD}@db/app?sslmode=disable
   ledger:
     build: ./src/ledger
     environment:
@@ -61,6 +62,10 @@ def _project(root: Path) -> Path:
         "src/api/main.go": "package main\n\nfunc main() {}\n",
         "src/api/Dockerfile": "FROM golang:1.22\n",
         "src/api/genproto/demo/demo.pb.go": "package demo\n",
+        "pb/demo.proto": 'syntax = "proto3";\npackage demo;\n',
+        "src/api/db.go": (
+            'package main\n\nvar dsn = os.Getenv("DB_URL")\n'
+        ),
         "src/api/kafka/producer.go": (
             "package kafka\n\nimport \"os\"\n\nfunc Topic() string {\n"
             "\tif t := os.Getenv(\"KAFKA_TOPIC\"); t != \"\" {\n\t\treturn t\n\t}\n"
@@ -308,3 +313,40 @@ def test_gate_lists_changed_roles_and_flows_from_elsewhere(work: Workspace) -> N
     ledger["notes"] = [{"aspect": "why", "text": "shop/src/ledger: it also serves reports."}]
     explained, _, _ = compare_to_scaffold(doc, report)
     assert any(line.startswith("role of shop/src/ledger") for line in explained)
+
+
+def test_a_contract_generates_its_code_and_hosts_hide_behind_passwords(work: Workspace) -> None:
+    from codeatlas.explore.scaffold import _host
+
+    sc = build_scaffold(work, "shop")
+    links = {(r["from"], r["to"]): r["kind"] for r in sc.relationships}
+    assert links["shop/pb", "shop/src/api/genproto/demo"] == "generates"
+    assert _host("postgres://app:pw@db/app") == "db"
+    assert _host("Host=db;Username=app;Password=x") == "db"
+    assert _host("http://jaeger:16686") == "jaeger"
+    assert links["shop/src/api", "shop/src/postgres"] == "calls"  # the URL's user is not a host
+
+
+def test_gate_lists_links_the_scaffold_already_makes(work: Workspace) -> None:
+    from codeatlas.explore.scaffold import compare_to_scaffold
+
+    sc = build_scaffold(work, "shop")
+    report = sc.report()
+    doc = json.loads(json.dumps(sc.fragment()))
+    doc["relationships"] += [
+        # a second copy of web -> api from a finer start
+        {"id": "x1", "kind": "calls", "from": "shop/src/web/components", "to": "shop/src/api"},
+        # a part linked to what it holds
+        {"id": "x2", "kind": "depends_on", "from": "shop/src/web", "to": "shop/src/web/components"},
+    ]  # fmt: skip
+    _, unexplained, counts = compare_to_scaffold(doc, report)
+    # The scaffold already has components -> api (the code reads API_ADDR there).
+    assert counts["inner_links"] == 1
+    held = "link shop/src/web -> shop/src/web/components joins a part to what it holds"
+    assert held in unexplained
+    doc["relationships"].append(
+        {"id": "x3", "kind": "calls", "from": "shop/src/ledger/consumer", "to": "shop/kafka"})
+    _, unexplained, counts = compare_to_scaffold(doc, report)
+    line = ("link shop/src/ledger/consumer -> shop/kafka repeats scaffold link "
+            "shop/src/ledger -> shop/kafka")
+    assert line in unexplained

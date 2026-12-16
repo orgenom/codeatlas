@@ -460,12 +460,18 @@ def register(sub: Any, ctx: CliContext) -> None:
                 mark = "guide" if pack.guide else "     "
                 print(f"{name:<10} {mark}  {pack.description}")
             return 0
-        names = [args.name, *(args.more or [])]
-        for name in names:
-            pack = packs.get(name)
-            if pack is None or pack.guide is None:
-                have = ", ".join(sorted(n for n, p in packs.items() if p.guide))
-                raise SystemExit(f"No field guide named '{name}'. There are guides for: {have}.")
+        asked = [args.name, *(args.more or [])]
+        names = [n for n in asked if packs.get(n) is not None and packs[n].guide is not None]
+        missing = [n for n in asked if n not in names]
+        if missing:
+            have = ", ".join(sorted(n for n, p in packs.items() if p.guide))
+            if not names:
+                raise SystemExit(
+                    f"No field guide named '{missing[0]}'. There are guides for: {have}."
+                )
+            # Some exist: print those, and say which were skipped (the survey lists the guides).
+            print(f"No field guide for {', '.join(missing)}: skipped. The survey's `Field guides` "
+                  "section lists the ones that apply.", file=sys.stderr)  # fmt: skip
         for name in names:
             text = packs[name].guide.read_text(encoding="utf-8")  # type: ignore[union-attr]
             print(_brief(text) if args.brief else text, end="" if text.endswith("\n") else "\n")
