@@ -1,0 +1,185 @@
+{
+ "atlas_version": "0.2.0",
+ "meta": {
+  "title": "Family lab"
+ },
+ "sources": [],
+ "entities": [
+  {
+   "id": "lab",
+   "kind": "repository",
+   "name": "Lab"
+  },
+  {
+   "id": "lab/api",
+   "kind": "module",
+   "name": "api",
+   "parent": "lab"
+  },
+  {
+   "id": "lab/orders",
+   "kind": "module",
+   "name": "orders",
+   "parent": "lab"
+  },
+  {
+   "id": "lab/billing",
+   "kind": "module",
+   "name": "billing",
+   "parent": "lab"
+  },
+  {
+   "id": "lab/search",
+   "kind": "module",
+   "name": "search",
+   "parent": "lab"
+  },
+  {
+   "id": "lab/mail",
+   "kind": "module",
+   "name": "mail",
+   "parent": "lab"
+  },
+  {
+   "id": "lab/jobs",
+   "kind": "module",
+   "name": "jobs",
+   "parent": "lab"
+  },
+  {
+   "id": "lab/db",
+   "kind": "datastore",
+   "name": "db",
+   "parent": "lab"
+  },
+  {
+   "id": "lab/cache",
+   "kind": "datastore",
+   "name": "cache",
+   "parent": "lab"
+  },
+  {
+   "id": "lab/http",
+   "kind": "interface",
+   "name": "http",
+   "parent": "lab"
+  },
+  {
+   "id": "lab/cli",
+   "kind": "interface",
+   "name": "cli",
+   "parent": "lab"
+  },
+  {
+   "id": "lab/pay",
+   "kind": "external_service",
+   "name": "payments",
+   "parent": "lab"
+  },
+  {
+   "id": "lab/sms",
+   "kind": "external_service",
+   "name": "sms",
+   "parent": "lab"
+  },
+  {
+   "id": "lab/shopper",
+   "kind": "actor",
+   "name": "shopper",
+   "parent": "lab"
+  },
+  {
+   "id": "lab/util",
+   "kind": "module",
+   "name": "util",
+   "parent": "lab"
+  }
+ ],
+ "relationships": [
+  {
+   "kind": "calls",
+   "from": "lab/shopper",
+   "to": "lab/http"
+  },
+  {
+   "kind": "calls",
+   "from": "lab/http",
+   "to": "lab/api"
+  },
+  {
+   "kind": "calls",
+   "from": "lab/cli",
+   "to": "lab/jobs"
+  },
+  {
+   "kind": "calls",
+   "from": "lab/api",
+   "to": "lab/orders"
+  },
+  {
+   "kind": "calls",
+   "from": "lab/orders",
+   "to": "lab/billing"
+  },
+  {
+   "kind": "calls",
+   "from": "lab/api",
+   "to": "lab/search"
+  },
+  {
+   "kind": "calls",
+   "from": "lab/billing",
+   "to": "lab/pay"
+  },
+  {
+   "kind": "calls",
+   "from": "lab/mail",
+   "to": "lab/sms"
+  },
+  {
+   "kind": "calls",
+   "from": "lab/jobs",
+   "to": "lab/mail"
+  },
+  {
+   "kind": "reads",
+   "from": "lab/orders",
+   "to": "lab/db"
+  },
+  {
+   "kind": "reads",
+   "from": "lab/search",
+   "to": "lab/cache"
+  },
+  {
+   "kind": "depends_on",
+   "from": "lab/api",
+   "to": "lab/util"
+  },
+  {
+   "kind": "depends_on",
+   "from": "lab/orders",
+   "to": "lab/util"
+  },
+  {
+   "kind": "depends_on",
+   "from": "lab/billing",
+   "to": "lab/util"
+  },
+  {
+   "kind": "depends_on",
+   "from": "lab/search",
+   "to": "lab/util"
+  },
+  {
+   "kind": "depends_on",
+   "from": "lab/mail",
+   "to": "lab/util"
+  },
+  {
+   "kind": "depends_on",
+   "from": "lab/jobs",
+   "to": "lab/util"
+  }
+ ]
+}

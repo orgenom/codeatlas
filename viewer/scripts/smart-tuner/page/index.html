@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart tuner: round 22</title>
+<meta name="claude:search" content="A smart tuner for the CodeAtlas map viewer: every option of each setting is drawn ahead of time in several situations, so options can be flipped, wiped and compared instantly. Pictures stay frozen on the left while settings scroll on the right, with a compare grid, a pin tray and a list of picks to copy. Similar to a visual diff or A/B comparison board.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+:root{--bg:#f3f4f7;--panel:#fff;--ink:#161a22;--muted:#5d6676;--line:#d5d9e2;--accent:#1f6feb;--gold:#a8700f;--red:#d93636;
+ --sans:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace;color-scheme:light}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0b0f17;--panel:#121826;--ink:#e8ecf4;--muted:#93a0b5;--line:#263043;--accent:#6aa8ff;--gold:#e3b04b;--red:#ff6b6b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b0f17;--panel:#121826;--ink:#e8ecf4;--muted:#93a0b5;--line:#263043;--accent:#6aa8ff;--gold:#e3b04b;--red:#ff6b6b;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--sans);overflow:hidden}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 440px;height:100%}
+.stage{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);background:var(--panel)}
+.top{display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--line)}
+h1{font-size:18px;font-weight:600;margin:0;line-height:1.1}
+select{font:inherit;font-size:14px;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 8px;min-height:34px;max-width:100%}
+.what{color:var(--muted);font-size:13px}
+.sitpick{display:flex;align-items:center;gap:8px;min-width:0}.sitpick>span{font-size:13px;color:var(--muted)}.sitpick small{color:var(--muted);font-size:12px;white-space:nowrap}
+button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 10px;cursor:pointer;min-height:34px}
+button:hover{border-color:var(--accent)}
+button:focus-visible,canvas:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+kbd{font:12px var(--mono);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+
+/* the frozen view */
+.view{position:relative;background:#0a0e17;flex:1;min-height:0;overflow:hidden}
+.view canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.view .over{clip-path:inset(0 0 0 50%)}
+.view .seam{position:absolute;top:0;bottom:0;width:2px;background:#e8ecf4;box-shadow:0 0 0 1px #0a0e1799;pointer-events:none}
+.badge{position:absolute;top:10px;font:500 13px var(--sans);color:#e8ecf4;background:#0a0e17d8;border:1px solid #2a3547;border-radius:6px;padding:4px 9px;pointer-events:none;max-width:45%}
+.badge.l{left:10px}.badge.r{right:10px}
+.badge.ship{border-color:#e3b04b;color:#f3c46b}
+.nums{position:absolute;left:10px;bottom:10px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+.nums span{font:12.5px var(--mono);color:#c9d2e0;background:#0a0e17d0;border:1px solid #263043;border-radius:5px;padding:2px 7px}
+.nums b{color:#fff;font-weight:600}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:#93a0b5;font:13px var(--mono);pointer-events:none}
+.bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:8px 12px;border-top:1px solid var(--line)}
+.bar .opts{display:flex;gap:5px;flex-wrap:wrap}
+.opts button{font-size:13.5px;padding:4px 10px}
+.opts button.ship{box-shadow:inset 0 -3px 0 var(--gold)}
+.bar small{color:var(--muted);font-size:13px}
+.tray{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tray .pin{display:flex;align-items:center;gap:4px;font-size:12.5px;border:1px solid var(--line);border-radius:6px;padding:2px 4px 2px 8px}
+.tray .pin button{min-height:24px;padding:0 6px;font-size:12px}
+
+/* live 3D */
+.fly{flex:1;min-height:0;display:flex;flex-direction:column;background:#0a0e17}
+.flyhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 12px;color:#c9d2e0;font-size:13px;border-bottom:1px solid #263043}
+.flyhead span{flex:1}
+.flyhead button{background:#121826;color:#e8ecf4;border-color:#2a3547}
+.fly iframe{flex:1;width:100%;border:0;display:block;background:#0a0e17}
+#bFly{border-color:var(--accent)}
+
+/* compare grid and pinned board */
+.cmp{flex:1;min-height:0;overflow:auto;background:#0a0e17;color:#e8ecf4;padding:10px 12px}
+.cmphead{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px}
+.cmphead b{font-size:15px}
+.cmphead span{color:#93a0b5;font-size:13px}
+.cmpgrid{display:grid;gap:6px;align-items:start}
+.cmpgrid .ch{font-size:13px;text-align:left;background:#121826;border:1px solid #2a3547;color:#e8ecf4;border-radius:6px;padding:5px 8px;min-height:0}
+.cmpgrid .ch[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#0a0e17}
+.cmpgrid .ch small{display:block;opacity:.75;font-size:11.5px}
+.cmpgrid .rl{font-size:13px;color:#c9d2e0;padding:4px 2px;align-self:center;overflow-wrap:anywhere}
+.cmpgrid .rl small{display:block;color:#7d8aa3;font-size:11.5px}
+.cell{display:flex;flex-direction:column;gap:3px}
+.cell canvas,.cell img{width:100%;height:auto;display:block;border-radius:6px;border:1px solid #1d2636;cursor:pointer;background:#0d1320}
+.cell .ship{border-color:#e3b04b}
+.cell .mine{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.cell canvas:hover,.cell img:hover{border-color:#c9d2e0}
+.cell small{font-size:11.5px;color:#93a0b5}
+.cmpsame{color:#93a0b5;font-size:13px;margin:10px 0 0}
+.board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:8px}
+.board figure{margin:0;position:relative}
+.board canvas{width:100%;height:auto;display:block;border-radius:6px;border:1px solid #263043;cursor:pointer}
+.board figcaption{font-size:12.5px;color:#c9d2e0;padding:3px 2px}
+
+/* side column */
+.side{overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}
+.copy{position:sticky;top:-10px;z-index:1;box-shadow:0 6px 10px -8px #0006;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 12px}
+.copy .hd{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.copy b{font-weight:600}
+.copy textarea{width:100%;height:70px;font:12.5px var(--mono);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:7px;resize:vertical;margin-top:6px}
+.sec h2{font-size:15.5px;font-weight:600;margin:10px 2px 2px}
+.sec>p{margin:0 2px 6px;color:var(--muted);font-size:13.5px}
+.group{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 12px}
+.group.on{outline:2px solid var(--accent);outline-offset:-1px}
+.group h3{font-size:14.5px;font-weight:600;margin:0;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.group h3 .hd{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.group h3 small{font-size:12.5px;color:var(--muted);font-weight:400}
+.say{font-size:13px;color:var(--muted);margin:3px 0 0}
+.why{font-size:13px;color:var(--gold);margin:3px 0 0}
+.tag{font-size:12px;font-weight:400;color:var(--muted);border:1px dashed var(--line);border-radius:5px;padding:0 6px;white-space:nowrap}
+.cmpb{font-size:12.5px;padding:2px 8px;min-height:28px}
+.strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px;margin-top:7px}
+.strip .cell canvas{border-color:var(--line)}
+.strip .cell canvas.on{border-color:var(--ink)}
+.strip .cell canvas.ship{border-color:var(--gold)}
+.strip .cell canvas.mine{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.strip .lab{display:flex;justify-content:space-between;gap:4px;align-items:center;font-size:12.5px}
+.strip .lab span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.strip .lab button{min-height:26px;padding:0 7px;font-size:12px}
+.strip .cell small{color:var(--muted)}
+table.n{width:100%;border-collapse:collapse;margin-top:7px;font-size:12.5px}
+table.n th,table.n td{text-align:right;padding:2px 4px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+table.n th:first-child,table.n td:first-child{text-align:left;color:var(--muted);font-weight:400}
+table.n th{font-weight:600}
+.where{font:12px var(--mono);color:var(--muted);margin-top:6px;overflow-wrap:anywhere}
+.flat{font-size:13px;color:var(--muted);background:var(--panel);border:1px dashed var(--line);border-radius:8px;padding:8px 12px}
+.flat button{min-height:28px;padding:1px 8px;font-size:12.5px;margin:3px 4px 0 0}
+.details{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.details h2{font-size:15px;font-weight:600;margin:8px 0 0}
+.details p,.details li{margin:0;color:var(--muted);font-size:13.5px}
+.details ul{margin:0;padding-left:18px}
+@media (max-width:900px){body{overflow:auto}.app{display:block;height:auto}.stage{position:sticky;top:0;z-index:2;height:62vh;border-right:0;border-bottom:1px solid var(--line)}.side{overflow:visible}.copy{position:static}.bar small.keys{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <section class="stage">
+    <div class="top">
+      <h1>Smart tuner</h1>
+      <label class="sitpick"><span>Situation</span><select id="sit" aria-label="Situation: which map, layout and camera the pictures show"></select><small id="sitN"></small></label>
+      <span class="what" id="what">Loading the captures…</span>
+    </div>
+    <div class="view" id="view">
+      <canvas id="base" role="img" aria-label="The option on screen"></canvas>
+      <canvas id="over" class="over" hidden></canvas>
+      <canvas id="diff" class="diff" hidden></canvas>
+      <div class="seam" id="seam" hidden></div>
+      <span class="badge l" id="bl"></span>
+      <span class="badge r ship" id="br" hidden></span>
+      <div class="nums" id="nums"></div>
+      <div class="load" id="load">Loading…</div>
+    </div>
+    <div class="cmp" id="cmp" hidden></div>
+    <div class="fly" id="fly" hidden>
+      <div class="flyhead"><span id="flyWhat"></span><button id="flyClose">Close 3D</button></div>
+      <iframe id="flyFrame" title="Live 3D map"></iframe>
+    </div>
+    <div class="bar">
+      <div class="opts" id="opts"></div>
+      <button id="bWipe" aria-pressed="false" title="Wipe against the shipped pick (W)">Wipe</button>
+      <button id="bDiff" aria-pressed="false" title="Show what changes against the shipped pick (D)">Difference</button>
+      <button id="bCmp" aria-pressed="false" title="Every situation side by side (C)">Compare</button>
+      <button id="bPin" title="Pin this picture (P)">Pin</button>
+      <button id="bFly" title="Open this option live in 3D. Uses your graphics card while open (F)">Fly around</button>
+      <div class="tray" id="tray"></div>
+      <small class="keys">Hold <kbd>Space</kbd> for the shipped pick · <kbd>←</kbd><kbd>→</kbd> options · <kbd>↑</kbd><kbd>↓</kbd> settings</small>
+    </div>
+  </section>
+  <aside class="side" id="side">
+    <div class="copy">
+      <div class="hd"><b id="pickCount">Your picks</b><span><button id="bCopy">Copy picks</button> <button id="bClear">Clear</button></span></div>
+      <textarea id="picks" readonly aria-label="Your picks, grouped by file" placeholder="Press Pick under an option. Picks stay in this browser."></textarea>
+    </div>
+    <div id="rows"></div>
+    <div class="details" id="details"></div>
+  </aside>
+</div>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const key = (v) => JSON.stringify(v);
+const STORE = "codeatlas-smart-tuner-r22";
+const saved = (() => { try { return JSON.parse(localStorage.getItem(STORE) || "{}"); } catch { return {}; } })();
+const keep = () => { try { localStorage.setItem(STORE, JSON.stringify({ v: 3, picks: S.picks, pins: S.pins, sit: S.sit })); } catch {} };
+
+let M = null;
+const S = { sit: saved.v === 3 ? saved.sit : null, row: null, opt: 0, mode: "view", wipe: false, diff: false, hold: false, picks: saved.picks || {}, pins: saved.pins || [] };
+let ROWS = [];
+const sprites = new Map();
+
+const rowOf = (id) => ROWS.find((r) => r.id === id);
+const cellsOf = (row, sit) => row.cells[sit] || null;
+const sitOf = (id) => M.situations.find((s) => s.id === id);
+const optLabel = (row, i) => row.options[i]?.label ?? String(row.options[i]?.value);
+const shipIdx = (row) => Math.max(0, row.options.findIndex((o) => key(o.value) === key(row.picked)));
+const todayIdx = (row) => row.options.findIndex((o) => key(o.value) === key(row.today));
+const mineIdx = (row) => (row.id in S.picks ? row.options.findIndex((o) => key(o.value) === S.picks[row.id]) : -1);
+/** How much a row's options change the picture in a situation: the largest "differs" share. */
+const change = (row, sit) => Math.max(0, ...(row.cells[sit] || []).map((c) => c.diff ?? 0));
+/** The situations a row was drawn in, the ones where its options change the picture most first. */
+const sitsOf = (row) => M.situations.filter((s) => row.cells[s.id]).sort((a, b) => change(row, b.id) - change(row, a.id));
+/** The situation to show a row in: the chosen one when the row was drawn there, else the most telling one in the same layout. */
+const sitFor = (row) => {
+  if (cellsOf(row, S.sit)) return S.sit;
+  const layout = sitOf(S.sit)?.layout;
+  const sits = sitsOf(row);
+  return (sits.find((s) => s.layout === layout) ?? sits[0]).id;
+};
+/** The top-left picker lists the situations this setting was drawn in, and shows the one on screen. */
+function renderSits(row) {
+  const sits = sitsOf(row);
+  const on = sitFor(row);
+  const html = sits.map((s, n) => `<option value="${esc(s.id)}">${n < 9 ? `${n + 1}. ` : ""}${esc(s.label)} · ${change(row, s.id) ? `changes up to ${change(row, s.id)}%` : "no change"}</option>`).join("");
+  if ($("sit").dataset.row !== row.id) { $("sit").innerHTML = html; $("sit").dataset.row = row.id; }
+  $("sit").value = on;
+  $("sitN").textContent = `${sits.length} for this setting`;
+}
+
+function sprite(row) {
+  if (!sprites.has(row.id)) {
+    const img = new Image();
+    sprites.set(row.id, new Promise((done) => { img.onload = () => done(img); img.onerror = () => done(null); }));
+    img.src = row.sprite;
+  }
+  return sprites.get(row.id);
+}
+async function paint(canvas, row, cell) {
+  const img = await sprite(row);
+  if (!img) return;
+  canvas.width = 400;
+  canvas.height = cell.th;
+  canvas.getContext("2d").drawImage(img, cell.tx ?? 0, cell.ty, 400, cell.th, 0, 0, 400, cell.th);
+}
+
+// -- side column -------------------------------------------------------------------------------------------------
+function numbersTable(row, cells) {
+  const fields = [["parts", "Parts on screen"], ["names", "Names readable (12 px+)"], ["share", "Map share of view %"], ["calls", "Draw calls"]];
+  const head = cells.map((c, i) => `<th>${esc(optLabel(row, i))}</th>`).join("");
+  const body = fields.map(([f, l]) => `<tr><td>${l}</td>${cells.map((c) => `<td>${esc(c.numbers?.[f] ?? "–")}</td>`).join("")}</tr>`).join("");
+  return `<table class="n"><thead><tr><th></th>${head}</tr></thead><tbody>${body}</tbody></table>`;
+}
+function rowCard(row) {
+  const sit = sitFor(row);
+  const cells = cellsOf(row, sit) || [];
+  const flatHere = cells.every((c) => (c.diff ?? 0) === 0);
+  const ship = shipIdx(row), today = todayIdx(row), mine = mineIdx(row);
+  const strip = cells.map((c, i) => {
+    const tags = [i === ship ? "shipped" : "", i === today && today !== ship ? "before r22" : "", c.sameAs != null ? `= ${optLabel(row, c.sameAs)}` : ""].filter(Boolean).join(" · ");
+    return `<div class="cell"><canvas tabindex="0" data-row="${esc(row.id)}" data-i="${i}" class="${i === ship ? "ship" : ""} ${i === mine ? "mine" : ""}" aria-label="${esc(optLabel(row, i))}"></canvas>
+      <div class="lab"><span title="${esc(optLabel(row, i))}">${esc(optLabel(row, i))}</span><button data-pick="${esc(row.id)}" data-i="${i}" aria-pressed="${i === mine}">Pick</button></div>
+      <small>${esc(tags || (c.diff ? `${c.diff}% differs` : ""))}${tags && c.diff ? ` · ${c.diff}%` : ""}</small></div>`;
+  }).join("");
+  const other = `<p class="say">Pictures: ${esc(sitOf(sit).label)} (${sitsOf(row).length} situation${sitsOf(row).length > 1 ? "s" : ""} in the list at the top left).</p>`;
+  return `<article class="group" id="g-${esc(row.id)}" data-row="${esc(row.id)}">
+    <h3><span class="hd">${esc(row.label)} <small>${esc(row.group)}</small>${flatHere ? `<span class="tag">same here</span>` : ""}</span><button class="cmpb" data-cmp="${esc(row.id)}">Compare</button></h3>
+    <p class="say">${esc(row.hint || "")} Changes up to ${row.impact}% of the picture.</p>
+    ${row.why ? `<p class="why">${esc(row.why)}</p>` : ""}${other}
+    <div class="strip">${strip}</div>
+    ${numbersTable(row, cells)}
+    <div class="where">${esc(row.file)} · ${esc(row.constName)}.${esc(row.field)}</div>
+  </article>`;
+}
+function renderSide() {
+  $("rows").innerHTML = M.sections.map((sec) => {
+    const rows = sec.rows.filter((r) => Object.keys(r.cells).length);
+    const live = rows.filter((r) => r.impact > 0).sort((a, b) => b.impact - a.impact);
+    const flat = rows.filter((r) => r.impact === 0);
+    return `<section class="sec"><h2>${esc(sec.label)}</h2><p>${esc(sec.about || "")}</p>${live.map(rowCard).join("")}
+      ${flat.length ? `<div class="flat">No visible change in any situation drawn:<br>${flat.map((r) => `<button data-go="${esc(r.id)}">${esc(r.label)}</button>`).join("")}</div>` : ""}</section>`;
+  }).join("");
+  for (const c of $("rows").querySelectorAll("canvas[data-row]")) io.observe(c);
+  markRow();
+  renderPicks();
+}
+const io = new IntersectionObserver((entries) => {
+  for (const e of entries) {
+    if (!e.isIntersecting) continue;
+    io.unobserve(e.target);
+    const row = rowOf(e.target.dataset.row);
+    const cell = cellsOf(row, sitFor(row))[Number(e.target.dataset.i)];
+    paint(e.target, row, cell);
+  }
+}, { root: null, rootMargin: "300px" });
+function markRow() {
+  for (const g of document.querySelectorAll(".group")) g.classList.toggle("on", g.dataset.row === S.row);
+  for (const b of document.querySelectorAll(".flat button[data-go]")) b.setAttribute("aria-pressed", String(b.dataset.go === S.row));
+  for (const c of document.querySelectorAll(".strip canvas")) c.classList.toggle("on", c.dataset.row === S.row && Number(c.dataset.i) === S.opt);
+}
+
+// -- picks -------------------------------------------------------------------------------------------------------
+function renderPicks() {
+  const rows = ROWS.filter((r) => r.id in S.picks);
+  $("pickCount").textContent = rows.length ? `Your picks (${rows.length})` : "Your picks";
+  const byFile = new Map();
+  for (const r of rows) {
+    const i = mineIdx(r);
+    const value = i >= 0 ? r.options[i].value : JSON.parse(S.picks[r.id]);
+    const line = `${r.constName}.${r.field} = ${key(value)}${key(value) === key(r.picked) ? "  (keeps shipped)" : `  (shipped ${key(r.picked)})`}`;
+    if (!byFile.has(r.file)) byFile.set(r.file, []);
+    byFile.get(r.file).push(line);
+  }
+  $("picks").value = [...byFile].map(([f, lines]) => `# ${f}\n${lines.join("\n")}`).join("\n\n");
+}
+function pick(rowId, i) {
+  const row = rowOf(rowId);
+  const v = key(row.options[i].value);
+  if (S.picks[rowId] === v) delete S.picks[rowId];
+  else S.picks[rowId] = v;
+  keep();
+  const card = document.getElementById(`g-${rowId}`);
+  if (card) {
+    const mine = mineIdx(row);
+    for (const b of card.querySelectorAll("button[data-pick]")) b.setAttribute("aria-pressed", String(Number(b.dataset.i) === mine));
+    for (const c of card.querySelectorAll("canvas[data-i]")) c.classList.toggle("mine", Number(c.dataset.i) === mine);
+  }
+  renderPicks();
+  if (S.mode === "compare") renderCompare();
+  renderBar();
+}
+
+// -- stage -------------------------------------------------------------------------------------------------------
+// Full pictures: one sheet per row and situation holds every option; each cell is cut out of it once.
+const sheets = new Map();
+const cuts = new Map();
+function sheet(src) {
+  if (!sheets.has(src)) {
+    const img = new Image();
+    sheets.set(src, new Promise((done, fail) => { img.onload = () => done(img); img.onerror = fail; }));
+    img.src = src;
+  }
+  return sheets.get(src);
+}
+function full(cell) {
+  const f = cell.full;
+  const id = `${f.src}@${f.y}`;
+  if (!cuts.has(id)) cuts.set(id, sheet(f.src).then((img) => createImageBitmap(img, 0, f.y, f.w, f.h)));
+  return cuts.get(id);
+}
+const ready = (cell) => cuts.has(`${cell.full.src}@${cell.full.y}`);
+function put(canvas, bitmap) {
+  if (canvas.width !== bitmap.width || canvas.height !== bitmap.height) { canvas.width = bitmap.width; canvas.height = bitmap.height; }
+  canvas.getContext("2d").drawImage(bitmap, 0, 0);
+}
+function current() {
+  const row = rowOf(S.row);
+  const sit = sitFor(row);
+  const cells = cellsOf(row, sit);
+  return { row, sit, cells, cell: cells[S.opt] ?? cells[0] };
+}
+let drawn = 0;
+async function renderView() {
+  const { row, sit, cells } = current();
+  const ship = shipIdx(row);
+  const i = S.hold ? ship : S.opt;
+  const cell = cells[i] ?? cells[0];
+  const ticket = ++drawn;
+  $("load").hidden = ready(cell);
+  const img = await full(cell);
+  if (ticket !== drawn) return;
+  $("load").hidden = true;
+  put($("base"), img);
+  $("bl").textContent = `${row.label}: ${optLabel(row, i)}${i === ship ? " (shipped)" : ""}${S.hold ? " · holding" : ""}`;
+  $("bl").classList.toggle("ship", i === ship);
+  const n = cell.numbers || {};
+  $("nums").innerHTML = [["parts", "parts"], ["names", "names"], ["share", "% map"], ["calls", "calls"]].map(([k, l]) => `<span><b>${esc(n[k] ?? "–")}</b> ${l}</span>`).join("") + (cell.diff ? `<span><b>${esc(cell.diff)}%</b> differs from shipped</span>` : "");
+  const against = cells[ship];
+  const compareOn = (S.wipe || S.diff) && !S.hold && i !== ship;
+  $("br").hidden = !compareOn;
+  $("br").textContent = `${optLabel(row, ship)} (shipped)`;
+  $("over").hidden = $("seam").hidden = !(compareOn && S.wipe);
+  $("diff").hidden = !(compareOn && S.diff && !S.wipe);
+  if (compareOn && S.wipe) put($("over"), await full(against));
+  if (compareOn && S.diff && !S.wipe) drawDiff(img, await full(against));
+  $("what").textContent = `${sitOf(sit).layout === "factory" ? "Factory" : "Circuit"} · ${sitOf(sit).viewport.join("×")}`;
+  // Cut the other options out now (same file), so arrows flip instantly.
+  for (const c of cells) full(c);
+}
+function drawDiff(a, b) {
+  const c = $("diff");
+  const w = a.width, h = a.height;
+  c.width = w; c.height = h;
+  const x = c.getContext("2d", { willReadFrequently: true });
+  x.drawImage(b, 0, 0, w, h);
+  const pb = x.getImageData(0, 0, w, h);
+  x.drawImage(a, 0, 0, w, h);
+  const pa = x.getImageData(0, 0, w, h);
+  const out = x.createImageData(w, h);
+  for (let p = 0; p < pa.data.length; p += 4) {
+    const d = Math.abs(pa.data[p] - pb.data[p]) + Math.abs(pa.data[p + 1] - pb.data[p + 1]) + Math.abs(pa.data[p + 2] - pb.data[p + 2]);
+    const g = (pa.data[p] * 0.3 + pa.data[p + 1] * 0.59 + pa.data[p + 2] * 0.11) * 0.35;
+    if (d > 36) { out.data[p] = 255; out.data[p + 1] = 70 + g * 0.3; out.data[p + 2] = 60; }
+    else { out.data[p] = out.data[p + 1] = out.data[p + 2] = g; }
+    out.data[p + 3] = 255;
+  }
+  x.putImageData(out, 0, 0);
+}
+function wipeAt(clientX) {
+  const r = $("view").getBoundingClientRect();
+  const k = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+  $("over").style.clipPath = `inset(0 0 0 ${k * 100}%)`;
+  $("seam").style.left = `${k * 100}%`;
+}
+$("view").addEventListener("pointermove", (e) => { if (S.wipe) wipeAt(e.clientX); });
+$("view").addEventListener("pointerdown", (e) => { if (S.wipe) wipeAt(e.clientX); });
+
+function renderBar() {
+  const { row, cells } = current();
+  renderSits(row);
+  const ship = shipIdx(row), mine = mineIdx(row);
+  $("opts").innerHTML = cells.map((c, i) => `<button data-opt="${i}" aria-pressed="${i === S.opt}" class="${i === ship ? "ship" : ""}" title="${i === ship ? "Shipped pick" : ""}${i === mine ? " · your pick" : ""}">${esc(optLabel(row, i))}${i === mine ? " ★" : ""}</button>`).join("");
+  $("bWipe").setAttribute("aria-pressed", String(S.wipe));
+  $("bFly").textContent = S.mode === "fly" ? "Close 3D" : "Fly around";
+  $("bDiff").setAttribute("aria-pressed", String(S.diff));
+  $("bCmp").setAttribute("aria-pressed", String(S.mode === "compare"));
+  $("tray").innerHTML = S.pins.length ? `<button id="bBoard" aria-pressed="${S.mode === "board"}">Pinned (${S.pins.length})</button>` + S.pins.map((p, n) => `<span class="pin">${esc(rowOf(p.row)?.label ?? p.row)}: ${esc(optLabel(rowOf(p.row), p.i))}<button data-unpin="${n}" aria-label="Unpin">×</button></span>`).join("") : "";
+}
+function renderCompare() {
+  const row = rowOf(S.row);
+  const ship = shipIdx(row), mine = mineIdx(row);
+  const sits = M.situations.filter((s) => row.cells[s.id]);
+  const shown = sits.filter((s) => !row.cells[s.id].every((c) => (c.diff ?? 0) === 0));
+  const same = sits.filter((s) => !shown.includes(s));
+  const n = row.options.length;
+  const head = row.options.map((o, i) => `<button class="ch" data-pick="${esc(row.id)}" data-i="${i}" aria-pressed="${i === mine}">${esc(optLabel(row, i))}<small>${i === ship ? "shipped · " : ""}${i === mine ? "your pick" : "click to pick"}</small></button>`).join("");
+  const body = shown.map((s) => `<div class="rl">${esc(s.label)}<small>${esc(s.viewport.join("×"))}</small></div>` + row.cells[s.id].map((c, i) => `<div class="cell"><canvas data-row="${esc(row.id)}" data-sit="${esc(s.id)}" data-i="${i}" class="${i === ship ? "ship" : ""} ${i === mine ? "mine" : ""}" title="Open this picture"></canvas><small>${c.sameAs != null ? `same as ${esc(optLabel(row, c.sameAs))}` : i === ship ? "shipped" : `${esc(c.diff)}% differs`}</small></div>`).join("")).join("");
+  $("cmp").innerHTML = `<div class="cmphead"><b>${esc(row.label)}</b><span>One row per situation, one column per option; every other setting at the shipped picks, same camera across a row.</span></div>
+    <div class="cmpgrid" style="grid-template-columns:150px repeat(${n},minmax(0,1fr))"><div></div>${head}${body}</div>
+    ${same.length ? `<p class="cmpsame">Draws the same with every option: ${same.map((s) => esc(s.label)).join(", ")}.</p>` : ""}
+    ${!shown.length ? `<p class="cmpsame">No option changes the picture in any situation drawn.</p>` : ""}`;
+  for (const c of $("cmp").querySelectorAll("canvas")) full(row.cells[c.dataset.sit][Number(c.dataset.i)]).then((b) => put(c, b));
+}
+function renderBoard() {
+  $("cmp").innerHTML = `<div class="cmphead"><b>Pinned</b><span>Up to four pictures side by side. Click one to open it.</span></div><div class="board">${S.pins.map((p, n) => {
+    const row = rowOf(p.row);
+    const c = row?.cells[p.sit]?.[p.i];
+    return c ? `<figure><canvas data-board="${n}"></canvas><figcaption>${esc(row.label)}: ${esc(optLabel(row, p.i))} · ${esc(sitOf(p.sit).label)}</figcaption></figure>` : "";
+  }).join("")}</div>`;
+  for (const c of $("cmp").querySelectorAll("canvas[data-board]")) { const p = S.pins[Number(c.dataset.board)]; full(rowOf(p.row).cells[p.sit][p.i]).then((b) => put(c, b)); }
+}
+// -- live 3D: the real viewer, in this page, with the option on screen and the situation's depth and camera -------
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+let live = null; // what the 3D view has loaded: { ticket, row, sit, d (its debug handle once ready) }
+/**
+ * In 3D, a new choice keeps you flying. Another option of the same row and situation is applied in place, so the
+ * camera stays where you flew it; another row or situation loads that one's live view.
+ */
+function flyTo() {
+  if (S.mode !== "fly") return render();
+  const { row, sit } = current();
+  if (live?.d && live.row === row.id && live.sit === sit && !row.setup) {
+    const d = live.d, value = row.options[S.opt].value;
+    try {
+      d.knobs(row.set)[row.field] = value;
+      if (row.apply === "layout") d.retune(false);
+      else if (row.apply === "build") { d.retune(false); d.scene.restyle(); }
+      else if (row.apply === "look") d.restyle();
+      else if (row.apply === "light") d.retune(true);
+      if (row.set === "fit") d.scene.fit(true); // a Fit setting shows itself by moving the camera
+      $("flyWhat").textContent = `Live: ${row.label}: ${optLabel(row, S.opt)} · ${sitOf(sit).label}. Drag to turn, scroll to zoom. Every other setting at the shipped picks.`;
+      return renderBar();
+    } catch {}
+  }
+  return fly();
+}
+function closeFly() {
+  if (S.mode !== "fly") return;
+  live = null;
+  $("flyFrame").src = "about:blank"; // stop drawing: the graphics card is free again
+  S.mode = "view";
+  render();
+}
+async function fly() {
+  const { row, sit } = current();
+  const s = sitOf(sit);
+  const value = row.options[S.opt].value;
+  S.mode = "fly";
+  render();
+  $("flyWhat").textContent = `Live: ${row.label}: ${optLabel(row, S.opt)} · ${s.label}. Drag to turn, scroll to zoom. Every other setting at the shipped picks.`;
+  const tune = JSON.parse(JSON.stringify(s.tune ?? {}));
+  tune[row.set] = { ...(tune[row.set] ?? {}), [row.field]: value };
+  const q = new URLSearchParams({ site: `${s.atlas}/site.json`, layout: s.layout, tune: JSON.stringify(tune) });
+  const frame = $("flyFrame");
+  const ticket = (frame.dataset.ticket = String(Math.random()));
+  live = { ticket, row: row.id, sit, d: null };
+  frame.src = `live/index.html?${q}`;
+  await new Promise((done) => frame.addEventListener("load", done, { once: true }));
+  let d = null;
+  for (let k = 0; k < 300 && !d; k++) {
+    try { const x = frame.contentWindow.codeatlas?.debug(); if (x?.world && x.scene && x.frame()) d = x; } catch {}
+    if (!d) await wait(100);
+  }
+  if (!d || frame.dataset.ticket !== ticket) return;
+  live.d = d;
+  try {
+    d.holdSaves();
+    if (s.level) { d.openTo(s.level); await wait(800); d.scene.fit(true); await wait(900); }
+    // Let the opening camera move finish first, or it carries on over the framing.
+    for (let k = 0; k < 50 && !d.settled(); k++) await wait(100);
+    await wait(300);
+    if (s.focus) {
+      const ids = d.frame().nodes.filter((n) => (s.focus.ids ? s.focus.ids.some((w) => n.id === w || n.id.startsWith(w + "/")) : s.focus.shapes.includes(n.look?.shape))).map((n) => n.id).slice(0, s.focus.count ?? 99);
+      if (ids.length) d.scene.frameThings(ids, s.focus.room ?? 1.4);
+    }
+    if (s.rowFocus && row.focus) {
+      const shapes = row.focus[s.layout] ?? [];
+      const ids = d.frame().nodes.filter((n) => shapes.includes(n.look?.shape)).map((n) => n.id);
+      const sc = d.scene, rec = ids.length && sc.nodes.get(ids[0]);
+      if (rec) {
+        const [x, y, z] = Array.isArray(rec.size) ? rec.size : [rec.size.x, rec.size.y, rec.size.z];
+        const radius = Math.max(0.35, Math.hypot(x, y, z) / 2);
+        const p = sc.camera.position, t = sc.controls.target;
+        let dir = [p.x - t.x, p.y - t.y, p.z - t.z];
+        const len = Math.hypot(...dir) || 1;
+        dir = dir.map((v) => v / len);
+        const dist = (radius / Math.sin((sc.camera.fov * Math.PI) / 360)) * (s.room ?? 1.6);
+        const c = rec.target;
+        sc.setPose({ target: [c.x, c.y, c.z], position: [c.x + dir[0] * dist, c.y + dir[1] * dist, c.z + dir[2] * dist] });
+      }
+    }
+    for (const step of (row.setup || "").split(",").filter(Boolean)) {
+      const [kind, arg] = step.split(":");
+      const doc = frame.contentDocument;
+      if (kind === "select") {
+        const n = d.frame().nodes.find((n) => n.look?.shape === (arg || "role-agent")) ?? d.frame().nodes[0];
+        d.store.set({ selection: { type: "entity", id: n.id } });
+      } else if (kind === "tray") doc.querySelector(`.bar [data-tray="${arg}"]`)?.click();
+      else if (kind === "open") for (const el of doc.querySelectorAll(arg)) el.open = true;
+      else if (kind === "lens") d.lens(arg);
+      await wait(150);
+    }
+  } catch {}
+}
+
+function render() {
+  if (S.mode !== "fly" && live) { $("flyFrame").src = "about:blank"; live = null; } // left 3D: free the graphics card
+  $("fly").hidden = S.mode !== "fly";
+  if (S.mode === "fly") { $("view").hidden = $("cmp").hidden = true; return renderBar(); }
+  const compare = S.mode !== "view";
+  $("view").hidden = compare;
+  $("cmp").hidden = !compare;
+  if (S.mode === "compare") renderCompare();
+  else if (S.mode === "board") renderBoard();
+  else renderView();
+  renderBar();
+  markRow();
+}
+function go(rowId, i = null, scroll = true) {
+  const changed = rowId !== S.row;
+  S.row = rowId;
+  const row = rowOf(rowId);
+  S.opt = i ?? (changed ? shipIdx(row) : S.opt);
+  if (S.mode === "board") S.mode = "view";
+  if (S.mode === "fly") flyTo();
+  else render();
+  if (scroll && changed) document.getElementById(`g-${rowId}`)?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+const order = () => [...document.querySelectorAll(".group")].map((g) => g.dataset.row);
+
+// -- events ------------------------------------------------------------------------------------------------------
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("button,canvas");
+  if (!t) return;
+  if (t.dataset.pick) return pick(t.dataset.pick, Number(t.dataset.i));
+  if (t.dataset.cmp) { S.mode = "compare"; S.row = null; return go(t.dataset.cmp); }
+  if (t.dataset.go) return go(t.dataset.go);
+  if (t.dataset.opt) { S.opt = Number(t.dataset.opt); return S.mode === "fly" ? flyTo() : render(); }
+  if (t.dataset.unpin) { S.pins.splice(Number(t.dataset.unpin), 1); keep(); if (!S.pins.length && S.mode === "board") S.mode = "view"; return render(); }
+  if (t.dataset.board) { const p = S.pins[Number(t.dataset.board)]; S.mode = "view"; S.sit = p.sit; $("sit").value = p.sit; renderSide(); return go(p.row, p.i); }
+  if (t.tagName === "CANVAS" && t.dataset.row) {
+    if (t.dataset.sit && t.dataset.sit !== S.sit) { S.sit = t.dataset.sit; $("sit").value = S.sit; keep(); renderSide(); }
+    if (S.mode !== "fly") S.mode = "view";
+    return go(t.dataset.row, Number(t.dataset.i), !t.dataset.sit);
+  }
+  if (t.id === "bFly") return S.mode === "fly" ? closeFly() : fly();
+  if (t.id === "flyClose") return closeFly();
+  if (t.id === "bWipe") { S.wipe = !S.wipe; if (S.wipe) S.diff = false; S.mode = "view"; return render(); }
+  if (t.id === "bDiff") { S.diff = !S.diff; if (S.diff) S.wipe = false; S.mode = "view"; return render(); }
+  if (t.id === "bCmp") { S.mode = S.mode === "compare" ? "view" : "compare"; return render(); }
+  if (t.id === "bBoard") { S.mode = S.mode === "board" ? "view" : "board"; return render(); }
+  if (t.id === "bPin") {
+    const { sit } = current();
+    if (!S.pins.some((p) => p.row === S.row && p.sit === sit && p.i === S.opt)) S.pins.push({ row: S.row, sit, i: S.opt });
+    while (S.pins.length > 4) S.pins.shift();
+    keep();
+    return renderBar();
+  }
+  if (t.id === "bCopy") {
+    navigator.clipboard?.writeText($("picks").value).then(() => { t.textContent = "Copied"; setTimeout(() => (t.textContent = "Copy picks"), 1400); }, () => { $("picks").select(); t.textContent = "Press Ctrl+C"; });
+    return;
+  }
+  if (t.id === "bClear") { S.picks = {}; keep(); renderSide(); return renderBar(); }
+});
+document.addEventListener("keydown", (e) => {
+  if (e.target.closest("select,textarea,input") || e.ctrlKey || e.metaKey || e.altKey || !M) return;
+  // In 3D: options, rows, situations, pick and pin keep you flying; the still-only views (wipe, difference, compare, hold) wait.
+  if (S.mode === "fly" && !["f", "F", "Escape", "Enter", "p", "P", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key) && !/^[1-9]$/.test(e.key)) return;
+  const row = rowOf(S.row);
+  if (e.key === " ") { e.preventDefault(); if (!S.hold) { S.hold = true; if (S.mode === "view") renderView(); } return; }
+  if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+    e.preventDefault();
+    const n = cellsOf(row, sitFor(row)).length;
+    S.opt = (S.opt + (e.key === "ArrowRight" ? 1 : n - 1)) % n;
+    if (S.mode === "board") S.mode = "view";
+    return S.mode === "fly" ? flyTo() : render();
+  }
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    const list = order();
+    const at = list.indexOf(S.row);
+    const next = list[(at + (e.key === "ArrowDown" ? 1 : list.length - 1)) % list.length];
+    return go(next);
+  }
+  const k = e.key.toLowerCase();
+  if (k === "w") $("bWipe").click();
+  else if (k === "d") $("bDiff").click();
+  else if (k === "c") $("bCmp").click();
+  else if (k === "p") $("bPin").click();
+  else if (k === "f") $("bFly").click();
+  else if (k === "escape" && S.mode === "fly") closeFly();
+  else if (k === "enter" && (S.mode === "view" || S.mode === "fly")) pick(S.row, S.opt);
+  else if (/^[1-9]$/.test(k)) {
+    const s = sitsOf(rowOf(S.row))[Number(k) - 1];
+    if (s) { $("sit").value = s.id; $("sit").dispatchEvent(new Event("change")); }
+  }
+});
+document.addEventListener("keyup", (e) => { if (e.key === " " && S.hold) { S.hold = false; if (S.mode === "view") renderView(); } });
+window.addEventListener("blur", () => { if (S.hold) { S.hold = false; renderView(); } });
+$("sit").addEventListener("change", () => {
+  S.sit = $("sit").value;
+  keep();
+  renderSide();
+  S.mode === "fly" ? flyTo() : render();
+  $("sit").blur(); // so the arrow keys go back to stepping through options, not situations
+});
+
+// -- start -------------------------------------------------------------------------------------------------------
+fetch("manifest.json").then((r) => r.json()).then((m) => {
+  M = m;
+  ROWS = M.sections.flatMap((s) => s.rows).filter((r) => Object.keys(r.cells).length);
+  if (!S.sit || !sitOf(S.sit)) {
+    // Open on the first card's most telling situation.
+    const sec = M.sections.find((x) => x.rows.some((r) => r.impact > 0 && Object.keys(r.cells).length));
+    const top = sec.rows.filter((r) => r.impact > 0 && Object.keys(r.cells).length).sort((a, b) => b.impact - a.impact)[0];
+    S.sit = sitsOf(top)[0].id;
+  }
+  S.pins = S.pins.filter((p) => rowOf(p.row)?.cells[p.sit]?.[p.i]);
+  renderSide();
+  const first = order()[0];
+  go(first, null, false);
+  const cells = ROWS.reduce((n, r) => n + Object.values(r.cells).reduce((k, c) => k + c.length, 0), 0);
+  $("details").innerHTML = `<h2>How these pictures were made</h2>
+    <p>Every option of each setting was drawn once, ahead of time, in a headless browser in the cloud with software drawing (nothing ran on your PC). Each picture uses the full shipped look and the shipped value of every other setting; only the one setting changes. The camera stays where the situation opened it, except on Fit rows, which refit by design.</p>
+    <p>${ROWS.length} settings, ${M.situations.length} situations, ${cells} pictures, drawn in ${Math.round(M.seconds / 60)} min on ${esc(new Date(M.made).toLocaleString())}. "Differs" is the share of the picture that changes against the shipped pick; a setting whose options draw identically in a situation is tagged "same here" and left out of its compare grid.</p>
+    <h2>Keys</h2>
+    <ul><li><kbd>Space</kbd> (hold) shows the shipped pick; let go to come back.</li><li><kbd>←</kbd> <kbd>→</kbd> step through options, <kbd>↑</kbd> <kbd>↓</kbd> through settings, <kbd>1</kbd>–<kbd>9</kbd> pick a situation from the top-left list.</li><li><kbd>W</kbd> wipe, <kbd>D</kbd> difference, <kbd>C</kbd> compare grid, <kbd>P</kbd> pin, <kbd>F</kbd> fly around live, <kbd>Enter</kbd> picks the option on screen.</li></ul>
+    <h2>Fly around</h2>
+    <p>Opens the real viewer inside this page with the option on screen, at the situation's depth and camera, every other setting at the shipped picks. It is the only part of this page that draws in 3D on your graphics card, and it stops when you close it.</p>
+    <h2>Numbers</h2>
+    <p>Parts on screen: parts whose box reaches into the view. Names readable: name prints and pins drawn 12 px or larger. Map share: how much of the view the map's outline covers. Draw calls: what one frame of this picture costs the graphics card.</p>`;
+}).catch((err) => { $("what").textContent = "Could not load the captures."; $("load").textContent = String(err); });
+}
+</script>
+</body>
