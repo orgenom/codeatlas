@@ -16,7 +16,7 @@ import { printed } from "./print";
 import { heroDesign, styleOf, type Hero, type Palette } from "../shapes/heroStyles";
 
 /** The circuit's materials for the further designs of a special part: a dark package, gold legs, tin. */
-const CIRCUIT_PALETTE: Palette = {
+export const CIRCUIT_PALETTE: Palette = {
   base: PACKAGE,
   metal: GOLD,
   metal2: TIN,

@@ -27,6 +27,7 @@ import { REVEAL } from "../view/reveal";
 import { HERO_PICKED, HERO_TODAY } from "../view/concepts";
 import { CUE_PICKED, CUE_TODAY } from "../view/cues";
 import { FAMILY_PICKED, FAMILY_TODAY } from "../view/families";
+import { familyStyleChoices } from "../shapes/familyStyles";
 
 export type Value = string | number | boolean | null;
 export type Kind = "enum" | "boolean" | "number" | "range";
@@ -122,6 +123,22 @@ const flag = (field: string, label: string, hint: string): RowSpec => ({ field, 
 const amount = (field: string, label: string, hint: string, min: number, max: number, step: number): RowSpec => ({ field, label, hint, kind: "number", min, max, step });
 
 const copy = (o: object): Record<string, unknown> => ({ ...(o as Record<string, unknown>) });
+
+/** One design row per family part, circuit first: which design it draws in from afar. */
+const FAMILY_PART_ROWS: [string, string, string][] = [
+  ["chip", "Circuit code part", "How a code part reads from afar on the circuit: today's chip, a square package, a die on balls, a long two-row package, a bare die, under a heat sink, or stacked dies."],
+  ["memory", "Circuit store", "How a store reads from afar on the circuit: today's memory carrier, database drums, an open drive, flash sticks, a tape cassette, an array of cells, or a card in a slot."],
+  ["header", "Circuit way in", "How a way in reads from afar on the circuit: today's pin header, a USB socket, a funnel, arrows pointing in, a card-edge slot, a D-sub plug, or a ramp."],
+  ["jack", "Circuit outside service", "How an outside service reads from afar on the circuit: today's jack, a network jack, a cloud, a coax socket, a dish, a fibre module, or a globe."],
+  ["standee", "Circuit person", "How a person reads from afar on the circuit: today's standee, a pawn, a meeple, a map pin, an ID badge, a bust, or a head with a headset."],
+  ["rail", "Circuit shared rail", "How the shared rail reads from afar on the circuit: today's bus bar, a copper bar on bolts, a ribbon cable, a finned heat pipe, a long slot, or a spine with taps."],
+  ["machine", "Factory code part", "How a code part reads from afar in the factory: today's machine, a press, a lathe, a kiln, a mixing vat, an enclosed mill, or a robot cell."],
+  ["racks", "Factory store", "How a store reads from afar in the factory: today's racks, silos, tanks on saddles, a barrel-roofed store, pallets of crates, a vertical carousel, or a vault door."],
+  ["gatehouse", "Factory way in", "How a way in reads from afar in the factory: today's gatehouse, a booth and boom, a roller door, turnstiles, an arch with a sign, an intake hopper, or a loading ramp."],
+  ["truck", "Factory outside service", "How an outside service reads from afar in the factory: today's truck, a van, a wagon on rails, a container ship, a cargo plane, a port crane, or a delivery drone."],
+  ["worker", "Factory person", "How a person reads from afar in the factory: today's worker, a pawn, a meeple, a map pin, a hi-vis vest, a forklift driver, or someone at a desk."],
+  ["main", "Factory shared main", "How the shared main reads from afar in the factory: today's utility main, pipes on stands, a cable ladder, a bus duct, an overhead hook line, or a lagged pipe with valves."],
+];
 
 // -- the table ---------------------------------------------------------------------------------------------------
 
@@ -625,6 +642,7 @@ export const KNOB_SETS: KnobSet[] = [
       amount("zoomIn", "Zoom past Fit", "How many times nearer than Fit the camera must be before parts show what they are for.", 1, 4, 0.1),
       amount("nearPx", "Part size on screen (px)", "How big a part must be on screen, in pixels, before it shows what it is for.", 12, 120, 4),
       flag("patternsNear", "Link kinds only up close", "At Fit links are plain copper or belts; reads, writes and notifies show their patterns once you zoom past Fit. Off: patterns at every distance."),
+      ...FAMILY_PART_ROWS.map(([base, label, hint]) => pick(`${base}Style`, label, hint, ...familyStyleChoices(base))),
     ],
   },
   {

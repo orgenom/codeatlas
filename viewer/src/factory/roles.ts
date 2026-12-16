@@ -18,7 +18,7 @@ import { machine } from "./parts";
 import { heroDesign, styleOf, type Hero, type Palette } from "../shapes/heroStyles";
 
 /** The factory's materials for the further designs of a special part: a concrete pad, steel, safety marks. */
-const FACTORY_PALETTE: Palette = {
+export const FACTORY_PALETTE: Palette = {
   base: CONCRETE,
   metal: STEEL,
   metal2: STEEL_DARK,

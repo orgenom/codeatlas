@@ -23,7 +23,8 @@ import "./decap";
 import { MARK } from "./marking";
 import "./seam";
 import "./router";
-import { finishedChip, ROLE_PARTS } from "./roles";
+import { CIRCUIT_PALETTE, finishedChip, ROLE_PARTS } from "./roles";
+import { withDesigns } from "../shapes/familyStyles";
 import { circuitSkin } from "./skin";
 import { SMALL } from "./small";
 import { knobs } from "../knobs";
@@ -33,19 +34,19 @@ import { VARIETY } from "./variety";
 import { FEEDBACK, trace, TRACE } from "./trace";
 
 shapes
-  .register("chip", finishedChip)
+  .register("chip", withDesigns("chip", finishedChip, CIRCUIT_PALETTE))
   .register("smd", smd)
-  .register("memory", memory)
-  .register("header", header)
-  .register("jack", jack)
+  .register("memory", withDesigns("memory", memory, CIRCUIT_PALETTE))
+  .register("header", withDesigns("header", header, CIRCUIT_PALETTE))
+  .register("jack", withDesigns("jack", jack, CIRCUIT_PALETTE))
   .register("rom", rom)
   .register("module", module)
   .register("crystal", crystal)
   .register("led", led)
-  .register("standee", standee)
+  .register("standee", withDesigns("standee", standee, CIRCUIT_PALETTE))
   .register("package", lid)
   .register("glasslid", glasslid)
-  .register("rail", rail)
+  .register("rail", withDesigns("rail", rail, CIRCUIT_PALETTE))
   .register("cell", cell)
   .register("board", board)
   .register("zone", zone)

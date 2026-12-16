@@ -64,7 +64,7 @@ const ACCENT: Record<Hero, string> = {
   auth: "#ff6b6b",
 };
 
-function kitFor(hero: Hero, p: Params, ctx: BuildContext, size: readonly [number, number, number], palette: Palette): Kit {
+export function kitFor(accent: string, p: Params, ctx: BuildContext, size: readonly [number, number, number], palette: Palette): Kit {
   const [w, h, d] = size;
   const floor = -h / 2;
   const out = group();
@@ -88,8 +88,8 @@ function kitFor(hero: Hero, p: Params, ctx: BuildContext, size: readonly [number
     metal: solid(palette.metal, true),
     metal2: solid(palette.metal2, true),
     ink: solid(palette.ink),
-    accent: ACCENT[hero],
-    glow: (color = ACCENT[hero], o = 1) => ctx.finish("solid", color, o * opacity, 1),
+    accent,
+    glow: (color = accent, o = 1) => ctx.finish("solid", color, o * opacity, 1),
     box: (f, bw, bh, bd, x, y, z, edge = false) => add(new THREE.BoxGeometry(bw, bh, bd), f, x, y + bh / 2, z, edge),
     cyl: (f, r, ch, x, y, z, o = {}) => {
       const axis = o.axis ?? "y";
@@ -109,7 +109,7 @@ function kitFor(hero: Hero, p: Params, ctx: BuildContext, size: readonly [number
   return kit;
 }
 
-type Design = (k: Kit) => void;
+export type Design = (k: Kit) => void;
 
 // ---------------------------------------------------------------- agent: something that acts on its own
 const AGENT: Record<string, Design> = {
@@ -502,10 +502,16 @@ export function heroStyleNames(hero: Hero): string[] {
 export function heroDesign(hero: Hero, style: string, p: Params, ctx: BuildContext, size: readonly [number, number, number], palette: Palette): THREE.Group | null {
   const design = HERO_STYLES[hero][style];
   if (!design) return null;
-  const kit = kitFor(hero, p, ctx, size, palette);
+  const kit = kitFor(ACCENT[hero], p, ctx, size, palette);
   design(kit);
-  // A design is drawn at about the part's size; whatever sticks out is brought in by one uniform scale, and it is set
-  // back on the floor and centred, so every design takes exactly the part's room.
+  return fitted(kit, size, p);
+}
+
+/**
+ * A design drawn at about the part's size, with whatever sticks out brought in by one uniform scale and set back on
+ * the floor and centred, so every design takes exactly the part's room; with the part's halo when it has one.
+ */
+export function fitted(kit: Kit, size: readonly [number, number, number], p: Params): THREE.Group {
   const [w, h, d] = size;
   const box = new THREE.Box3().setFromObject(kit.out);
   const out = group(kit.out);
