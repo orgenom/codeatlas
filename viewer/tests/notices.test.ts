@@ -7,10 +7,10 @@ const modules = join(import.meta.dirname, "..", "node_modules");
 
 describe("packageRoot", () => {
   it("finds the package a bundled module came from", () => {
-    expect(packageRoot(join(modules, "three", "build", "three.module.js"))).toBe(join(modules, "three"));
-    expect(packageRoot(`${sep}x${sep}node_modules${sep}@scope${sep}pkg${sep}lib${sep}a.js`)).toBe(
-      `${sep}x${sep}node_modules${sep}@scope${sep}pkg`,
-    );
+    // The root comes back with forward slashes on every system.
+    const slashed = (path: string) => path.replace(/\\/g, "/");
+    expect(packageRoot(join(modules, "three", "build", "three.module.js"))).toBe(slashed(join(modules, "three")));
+    expect(packageRoot(`${sep}x${sep}node_modules${sep}@scope${sep}pkg${sep}lib${sep}a.js`)).toBe("/x/node_modules/@scope/pkg");
   });
 
   it("reads a Windows path in either separator, as Vite names modules with forward slashes there too", () => {

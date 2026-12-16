@@ -659,7 +659,12 @@ export class SceneView {
     this.extras.printFilter = (prints) => this.legiblePrints(prints);
     this.applyTheme();
     this.bindPointer();
-    new ResizeObserver(() => this.resize()).observe(host);
+    // A canvas clears when its size changes, and the page paints the frame before the next draw comes round. So a
+    // resize draws there and then: a map whose box grows or shrinks over a transition keeps its picture on screen.
+    new ResizeObserver(() => {
+      this.resize();
+      this.render();
+    }).observe(host);
     this.resize();
     this.renderer.setAnimationLoop(() => this.render());
   }
@@ -2272,6 +2277,12 @@ export class SceneView {
 
   /** Frame a few things together, keeping the viewing direction. Used to follow a flow. */
   frameThings(ids: string[], room = 2): void {
+    const view = this.thingsView(ids, room, this.camera.position.clone().sub(this.controls.target).normalize());
+    if (view) this.moveCamera(view.position, view.target, true);
+  }
+
+  /** Where the camera goes to frame these things from `direction`, where they are going: null when none is drawn. */
+  private thingsView(ids: string[], room: number, direction: THREE.Vector3): { position: THREE.Vector3; target: THREE.Vector3 } | null {
     const box = new THREE.Box3();
     for (const id of ids) {
       const record = this.nodes.get(id) ?? this.enclosures.get(`entity:${id}`);
@@ -2279,13 +2290,45 @@ export class SceneView {
       const half = v3(record.size).multiplyScalar(0.5);
       box.expandByPoint(record.target.clone().sub(half)).expandByPoint(record.target.clone().add(half));
     }
-    if (box.isEmpty()) return;
+    if (box.isEmpty()) return null;
     const sphere = box.getBoundingSphere(new THREE.Sphere());
-    const direction = this.camera.position.clone().sub(this.controls.target).normalize();
     // Leave room around the subject so its surroundings stay in the picture.
     const distance = (Math.max(4, sphere.radius) / Math.sin((this.camera.fov * Math.PI) / 360)) * room;
-    const view = this.aim(sphere.center, direction, distance);
-    this.moveCamera(view.position, view.target, true);
+    return this.aim(sphere.center, direction, distance);
+  }
+
+  /**
+   * Fly from where the camera is now in to frame `things()` over `seconds`, keeping the viewing direction. The
+   * things are asked again on every frame, so a map that opens under the camera (a story's uncovering, story/dock.ts)
+   * is still framed where it ends up. The reader's first drag or zoom stops it, as it stops any other flight.
+   */
+  flyToThings(seconds: number, things: () => string[], room = 2): void {
+    const direction = this.camera.position.clone().sub(this.controls.target).normalize();
+    if (!this.motion) {
+      const view = this.thingsView(things(), room, direction);
+      if (view) this.moveCamera(view.position, view.target, false);
+      return;
+    }
+    const fromTarget = this.controls.target.clone();
+    const fromReach = Math.max(1e-3, this.camera.position.distanceTo(fromTarget));
+    let last = { position: this.camera.position.clone(), target: fromTarget.clone() };
+    const ease = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+    const flight: Flight = {
+      seconds,
+      at: (k) => {
+        last = this.thingsView(things(), room, direction) ?? last;
+        const s = ease(Math.min(1, Math.max(0, k)));
+        const target = fromTarget.clone().lerp(last.target, s);
+        // Distance changes by a constant ratio per moment, so a long way in reads as an even zoom.
+        const reach = fromReach * Math.pow(Math.max(1e-3, last.position.distanceTo(last.target)) / fromReach, s);
+        const position = target.clone().addScaledVector(direction, reach);
+        return { position: [position.x, position.y, position.z], target: [target.x, target.y, target.z] };
+      },
+    };
+    this.chase = null;
+    this.flyInGoal = null;
+    this.cameraMove = { flight, started: this.clock.getElapsedTime() };
+    this.invalidate();
   }
 
   /** Say how much of the bottom of the view a panel covers. Framing then centres things in what is left. */

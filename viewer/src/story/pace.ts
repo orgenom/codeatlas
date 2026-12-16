@@ -44,6 +44,8 @@ export const PACE_PICKED = {
   ask: ASK_SECONDS,
   /** Each chapter's route drawing itself in on the story's overview, before Start (MOTION.overview "draw"). */
   overview: 0.6,
+  /** Play from the overview: the map folds to its repositories and opens level by level to the deepest while the camera flies in to the first chapter (0: straight to the first chapter). */
+  uncover: 3,
 };
 
 export type Pace = typeof PACE_PICKED;

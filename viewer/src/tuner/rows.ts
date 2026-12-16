@@ -534,6 +534,7 @@ export const KNOB_SETS: KnobSet[] = [
       amount("why", "Why card", "How long the why card keeps a stop, as a share of the time its sentence takes to read.", 0, 3, 0.05),
       amount("ask", "Countdown", "Seconds before a step that does not always happen goes on by itself.", 1, 15, 0.5),
       amount("overview", "Overview", "Seconds each chapter's route takes to draw in on the overview, before Start.", 0, 2, 0.05),
+      amount("uncover", "Uncover", "Seconds the map takes, on Play from the overview, to open from its repositories to the deepest level while the camera flies in to the first chapter. 0 goes straight to the first chapter.", 0, 8, 0.1),
     ],
   },
   {

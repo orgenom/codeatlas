@@ -2099,6 +2099,15 @@ kbd.menu-key {
   border-radius: calc(14px * var(--ui-round));
   font-size: var(--ui-text-xs);
 }
+/* Where the page around an embed tells the story, the story's own filter ("Showing only what story 1 reaches")
+   steps aside while the story plays, and comes back on pause to say what the map is narrowed to. */
+.stories-on-page .chrome .in-force-chip.is-story-only {
+  transition: opacity 0.3s ease;
+}
+.stories-on-page .chrome.story-playing .in-force-chip.is-story-only {
+  opacity: 0;
+  pointer-events: none;
+}
 .in-force-chip code {
   color: var(--ui-ink);
 }

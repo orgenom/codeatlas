@@ -780,7 +780,8 @@ export function createChrome(host: HTMLElement): Chrome {
       state.filter && !quietFilter &&
         h(
           "span",
-          { class: "chip surface in-force-chip" },
+          // A story's own filter fades while the story plays on a page that tells it (ui/style.css).
+          { class: storyOnly ? "chip surface in-force-chip is-story-only" : "chip surface in-force-chip" },
           h("span", { class: "in-force-words", title: state.filter }, said ?? filterSentence(state.filter, (id) => api.world.entities.get(id)?.raw.name ?? id)),
           frame?.matched != null && !said && h("span", { class: "hint" }, ` · ${frame.matched.toLocaleString("en")}`),
           h("button", { class: "ghost small", title: "Clear the filter", "aria-label": "Clear the filter", onclick: () => api.store.set({ filter: "" }) }, "×"),
