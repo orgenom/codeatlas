@@ -54,13 +54,13 @@ export const TODAY = {
 
 export type FirstView = typeof TODAY;
 
-/** What the map draws with (round 22). Depth by screen stays `fixed` and tilt stays 50 until the owner has seen both in the tuner. */
+/** What the map draws with (round 22). Depth by screen picked on the smart tuner (2026-12-16); tilt stays 50. */
 export const PICKED: FirstView = {
   landmarks: 8,
   floor: 12,
   titles: 14,
   open: "salient",
-  budget: "fixed",
+  budget: "screen",
   zoomAtFit: false,
   trace: 2,
   hairlines: "hidden",

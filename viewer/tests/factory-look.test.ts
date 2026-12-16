@@ -23,14 +23,14 @@ afterEach(() => void Object.assign(FACTORY, PICKED));
 describe("the factory's look", () => {
   it("draws with the review picks, reachable through the knobs registry", () => {
     expect(FACTORY).toEqual(PICKED);
-    expect(PICKED).toEqual({ ...SUGGESTED, gate: "gatehouse", mains: 4, store: "racks", belt: "overhead", footprintBySize: true });
+    expect(PICKED).toEqual({ ...SUGGESTED, gate: "gatehouse", mains: 4, store: "tanks", belt: "roller", footprintBySize: true });
     expect(knobs.get("factory")).toBe(FACTORY);
   });
 
   it("draws the picked parts: machines, a tank, a gatehouse, a truck, slim roller belts with no ports", () => {
     const { frame } = frameWith(PICKED);
     const drawn = shapesOf(frame);
-    for (const shape of ["machine", "racks", "gatehouse", "truck", "worker"]) expect(drawn, shape).toContain(shape);
+    for (const shape of ["machine", "tanks", "gatehouse", "truck", "worker"]) expect(drawn, shape).toContain(shape);
     for (const core of ["block", "drum", "gate", "orb", "figure"]) expect(drawn, core).not.toContain(core);
     const belts = frame.edges.filter((e) => e.look.shape === "roller" || e.look.shape === "overhead");
     expect(belts.length).toBeGreaterThan(0);

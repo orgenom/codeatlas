@@ -13,6 +13,7 @@ import type { DataRef } from "../scene/dataref";
 import type { FrameMark } from "../view/marks";
 import { nearestVisible } from "../view/visible";
 import { branchesOf } from "./rise";
+import { LAMP, lampPlace, leverPieces, PART_MARK } from "../view/partMarks";
 
 export interface State {
   id: string;
@@ -62,7 +63,7 @@ export function stateAfter(world: World, flow: FlowNode, step: number, entity: s
   return state;
 }
 
-export const LAMP = 0.15;
+export { LAMP };
 
 /** How a lamp looks for a state: which is lit, and how tall it stands. */
 function lampLook(s: State, now: string | null, tokens: Record<string, string>): { color: string; tall: number } {
@@ -105,25 +106,20 @@ function lamps(ctx: LayerContext): { marks: FrameMark[]; extras: FrameExtra[] } 
       });
       continue;
     }
-    // A halo floating over the roof, cut into one segment per state. It starts
-    // at the front and runs clockwise seen from above, in the order the states
-    // are written; the current state's segment is lit and thicker.
+    // Placed by the part-marks knob (today: a halo floating over the roof, cut into one segment per state,
+    // starting at the front and running clockwise seen from above, in the order the states are written).
+    // The current state's segment is lit and bigger.
     const n = cycle.states.length;
-    const radius = Math.max(LAMP * 1.5, Math.min(w, d) * 0.5);
-    const step = (Math.PI * 2) / n;
-    const chord = Math.max(0.04, 2 * radius * Math.sin(step / 2) - (n > 1 ? 0.07 : 0));
     cycle.states.forEach((s, index) => {
-      const angle = (index + 0.5) * step;
       const { color, tall } = lampLook(s, now, tokens);
-      const thick = tall > 0.1 ? 0.07 : 0.04;
+      const place = lampPlace(PART_MARK.lamps, box.size, n, index, tall);
       marks.push({
         ref: { type: "entity", id, part: "lamp", index },
         kind: "lamp",
         color,
-        size: [n > 1 ? chord : radius * 2, thick, thick],
-        // Turned so the segment lies along the ring at its angle.
-        turn: [0, angle, 0],
-        on: { node: id, offset: [Math.sin(angle) * radius * Math.cos(step / 2), h / 2 + 0.32, Math.cos(angle) * radius * Math.cos(step / 2)] },
+        size: place.size,
+        turn: place.turn,
+        on: { node: id, offset: place.offset },
         reach: 70,
         glass: box.glass,
       });
@@ -146,25 +142,25 @@ function switches(ctx: LayerContext): FrameMark[] {
       if (!seat || !box?.station) continue;
       const slot = perSeat.get(seat) ?? 0;
       perSeat.set(seat, slot + 1);
-      const [w, h, d] = box.size;
-      // A railway points lever at the back corner: a base with one notch per way
-      // on, and a lever leaning toward the way the playing flow took. With no
-      // flow playing (or one that does not pass here) it stands upright.
+      // A railway points lever (today at the back corner of the roof; where and how tall is the part-marks
+      // knob's): a base with one notch per way on, and a lever leaning toward the way the playing flow took.
+      // With no flow playing (or one that does not pass here) it stands upright.
       const ways = [flow.id, ...branches.filter((b) => b.after === after).map((b) => b.flow.id)];
       const taken = state.flow ? ways.indexOf(state.flow.id) : -1;
       const lean = (i: number) => (ways.length > 1 ? (i / (ways.length - 1) - 0.5) * 1.0 : 0);
       const ref: DataRef = { type: "step", id: flow.id, part: "switch", index: after, flow: flow.id };
       const warn = tokens.warn ?? "#ffc857";
-      const [x, y, z] = [w / 2 - 0.2 - slot * 0.34, h / 2, -d / 2 + 0.14];
       const common = { ref, kind: "switch" as const, reach: 110, glass: box.glass };
-      marks.push({ ...common, color: mixHex(tokens.surface ?? "#222222", tokens.ink ?? "#ffffff", 0.25), size: [0.3, 0.05, 0.14], on: { node: seat, offset: [x, y + 0.025, z] } });
-      ways.forEach((_, i) => {
-        const nx = x - Math.sin(lean(i)) * 0.3;
-        marks.push({ ...common, color: i === taken ? warn : (tokens.ink ?? "#ffffff"), size: [0.03, 0.025, 0.1], on: { node: seat, offset: [nx, y + 0.06, z] } });
-      });
       const angle = taken >= 0 ? lean(taken) : 0;
-      marks.push({ ...common, color: warn, size: [0.035, 0.36, 0.035], form: "post", turn: [0, 0, angle], on: { node: seat, offset: [x, y + 0.05, z] } });
-      marks.push({ ...common, color: mixHex(warn, "#ffffff", 0.3), size: [0.08, 0.08, 0.08], on: { node: seat, offset: [x - Math.sin(angle) * 0.36, y + 0.05 + Math.cos(angle) * 0.36, z] } });
+      const colors = {
+        base: mixHex(tokens.surface ?? "#222222", tokens.ink ?? "#ffffff", 0.25),
+        stick: warn,
+        knob: mixHex(warn, "#ffffff", 0.3),
+      };
+      for (const piece of leverPieces(PART_MARK.levers, box.size, slot, ways.length, angle, lean)) {
+        const color = piece.part === "notch" ? (piece.way === taken ? warn : (tokens.ink ?? "#ffffff")) : colors[piece.part];
+        marks.push({ ...common, color, size: piece.size, ...(piece.form ? { form: piece.form } : {}), ...(piece.turn ? { turn: piece.turn } : {}), on: { node: seat, offset: piece.offset } });
+      }
     }
   }
   return marks;
