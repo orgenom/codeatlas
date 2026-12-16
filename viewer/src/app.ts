@@ -41,8 +41,8 @@ import { compose, warm, type ComposeOptions, type Frame, type LayoutCache } from
 import { RouteService } from "./layout/routeService";
 import { initialState, Store, type Selection, type ViewState } from "./view/state";
 import { decodeView, encodeView } from "./view/url";
-import { defaultOpen, levels, openLevel, openToLevel, reveal } from "./view/visible";
-import { revealPlan, wantsReveal } from "./view/reveal";
+import { defaultOpen, levelNames, levels, openLevel, openToLevel, reveal } from "./view/visible";
+import { planCounts, REVEAL, revealPlan, wantsReveal } from "./view/reveal";
 import { Vocab } from "./vocab/vocab";
 import { pace } from "./story/pace";
 import { eyeOf } from "./scene/eye";
@@ -382,6 +382,48 @@ export class App {
       );
     });
     scene.flyIn(plan.seconds + 0.4);
+  }
+
+  /**
+   * A story's start (story/dock.ts, `api.uncover`): the map folds to its top level of parts, the repositories
+   * (explode level 1; level 0 is the actors around one closed system), then opens a level at a time to the deepest
+   * on the opening reveal's timing scaled to `seconds`, while the camera flies in to frame `things()`. Returns the
+   * way to stop early, which opens the deepest level at once.
+   */
+  private uncover(seconds: number, things: () => string[], done: () => void): () => void {
+    const { world, store, scene } = this;
+    if (!world || !store || !scene) return () => {};
+    this.revealing?.stop(true);
+    const counts = levelNames(world).map((n) => n.count);
+    const top = Math.min(1, counts.length - 1);
+    const plan = planCounts(counts.slice(top), { ...REVEAL, seconds, hold: Math.min(REVEAL.hold, seconds / 6) });
+    if (!plan.steps.length || seconds <= 0) {
+      done();
+      return () => {};
+    }
+    const deepest = top + plan.steps[plan.steps.length - 1]!.level;
+    const apply = (level: number) => {
+      store.set({ open: openToLevel(world, level), tierCap: null });
+      store.flush();
+    };
+    const timers: number[] = [];
+    let live = true;
+    const stop = (finish: boolean) => {
+      if (!live) return;
+      live = false;
+      for (const timer of timers) window.clearTimeout(timer);
+      if (finish && openLevel(world, store.state.open) < deepest) apply(deepest);
+    };
+    apply(top);
+    for (const step of plan.steps) timers.push(window.setTimeout(() => apply(top + step.level), step.at * 1000));
+    timers.push(
+      window.setTimeout(() => {
+        stop(false);
+        done();
+      }, plan.seconds * 1000),
+    );
+    scene.flyToThings(plan.seconds, things, 2.6);
+    return () => stop(true);
   }
 
   /** The screen the map has, in CSS pixels, less the bar and title an unembedded viewer stands them in. Read before the chrome is laid out. */
@@ -860,9 +902,14 @@ export class App {
         const closed = selection?.type === "entity" ? world.ancestors(selection.id).reverse().find((a) => !open.has(a)) : undefined;
         store.set({ open, tierCap: null, ...(closed ? { selection: { type: "entity", id: closed } } : {}) });
         store.flush();
+        // In a story the camera stays on the story: the dock frames where it is again, at the new level, rather
+        // than pulling back over the whole map in the middle of it.
+        const dock = storyDock();
+        if (dock?.reading()) return dock.reframe();
         // Keep the reader's view while the opened map still fits; pull back only when it spills off screen.
         this.scene?.fit(true, true);
       },
+      uncover: (seconds, things, done) => this.uncover(seconds, things, done),
       reveal: (id) => {
         const entity = world.entities.get(id);
         if (!entity) return;

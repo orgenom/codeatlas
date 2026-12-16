@@ -23,7 +23,7 @@ import type { Api } from "../ui/api";
 import { add, clear, h } from "../ui/dom";
 import { reference } from "../ui/panel";
 import { facets } from "../view/facets";
-import { nearestVisible } from "../view/visible";
+import { levels, nearestVisible, openLevel } from "../view/visible";
 import {
   avenues,
   blueprint,
@@ -132,6 +132,8 @@ export interface StoryDock {
   debug(): { story: Story | null; cursor: number; stops: Stop[]; board: Blueprint | null; part: number; opened: boolean; detail: boolean };
   /** For a tuner page: stand on a stop by hand (-1 is the overview), or ride one chapter as Next does. */
   rehearse(how: { go: number } | { ride: number; at?: number }): void;
+  /** The map changed under the story (a level folded or opened): frame where the story is again, at the new level. */
+  reframe(): void;
 }
 
 let mounted: StoryDock | null = null;
@@ -191,6 +193,8 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
   let held = 0;
   let playing = false;
   let timer = 0;
+  /** Stops the story's start while the map uncovers under it (api.uncover), opening the deepest level at once. */
+  let uncovering: (() => void) | null = null;
   /** The chapter being ridden through, and which of its key stops the ride is on. */
   let riding: { part: number; key: number } | null = null;
   /** Where Pause stopped a ride, so Play picks the chapter up there; anything done by hand forgets it. */
@@ -419,6 +423,8 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
   /** Stop riding and playing: anything done by hand does this, so a story never runs away from someone. */
   function halt(): void {
     window.clearTimeout(timer);
+    uncovering?.();
+    uncovering = null;
     riding = null;
     paused = null;
     playing = false;
@@ -752,7 +758,35 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
       return;
     }
     playing = true;
+    if (overview() && board.parts.length && !story.lone) return uncover();
     ride(overview() ? 0 : partIndex() + 1);
+  }
+
+  /**
+   * Play from the overview: the map folds to its repositories and opens a level at a time to the deepest while the
+   * camera flies in to the first chapter (PACE.uncover), then the first chapter is ridden. A map already open to its
+   * deepest level, or a pace of 0, goes straight to the first chapter. Pause, or anything done by hand, stops it
+   * with the map fully open.
+   */
+  function uncover(): void {
+    const first = board?.parts[0];
+    const seconds = PACE.uncover / pace.speed;
+    if (!first || !api.uncover || seconds <= 0 || openLevel(world, store.state.open) >= levels(world)) return ride(0);
+    // The camera dives toward where the story begins, so each level opens closer in; the chapter's own wide shot follows.
+    const begins = first.keys[0] ?? first.from;
+    uncovering = api.uncover(seconds, () => placesOf(begins, begins), () => {
+      uncovering = null;
+      if (playing) ride(0);
+    });
+    render();
+  }
+
+  /** The map changed under the story: frame the stop it is on (the whole route on the overview), as drawn now. */
+  function reframe(): void {
+    if (!story) return;
+    if (overview()) return frameStory();
+    const ids = placesOf(cursor, cursor);
+    if (ids.length) api.frameThings?.(ids);
   }
   function setOpened(on: boolean): void {
     opened = on;
@@ -1667,6 +1701,10 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
       render();
     },
     debug: () => ({ story, cursor, stops, board, part: partIndex(), opened, detail }),
+    reframe: () => {
+      // The uncovering at a story's start is itself the map changing: it frames the first chapter as it goes.
+      if (!uncovering) reframe();
+    },
     rehearse: (how) => {
       if ("go" in how) return go(how.go);
       if (how.at == null || !board) return ride(how.ride);
