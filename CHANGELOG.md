@@ -3,6 +3,11 @@
 Two things carry versions here: the **atlas format** (`atlas_version` in every atlas, `ATLAS_VERSION` in the package) and the **tools** (the `codeatlas` package and the viewer).
 They moved together for 0.2.0. The 0.2.0 tools were never published, so the first release is 0.3.0: tools 0.3.0, atlas format still 0.2.0. The format follows the rules in [the format reference](docs/atlas-format.md#versioning).
 
+## Unreleased
+
+- **A mast of notes stands on the board.** Its pole started at the roof of the part's box, so over a special part drawn lower than its box (an agent, a model, the load generator) it floated in mid-air (seen on a graphics card after 0.5.0). The pole now rises from the board at the back corner. Test in viewer/tests/part-marks.test.ts.
+- **A viewer built on Windows carries the licence notices again.** `viewer/notices.ts` looked for bundled packages by the system's path separator, but Vite names modules with forward slashes on Windows too, so a Windows build wrote a notices file with no packages in it. Both separators count now. The 0.5.0 release files were built on Linux and are not affected.
+
 ## 0.5.0, 2026-12-16
 
 The round 22 overhaul. 0.4.1 below was never published on its own: its fixes ship in this release.

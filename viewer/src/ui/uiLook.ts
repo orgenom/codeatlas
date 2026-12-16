@@ -63,7 +63,7 @@ export const SUGGESTED: UiLook = {
 };
 
 /** What ships: the suggestions, until picked on the tuner. */
-/** Chris's picks on the smart tuner (2026-12-16). */
+/** The review's picks on the smart tuner (2026-12-16). */
 export const PICKED: UiLook = { ...SUGGESTED, type: "standard", why: "fold", key: "swatch", cards: "chips", dim: "glass", bar: "slim" };
 
 export const UI: UiLook = { ...PICKED };
