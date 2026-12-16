@@ -192,6 +192,8 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
   let timer = 0;
   /** The chapter being ridden through, and which of its key stops the ride is on. */
   let riding: { part: number; key: number } | null = null;
+  /** Where Pause stopped a ride, so Play picks the chapter up there; anything done by hand forgets it. */
+  let paused: { part: number; key: number; cursor: number } | null = null;
   /** The board is folded away, leaving the title row and the caption. */
   let folded = false;
   try {
@@ -417,6 +419,7 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
   function halt(): void {
     window.clearTimeout(timer);
     riding = null;
+    paused = null;
     playing = false;
     waiting = false;
     asking = null;
@@ -710,14 +713,35 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     go(board.parts[p - 1]!.keys.at(-1)!);
   }
 
-  /** Play or pause. Playing rides on from the chapter after this one, or from the first. */
+  /**
+   * Play or pause. Playing picks up a chapter where Pause stopped it, carries on a chapter being ridden (one picked
+   * while paused), and otherwise rides on from the chapter after this one, or from the first.
+   */
   function togglePlay(): void {
     if (playing) {
+      const at = riding ? { ...riding, cursor } : null;
       halt();
+      paused = at;
       render();
       return;
     }
     if (!board || !story) return;
+    if (riding) {
+      // A chapter picked while paused is still being ridden: play on from where it is.
+      playing = true;
+      paused = null;
+      render();
+      return;
+    }
+    const at = paused;
+    if (at && at.cursor === cursor && board.parts[at.part]) {
+      paused = null;
+      playing = true;
+      riding = { part: at.part, key: at.key };
+      show();
+      scheduleRide();
+      return;
+    }
     playing = true;
     ride(overview() ? 0 : partIndex() + 1);
   }
