@@ -30,3 +30,18 @@ export function readGraphics(gl: WebGLRenderingContext | WebGL2RenderingContext)
   }
   return { renderer, software: isSoftware(renderer) };
 }
+
+/**
+ * Whether this is a phone: a touch screen whose short side is under 600 CSS pixels. Its graphics chip shares the
+ * battery and the heat of a small case, and its screen has three device pixels to the CSS pixel, so the picked look
+ * (a shadow map, contact shading, a depth outline and glow, drawn at 1.5x) costs it many times what a desktop card
+ * pays: the scene draws with the lite look (scene/look.ts `lite`) and at most two device pixels to the CSS pixel.
+ * `?look=full` keeps the picked look on a phone and `?look=lite` uses the lite look anywhere, for comparing.
+ */
+export function isPhone(): boolean {
+  const asked = typeof location === "undefined" ? null : new URLSearchParams(location.search).get("look");
+  if (asked === "full") return false;
+  if (asked === "lite") return true;
+  if (typeof matchMedia !== "function" || typeof screen === "undefined") return false;
+  return matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 600;
+}

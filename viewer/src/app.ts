@@ -22,6 +22,7 @@ import { clearPins, emptySidecar, LAYOUTS_VERSION, pinCount, pinsFor, readSideca
 import { getChosenAspect, strategies } from "./layout/types";
 import { SMALL } from "./circuit/small";
 import { cameras } from "./scene/cameras";
+import { isPhone } from "./scene/graphics";
 import { SceneView, type Pick as Ref } from "./scene/SceneView";
 import { shapes } from "./shapes";
 import type { LookContext } from "./style/looks";
@@ -197,6 +198,8 @@ export class App {
     const hide = (saved as { hide?: unknown }).hide;
     if (Array.isArray(hide)) preferences.hide = new Set(hide.filter((k): k is string => typeof k === "string"));
     if (typeof saved.stats === "boolean") preferences.stats = saved.stats;
+    // `?stats=1`: the frame rate readout from the start, for checking a phone that has no developer tools at hand.
+    if (new URLSearchParams(location.search).get("stats") === "1") preferences.stats = true;
 
     const state = initialState(preferences);
     loading.tone(themes.getOr(state.theme, "dark").dark !== false);
@@ -530,7 +533,8 @@ export class App {
     const has = (...keys: (keyof ViewState)[]) => !changed || keys.some((k) => changed.has(k));
 
     // Each layout draws with its own picked look (scene/look.ts), the cheap version without a graphics card.
-    if (has("strategy") && useLayoutLook(state.strategy, scene.graphics().software)) scene.restyle();
+    // Without a graphics card, or on a phone, the scene draws with the lite look (scene/graphics.ts isPhone).
+    if (has("strategy") && useLayoutLook(state.strategy, scene.graphics().software || isPhone())) scene.restyle();
     if (has("theme")) {
       const theme = this.theme(state.theme);
       world.restyle(this.lookContext(theme));
