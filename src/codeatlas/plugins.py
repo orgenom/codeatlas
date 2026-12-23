@@ -19,6 +19,7 @@ MODULES = (
     "codeatlas.validate.registry",
     "codeatlas.explore.gates",
     "codeatlas.explore.propose.rules",
+    "codeatlas.explore.propose.words",
     "codeatlas.explore.ecosystems",
     "codeatlas.explore.surveytext",
     "codeatlas.explore.lazy.interface",
@@ -31,6 +32,7 @@ MODULES = (
     "codeatlas.team.knowledge",
     "codeatlas.textexport",
     "codeatlas.commands",
+    "codeatlas.mcp.tools",
 )
 
 #: Registries with no entry point group of their own, and why.

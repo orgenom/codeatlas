@@ -10,7 +10,7 @@ from ..workspace import Workspace
 from .rules import ProposeContext, run_proposers
 
 #: Proposers that enrich metadata on existing items in place without inventing new entities.
-ENRICH_PROPOSERS: tuple[str, ...] = ("stores", "interfaces", "triggers", "roles")
+ENRICH_PROPOSERS: tuple[str, ...] = ("names", "stores", "interfaces", "triggers", "roles")
 
 
 def enrich_atlas(
@@ -22,7 +22,7 @@ def enrich_atlas(
 ) -> tuple[dict[str, Any], dict[str, int]]:
     """Return an enriched copy of ``doc`` plus counts of deterministic updates by rule.
 
-    Only fills missing canonical fields (``role:*`` tags, ``attrs.engine``,
+    Only fills missing canonical fields (a repository's ``name``, ``role:*`` tags, ``attrs.engine``,
     ``attrs.family``, ``attrs.protocol``, ``attrs.trigger``, ``attrs.schedule``)
     and normalises engine aliases, recording every change under ``x-prov``.
     Human-authored fields are never overwritten.

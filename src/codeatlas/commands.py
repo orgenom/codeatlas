@@ -86,6 +86,7 @@ Register = Callable[[Any, CliContext], None]
 
 def _builtin_groups() -> None:
     for name, target in (
+        ("map", "codeatlas.explore.instant:register"),
         ("core", "codeatlas.cli:register_core"),
         ("team", "codeatlas.team.cli:register"),
         ("export", "codeatlas.cli:register_export"),
@@ -94,6 +95,7 @@ def _builtin_groups() -> None:
         ("skill", "codeatlas.skill.cli:register"),
         ("ecosystem", "codeatlas.explore.ecosystem_cli:register"),
         ("eval", "codeatlas.evaluate.cli:register"),
+        ("mcp", "codeatlas.mcp.cli:register"),
     ):
         COMMANDS.register_lazy(name, target)
 

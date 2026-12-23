@@ -10,6 +10,8 @@ Goal: a work folder, a survey of each codebase, and agreement with yourself on w
    {{cli}} init <work> --title "<Title>" --root <id>=<folder> [--root <id>=<folder> ...]
    ```
 
+   If `codeatlas map` was run here before, `.codeatlas/map` is a work folder with the survey and the scaffold done: use it as `<work>`, skip `init`, and skip `scaffold` in phase 2. The sentences on that map were not written by a person or a model, so write your own.
+
    If an earlier atlas exists, this is a re-run. Use `--from <file>` in place of `--previous`, and follow "Running again" below.
 
 2. Read the survey. It is measured, not guessed:

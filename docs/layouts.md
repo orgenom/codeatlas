@@ -6,14 +6,16 @@ In both, opening a container shows what is inside and moves nothing else.
 
 ## Circuit
 
-Each repository is a board, and work runs from left to right.
+Each repository is a board, and work runs from left to right. From afar, parts are drawn as simpler stand-ins: a drum is a datastore, and a dark plate with green arrows is a way in. Come closer to see the parts below.
+
+What matters most is large and in colour. Ordinary code is a grey chip, and the taller it is, the more lines it has.
 
 | You see | It is |
 |---|---|
 | Board | A repository. |
 | Coloured area | An open package or cluster. |
 | Glass lid | A closed one, with a small model of each thing inside. |
-| Chip | A module. A bigger, taller chip has more code. The stripe on its left side is its gauge, when the atlas gives it one. |
+| Chip | A module. The stripe on its left side is its gauge, when the atlas gives it one. |
 | Small part | A function (two ends), class (square), type (banded) or value (round). Public ones have gold ends. |
 | Board of memory chips | A datastore, one chip per table. |
 | Ribbon socket, left edge | An interface: a way in, one wire per lane. |
@@ -29,6 +31,9 @@ A module that says what it is for is drawn as that part:
 
 | Role | Part |
 |---|---|
+| Agent, chat bot | A robot, with a speech bubble for a bot |
+| AI model | A brain |
+| Gateway | A turnstile |
 | Tests, tooling | Test probes, a debug pod |
 | Settings | A row of switches, one per setting |
 | Screens | A display, one screen per child |
@@ -40,7 +45,7 @@ A module that says what it is for is drawn as that part:
 
 ## What a wire says
 
-Colour and pattern say what a link does, and the arrowhead says which way. The factory's belts wear the same colours on their edges.
+Colour and pattern say what a link does, and the arrowhead says which way. In the factory, a belt keeps the link's own colour, and reads, writes, messages and checks add the colour below as an accent.
 
 | Group | Relationships | Wire |
 |---|---|---|

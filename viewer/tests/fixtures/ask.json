@@ -1,0 +1,3464 @@
+[
+ {
+  "atlas": "examples/tiny/tiny.atlas.json",
+  "answers": [
+   {
+    "asked": "Where do I start?",
+    "shape": "start",
+    "found": true,
+    "then": [
+     "Play 'A to-do is added': One request, top to bottom, with an optional reminder.",
+     "Follow the tour 'Start here'"
+    ],
+    "more": [
+     "'How do I run it?' gives the commands"
+    ],
+    "sections": [
+     {
+      "title": "Ways in",
+      "lines": [
+       {
+        "text": "REST API: POST /todos and GET /todos.",
+        "entity": "todo/server/http"
+       },
+       {
+        "text": "OpenAPI contract: The published description of the REST API.",
+        "entity": "todo/server/contract"
+       }
+      ]
+     },
+     {
+      "title": "Most leaned on",
+      "lines": [
+       {
+        "text": "app: The running service: routes, rules, storage and mail.",
+        "entity": "todo/server/app"
+       }
+      ]
+     }
+    ],
+    "flow": "add-todo"
+   },
+   {
+    "asked": "What is untested?",
+    "shape": "untested",
+    "found": true,
+    "checked": "read from the map's test links, not measured",
+    "sections": [
+     {
+      "title": "No test on the map, the most used first",
+      "lines": [
+       {
+        "text": "api.py in app: HTTP routes. Decodes requests and hands them to the service.",
+        "entity": "todo/server/api"
+       },
+       {
+        "text": "audit.py in app: Counts saved to-dos by listening for them.",
+        "entity": "todo/server/audit"
+       },
+       {
+        "text": "mailer.py in app: Sends reminder e-mails through an outside provider.",
+        "entity": "todo/server/mailer"
+       },
+       {
+        "text": "store.py in app: Persistence. The only module that knows SQL.",
+        "entity": "todo/server/store"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "asked": "Where is sensitive data?",
+    "shape": "sensitive",
+    "found": true,
+    "checked": "as tagged on the map",
+    "sections": [
+     {
+      "title": "Text people wrote",
+      "lines": [
+       {
+        "text": "todo in todo.db: One row per to-do: id, title and an optional due date.",
+        "entity": "todo/db/todo"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "asked": "What breaks if the database goes down?",
+    "shape": "breaks",
+    "found": true,
+    "subject": "todo/db",
+    "entity": "todo/db",
+    "path": "app/store.py",
+    "ask": [
+     "Core, #todo-core"
+    ],
+    "checked": "worked out from the map's links and flows, not tested",
+    "more": [
+     "'database' was taken to mean todo.db",
+     "the map does not know which callers retry or carry on without it"
+    ],
+    "sections": [
+     {
+      "title": "Hit first",
+      "lines": [
+       {
+        "text": "store.py in app (reads, writes todo)",
+        "entity": "todo/server/store"
+       }
+      ]
+     },
+     {
+      "title": "Flows that stop",
+      "lines": [
+       {
+        "text": "A to-do is added, step 5 of 7: The row is written and committed.",
+        "entity": "todo/db/todo",
+        "flow": "add-todo",
+        "step": 5
+       }
+      ]
+     },
+     {
+      "title": "Who notices",
+      "lines": [
+       {
+        "text": "a developer and their clients: A team keeps a to-do list"
+       },
+       {
+        "text": "A client app: Someone adds a to-do"
+       }
+      ]
+     },
+     {
+      "title": "Further out",
+      "lines": [
+       {
+        "text": "service.py in app",
+        "entity": "todo/server/service"
+       },
+       {
+        "text": "api.py in app",
+        "entity": "todo/server/api"
+       },
+       {
+        "text": "REST API",
+        "entity": "todo/server/http"
+       },
+       {
+        "text": "A client app",
+        "entity": "todo/client"
+       }
+      ],
+      "inline": true
+     }
+    ]
+   },
+   {
+    "asked": "Where does a new payment provider go?",
+    "shape": "go",
+    "found": true,
+    "subject": "todo/mail",
+    "entity": "todo/mail",
+    "then": [
+     "Start from Mail provider"
+    ],
+    "checked": "a guess: the part most like it. No home is written for this",
+    "more": [
+     "'payment provider' was taken to mean Mail provider"
+    ],
+    "sections": [
+     {
+      "title": "Reached from",
+      "lines": [
+       {
+        "text": "mailer.py in app (calls; HTTPS)",
+        "entity": "todo/server/mailer"
+       }
+      ]
+     },
+     {
+      "title": "Flows to extend",
+      "lines": [
+       {
+        "text": "A to-do is added, step 7 of 7: The provider takes the e-mail.",
+        "entity": "todo/mail",
+        "flow": "add-todo",
+        "step": 7
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "asked": "Where is the mailer?",
+    "shape": "where",
+    "found": true,
+    "subject": "todo/server/mailer",
+    "entity": "todo/server/mailer",
+    "path": "app/mailer.py",
+    "then": [
+     "Sends reminder e-mails through an outside provider."
+    ],
+    "ask": [
+     "Notifications, #todo-notify"
+    ]
+   },
+   {
+    "asked": "Who owns checkout?",
+    "shape": "who",
+    "found": false,
+    "subject": "checkout",
+    "more": [
+     "No owner is known."
+    ]
+   },
+   {
+    "asked": "What uses checkout?",
+    "shape": "uses",
+    "found": false,
+    "subject": "checkout"
+   },
+   {
+    "asked": "What does checkout use?",
+    "shape": "needs",
+    "found": false,
+    "subject": "checkout"
+   },
+   {
+    "asked": "How do I add an icon?",
+    "shape": "add",
+    "found": true,
+    "subject": "add-icon",
+    "then": [
+     "Draw the icon and save it here as icon_<name>.svg.",
+     "Add its file name to ICONS so the routes serve it."
+    ],
+    "checked": "agreed"
+   },
+   {
+    "asked": "How do I run it?",
+    "shape": "run",
+    "found": true,
+    "subject": "tinytodo",
+    "then": [
+     "tinytodo setup: pip install -e .",
+     "tinytodo test: pytest tests",
+     "tinytodo run: python -m app.api"
+    ],
+    "more": [
+     "needs python>=3.11"
+    ]
+   },
+   {
+    "asked": "How does checkout work?",
+    "shape": "how",
+    "found": false,
+    "subject": "checkout"
+   },
+   {
+    "asked": "What does Reminder mean?",
+    "shape": "means",
+    "found": true,
+    "subject": "Reminder",
+    "entity": "todo/server/mailer",
+    "then": [
+     "An e-mail sent when a to-do with a due date is saved."
+    ],
+    "checked": "agreed",
+    "more": [
+     "see domain/reminders"
+    ]
+   },
+   {
+    "asked": "What uses the store?",
+    "shape": "uses",
+    "found": true,
+    "subject": "todo/server/store",
+    "entity": "todo/server/store",
+    "ask": [
+     "Core, #todo-core"
+    ],
+    "sections": [
+     {
+      "title": "Used by",
+      "lines": [
+       {
+        "text": "service.py (depends_on)",
+        "entity": "todo/server/service"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "asked": "What uses SqliteStore?",
+    "shape": "uses",
+    "found": true,
+    "subject": "todo/server/store/sqlite",
+    "entity": "todo/server/store/sqlite",
+    "then": [
+     "Nothing in the atlas uses it.",
+     "It is part of store.py, which is used:"
+    ],
+    "ask": [
+     "Core, #todo-core"
+    ],
+    "sections": [
+     {
+      "title": "Used by, for store.py",
+      "lines": [
+       {
+        "text": "service.py (depends_on)",
+        "entity": "todo/server/service"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "asked": "What does the mailer use?",
+    "shape": "needs",
+    "found": true,
+    "subject": "todo/server/mailer",
+    "entity": "todo/server/mailer",
+    "ask": [
+     "Notifications, #todo-notify"
+    ],
+    "sections": [
+     {
+      "title": "Uses",
+      "lines": [
+       {
+        "text": "Mail provider (calls; HTTPS)",
+        "entity": "todo/mail"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "asked": "What has no tests?",
+    "shape": "untested",
+    "found": true,
+    "checked": "read from the map's test links, not measured",
+    "sections": [
+     {
+      "title": "No test on the map, the most used first",
+      "lines": [
+       {
+        "text": "api.py in app: HTTP routes. Decodes requests and hands them to the service.",
+        "entity": "todo/server/api"
+       },
+       {
+        "text": "audit.py in app: Counts saved to-dos by listening for them.",
+        "entity": "todo/server/audit"
+       },
+       {
+        "text": "mailer.py in app: Sends reminder e-mails through an outside provider.",
+        "entity": "todo/server/mailer"
+       },
+       {
+        "text": "store.py in app: Persistence. The only module that knows SQL.",
+        "entity": "todo/server/store"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "asked": "What is this codebase?",
+    "shape": "start",
+    "found": true,
+    "then": [
+     "Play 'A to-do is added': One request, top to bottom, with an optional reminder.",
+     "Follow the tour 'Start here'"
+    ],
+    "more": [
+     "'How do I run it?' gives the commands"
+    ],
+    "sections": [
+     {
+      "title": "Ways in",
+      "lines": [
+       {
+        "text": "REST API: POST /todos and GET /todos.",
+        "entity": "todo/server/http"
+       },
+       {
+        "text": "OpenAPI contract: The published description of the REST API.",
+        "entity": "todo/server/contract"
+       }
+      ]
+     },
+     {
+      "title": "Most leaned on",
+      "lines": [
+       {
+        "text": "app: The running service: routes, rules, storage and mail.",
+        "entity": "todo/server/app"
+       }
+      ]
+     }
+    ],
+    "flow": "add-todo"
+   },
+   {
+    "asked": "How does the mailer work?",
+    "shape": "how",
+    "found": true,
+    "subject": "todo/server/mailer",
+    "entity": "todo/server/mailer",
+    "path": "app/mailer.py",
+    "then": [
+     "Sends reminder e-mails through an outside provider."
+    ],
+    "ask": [
+     "Notifications, #todo-notify"
+    ],
+    "sections": [
+     {
+      "title": "In 'A to-do is added'",
+      "lines": [
+       {
+        "text": "5. todo in todo.db: The row is written and committed.",
+        "entity": "todo/db/todo",
+        "flow": "add-todo",
+        "step": 5
+       },
+       {
+        "text": "6. mailer.py in app: A reminder is rendered. (only if the to-do has a due date)",
+        "entity": "todo/server/mailer",
+        "flow": "add-todo",
+        "step": 6
+       },
+       {
+        "text": "7. Mail provider: The provider takes the e-mail. (only if the to-do has a due date)",
+        "entity": "todo/mail",
+        "flow": "add-todo",
+        "step": 7
+       }
+      ]
+     }
+    ],
+    "flow": "add-todo"
+   },
+   {
+    "asked": "How is a to-do added?",
+    "shape": "how",
+    "found": true,
+    "subject": "add-todo",
+    "entity": "todo/server/http",
+    "then": [
+     "One request, top to bottom, with an optional reminder.",
+     "Starts when: A client sends POST /todos."
+    ],
+    "ask": [
+     "API guild, api-guild@example.invalid"
+    ],
+    "more": [
+     "after step 3, when the title is blank: A blank to-do is refused"
+    ],
+    "sections": [
+     {
+      "title": "In 'A to-do is added'",
+      "lines": [
+       {
+        "text": "1. REST API: The request arrives.",
+        "entity": "todo/server/http",
+        "flow": "add-todo",
+        "step": 1
+       },
+       {
+        "text": "2. api.py in app: The route decodes the body.",
+        "entity": "todo/server/api",
+        "flow": "add-todo",
+        "step": 2
+       },
+       {
+        "text": "3. TodoService.add in service.py: The service checks the title.",
+        "entity": "todo/server/service/add",
+        "flow": "add-todo",
+        "step": 3
+       },
+       {
+        "text": "4. store.py in app: The store builds the insert.",
+        "entity": "todo/server/store",
+        "flow": "add-todo",
+        "step": 4
+       },
+       {
+        "text": "5. todo in todo.db: The row is written and committed.",
+        "entity": "todo/db/todo",
+        "flow": "add-todo",
+        "step": 5
+       },
+       {
+        "text": "6. mailer.py in app: A reminder is rendered. (only if the to-do has a due date)",
+        "entity": "todo/server/mailer",
+        "flow": "add-todo",
+        "step": 6
+       },
+       {
+        "text": "7. Mail provider: The provider takes the e-mail. (only if the to-do has a due date)",
+        "entity": "todo/mail",
+        "flow": "add-todo",
+        "step": 7
+       }
+      ]
+     }
+    ],
+    "flow": "add-todo"
+   },
+   {
+    "asked": "What breaks if I change app/store.py?",
+    "shape": "breaks",
+    "found": true,
+    "subject": "todo/server/store",
+    "entity": "todo/server/store",
+    "path": "app/store.py",
+    "ask": [
+     "Core, #todo-core"
+    ],
+    "checked": "worked out from the map's links and flows, not tested",
+    "more": [
+     "it could also mean todo.db (todo/db)"
+    ],
+    "sections": [
+     {
+      "title": "Look at first",
+      "lines": [
+       {
+        "text": "service.py (depends_on)",
+        "entity": "todo/server/service"
+       }
+      ]
+     },
+     {
+      "title": "Flows to try",
+      "lines": [
+       {
+        "text": "A to-do is added, step 4 of 7: The store builds the insert.",
+        "entity": "todo/server/store",
+        "flow": "add-todo",
+        "step": 4
+       }
+      ]
+     },
+     {
+      "title": "Rules to keep",
+      "lines": [
+       {
+        "text": "No SQL anywhere else in the codebase.",
+        "entity": "todo/server/store"
+       }
+      ]
+     },
+     {
+      "title": "Who notices",
+      "lines": [
+       {
+        "text": "a developer and their clients: A team keeps a to-do list"
+       },
+       {
+        "text": "A client app: Someone adds a to-do"
+       }
+      ]
+     },
+     {
+      "title": "Further out",
+      "lines": [
+       {
+        "text": "api.py in app",
+        "entity": "todo/server/api"
+       },
+       {
+        "text": "REST API",
+        "entity": "todo/server/http"
+       },
+       {
+        "text": "A client app",
+        "entity": "todo/client"
+       }
+      ],
+      "inline": true
+     }
+    ]
+   },
+   {
+    "asked": "What breaks if todo.db goes down?",
+    "shape": "breaks",
+    "found": true,
+    "subject": "todo/db",
+    "entity": "todo/db",
+    "path": "app/store.py",
+    "ask": [
+     "Core, #todo-core"
+    ],
+    "checked": "worked out from the map's links and flows, not tested",
+    "more": [
+     "the map does not know which callers retry or carry on without it"
+    ],
+    "sections": [
+     {
+      "title": "Hit first",
+      "lines": [
+       {
+        "text": "store.py in app (reads, writes todo)",
+        "entity": "todo/server/store"
+       }
+      ]
+     },
+     {
+      "title": "Flows that stop",
+      "lines": [
+       {
+        "text": "A to-do is added, step 5 of 7: The row is written and committed.",
+        "entity": "todo/db/todo",
+        "flow": "add-todo",
+        "step": 5
+       }
+      ]
+     },
+     {
+      "title": "Who notices",
+      "lines": [
+       {
+        "text": "a developer and their clients: A team keeps a to-do list"
+       },
+       {
+        "text": "A client app: Someone adds a to-do"
+       }
+      ]
+     },
+     {
+      "title": "Further out",
+      "lines": [
+       {
+        "text": "service.py in app",
+        "entity": "todo/server/service"
+       },
+       {
+        "text": "api.py in app",
+        "entity": "todo/server/api"
+       },
+       {
+        "text": "REST API",
+        "entity": "todo/server/http"
+       },
+       {
+        "text": "A client app",
+        "entity": "todo/client"
+       }
+      ],
+      "inline": true
+     }
+    ]
+   },
+   {
+    "asked": "What is the impact of the contract?",
+    "shape": "breaks",
+    "found": true,
+    "subject": "todo/server/contract",
+    "entity": "todo/server/contract",
+    "path": "contract/*.json",
+    "ask": [
+     "API guild, api-guild@example.invalid"
+    ],
+    "checked": "worked out from the map's links and flows, not tested",
+    "more": [
+     "read as its code changes; ask 'what breaks if contract goes down' for the other"
+    ],
+    "sections": [
+     {
+      "title": "Look at first",
+      "lines": [
+       {
+        "text": "api.py in app (implements)",
+        "entity": "todo/server/api"
+       },
+       {
+        "text": "gen_models.py in tools (consumes)",
+        "entity": "todo/server/gen"
+       }
+      ]
+     },
+     {
+      "title": "Flows to try",
+      "lines": [
+       {
+        "text": "The contract changes, step 1 of 3: A schema gains a field.",
+        "entity": "todo/server/contract",
+        "flow": "contract-change",
+        "step": 1
+       }
+      ]
+     },
+     {
+      "title": "Who notices",
+      "lines": [
+       {
+        "text": "a developer and their clients: A team keeps a to-do list"
+       }
+      ]
+     },
+     {
+      "title": "Further out",
+      "lines": [
+       {
+        "text": "REST API",
+        "entity": "todo/server/http"
+       },
+       {
+        "text": "A client app",
+        "entity": "todo/client"
+       }
+      ],
+      "inline": true
+     }
+    ]
+   },
+   {
+    "asked": "Where does a new icon go?",
+    "shape": "go",
+    "found": true,
+    "subject": "icon",
+    "entity": "todo/server/icons",
+    "path": "app/static/icons/",
+    "name_it": "icon_{name}.svg, at most 8 KB",
+    "then": [
+     "Recipe 'Add an icon': 2 steps",
+     "Like app/static/icons/icon_add.svg"
+    ],
+    "ask": [
+     "Core, #todo-core"
+    ],
+    "health": "3 of 3 files follow it",
+    "checked": "agreed by a person"
+   },
+   {
+    "asked": "Where does a new endpoint go?",
+    "shape": "go",
+    "found": true,
+    "subject": "todo/server/http",
+    "entity": "todo/server/http",
+    "path": "contract/todo.openapi.json",
+    "then": [
+     "Start from REST API (contract/todo.openapi.json)"
+    ],
+    "ask": [
+     "API guild, api-guild@example.invalid"
+    ],
+    "checked": "a guess: the part most like it. No home is written for this",
+    "more": [
+     "'endpoint' was taken to mean REST API"
+    ],
+    "sections": [
+     {
+      "title": "Reached from",
+      "lines": [
+       {
+        "text": "A client app (calls; HTTP)",
+        "entity": "todo/client"
+       }
+      ]
+     },
+     {
+      "title": "It uses",
+      "lines": [
+       {
+        "text": "api.py in app (calls; routes)",
+        "entity": "todo/server/api"
+       }
+      ]
+     },
+     {
+      "title": "Flows to extend",
+      "lines": [
+       {
+        "text": "A to-do is added, step 1 of 7: The request arrives.",
+        "entity": "todo/server/http",
+        "flow": "add-todo",
+        "step": 1
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "asked": "Where does a new spaceship go?",
+    "shape": "go",
+    "found": false,
+    "subject": "spaceship",
+    "more": [
+     "No home matches. Homes are written under [[home]] in .codeatlas/team.toml."
+    ]
+   },
+   {
+    "asked": "Where does the mailer live?",
+    "shape": "where",
+    "found": true,
+    "subject": "todo/server/mailer",
+    "entity": "todo/server/mailer",
+    "path": "app/mailer.py",
+    "then": [
+     "Sends reminder e-mails through an outside provider."
+    ],
+    "ask": [
+     "Notifications, #todo-notify"
+    ]
+   }
+  ]
+ },
+ {
+  "atlas": "examples/otel-demo/otel-demo.atlas.json",
+  "answers": [
+   {
+    "asked": "Where do I start?",
+    "shape": "start",
+    "found": true,
+    "then": [
+     "Play 'An order is placed': The longest path in the shop: one request through nine services and onto Kafka.",
+     "Follow the tour 'Start here: one order, end to end'"
+    ],
+    "more": [
+     "'How do I run it?' gives the commands"
+    ],
+    "sections": [
+     {
+      "title": "Ways in",
+      "lines": [
+       {
+        "text": "demo.proto: The one gRPC contract: ten services and every message they exchange.",
+        "entity": "shop/proto"
+       },
+       {
+        "text": "react-native-app: An Expo React Native shop with products, cart and settings tabs.",
+        "entity": "shop/edge/mobile"
+       },
+       {
+        "text": "load-generator: Locust users that browse, fill carts and check out forever, so the stack always has traffic.",
+        "entity": "shop/edge/load-generator"
+       },
+       {
+        "text": "Makefile: The front panel: start, stop, build, test, lint and generate.",
+        "entity": "shop/build/make"
+       },
+       {
+        "text": "GitHub workflows: Nineteen workflows: checks, image builds, trace-based tests, releases and repository hygiene.",
+        "entity": "shop/build/ci"
+       },
+       {
+        "text": "ValkeyMemoryPressureService in cart: A background loop that applies or lifts the valkeyMemoryPressure failure.",
+        "entity": "shop/services/cart/pressure"
+       },
+       {
+        "text": "Consumer.cs in accounting: The background consumer: one order message in, one order, its items and its shipping row out.",
+        "entity": "shop/services/accounting/consumer"
+       },
+       {
+        "text": "main.kt in fraud-detection: The poll loop: subscribe to orders, parse each one, record metrics.",
+        "entity": "shop/services/fraud-detection/main"
+       },
+       {
+        "text": "Scheduler in flagd-ui: Turns chosen flags on for an interval and back off again, on repeat.",
+        "entity": "shop/flags/flagd-ui/scheduler"
+       }
+      ]
+     },
+     {
+      "title": "Most leaned on",
+      "lines": [
+       {
+        "text": "otel-collector: Collector configuration in layers: base, full, observability and extras.",
+        "entity": "shop/telemetry/collector"
+       },
+       {
+        "text": "product-catalog: Lists, fetches and searches products straight from PostgreSQL.",
+        "entity": "shop/services/product-catalog"
+       },
+       {
+        "text": "opamp-server: The reference OpAMP server, built from upstream, that agents report their status to.",
+        "entity": "shop/telemetry/opamp"
+       },
+       {
+        "text": "frontend: The Next.js web shop: pages in the browser and an /api layer on the server that fronts the backend.",
+        "entity": "shop/edge/frontend"
+       },
+       {
+        "text": "image-provider: nginx serving the product photos and banner, with the OpenTelemetry module tracing each request.",
+        "entity": "shop/edge/image-provider"
+       }
+      ]
+     }
+    ],
+    "flow": "shop/order-placed"
+   },
+   {
+    "asked": "What is untested?",
+    "shape": "untested",
+    "found": true,
+    "checked": "read from the map's test links, not measured",
+    "sections": [
+     {
+      "title": "No test on the map, the most used first",
+      "lines": [
+       {
+        "text": "product-catalog: Lists, fetches and searches products straight from PostgreSQL.",
+        "entity": "shop/services/product-catalog"
+       },
+       {
+        "text": "opamp-server: The reference OpAMP server, built from upstream, that agents report their status to.",
+        "entity": "shop/telemetry/opamp"
+       },
+       {
+        "text": "image-provider: nginx serving the product photos and banner, with the OpenTelemetry module tracing each request.",
+        "entity": "shop/edge/image-provider"
+       },
+       {
+        "text": "agent: A LangGraph ReAct agent behind POST /prompt that answers by calling shop tools.",
+        "entity": "shop/ai/agent"
+       },
+       {
+        "text": "shared tools.py: Eleven shop actions as functions: list products, add to cart, check out and so on.",
+        "entity": "shop/ai/tools"
+       },
+       {
+        "text": "Makefile: The front panel: start, stop, build, test, lint and generate.",
+        "entity": "shop/build/make"
+       },
+       {
+        "text": "telemetry and utils in frontend: Browser and server OpenTelemetry setup, the image loader and small helpers.",
+        "entity": "shop/edge/frontend/telemetry"
+       },
+       {
+        "text": "currency: Converts money between currencies from a fixed table of rates.",
+        "entity": "shop/services/currency"
+       },
+       {
+        "text": "shipping: Quotes a shipping price and hands out tracking ids, over plain HTTP.",
+        "entity": "shop/services/shipping"
+       },
+       {
+        "text": "grafana: Provisioned datasources, twelve dashboards and alert rules.",
+        "entity": "shop/telemetry/grafana"
+       },
+       {
+        "text": "chatbot: A Gradio chat page that forwards each message to the agent.",
+        "entity": "shop/ai/chatbot"
+       },
+       {
+        "text": "mcp: A FastMCP server that offers the shop tools over the Model Context Protocol.",
+        "entity": "shop/ai/mcp"
+       }
+      ],
+      "total": 26
+     }
+    ]
+   },
+   {
+    "asked": "Where is sensitive data?",
+    "shape": "sensitive",
+    "found": true,
+    "checked": "as tagged on the map",
+    "sections": [
+     {
+      "title": "Payments",
+      "lines": [
+       {
+        "text": "main.go in checkout: The gRPC server and PlaceOrder itself, start to finish.",
+        "entity": "shop/services/checkout/main"
+       },
+       {
+        "text": "charge.js in payment: The charge itself: flag check, card validation, loyalty level and transaction id.",
+        "entity": "shop/services/payment/charge"
+       }
+      ]
+     },
+     {
+      "title": "Personal data",
+      "lines": [
+       {
+        "text": "email: Renders an order confirmation and \"sends\" it by logging it.",
+        "entity": "shop/services/email"
+       },
+       {
+        "text": "main.go in checkout: The gRPC server and PlaceOrder itself, start to finish.",
+        "entity": "shop/services/checkout/main"
+       },
+       {
+        "text": "accounting.shipping in astronomy-db: Where each order went, its cost and tracking id.",
+        "entity": "shop/data/postgres/shipping"
+       }
+      ]
+     },
+     {
+      "title": "Usage and crash data",
+      "lines": [
+       {
+        "text": "otel-collector: Collector configuration in layers: base, full, observability and extras.",
+        "entity": "shop/telemetry/collector"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "asked": "What breaks if the database goes down?",
+    "shape": "breaks",
+    "found": false,
+    "subject": "database",
+    "sections": [
+     {
+      "title": "Several parts fit. Ask about one of them",
+      "lines": [
+       {
+        "text": "kafka (shop/data/kafka)",
+        "entity": "shop/data/kafka"
+       },
+       {
+        "text": "valkey-cart (shop/data/valkey)",
+        "entity": "shop/data/valkey"
+       },
+       {
+        "text": "astronomy-db (shop/data/postgres)",
+        "entity": "shop/data/postgres"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "asked": "Where does a new payment provider go?",
+    "shape": "go",
+    "found": true,
+    "subject": "shop/services/payment",
+    "entity": "shop/services/payment",
+    "path": "src/payment",
+    "then": [
+     "Start from charge.js (src/payment/charge.js)"
+    ],
+    "ask": [
+     "@open-telemetry/demo-approvers"
+    ],
+    "checked": "a guess: the part most like it. No home is written for this",
+    "more": [
+     "'payment provider' was taken to mean payment",
+     "it could also mean image-provider (shop/edge/image-provider), components and providers in frontend (shop/edge/frontend/ui), main.go in checkout (shop/services/checkout/main)"
+    ],
+    "sections": [
+     {
+      "title": "Reached from",
+      "lines": [
+       {
+        "text": "main.go in checkout (calls charge.js; gRPC)",
+        "entity": "shop/services/checkout/main"
+       }
+      ]
+     },
+     {
+      "title": "It uses",
+      "lines": [
+       {
+        "text": "demo.proto (consumes)",
+        "entity": "shop/proto"
+       },
+       {
+        "text": "flagd (calls charge.js; flagd)",
+        "entity": "shop/flags/flagd"
+       }
+      ]
+     },
+     {
+      "title": "Flows to extend",
+      "lines": [
+       {
+        "text": "An order is placed, step 11 of 16: The card is validated and a transaction id returned.",
+        "entity": "shop/services/payment/charge",
+        "flow": "shop/order-placed",
+        "step": 11
+       },
+       {
+        "text": "A failure flag is switched on, step 5 of 5: The next charge evaluates paymentFailure and may now fail.",
+        "entity": "shop/services/payment/charge",
+        "flow": "shop/flag-switched",
+        "step": 5
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "asked": "Where is the mailer?",
+    "shape": "where",
+    "found": false,
+    "subject": "mailer"
+   },
+   {
+    "asked": "Who owns checkout?",
+    "shape": "who",
+    "found": true,
+    "subject": "shop/services/checkout",
+    "entity": "shop/services/checkout",
+    "ask": [
+     "@open-telemetry/demo-approvers"
+    ]
+   },
+   {
+    "asked": "What uses checkout?",
+    "shape": "uses",
+    "found": true,
+    "subject": "shop/services/checkout",
+    "entity": "shop/services/checkout",
+    "ask": [
+     "@open-telemetry/demo-approvers"
+    ],
+    "sections": [
+     {
+      "title": "Used by",
+      "lines": [
+       {
+        "text": "service gateways in frontend (calls main.go; gRPC)",
+        "entity": "shop/edge/frontend/rpc-gateways"
+       }
+      ]
+     },
+     {
+      "title": "Tested by",
+      "lines": [
+       {
+        "text": "checkout tests (verifies kafka producer, main.go, money)",
+        "entity": "shop/services/checkout/tests"
+       }
+      ]
+     },
+     {
+      "title": "Made or told by",
+      "lines": [
+       {
+        "text": "scripts and tools (generates genproto (generated))",
+        "entity": "shop/build/tools"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "asked": "What does checkout use?",
+    "shape": "needs",
+    "found": true,
+    "subject": "shop/services/checkout",
+    "entity": "shop/services/checkout",
+    "ask": [
+     "@open-telemetry/demo-approvers"
+    ],
+    "sections": [
+     {
+      "title": "Uses",
+      "lines": [
+       {
+        "text": "CartService in cart (calls main.go; gRPC)",
+        "entity": "shop/services/cart/service"
+       },
+       {
+        "text": "charge.js in payment (calls main.go; gRPC)",
+        "entity": "shop/services/payment/charge"
+       },
+       {
+        "text": "currency (calls main.go; gRPC)",
+        "entity": "shop/services/currency"
+       },
+       {
+        "text": "email (calls main.go; HTTP)",
+        "entity": "shop/services/email"
+       },
+       {
+        "text": "flagd (calls main.go; flagd)",
+        "entity": "shop/flags/flagd"
+       },
+       {
+        "text": "main.go in product-catalog (calls main.go; gRPC)",
+        "entity": "shop/services/product-catalog/main"
+       },
+       {
+        "text": "orders topic in kafka (writes kafka producer; produce)",
+        "entity": "shop/data/kafka/orders"
+       },
+       {
+        "text": "shipping (calls main.go; HTTP)",
+        "entity": "shop/services/shipping"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "asked": "How do I add an icon?",
+    "shape": "add",
+    "found": false,
+    "subject": "icon",
+    "more": [
+     "No home matches. Homes are written under [[home]] in .codeatlas/team.toml."
+    ]
+   },
+   {
+    "asked": "How do I run it?",
+    "shape": "run",
+    "found": true,
+    "subject": "shop",
+    "then": [
+     "shop run: make start",
+     "shop run: make start-minimal",
+     "shop build: make build",
+     "shop test: make run-telemetry-tests",
+     "shop lint: make check",
+     "shop setup: make install-tools"
+    ],
+    "more": [
+     "needs docker, docker compose v2, make"
+    ]
+   },
+   {
+    "asked": "How does checkout work?",
+    "shape": "how",
+    "found": true,
+    "subject": "shop/services/checkout",
+    "entity": "shop/services/checkout",
+    "path": "src/checkout",
+    "then": [
+     "Places an order: prices the cart, charges the card, ships, emails and publishes the order."
+    ],
+    "ask": [
+     "@open-telemetry/demo-approvers"
+    ],
+    "sections": [
+     {
+      "title": "In 'An order is placed'",
+      "lines": [
+       {
+        "text": "4. service gateways in frontend: PlaceOrder goes out over gRPC.",
+        "entity": "shop/edge/frontend/rpc-gateways",
+        "flow": "shop/order-placed",
+        "step": 4
+       },
+       {
+        "text": "5. main.go in checkout: PlaceOrder starts and gives the order an id.",
+        "entity": "shop/services/checkout/main",
+        "flow": "shop/order-placed",
+        "step": 5
+       },
+       {
+        "text": "6. CartService in cart: The shopper's cart is fetched.",
+        "entity": "shop/services/cart/service",
+        "flow": "shop/order-placed",
+        "step": 6
+       },
+       {
+        "text": "7. main.go in product-catalog: Each item's price is looked up.",
+        "entity": "shop/services/product-catalog/main",
+        "flow": "shop/order-placed",
+        "step": 7
+       },
+       {
+        "text": "8. currency: Prices are converted to the shopper's currency.",
+        "entity": "shop/services/currency",
+        "flow": "shop/order-placed",
+        "step": 8
+       },
+       {
+        "text": "9. shipping: A shipping quote is requested.",
+        "entity": "shop/services/shipping",
+        "flow": "shop/order-placed",
+        "step": 9
+       },
+       {
+        "text": "10. quote: The quote service prices the shipment.",
+        "entity": "shop/services/quote",
+        "flow": "shop/order-placed",
+        "step": 10
+       },
+       {
+        "text": "11. charge.js in payment: The card is validated and a transaction id returned.",
+        "entity": "shop/services/payment/charge",
+        "flow": "shop/order-placed",
+        "step": 11
+       },
+       {
+        "text": "12. shipping: The order is shipped and gets a tracking id.",
+        "entity": "shop/services/shipping",
+        "flow": "shop/order-placed",
+        "step": 12
+       },
+       {
+        "text": "13. CartService in cart: The cart is emptied. A failure here is ignored.",
+        "entity": "shop/services/cart/service",
+        "flow": "shop/order-placed",
+        "step": 13
+       },
+       {
+        "text": "14. email: A confirmation email is rendered and logged.",
+        "entity": "shop/services/email",
+        "flow": "shop/order-placed",
+        "step": 14
+       },
+       {
+        "text": "15. kafka producer in checkout: The order result is handed to the Kafka producer. (only when KAFKA_ADDR is set: the full stack)",
+        "entity": "shop/services/checkout/kafka",
+        "flow": "shop/order-placed",
+        "step": 15
+       },
+       {
+        "text": "16. orders topic in kafka: The order lands on the orders topic and the request returns.",
+        "entity": "shop/data/kafka/orders",
+        "flow": "shop/order-placed",
+        "step": 16
+       }
+      ]
+     },
+     {
+      "title": "Also in",
+      "lines": [
+       {
+        "text": "A payment is declined, step 1 of 3: The charge error stops the order before anything ships.",
+        "entity": "shop/services/checkout/main",
+        "flow": "shop/payment-declined",
+        "step": 1
+       },
+       {
+        "text": "The contract is changed, step 3 of 5: Go stubs for checkout are rewritten.",
+        "entity": "shop/services/checkout/genproto",
+        "flow": "shop/contract-changed",
+        "step": 3
+       }
+      ]
+     },
+     {
+      "title": "Why",
+      "lines": [
+       {
+        "text": "It is the orchestrator: the only service that calls six others, so one PlaceOrder trace crosses most of the system.",
+        "entity": "shop/services/checkout"
+       }
+      ]
+     }
+    ],
+    "flow": "shop/order-placed"
+   },
+   {
+    "asked": "What does Reminder mean?",
+    "shape": "means",
+    "found": false,
+    "subject": "Reminder",
+    "more": [
+     "Not in the glossary. Terms go under [[term]] in team.toml."
+    ]
+   },
+   {
+    "asked": "What uses genproto?",
+    "shape": "uses",
+    "found": true,
+    "subject": "shop/services/checkout/genproto",
+    "entity": "shop/services/checkout/genproto",
+    "ask": [
+     "@open-telemetry/demo-approvers"
+    ],
+    "sections": [
+     {
+      "title": "Used by",
+      "lines": [
+       {
+        "text": "main.go (depends_on)",
+        "entity": "shop/services/checkout/main"
+       }
+      ]
+     },
+     {
+      "title": "Made or told by",
+      "lines": [
+       {
+        "text": "scripts and tools (generates)",
+        "entity": "shop/build/tools"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "asked": "What uses main.go?",
+    "shape": "uses",
+    "found": true,
+    "subject": "shop/services/checkout/main",
+    "entity": "shop/services/checkout/main",
+    "ask": [
+     "@open-telemetry/demo-approvers"
+    ],
+    "more": [
+     "it could also mean main.go in product-catalog (shop/services/product-catalog/main)"
+    ],
+    "sections": [
+     {
+      "title": "Used by",
+      "lines": [
+       {
+        "text": "service gateways in frontend (calls; gRPC)",
+        "entity": "shop/edge/frontend/rpc-gateways"
+       }
+      ]
+     },
+     {
+      "title": "Tested by",
+      "lines": [
+       {
+        "text": "checkout tests (verifies)",
+        "entity": "shop/services/checkout/tests"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "asked": "What uses the collector?",
+    "shape": "uses",
+    "found": true,
+    "subject": "shop/telemetry/collector",
+    "entity": "shop/telemetry/collector",
+    "ask": [
+     "@open-telemetry/demo-approvers"
+    ],
+    "sections": [
+     {
+      "title": "Used by",
+      "lines": [
+       {
+        "text": "AI assistant (calls OTLP :4317 / :4318; OTLP)",
+        "entity": "shop/ai"
+       },
+       {
+        "text": "frontend-proxy (calls OTLP :4317 / :4318; /otlp-http, OTLP)",
+        "entity": "shop/edge/proxy"
+       },
+       {
+        "text": "Shop services (calls OTLP :4317 / :4318; OTLP)",
+        "entity": "shop/services"
+       },
+       {
+        "text": "telemetry and utils in frontend (calls OTLP :4317 / :4318; OTLP/HTTP)",
+        "entity": "shop/edge/frontend/telemetry"
+       }
+      ]
+     },
+     {
+      "title": "Tested by",
+      "lines": [
+       {
+        "text": "telemetry tests (verifies)",
+        "entity": "shop/build/trace-tests"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "asked": "What does the frontend use?",
+    "shape": "needs",
+    "found": true,
+    "subject": "shop/edge/frontend",
+    "entity": "shop/edge/frontend",
+    "ask": [
+     "@open-telemetry/demo-approvers"
+    ],
+    "sections": [
+     {
+      "title": "Uses",
+      "lines": [
+       {
+        "text": "ad (calls service gateways; gRPC)",
+        "entity": "shop/services/ad"
+       },
+       {
+        "text": "CartService in cart (calls service gateways; gRPC)",
+        "entity": "shop/services/cart/service"
+       },
+       {
+        "text": "currency (calls service gateways; gRPC)",
+        "entity": "shop/services/currency"
+       },
+       {
+        "text": "flagd (calls pages; flagd-web)",
+        "entity": "shop/flags/flagd"
+       },
+       {
+        "text": "image-provider (calls telemetry and utils; /images)",
+        "entity": "shop/edge/image-provider"
+       },
+       {
+        "text": "main.go in checkout (calls service gateways; gRPC)",
+        "entity": "shop/services/checkout/main"
+       },
+       {
+        "text": "main.go in product-catalog (calls service gateways; gRPC)",
+        "entity": "shop/services/product-catalog/main"
+       },
+       {
+        "text": "OTLP :4317 / :4318 in otel-collector (calls telemetry and utils; OTLP/HTTP)",
+        "entity": "shop/telemetry/collector/otlp"
+       },
+       {
+        "text": "recommendation (calls service gateways; gRPC)",
+        "entity": "shop/services/recommendation"
+       },
+       {
+        "text": "shipping (calls service gateways; HTTP)",
+        "entity": "shop/services/shipping"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "asked": "How does payment work?",
+    "shape": "how",
+    "found": true,
+    "subject": "shop/services/payment",
+    "entity": "shop/services/payment",
+    "path": "src/payment",
+    "then": [
+     "Validates a card and returns a transaction id. No money moves."
+    ],
+    "ask": [
+     "@open-telemetry/demo-approvers"
+    ],
+    "sections": [
+     {
+      "title": "In 'An order is placed'",
+      "lines": [
+       {
+        "text": "10. quote: The quote service prices the shipment.",
+        "entity": "shop/services/quote",
+        "flow": "shop/order-placed",
+        "step": 10
+       },
+       {
+        "text": "11. charge.js in payment: The card is validated and a transaction id returned.",
+        "entity": "shop/services/payment/charge",
+        "flow": "shop/order-placed",
+        "step": 11
+       },
+       {
+        "text": "12. shipping: The order is shipped and gets a tracking id.",
+        "entity": "shop/services/shipping",
+        "flow": "shop/order-placed",
+        "step": 12
+       }
+      ]
+     },
+     {
+      "title": "Also in",
+      "lines": [
+       {
+        "text": "A failure flag is switched on, step 5 of 5: The next charge evaluates paymentFailure and may now fail.",
+        "entity": "shop/services/payment/charge",
+        "flow": "shop/flag-switched",
+        "step": 5
+       }
+      ]
+     },
+     {
+      "title": "Why",
+      "lines": [
+       {
+        "text": "It stands in for a payment provider, and is where the demo's best-known failure, paymentFailure, is injected.",
+        "entity": "shop/services/payment"
+       }
+      ]
+     }
+    ],
+    "flow": "shop/order-placed"
+   },
+   {
+    "asked": "How does the checkout service work?",
+    "shape": "how",
+    "found": true,
+    "subject": "shop/order-placed",
+    "entity": "shop/edge/front-door",
+    "then": [
+     "The longest path in the shop: one request through nine services and onto Kafka.",
+     "Starts when: A shopper submits the checkout form."
+    ],
+    "ask": [
+     "@open-telemetry/demo-approvers"
+    ],
+    "more": [
+     "after step 11, when the charge fails: A payment is declined"
+    ],
+    "sections": [
+     {
+      "title": "In 'An order is placed'",
+      "lines": [
+       {
+        "text": "1. Front door :8080: POST /api/checkout reaches Envoy.",
+        "entity": "shop/edge/front-door",
+        "flow": "shop/order-placed",
+        "step": 1
+       },
+       {
+        "text": "2. frontend-proxy: Envoy starts the trace and picks a route by path prefix.",
+        "entity": "shop/edge/proxy",
+        "flow": "shop/order-placed",
+        "step": 2
+       },
+       {
+        "text": "3. Shop API /api/* in frontend: The checkout route forwards the order.",
+        "entity": "shop/edge/frontend/api",
+        "flow": "shop/order-placed",
+        "step": 3
+       },
+       {
+        "text": "4. service gateways in frontend: PlaceOrder goes out over gRPC.",
+        "entity": "shop/edge/frontend/rpc-gateways",
+        "flow": "shop/order-placed",
+        "step": 4
+       },
+       {
+        "text": "5. main.go in checkout: PlaceOrder starts and gives the order an id.",
+        "entity": "shop/services/checkout/main",
+        "flow": "shop/order-placed",
+        "step": 5
+       },
+       {
+        "text": "6. CartService in cart: The shopper's cart is fetched.",
+        "entity": "shop/services/cart/service",
+        "flow": "shop/order-placed",
+        "step": 6
+       },
+       {
+        "text": "7. main.go in product-catalog: Each item's price is looked up.",
+        "entity": "shop/services/product-catalog/main",
+        "flow": "shop/order-placed",
+        "step": 7
+       },
+       {
+        "text": "8. currency: Prices are converted to the shopper's currency.",
+        "entity": "shop/services/currency",
+        "flow": "shop/order-placed",
+        "step": 8
+       },
+       {
+        "text": "9. shipping: A shipping quote is requested.",
+        "entity": "shop/services/shipping",
+        "flow": "shop/order-placed",
+        "step": 9
+       },
+       {
+        "text": "10. quote: The quote service prices the shipment.",
+        "entity": "shop/services/quote",
+        "flow": "shop/order-placed",
+        "step": 10
+       },
+       {
+        "text": "11. charge.js in payment: The card is validated and a transaction id returned.",
+        "entity": "shop/services/payment/charge",
+        "flow": "shop/order-placed",
+        "step": 11
+       },
+       {
+        "text": "12. shipping: The order is shipped and gets a tracking id.",
+        "entity": "shop/services/shipping",
+        "flow": "shop/order-placed",
+        "step": 12
+       },
+       {
+        "text": "13. CartService in cart: The cart is emptied. A failure here is ignored.",
+        "entity": "shop/services/cart/service",
+        "flow": "shop/order-placed",
+        "step": 13
+       },
+       {
+        "text": "14. email: A confirmation email is rendered and logged.",
+        "entity": "shop/services/email",
+        "flow": "shop/order-placed",
+        "step": 14
+       },
+       {
+        "text": "15. kafka producer in checkout: The order result is handed to the Kafka producer. (only when KAFKA_ADDR is set: the full stack)",
+        "entity": "shop/services/checkout/kafka",
+        "flow": "shop/order-placed",
+        "step": 15
+       },
+       {
+        "text": "16. orders topic in kafka: The order lands on the orders topic and the request returns.",
+        "entity": "shop/data/kafka/orders",
+        "flow": "shop/order-placed",
+        "step": 16
+       }
+      ]
+     }
+    ],
+    "flow": "shop/order-placed"
+   },
+   {
+    "asked": "How are ads shown?",
+    "shape": "how",
+    "found": true,
+    "subject": "shop/ads-shown",
+    "entity": "shop/edge/frontend/api",
+    "then": [
+     "Ads chosen by category, through a service with three switchable JVM faults.",
+     "Starts when: The product page asks GET /api/data with the product's categories."
+    ],
+    "ask": [
+     "@open-telemetry/demo-approvers"
+    ],
+    "sections": [
+     {
+      "title": "In 'Ads are shown'",
+      "lines": [
+       {
+        "text": "1. Shop API /api/* in frontend: The data route receives the context keys.",
+        "entity": "shop/edge/frontend/api",
+        "flow": "shop/ads-shown",
+        "step": 1
+       },
+       {
+        "text": "2. service gateways in frontend: GetAds goes out over gRPC.",
+        "entity": "shop/edge/frontend/rpc-gateways",
+        "flow": "shop/ads-shown",
+        "step": 2
+       },
+       {
+        "text": "3. ad: Ads are picked by category, or at random with no category.",
+        "entity": "shop/services/ad",
+        "flow": "shop/ads-shown",
+        "step": 3
+       },
+       {
+        "text": "4. flagd: adFailure, adHighCpu and adManualGc are evaluated for the request.",
+        "entity": "shop/flags/flagd",
+        "flow": "shop/ads-shown",
+        "step": 4
+       }
+      ]
+     }
+    ],
+    "flow": "shop/ads-shown"
+   },
+   {
+    "asked": "How do I place an order?",
+    "shape": "how",
+    "found": true,
+    "subject": "shop/order-placed",
+    "entity": "shop/edge/front-door",
+    "then": [
+     "The longest path in the shop: one request through nine services and onto Kafka.",
+     "Starts when: A shopper submits the checkout form."
+    ],
+    "ask": [
+     "@open-telemetry/demo-approvers"
+    ],
+    "more": [
+     "after step 11, when the charge fails: A payment is declined"
+    ],
+    "sections": [
+     {
+      "title": "In 'An order is placed'",
+      "lines": [
+       {
+        "text": "1. Front door :8080: POST /api/checkout reaches Envoy.",
+        "entity": "shop/edge/front-door",
+        "flow": "shop/order-placed",
+        "step": 1
+       },
+       {
+        "text": "2. frontend-proxy: Envoy starts the trace and picks a route by path prefix.",
+        "entity": "shop/edge/proxy",
+        "flow": "shop/order-placed",
+        "step": 2
+       },
+       {
+        "text": "3. Shop API /api/* in frontend: The checkout route forwards the order.",
+        "entity": "shop/edge/frontend/api",
+        "flow": "shop/order-placed",
+        "step": 3
+       },
+       {
+        "text": "4. service gateways in frontend: PlaceOrder goes out over gRPC.",
+        "entity": "shop/edge/frontend/rpc-gateways",
+        "flow": "shop/order-placed",
+        "step": 4
+       },
+       {
+        "text": "5. main.go in checkout: PlaceOrder starts and gives the order an id.",
+        "entity": "shop/services/checkout/main",
+        "flow": "shop/order-placed",
+        "step": 5
+       },
+       {
+        "text": "6. CartService in cart: The shopper's cart is fetched.",
+        "entity": "shop/services/cart/service",
+        "flow": "shop/order-placed",
+        "step": 6
+       },
+       {
+        "text": "7. main.go in product-catalog: Each item's price is looked up.",
+        "entity": "shop/services/product-catalog/main",
+        "flow": "shop/order-placed",
+        "step": 7
+       },
+       {
+        "text": "8. currency: Prices are converted to the shopper's currency.",
+        "entity": "shop/services/currency",
+        "flow": "shop/order-placed",
+        "step": 8
+       },
+       {
+        "text": "9. shipping: A shipping quote is requested.",
+        "entity": "shop/services/shipping",
+        "flow": "shop/order-placed",
+        "step": 9
+       },
+       {
+        "text": "10. quote: The quote service prices the shipment.",
+        "entity": "shop/services/quote",
+        "flow": "shop/order-placed",
+        "step": 10
+       },
+       {
+        "text": "11. charge.js in payment: The card is validated and a transaction id returned.",
+        "entity": "shop/services/payment/charge",
+        "flow": "shop/order-placed",
+        "step": 11
+       },
+       {
+        "text": "12. shipping: The order is shipped and gets a tracking id.",
+        "entity": "shop/services/shipping",
+        "flow": "shop/order-placed",
+        "step": 12
+       },
+       {
+        "text": "13. CartService in cart: The cart is emptied. A failure here is ignored.",
+        "entity": "shop/services/cart/service",
+        "flow": "shop/order-placed",
+        "step": 13
+       },
+       {
+        "text": "14. email: A confirmation email is rendered and logged.",
+        "entity": "shop/services/email",
+        "flow": "shop/order-placed",
+        "step": 14
+       },
+       {
+        "text": "15. kafka producer in checkout: The order result is handed to the Kafka producer. (only when KAFKA_ADDR is set: the full stack)",
+        "entity": "shop/services/checkout/kafka",
+        "flow": "shop/order-placed",
+        "step": 15
+       },
+       {
+        "text": "16. orders topic in kafka: The order lands on the orders topic and the request returns.",
+        "entity": "shop/data/kafka/orders",
+        "flow": "shop/order-placed",
+        "step": 16
+       }
+      ]
+     }
+    ],
+    "flow": "shop/order-placed"
+   },
+   {
+    "asked": "What happens when a payment is declined?",
+    "shape": "how",
+    "found": true,
+    "subject": "shop/payment-declined",
+    "entity": "shop/services/checkout/main",
+    "then": [
+     "What the shopper sees when paymentFailure is on or the card is bad.",
+     "Starts when: The payment service refuses the charge."
+    ],
+    "ask": [
+     "@open-telemetry/demo-approvers"
+    ],
+    "sections": [
+     {
+      "title": "In 'A payment is declined'",
+      "lines": [
+       {
+        "text": "1. main.go in checkout: The charge error stops the order before anything ships.",
+        "entity": "shop/services/checkout/main",
+        "flow": "shop/payment-declined",
+        "step": 1
+       },
+       {
+        "text": "2. service gateways in frontend: The gRPC error travels back to the frontend.",
+        "entity": "shop/edge/frontend/rpc-gateways",
+        "flow": "shop/payment-declined",
+        "step": 2
+       },
+       {
+        "text": "3. Shop API /api/* in frontend: The route recognises a declined card and answers 422 PAYMENT_FAILED.",
+        "entity": "shop/edge/frontend/api",
+        "flow": "shop/payment-declined",
+        "step": 3
+       }
+      ]
+     }
+    ],
+    "flow": "shop/payment-declined"
+   },
+   {
+    "asked": "What happens when an order is placed?",
+    "shape": "how",
+    "found": true,
+    "subject": "shop/order-placed",
+    "entity": "shop/edge/front-door",
+    "then": [
+     "The longest path in the shop: one request through nine services and onto Kafka.",
+     "Starts when: A shopper submits the checkout form."
+    ],
+    "ask": [
+     "@open-telemetry/demo-approvers"
+    ],
+    "more": [
+     "after step 11, when the charge fails: A payment is declined"
+    ],
+    "sections": [
+     {
+      "title": "In 'An order is placed'",
+      "lines": [
+       {
+        "text": "1. Front door :8080: POST /api/checkout reaches Envoy.",
+        "entity": "shop/edge/front-door",
+        "flow": "shop/order-placed",
+        "step": 1
+       },
+       {
+        "text": "2. frontend-proxy: Envoy starts the trace and picks a route by path prefix.",
+        "entity": "shop/edge/proxy",
+        "flow": "shop/order-placed",
+        "step": 2
+       },
+       {
+        "text": "3. Shop API /api/* in frontend: The checkout route forwards the order.",
+        "entity": "shop/edge/frontend/api",
+        "flow": "shop/order-placed",
+        "step": 3
+       },
+       {
+        "text": "4. service gateways in frontend: PlaceOrder goes out over gRPC.",
+        "entity": "shop/edge/frontend/rpc-gateways",
+        "flow": "shop/order-placed",
+        "step": 4
+       },
+       {
+        "text": "5. main.go in checkout: PlaceOrder starts and gives the order an id.",
+        "entity": "shop/services/checkout/main",
+        "flow": "shop/order-placed",
+        "step": 5
+       },
+       {
+        "text": "6. CartService in cart: The shopper's cart is fetched.",
+        "entity": "shop/services/cart/service",
+        "flow": "shop/order-placed",
+        "step": 6
+       },
+       {
+        "text": "7. main.go in product-catalog: Each item's price is looked up.",
+        "entity": "shop/services/product-catalog/main",
+        "flow": "shop/order-placed",
+        "step": 7
+       },
+       {
+        "text": "8. currency: Prices are converted to the shopper's currency.",
+        "entity": "shop/services/currency",
+        "flow": "shop/order-placed",
+        "step": 8
+       },
+       {
+        "text": "9. shipping: A shipping quote is requested.",
+        "entity": "shop/services/shipping",
+        "flow": "shop/order-placed",
+        "step": 9
+       },
+       {
+        "text": "10. quote: The quote service prices the shipment.",
+        "entity": "shop/services/quote",
+        "flow": "shop/order-placed",
+        "step": 10
+       },
+       {
+        "text": "11. charge.js in payment: The card is validated and a transaction id returned.",
+        "entity": "shop/services/payment/charge",
+        "flow": "shop/order-placed",
+        "step": 11
+       },
+       {
+        "text": "12. shipping: The order is shipped and gets a tracking id.",
+        "entity": "shop/services/shipping",
+        "flow": "shop/order-placed",
+        "step": 12
+       },
+       {
+        "text": "13. CartService in cart: The cart is emptied. A failure here is ignored.",
+        "entity": "shop/services/cart/service",
+        "flow": "shop/order-placed",
+        "step": 13
+       },
+       {
+        "text": "14. email: A confirmation email is rendered and logged.",
+        "entity": "shop/services/email",
+        "flow": "shop/order-placed",
+        "step": 14
+       },
+       {
+        "text": "15. kafka producer in checkout: The order result is handed to the Kafka producer. (only when KAFKA_ADDR is set: the full stack)",
+        "entity": "shop/services/checkout/kafka",
+        "flow": "shop/order-placed",
+        "step": 15
+       },
+       {
+        "text": "16. orders topic in kafka: The order lands on the orders topic and the request returns.",
+        "entity": "shop/data/kafka/orders",
+        "flow": "shop/order-placed",
+        "step": 16
+       }
+      ]
+     }
+    ],
+    "flow": "shop/order-placed"
+   },
+   {
+    "asked": "What breaks if Postgres goes down?",
+    "shape": "breaks",
+    "found": true,
+    "subject": "shop/data/postgres",
+    "entity": "shop/data/postgres",
+    "path": "src/postgresql",
+    "ask": [
+     "@open-telemetry/demo-approvers"
+    ],
+    "checked": "worked out from the map's links and flows, not tested",
+    "more": [
+     "the map does not know which callers retry or carry on without it"
+    ],
+    "sections": [
+     {
+      "title": "Hit first",
+      "lines": [
+       {
+        "text": "Consumer.cs in accounting (writes accounting.order, accounting.orderitem, accounting.shipping; EF Core)",
+        "entity": "shop/services/accounting/consumer"
+       },
+       {
+        "text": "main.go in product-catalog (reads, writes catalog.products; LOCK, SQL)",
+        "entity": "shop/services/product-catalog/main"
+       },
+       {
+        "text": "otel-collector (reads; metrics scrape)",
+        "entity": "shop/telemetry/collector"
+       }
+      ]
+     },
+     {
+      "title": "Flows that stop",
+      "lines": [
+       {
+        "text": "A shopper opens the shop, step 9 of 10: Rows come back from catalog.products.",
+        "entity": "shop/data/postgres/products",
+        "flow": "shop/shop-opens",
+        "step": 9
+       },
+       {
+        "text": "A product is viewed, step 4 of 4: One row is read by id.",
+        "entity": "shop/data/postgres/products",
+        "flow": "shop/product-viewed",
+        "step": 4
+       },
+       {
+        "text": "Recommendations are listed, step 5 of 5: The product rows are read.",
+        "entity": "shop/data/postgres/products",
+        "flow": "shop/recommendations-listed",
+        "step": 5
+       },
+       {
+        "text": "An order is recorded, steps 3 to 5 of 5: The order row is added.",
+        "entity": "shop/data/postgres/order",
+        "flow": "shop/order-accounted",
+        "step": 3
+       }
+      ]
+     },
+     {
+      "title": "Who notices",
+      "lines": [
+       {
+        "text": "A shopper: A shopper buys a telescope"
+       },
+       {
+        "text": "A shopper: A shopper lets the assistant shop"
+       }
+      ]
+     },
+     {
+      "title": "Further out",
+      "lines": [
+       {
+        "text": "service gateways in frontend",
+        "entity": "shop/edge/frontend/rpc-gateways"
+       },
+       {
+        "text": "main.go in checkout",
+        "entity": "shop/services/checkout/main"
+       },
+       {
+        "text": "recommendation",
+        "entity": "shop/services/recommendation"
+       },
+       {
+        "text": "Shop API /api/* in frontend",
+        "entity": "shop/edge/frontend/api"
+       },
+       {
+        "text": "frontend-proxy",
+        "entity": "shop/edge/proxy"
+       },
+       {
+        "text": "shared tools.py",
+        "entity": "shop/ai/tools"
+       },
+       {
+        "text": "Front door :8080",
+        "entity": "shop/edge/front-door"
+       },
+       {
+        "text": "Api.gateway in frontend",
+        "entity": "shop/edge/frontend/client-gateway"
+       },
+       {
+        "text": "agent",
+        "entity": "shop/ai/agent"
+       },
+       {
+        "text": "mcp",
+        "entity": "shop/ai/mcp"
+       },
+       {
+        "text": "compose files",
+        "entity": "shop/build/compose"
+       },
+       {
+        "text": "components and providers in frontend",
+        "entity": "shop/edge/frontend/ui"
+       }
+      ],
+      "total": 22,
+      "inline": true
+     }
+    ]
+   },
+   {
+    "asked": "What breaks if postgresql goes down?",
+    "shape": "breaks",
+    "found": true,
+    "subject": "shop/data/postgres",
+    "entity": "shop/data/postgres",
+    "path": "src/postgresql",
+    "ask": [
+     "@open-telemetry/demo-approvers"
+    ],
+    "checked": "worked out from the map's links and flows, not tested",
+    "more": [
+     "the map does not know which callers retry or carry on without it"
+    ],
+    "sections": [
+     {
+      "title": "Hit first",
+      "lines": [
+       {
+        "text": "Consumer.cs in accounting (writes accounting.order, accounting.orderitem, accounting.shipping; EF Core)",
+        "entity": "shop/services/accounting/consumer"
+       },
+       {
+        "text": "main.go in product-catalog (reads, writes catalog.products; LOCK, SQL)",
+        "entity": "shop/services/product-catalog/main"
+       },
+       {
+        "text": "otel-collector (reads; metrics scrape)",
+        "entity": "shop/telemetry/collector"
+       }
+      ]
+     },
+     {
+      "title": "Flows that stop",
+      "lines": [
+       {
+        "text": "A shopper opens the shop, step 9 of 10: Rows come back from catalog.products.",
+        "entity": "shop/data/postgres/products",
+        "flow": "shop/shop-opens",
+        "step": 9
+       },
+       {
+        "text": "A product is viewed, step 4 of 4: One row is read by id.",
+        "entity": "shop/data/postgres/products",
+        "flow": "shop/product-viewed",
+        "step": 4
+       },
+       {
+        "text": "Recommendations are listed, step 5 of 5: The product rows are read.",
+        "entity": "shop/data/postgres/products",
+        "flow": "shop/recommendations-listed",
+        "step": 5
+       },
+       {
+        "text": "An order is recorded, steps 3 to 5 of 5: The order row is added.",
+        "entity": "shop/data/postgres/order",
+        "flow": "shop/order-accounted",
+        "step": 3
+       }
+      ]
+     },
+     {
+      "title": "Who notices",
+      "lines": [
+       {
+        "text": "A shopper: A shopper buys a telescope"
+       },
+       {
+        "text": "A shopper: A shopper lets the assistant shop"
+       }
+      ]
+     },
+     {
+      "title": "Further out",
+      "lines": [
+       {
+        "text": "service gateways in frontend",
+        "entity": "shop/edge/frontend/rpc-gateways"
+       },
+       {
+        "text": "main.go in checkout",
+        "entity": "shop/services/checkout/main"
+       },
+       {
+        "text": "recommendation",
+        "entity": "shop/services/recommendation"
+       },
+       {
+        "text": "Shop API /api/* in frontend",
+        "entity": "shop/edge/frontend/api"
+       },
+       {
+        "text": "frontend-proxy",
+        "entity": "shop/edge/proxy"
+       },
+       {
+        "text": "shared tools.py",
+        "entity": "shop/ai/tools"
+       },
+       {
+        "text": "Front door :8080",
+        "entity": "shop/edge/front-door"
+       },
+       {
+        "text": "Api.gateway in frontend",
+        "entity": "shop/edge/frontend/client-gateway"
+       },
+       {
+        "text": "agent",
+        "entity": "shop/ai/agent"
+       },
+       {
+        "text": "mcp",
+        "entity": "shop/ai/mcp"
+       },
+       {
+        "text": "compose files",
+        "entity": "shop/build/compose"
+       },
+       {
+        "text": "components and providers in frontend",
+        "entity": "shop/edge/frontend/ui"
+       }
+      ],
+      "total": 22,
+      "inline": true
+     }
+    ]
+   },
+   {
+    "asked": "What breaks if the database goes down?",
+    "shape": "breaks",
+    "found": false,
+    "subject": "database",
+    "sections": [
+     {
+      "title": "Several parts fit. Ask about one of them",
+      "lines": [
+       {
+        "text": "kafka (shop/data/kafka)",
+        "entity": "shop/data/kafka"
+       },
+       {
+        "text": "valkey-cart (shop/data/valkey)",
+        "entity": "shop/data/valkey"
+       },
+       {
+        "text": "astronomy-db (shop/data/postgres)",
+        "entity": "shop/data/postgres"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "asked": "What breaks if checkout goes down?",
+    "shape": "breaks",
+    "found": true,
+    "subject": "shop/services/checkout",
+    "entity": "shop/services/checkout",
+    "path": "src/checkout",
+    "ask": [
+     "@open-telemetry/demo-approvers"
+    ],
+    "checked": "worked out from the map's links and flows, not tested",
+    "more": [
+     "the map does not know which callers retry or carry on without it"
+    ],
+    "sections": [
+     {
+      "title": "Hit first",
+      "lines": [
+       {
+        "text": "service gateways in frontend (calls main.go; gRPC)",
+        "entity": "shop/edge/frontend/rpc-gateways"
+       }
+      ]
+     },
+     {
+      "title": "Flows that stop",
+      "lines": [
+       {
+        "text": "An order is placed, steps 5 to 15 of 16: PlaceOrder starts and gives the order an id.",
+        "entity": "shop/services/checkout/main",
+        "flow": "shop/order-placed",
+        "step": 5
+       },
+       {
+        "text": "A payment is declined, step 1 of 3: The charge error stops the order before anything ships.",
+        "entity": "shop/services/checkout/main",
+        "flow": "shop/payment-declined",
+        "step": 1
+       }
+      ]
+     },
+     {
+      "title": "Goes quiet",
+      "lines": [
+       {
+        "text": "Consumer.cs in accounting, nothing new in orders topic",
+        "entity": "shop/services/accounting/consumer"
+       },
+       {
+        "text": "main.kt in fraud-detection, nothing new in orders topic",
+        "entity": "shop/services/fraud-detection/main"
+       }
+      ]
+     },
+     {
+      "title": "Who notices",
+      "lines": [
+       {
+        "text": "A shopper: A shopper buys a telescope"
+       },
+       {
+        "text": "A shopper: A shopper lets the assistant shop"
+       },
+       {
+        "text": "A mobile shopper: A mobile shopper orders from the app"
+       },
+       {
+        "text": "A demo operator: An operator runs a failure drill"
+       }
+      ]
+     },
+     {
+      "title": "Further out",
+      "lines": [
+       {
+        "text": "Shop API /api/* in frontend",
+        "entity": "shop/edge/frontend/api"
+       },
+       {
+        "text": "frontend-proxy",
+        "entity": "shop/edge/proxy"
+       },
+       {
+        "text": "shared tools.py",
+        "entity": "shop/ai/tools"
+       },
+       {
+        "text": "Front door :8080",
+        "entity": "shop/edge/front-door"
+       },
+       {
+        "text": "Api.gateway in frontend",
+        "entity": "shop/edge/frontend/client-gateway"
+       },
+       {
+        "text": "agent",
+        "entity": "shop/ai/agent"
+       },
+       {
+        "text": "mcp",
+        "entity": "shop/ai/mcp"
+       },
+       {
+        "text": "compose files",
+        "entity": "shop/build/compose"
+       },
+       {
+        "text": "components and providers in frontend",
+        "entity": "shop/edge/frontend/ui"
+       },
+       {
+        "text": "load-generator",
+        "entity": "shop/edge/load-generator"
+       },
+       {
+        "text": "react-native-app",
+        "entity": "shop/edge/mobile"
+       },
+       {
+        "text": "A shopper",
+        "entity": "shop/people/shopper"
+       }
+      ],
+      "total": 19,
+      "inline": true
+     }
+    ]
+   },
+   {
+    "asked": "What stops when kafka is down?",
+    "shape": "breaks",
+    "found": true,
+    "subject": "shop/data/kafka",
+    "entity": "shop/data/kafka",
+    "path": "src/kafka",
+    "ask": [
+     "@open-telemetry/demo-approvers"
+    ],
+    "checked": "worked out from the map's links and flows, not tested",
+    "more": [
+     "the map does not know which callers retry or carry on without it"
+    ],
+    "sections": [
+     {
+      "title": "Hit first",
+      "lines": [
+       {
+        "text": "Consumer.cs in accounting (reads orders topic; consume)",
+        "entity": "shop/services/accounting/consumer"
+       },
+       {
+        "text": "kafka producer in checkout (writes orders topic; produce)",
+        "entity": "shop/services/checkout/kafka"
+       },
+       {
+        "text": "main.kt in fraud-detection (reads orders topic; consume)",
+        "entity": "shop/services/fraud-detection/main"
+       },
+       {
+        "text": "otel-collector (reads; metrics scrape)",
+        "entity": "shop/telemetry/collector"
+       }
+      ]
+     },
+     {
+      "title": "Flows that stop",
+      "lines": [
+       {
+        "text": "An order is placed, step 16 of 16: The order lands on the orders topic and the request returns.",
+        "entity": "shop/data/kafka/orders",
+        "flow": "shop/order-placed",
+        "step": 16
+       },
+       {
+        "text": "An order is recorded, step 2 of 5: The next order message is taken from the topic.",
+        "entity": "shop/data/kafka/orders",
+        "flow": "shop/order-accounted",
+        "step": 2
+       },
+       {
+        "text": "An order is screened, step 2 of 4: A batch of order messages is taken.",
+        "entity": "shop/data/kafka/orders",
+        "flow": "shop/order-screened",
+        "step": 2
+       }
+      ]
+     },
+     {
+      "title": "Who notices",
+      "lines": [
+       {
+        "text": "A shopper: A shopper buys a telescope"
+       },
+       {
+        "text": "A shopper: A shopper lets the assistant shop"
+       },
+       {
+        "text": "A mobile shopper: A mobile shopper orders from the app"
+       }
+      ]
+     },
+     {
+      "title": "Further out",
+      "lines": [
+       {
+        "text": "main.go in checkout",
+        "entity": "shop/services/checkout/main"
+       },
+       {
+        "text": "service gateways in frontend",
+        "entity": "shop/edge/frontend/rpc-gateways"
+       },
+       {
+        "text": "Shop API /api/* in frontend",
+        "entity": "shop/edge/frontend/api"
+       },
+       {
+        "text": "frontend-proxy",
+        "entity": "shop/edge/proxy"
+       },
+       {
+        "text": "shared tools.py",
+        "entity": "shop/ai/tools"
+       },
+       {
+        "text": "Front door :8080",
+        "entity": "shop/edge/front-door"
+       },
+       {
+        "text": "Api.gateway in frontend",
+        "entity": "shop/edge/frontend/client-gateway"
+       },
+       {
+        "text": "agent",
+        "entity": "shop/ai/agent"
+       },
+       {
+        "text": "mcp",
+        "entity": "shop/ai/mcp"
+       },
+       {
+        "text": "compose files",
+        "entity": "shop/build/compose"
+       },
+       {
+        "text": "components and providers in frontend",
+        "entity": "shop/edge/frontend/ui"
+       },
+       {
+        "text": "load-generator",
+        "entity": "shop/edge/load-generator"
+       }
+      ],
+      "total": 21,
+      "inline": true
+     }
+    ]
+   },
+   {
+    "asked": "What breaks if I remove flagd?",
+    "shape": "breaks",
+    "found": true,
+    "subject": "shop/flags/flagd",
+    "entity": "shop/flags/flagd",
+    "path": "compose.yaml",
+    "ask": [
+     "@open-telemetry/demo-approvers"
+    ],
+    "checked": "worked out from the map's links and flows, not tested",
+    "sections": [
+     {
+      "title": "Look at first",
+      "lines": [
+       {
+        "text": "ad (calls; flagd)",
+        "entity": "shop/services/ad"
+       },
+       {
+        "text": "agent (calls; flagd)",
+        "entity": "shop/ai/agent"
+       },
+       {
+        "text": "cartstore in cart (calls; flagd)",
+        "entity": "shop/services/cart/store"
+       },
+       {
+        "text": "charge.js in payment (calls; flagd)",
+        "entity": "shop/services/payment/charge"
+       },
+       {
+        "text": "email (calls; flagd)",
+        "entity": "shop/services/email"
+       },
+       {
+        "text": "frontend-proxy (calls; /flagservice)",
+        "entity": "shop/edge/proxy"
+       },
+       {
+        "text": "load-generator (calls; OFREP)",
+        "entity": "shop/edge/load-generator"
+       },
+       {
+        "text": "main.go in checkout (calls; flagd)",
+        "entity": "shop/services/checkout/main"
+       },
+       {
+        "text": "main.go in product-catalog (calls; flagd)",
+        "entity": "shop/services/product-catalog/main"
+       },
+       {
+        "text": "main.kt in fraud-detection (calls; flagd)",
+        "entity": "shop/services/fraud-detection/main"
+       },
+       {
+        "text": "pages in frontend (calls; flagd-web)",
+        "entity": "shop/edge/frontend/pages"
+       },
+       {
+        "text": "Program.cs in cart (calls; flagd)",
+        "entity": "shop/services/cart/program"
+       }
+      ],
+      "total": 14
+     },
+     {
+      "title": "Flows to try",
+      "lines": [
+       {
+        "text": "Ads are shown, step 4 of 4: adFailure, adHighCpu and adManualGc are evaluated for the request.",
+        "entity": "shop/flags/flagd",
+        "flow": "shop/ads-shown",
+        "step": 4
+       },
+       {
+        "text": "An order is screened, step 3 of 4: kafkaQueueProblems and kafkaConsumerDead decide whether it sleeps or leaves the group.",
+        "entity": "shop/flags/flagd",
+        "flow": "shop/order-screened",
+        "step": 3
+       },
+       {
+        "text": "A failure flag is switched on, step 4 of 5: flagd sees the file change and reloads its flags.",
+        "entity": "shop/flags/flagd",
+        "flow": "shop/flag-switched",
+        "step": 4
+       },
+       {
+        "text": "Flags flip on a schedule, step 4 of 4: flagd reloads. Services see the fault until the revert timer turns it off.",
+        "entity": "shop/flags/flagd",
+        "flow": "shop/flags-scheduled",
+        "step": 4
+       },
+       {
+        "text": "Valkey is pushed out of memory, step 3 of 4: valkeyMemoryPressure is evaluated.",
+        "entity": "shop/flags/flagd",
+        "flow": "shop/valkey-pressured",
+        "step": 3
+       }
+      ]
+     },
+     {
+      "title": "Who notices",
+      "lines": [
+       {
+        "text": "A shopper: A shopper buys a telescope"
+       },
+       {
+        "text": "A demo operator: An operator runs a failure drill"
+       }
+      ]
+     },
+     {
+      "title": "Further out",
+      "lines": [
+       {
+        "text": "chatbot",
+        "entity": "shop/ai/chatbot"
+       },
+       {
+        "text": "Front door :8080",
+        "entity": "shop/edge/front-door"
+       },
+       {
+        "text": "service gateways in frontend",
+        "entity": "shop/edge/frontend/rpc-gateways"
+       },
+       {
+        "text": "ValkeyMemoryPressureService in cart",
+        "entity": "shop/services/cart/pressure"
+       },
+       {
+        "text": "CartService in cart",
+        "entity": "shop/services/cart/service"
+       },
+       {
+        "text": "payment",
+        "entity": "shop/services/payment"
+       },
+       {
+        "text": "compose files",
+        "entity": "shop/build/compose"
+       },
+       {
+        "text": "Shop API /api/* in frontend",
+        "entity": "shop/edge/frontend/api"
+       },
+       {
+        "text": "react-native-app",
+        "entity": "shop/edge/mobile"
+       },
+       {
+        "text": "A shopper",
+        "entity": "shop/people/shopper"
+       },
+       {
+        "text": "shared tools.py",
+        "entity": "shop/ai/tools"
+       },
+       {
+        "text": "Makefile",
+        "entity": "shop/build/make"
+       }
+      ],
+      "total": 19,
+      "inline": true
+     }
+    ]
+   },
+   {
+    "asked": "What breaks if I change src/currency/main.cpp?",
+    "shape": "breaks",
+    "found": true,
+    "subject": "shop/services/currency",
+    "entity": "shop/services/currency",
+    "path": "src/currency",
+    "ask": [
+     "@open-telemetry/demo-approvers"
+    ],
+    "checked": "worked out from the map's links and flows, not tested",
+    "sections": [
+     {
+      "title": "Look at first",
+      "lines": [
+       {
+        "text": "main.go in checkout (calls; gRPC)",
+        "entity": "shop/services/checkout/main"
+       },
+       {
+        "text": "service gateways in frontend (calls; gRPC)",
+        "entity": "shop/edge/frontend/rpc-gateways"
+       }
+      ]
+     },
+     {
+      "title": "Flows to try",
+      "lines": [
+       {
+        "text": "A shopper opens the shop, step 10 of 10: Each price is converted, one call per product.",
+        "entity": "shop/services/currency",
+        "flow": "shop/shop-opens",
+        "step": 10
+       },
+       {
+        "text": "A shipping cost is previewed, step 5 of 5: The cost is converted to the shopper's currency.",
+        "entity": "shop/services/currency",
+        "flow": "shop/shipping-previewed",
+        "step": 5
+       },
+       {
+        "text": "An order is placed, step 8 of 16: Prices are converted to the shopper's currency.",
+        "entity": "shop/services/currency",
+        "flow": "shop/order-placed",
+        "step": 8
+       }
+      ]
+     },
+     {
+      "title": "Who notices",
+      "lines": [
+       {
+        "text": "A shopper: A shopper buys a telescope"
+       },
+       {
+        "text": "A shopper: A shopper lets the assistant shop"
+       },
+       {
+        "text": "A mobile shopper: A mobile shopper orders from the app"
+       }
+      ]
+     },
+     {
+      "title": "Further out",
+      "lines": [
+       {
+        "text": "Shop API /api/* in frontend",
+        "entity": "shop/edge/frontend/api"
+       },
+       {
+        "text": "frontend-proxy",
+        "entity": "shop/edge/proxy"
+       },
+       {
+        "text": "shared tools.py",
+        "entity": "shop/ai/tools"
+       },
+       {
+        "text": "Front door :8080",
+        "entity": "shop/edge/front-door"
+       },
+       {
+        "text": "Api.gateway in frontend",
+        "entity": "shop/edge/frontend/client-gateway"
+       },
+       {
+        "text": "agent",
+        "entity": "shop/ai/agent"
+       },
+       {
+        "text": "mcp",
+        "entity": "shop/ai/mcp"
+       },
+       {
+        "text": "compose files",
+        "entity": "shop/build/compose"
+       },
+       {
+        "text": "components and providers in frontend",
+        "entity": "shop/edge/frontend/ui"
+       },
+       {
+        "text": "load-generator",
+        "entity": "shop/edge/load-generator"
+       },
+       {
+        "text": "react-native-app",
+        "entity": "shop/edge/mobile"
+       },
+       {
+        "text": "A shopper",
+        "entity": "shop/people/shopper"
+       }
+      ],
+      "total": 19,
+      "inline": true
+     }
+    ]
+   },
+   {
+    "asked": "What breaks if I change the proto?",
+    "shape": "breaks",
+    "found": true,
+    "subject": "shop/proto",
+    "entity": "shop/proto",
+    "path": "pb",
+    "ask": [
+     "@open-telemetry/demo-approvers"
+    ],
+    "checked": "worked out from the map's links and flows, not tested",
+    "sections": [
+     {
+      "title": "Look at first",
+      "lines": [
+       {
+        "text": "A contributor (calls; edits)",
+        "entity": "shop/people/contributor"
+       },
+       {
+        "text": "accounting (consumes)",
+        "entity": "shop/services/accounting"
+       },
+       {
+        "text": "ad (consumes)",
+        "entity": "shop/services/ad"
+       },
+       {
+        "text": "cart (consumes)",
+        "entity": "shop/services/cart"
+       },
+       {
+        "text": "currency (consumes)",
+        "entity": "shop/services/currency"
+       },
+       {
+        "text": "payment (consumes)",
+        "entity": "shop/services/payment"
+       },
+       {
+        "text": "recommendation (consumes)",
+        "entity": "shop/services/recommendation"
+       },
+       {
+        "text": "scripts and tools (consumes)",
+        "entity": "shop/build/tools"
+       }
+      ]
+     },
+     {
+      "title": "Flows to try",
+      "lines": [
+       {
+        "text": "The contract is changed, step 1 of 5: A message or RPC is added to demo.proto.",
+        "entity": "shop/proto",
+        "flow": "shop/contract-changed",
+        "step": 1
+       }
+      ]
+     },
+     {
+      "title": "Who notices",
+      "lines": [
+       {
+        "text": "A contributor: A contributor changes the contract"
+       }
+      ]
+     },
+     {
+      "title": "Further out",
+      "lines": [
+       {
+        "text": "Makefile",
+        "entity": "shop/build/make"
+       },
+       {
+        "text": "service gateways in frontend",
+        "entity": "shop/edge/frontend/rpc-gateways"
+       },
+       {
+        "text": "main.go in checkout",
+        "entity": "shop/services/checkout/main"
+       },
+       {
+        "text": "GitHub workflows",
+        "entity": "shop/build/ci"
+       },
+       {
+        "text": "Shop API /api/* in frontend",
+        "entity": "shop/edge/frontend/api"
+       },
+       {
+        "text": "frontend-proxy",
+        "entity": "shop/edge/proxy"
+       },
+       {
+        "text": "A demo operator",
+        "entity": "shop/people/operator"
+       },
+       {
+        "text": "shared tools.py",
+        "entity": "shop/ai/tools"
+       },
+       {
+        "text": "Front door :8080",
+        "entity": "shop/edge/front-door"
+       },
+       {
+        "text": "Api.gateway in frontend",
+        "entity": "shop/edge/frontend/client-gateway"
+       },
+       {
+        "text": "agent",
+        "entity": "shop/ai/agent"
+       },
+       {
+        "text": "mcp",
+        "entity": "shop/ai/mcp"
+       }
+      ],
+      "total": 20,
+      "inline": true
+     },
+     {
+      "title": "Known risks",
+      "lines": [
+       {
+        "text": "Go and TypeScript stubs are committed. C#, Java, C++ and Node build theirs at image build time, so a stale stub only shows in two languages.",
+        "entity": "shop/proto"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "asked": "Can I change the cart safely?",
+    "shape": "breaks",
+    "found": true,
+    "subject": "shop/services/cart",
+    "entity": "shop/services/cart",
+    "path": "src/cart",
+    "ask": [
+     "@open-telemetry/demo-approvers"
+    ],
+    "checked": "worked out from the map's links and flows, not tested",
+    "sections": [
+     {
+      "title": "Look at first",
+      "lines": [
+       {
+        "text": "main.go in checkout (calls CartService; gRPC)",
+        "entity": "shop/services/checkout/main"
+       },
+       {
+        "text": "service gateways in frontend (calls CartService; gRPC)",
+        "entity": "shop/edge/frontend/rpc-gateways"
+       }
+      ]
+     },
+     {
+      "title": "Flows to try",
+      "lines": [
+       {
+        "text": "An item is added to the cart, steps 3 to 4 of 5: The handler passes the item to the store.",
+        "entity": "shop/services/cart/service",
+        "flow": "shop/item-added",
+        "step": 3
+       },
+       {
+        "text": "An order is placed, steps 6 to 13 of 16: The shopper's cart is fetched.",
+        "entity": "shop/services/cart/service",
+        "flow": "shop/order-placed",
+        "step": 6
+       },
+       {
+        "text": "Valkey is pushed out of memory, steps 1 to 2 of 4: The loop wakes and asks the store to reconcile.",
+        "entity": "shop/services/cart/pressure",
+        "flow": "shop/valkey-pressured",
+        "step": 1
+       }
+      ]
+     },
+     {
+      "title": "Tests to run",
+      "lines": [
+       {
+        "text": "cart tests (verifies CartService, cartstore)",
+        "entity": "shop/services/cart/tests"
+       }
+      ]
+     },
+     {
+      "title": "Who notices",
+      "lines": [
+       {
+        "text": "A shopper: A shopper buys a telescope"
+       },
+       {
+        "text": "A shopper: A shopper lets the assistant shop"
+       },
+       {
+        "text": "A mobile shopper: A mobile shopper orders from the app"
+       },
+       {
+        "text": "A demo operator: An operator runs a failure drill"
+       }
+      ]
+     },
+     {
+      "title": "Further out",
+      "lines": [
+       {
+        "text": "Shop API /api/* in frontend",
+        "entity": "shop/edge/frontend/api"
+       },
+       {
+        "text": "frontend-proxy",
+        "entity": "shop/edge/proxy"
+       },
+       {
+        "text": "shared tools.py",
+        "entity": "shop/ai/tools"
+       },
+       {
+        "text": "Front door :8080",
+        "entity": "shop/edge/front-door"
+       },
+       {
+        "text": "Api.gateway in frontend",
+        "entity": "shop/edge/frontend/client-gateway"
+       },
+       {
+        "text": "agent",
+        "entity": "shop/ai/agent"
+       },
+       {
+        "text": "mcp",
+        "entity": "shop/ai/mcp"
+       },
+       {
+        "text": "compose files",
+        "entity": "shop/build/compose"
+       },
+       {
+        "text": "components and providers in frontend",
+        "entity": "shop/edge/frontend/ui"
+       },
+       {
+        "text": "load-generator",
+        "entity": "shop/edge/load-generator"
+       },
+       {
+        "text": "react-native-app",
+        "entity": "shop/edge/mobile"
+       },
+       {
+        "text": "A shopper",
+        "entity": "shop/people/shopper"
+       }
+      ],
+      "total": 19,
+      "inline": true
+     }
+    ]
+   },
+   {
+    "asked": "blast radius of recommendation",
+    "shape": "breaks",
+    "found": true,
+    "subject": "shop/services/recommendation",
+    "entity": "shop/services/recommendation",
+    "path": "src/recommendation",
+    "ask": [
+     "@open-telemetry/demo-approvers"
+    ],
+    "checked": "worked out from the map's links and flows, not tested",
+    "more": [
+     "read as its code changes; ask 'what breaks if recommendation goes down' for the other"
+    ],
+    "sections": [
+     {
+      "title": "Look at first",
+      "lines": [
+       {
+        "text": "service gateways in frontend (calls; gRPC)",
+        "entity": "shop/edge/frontend/rpc-gateways"
+       }
+      ]
+     },
+     {
+      "title": "Flows to try",
+      "lines": [
+       {
+        "text": "Recommendations are listed, step 3 of 5: The service reads the cache flag, then takes product ids from cache or catalogue.",
+        "entity": "shop/services/recommendation",
+        "flow": "shop/recommendations-listed",
+        "step": 3
+       }
+      ]
+     },
+     {
+      "title": "Tests to run",
+      "lines": [
+       {
+        "text": "recommendation tests (verifies)",
+        "entity": "shop/services/recommendation/tests"
+       }
+      ]
+     },
+     {
+      "title": "Who notices",
+      "lines": [
+       {
+        "text": "A shopper: A shopper buys a telescope"
+       }
+      ]
+     },
+     {
+      "title": "Further out",
+      "lines": [
+       {
+        "text": "Shop API /api/* in frontend",
+        "entity": "shop/edge/frontend/api"
+       },
+       {
+        "text": "frontend-proxy",
+        "entity": "shop/edge/proxy"
+       },
+       {
+        "text": "shared tools.py",
+        "entity": "shop/ai/tools"
+       },
+       {
+        "text": "Front door :8080",
+        "entity": "shop/edge/front-door"
+       },
+       {
+        "text": "Api.gateway in frontend",
+        "entity": "shop/edge/frontend/client-gateway"
+       },
+       {
+        "text": "agent",
+        "entity": "shop/ai/agent"
+       },
+       {
+        "text": "mcp",
+        "entity": "shop/ai/mcp"
+       },
+       {
+        "text": "compose files",
+        "entity": "shop/build/compose"
+       },
+       {
+        "text": "components and providers in frontend",
+        "entity": "shop/edge/frontend/ui"
+       },
+       {
+        "text": "load-generator",
+        "entity": "shop/edge/load-generator"
+       },
+       {
+        "text": "react-native-app",
+        "entity": "shop/edge/mobile"
+       },
+       {
+        "text": "A shopper",
+        "entity": "shop/people/shopper"
+       }
+      ],
+      "total": 19,
+      "inline": true
+     },
+     {
+      "title": "Known risks",
+      "lines": [
+       {
+        "text": "recommendationCacheFailure makes every cache miss append the catalogue plus a quarter of the cache to itself, so it grows without limit.",
+        "entity": "shop/services/recommendation"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "asked": "Where does a new service go?",
+    "shape": "go",
+    "found": true,
+    "subject": "shop/services",
+    "entity": "shop/services",
+    "path": "src/",
+    "then": [
+     "Beside the parts already in Shop services"
+    ],
+    "checked": "a guess: the part most like it. No home is written for this",
+    "more": [
+     "or list of the telemetry one service emits: telemetry-schema/services/",
+     "or gRPC client for a backend service: src/frontend/gateways/rpc/"
+    ],
+    "sections": [
+     {
+      "title": "Already there",
+      "lines": [
+       {
+        "text": "checkout: Places an order: prices the cart, charges the card, ships, emails and publishes the order.",
+        "entity": "shop/services/checkout"
+       },
+       {
+        "text": "cart: Keeps each shopper's cart in Valkey behind a three-call gRPC service.",
+        "entity": "shop/services/cart"
+       },
+       {
+        "text": "product-catalog: Lists, fetches and searches products straight from PostgreSQL.",
+        "entity": "shop/services/product-catalog"
+       },
+       {
+        "text": "currency: Converts money between currencies from a fixed table of rates.",
+        "entity": "shop/services/currency"
+       },
+       {
+        "text": "payment: Validates a card and returns a transaction id. No money moves.",
+        "entity": "shop/services/payment"
+       },
+       {
+        "text": "shipping: Quotes a shipping price and hands out tracking ids, over plain HTTP.",
+        "entity": "shop/services/shipping"
+       },
+       {
+        "text": "quote: Works out a shipping cost from the number of items.",
+        "entity": "shop/services/quote"
+       },
+       {
+        "text": "email: Renders an order confirmation and \"sends\" it by logging it.",
+        "entity": "shop/services/email"
+       },
+       {
+        "text": "ad: Returns ads matching the product categories on screen, or random ones.",
+        "entity": "shop/services/ad"
+       },
+       {
+        "text": "recommendation: Suggests other products, excluding the ones already on screen.",
+        "entity": "shop/services/recommendation"
+       },
+       {
+        "text": "accounting: Reads every order off Kafka and stores it in PostgreSQL.",
+        "entity": "shop/services/accounting"
+       },
+       {
+        "text": "fraud-detection: Reads every order off Kafka and records order and sales metrics.",
+        "entity": "shop/services/fraud-detection"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "asked": "Where does a new test go?",
+    "shape": "go",
+    "found": true,
+    "subject": "shop/flags/flagd-ui/tests",
+    "entity": "shop/flags/flagd-ui/tests",
+    "path": "src/flagd-ui/test",
+    "then": [
+     "Start from flagd-ui tests (src/flagd-ui/test)"
+    ],
+    "ask": [
+     "@open-telemetry/demo-approvers"
+    ],
+    "checked": "a guess: the part most like it. No home is written for this",
+    "more": [
+     "it could also mean fraud-detection tests in fraud-detection (shop/services/fraud-detection/tests), recommendation tests in recommendation (shop/services/recommendation/tests)",
+     "or browser end-to-end test: src/frontend/cypress/e2e/"
+    ],
+    "sections": [
+     {
+      "title": "It uses",
+      "lines": [
+       {
+        "text": "Scheduler (verifies)",
+        "entity": "shop/flags/flagd-ui/scheduler"
+       },
+       {
+        "text": "Storage (verifies)",
+        "entity": "shop/flags/flagd-ui/storage"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "asked": "Where does a new API route go?",
+    "shape": "go",
+    "found": true,
+    "subject": "api-route",
+    "entity": "shop/edge/frontend/api",
+    "path": "src/frontend/pages/api/**",
+    "then": [
+     "Like src/frontend/pages/api/cart.ts"
+    ],
+    "ask": [
+     "@open-telemetry/demo-approvers"
+    ],
+    "health": "8 of 8 files follow it",
+    "checked": "proposed, not agreed yet"
+   },
+   {
+    "asked": "Where should I put a new failure flag?",
+    "shape": "go",
+    "found": true,
+    "subject": "shop/flags/flag-file",
+    "entity": "shop/flags/flag-file",
+    "path": "src/flagd",
+    "then": [
+     "Start from demo.flagd.json (src/flagd)"
+    ],
+    "ask": [
+     "@open-telemetry/demo-approvers"
+    ],
+    "checked": "a guess: the part most like it. No home is written for this",
+    "sections": [
+     {
+      "title": "Reached from",
+      "lines": [
+       {
+        "text": "flagd (reads; file watch)",
+        "entity": "shop/flags/flagd"
+       },
+       {
+        "text": "Storage in flagd-ui (reads, writes)",
+        "entity": "shop/flags/flagd-ui/storage"
+       }
+      ]
+     },
+     {
+      "title": "Flows to extend",
+      "lines": [
+       {
+        "text": "A failure flag is switched on, step 3 of 5: The whole file is rewritten through a temporary file and a rename.",
+        "entity": "shop/flags/flag-file",
+        "flow": "shop/flag-switched",
+        "step": 3
+       },
+       {
+        "text": "Flags flip on a schedule, step 3 of 4: The file is rewritten with the flag on.",
+        "entity": "shop/flags/flag-file",
+        "flow": "shop/flags-scheduled",
+        "step": 3
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "asked": "What does feature flag mean?",
+    "shape": "means",
+    "found": true,
+    "subject": "feature flag",
+    "entity": "shop/flags/flag-file",
+    "then": [
+     "Here, a switch that turns a fault on: failed payments, a memory leak, a slow image. Not a product feature."
+    ],
+    "checked": "proposed",
+    "more": [
+     "see shop/flags/flagd",
+     "see domain/shop-failure-injection"
+    ]
+   },
+   {
+    "asked": "What is valkey?",
+    "shape": "means",
+    "found": true,
+    "subject": "shop/data/valkey",
+    "entity": "shop/data/valkey",
+    "then": [
+     "The cache that holds shopping carts."
+    ]
+   },
+   {
+    "asked": "Where is src/quote?",
+    "shape": "where",
+    "found": true,
+    "subject": "shop/services/quote",
+    "entity": "shop/services/quote",
+    "path": "src/quote",
+    "then": [
+     "Works out a shipping cost from the number of items."
+    ],
+    "ask": [
+     "@open-telemetry/demo-approvers"
+    ]
+   },
+   {
+    "asked": "checkout",
+    "shape": "where",
+    "found": true,
+    "subject": "shop/services/checkout",
+    "entity": "shop/services/checkout",
+    "path": "src/checkout",
+    "then": [
+     "Places an order: prices the cart, charges the card, ships, emails and publishes the order."
+    ],
+    "ask": [
+     "@open-telemetry/demo-approvers"
+    ]
+   }
+  ]
+ }
+]

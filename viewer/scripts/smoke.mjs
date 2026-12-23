@@ -702,6 +702,19 @@ try {
   check("a question typed into Find is answered with a place, a name and who to ask", /app\/static\/icons\//.test(answerText ?? "") && /icon_\{name\}\.svg/.test(answerText ?? "") && /Core/.test(answerText ?? ""), answerText ?? "");
   check("a question does not filter the scene", (await page.evaluate(() => window.codeatlas.debug().store.state.filter)) === "");
   await page.screenshot({ path: resolve(repo, "viewer/shots/team-ask.png") }).catch(() => {});
+  // A longer answer comes in lists, and a line goes to the part it names.
+  await find.fill("What breaks if I change the store?");
+  await settle(400);
+  const line = page.locator(".tray .answer-line").first();
+  const lines = await page.locator(".tray .answer-section h4").allTextContents();
+  await line.click().catch(() => {});
+  await settle(500);
+  const went = await page.evaluate(() => window.codeatlas.debug().store.state.selection?.id);
+  check("what breaks is answered in lists whose lines go to their part", lines.includes("Look at first") && Boolean(went), JSON.stringify({ lines, went }));
+  await page.keyboard.press("Escape");
+  await find.click();
+  await find.fill("Where does a new icon go?");
+  await settle(400);
   await find.press("Enter");
   await settle(700);
   const home = await page.evaluate(() => ({

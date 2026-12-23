@@ -83,7 +83,7 @@ The Free and Orbit cameras in Settings turn and zoom around the pointer instead.
 
 ## Find and filter
 
-Type a name to find it, or a question to get an answer: "Where does a new icon go?", "Who owns the mailer?", "What uses the store?". The answer says how sure it is. `codeatlas ask` gives the same answers on the command line.
+Type a name to find it, or a question to get an answer: "Where does a new icon go?", "Who owns the mailer?", "What uses the store?", "How does checkout work?", "What breaks if the database goes down?", "What is untested?". The answer says how sure it is, and each line goes to the part or flow it names. "What breaks" is worked out from links and flows, not tested. `codeatlas ask` gives the same answers on the command line, and [coding agents](agents.md) can ask too.
 
 Filters keep the matches solid and turn the rest to glass:
 

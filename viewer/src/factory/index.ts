@@ -13,6 +13,7 @@
 import { FACTORY_PALETTE, FACTORY_ROLE_PARTS, polishedMachine } from "./roles";
 import { withDesigns } from "../shapes/familyStyles";
 import { knobs } from "../knobs";
+import { scaleParts } from "../shapes/scaled";
 import { strategies } from "../layout/types";
 import { shapes } from "../shapes/types";
 import { skins } from "../style/skins";
@@ -53,6 +54,8 @@ shapes
 
 // The parts for what a module is for (round 21), as `frole-<name>`.
 for (const [name, part] of Object.entries(FACTORY_ROLE_PARTS)) shapes.register(`frole-${name}`, part);
+// Parts that hold nothing on show may be drawn larger or lower (view/standout.ts).
+scaleParts(["machine", "tanks", "racks", "dock", "truck", "cabinet", "clock", "crate", "main", "gatehouse", "container", "notices", "arm", "bin", "totes", "worker", "sorter", ...Object.keys(FACTORY_ROLE_PARTS).map((name) => `frole-${name}`)]);
 skins.register("factory", factorySkin);
 knobs.register("factory", FACTORY);
 // How a part opens up (factory/xray.ts): its own knobs, so the x-ray tuner page can change them alone.

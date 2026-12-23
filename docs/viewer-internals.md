@@ -64,11 +64,11 @@ Choices about looks are fields of plain objects, registered with `knobs.register
 | Circuit boards | `circuit/small.ts` (`SMALL`), `circuit/chassis.ts` (`CHASSIS`), `circuit/cut.ts` (`CUT`), `circuit/variety.ts` (`VARIETY`) |
 | Which part a module's role draws | `circuit/role.ts`, `factory/roles.ts` |
 | The factory | `factory/knobs.ts` (`FACTORY`) |
-| Opened parts | `circuit/decap.ts` (`DECAP`), `factory/xray.ts` (`XCARD`), the shared `xray/card.ts` |
+| Opened parts | `xray/fileList.ts`, `circuit/decap.ts` (`DECAP`), `factory/xray.ts` (`XCARD`), the shared `xray/card.ts` |
 | How stories move and how long each stage lasts | `story/scenes.ts` (`SCENES`), `story/motion.ts` (`MOTION`), `story/pace.ts` (`PACE`) |
 | A map in a small frame | `ui/embedLook.ts` (`EMBED`) |
 
-All paths are under `viewer/src/`.
+All paths are under `viewer/src/`. How each look was chosen, and the options it was compared with, is in [the guide as it was](https://github.com/orgenom/codeatlas/blob/a5a1e16523aab4dbb02f7a02495dcf1bd0b0a7a17aac94c304a71084d1b6d988/docs/viewer.md).
 
 Every option that changes how a map looks also needs a row in `src/tuner/rows.ts`, with its label, choices and shipped value. `tests/tuner.test.ts` fails without one. The rows feed private pages that compare options as pictures. For those, `debug().probe(set, reset)` returns a fingerprint of the frame with a change, and `debug().snapshot()` a picture.
 

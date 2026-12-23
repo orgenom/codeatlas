@@ -44,6 +44,7 @@
 import type { Vec3 } from "../layout/types";
 import type { DataRef } from "../scene/dataref";
 import { mixHex } from "../style/themes";
+import { BOARD } from "../view/board";
 import type { LayerContext } from "../view/layers";
 import { ASPECT_TOKENS } from "../view/marks";
 import { baseName, childAsPart, liftedCard, type Dress } from "../xray/card";
@@ -148,8 +149,8 @@ export const BREAKOUT: Dress = {
   title({ key, push, own, id, faint, ink, token }, { x0, x1, z0, CW, top }, name, facts) {
     // The name, printed in the back corner, its facts under it; the tab that puts it back in the other corner.
     const nameWidth = CW - 0.9 - DECAP.tab - DECAP.tabGap - DECAP.details - 0.3;
-    push({ kind: "print", key: key("lid"), ref: own, at: [x0 + 0.45, top + 0.006, z0 + 0.3], text: name, height: 0.28, width: nameWidth, color: SILK, opacity: 0.97, bold: true });
-    push({ kind: "print", key: key("lid:facts"), ref: own, at: [x0 + 0.45, top + 0.006, z0 + 0.6], text: facts, height: 0.13, width: nameWidth, color: faint, opacity: 0.92, mono: true });
+    push({ kind: "print", key: key("lid"), ref: own, at: [x0 + 0.45, top + 0.006, z0 + 0.3 * BOARD.cardPrint], text: name, height: 0.28 * BOARD.cardPrint, width: nameWidth, color: SILK, opacity: 0.97, bold: true });
+    push({ kind: "print", key: key("lid:facts"), ref: own, at: [x0 + 0.45, top + 0.006, z0 + 0.6 * BOARD.cardPrint], text: facts, height: 0.13 * BOARD.cardPrint, width: nameWidth, color: faint, opacity: 0.92, mono: true });
     const close: DataRef = { type: "entity", id, part: "close" };
     const tabAt: Vec3 = [x1 - 0.42 - DECAP.tab / 2, top + 0.025, z0 + 0.38];
     push({ kind: "box", key: key("close"), ref: close, center: tabAt, size: [DECAP.tab, 0.05, 0.42], color: mixHex(ink, PACKAGE, 0.72), opacity: 1 });
@@ -158,7 +159,7 @@ export const BREAKOUT: Dress = {
     const details: DataRef = { type: "entity", id, part: "details" };
     const detailsAt: Vec3 = [tabAt[0] - DECAP.tab / 2 - DECAP.tabGap - DECAP.details / 2, tabAt[1], tabAt[2]];
     push({ kind: "box", key: key("details"), ref: details, center: detailsAt, size: [DECAP.details, 0.05, 0.42], color: mixHex(token("accent-1"), PACKAGE, 0.55), opacity: 1 });
-    push({ kind: "print", key: key("details:name"), ref: details, at: [detailsAt[0], detailsAt[1] + 0.03, detailsAt[2]], text: "DETAILS · D", height: 0.15, width: DECAP.details - 0.1, color: ink, opacity: 0.97, align: "center", mono: true, bold: true });
+    push({ kind: "print", key: key("details:name"), ref: details, at: [detailsAt[0], detailsAt[1] + 0.03, detailsAt[2]], text: "DETAILS · ENTER", height: 0.15, width: DECAP.details - 0.1, color: ink, opacity: 0.97, align: "center", mono: true, bold: true });
   },
 
   /** A file's chip: a black package, its name on top, and its symbols as legs down its sides. */
@@ -185,8 +186,8 @@ export const BREAKOUT: Dress = {
     // A long thin chip has its name printed along its length, as real chips do.
     const along = r.w < 0.9 && r.d > r.w * 1.8 && r.w > 0.16;
     const named = along || (r.w > 0.35 && r.d > 0.18);
-    const title = Math.min(0.14, r.d * 0.3);
-    if (along) push({ kind: "print", key: key(`file:${i}:name`), ref, at: [r.x + r.w / 2, chipTop + 0.006, r.z + r.d - 0.1], text: baseName(f.path), height: Math.min(0.14, r.w * 0.45), width: r.d - 0.2, color: CHIP_NAME, opacity: 0.95, mono: true, turned: true });
+    const title = Math.min(0.14 * BOARD.cardPrint, r.d * 0.3);
+    if (along) push({ kind: "print", key: key(`file:${i}:name`), ref, at: [r.x + r.w / 2, chipTop + 0.006, r.z + r.d - 0.1], text: baseName(f.path), height: Math.min(0.14 * BOARD.cardPrint, r.w * 0.45), width: r.d - 0.2, color: CHIP_NAME, opacity: 0.95, mono: true, turned: true });
     else if (named) push({ kind: "print", key: key(`file:${i}:name`), ref, at: [r.x + 0.05, chipTop + 0.006, r.z + title * 0.75], text: baseName(f.path), height: title, width: r.w - 0.1, color: CHIP_NAME, opacity: 0.95, mono: true });
     // A file the atlas only cites: say so, and how much of it.
     if (!floor.measured && named && !along && r.d > title * 3) {
@@ -203,9 +204,10 @@ export const BREAKOUT: Dress = {
     } else {
       // Its symbols: a leg each down its sides in line order, left side first. The biggest are kept.
       let subs = symbols.map((_, sub) => sub);
-      if (subs.length > DECAP.pins) subs = subs.sort((a, b) => span(f, b) - span(f, a)).slice(0, DECAP.pins).sort((a, b) => a - b);
+      const pins = BOARD.cardPrint > 1 ? Math.round(16 / BOARD.cardPrint) : DECAP.pins; // Larger print has room for the longest few.
+      if (subs.length > pins) subs = subs.sort((a, b) => span(f, b) - span(f, a)).slice(0, pins).sort((a, b) => a - b);
       const half = Math.ceil(subs.length / 2);
-      const pitch = Math.min(0.22, (r.d - 0.12) / Math.max(1, half));
+      const pitch = Math.min(0.22 * BOARD.cardPrint, (r.d - 0.12) / Math.max(1, half));
       subs.forEach((sub, j) => {
         const s = symbols[sub]!;
         const left = j < half;
@@ -216,7 +218,7 @@ export const BREAKOUT: Dress = {
         const legX = left ? r.x - len / 2 : r.x + r.w + len / 2;
         push({ kind: "box", key: key(`sym:${floor.index}:${sub}`), ref: sref, center: [legX, surface + 0.0125, z], size: [len, 0.025, Math.min(0.06, pitch * 0.5)], color: s.public ? GOLD : TIN, opacity: 1 });
         push({ kind: "box", key: key(`sym:${floor.index}:${sub}:dot`), ref: sref, center: [left ? r.x - len + 0.02 : r.x + r.w + len - 0.02, surface + 0.04, z], size: [0.035, 0.03, 0.035], color: token(SYMBOL_TOKENS[s.kind] ?? "accent-1"), opacity: 1 });
-        const th = Math.min(0.11, pitch * 0.62);
+        const th = Math.min(0.11 * BOARD.cardPrint, pitch * 0.62);
         const printed = th >= 0.05 && r.w > 0.5 && !along;
         if (printed) push({ kind: "print", key: key(`sym:${floor.index}:${sub}:name`), ref: sref, at: [left ? r.x + 0.09 : r.x + r.w - 0.09, chipTop + 0.006, z], text: s.name, height: th, width: r.w / 2 - 0.12, color: s.public ? "#e6e9ef" : CHIP_FACTS, opacity: 0.95, align: left ? "left" : "right", mono: true });
         // The leg and its name answer together.

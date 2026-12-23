@@ -53,7 +53,7 @@ A pull request runs all of it on Linux, and tries the README's install line when
 
 ## Releases
 
-1. In one pull request, set the version in `pyproject.toml`, `src/codeatlas/__init__.py`, `viewer/package.json` and the README's install line, run `uv lock`, `npm install` in `viewer/` and the generators the checks name, and turn **Unreleased** in the changelog into `## <version>, <date>`.
+1. In one pull request, set the version in `pyproject.toml`, `src/codeatlas/__init__.py`, `viewer/package.json` and the README's install line, run `uv lock`, `npm install` in `viewer/` and the generators the checks name, and turn **Unreleased** in the changelog into `## <version>, <date>`. Take the README's picture again with `npm run build` and `node scripts/readme-picture.mjs` in `viewer/`, and drop any "arrives with the next release" from the README.
 2. Merge it, then push the tag `v<version>` straight away, because until then the README points at a file that is not there.
 
 `.github/workflows/release.yml` builds the viewer, the wheel (which carries the viewer, so users need no Node), the sdist and [`CodeAtlas-windows.zip`](launch/README.md), publishes them, then installs from the README's own line on Linux, macOS and Windows.

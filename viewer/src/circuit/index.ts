@@ -17,7 +17,7 @@ import { backplane, board, card, chassis, FINGER, POUR, shield, titleBlock, zone
 import { CHASSIS } from "./chassis";
 import { CUT, cutBoard, packRects, type Rect } from "./cut";
 import { floorplan, PLAN } from "./floorplan";
-import { layoutSmall } from "./footprint";
+import { layoutBoard } from "./footprint";
 import { cell, crystal, glasslid, header, jack, led, lid, memory, module, rail, rom, smd, standee } from "./parts";
 import "./decap";
 import { MARK } from "./marking";
@@ -28,6 +28,7 @@ import { withDesigns } from "../shapes/familyStyles";
 import { circuitSkin } from "./skin";
 import { SMALL } from "./small";
 import { knobs } from "../knobs";
+import { scaleParts } from "../shapes/scaled";
 import { HERO } from "../view/concepts";
 import { CUE } from "../view/cues";
 import { VARIETY } from "./variety";
@@ -58,6 +59,8 @@ shapes
 
 // Parts by role (round 21), chosen by circuit/role.ts.
 for (const [name, part] of Object.entries(ROLE_PARTS)) shapes.register(`role-${name}`, part);
+// Parts that hold nothing on show may be drawn larger or lower (view/standout.ts).
+scaleParts(["chip", "smd", "memory", "header", "jack", "rom", "crystal", "led", "standee", "rail", ...Object.keys(ROLE_PARTS).map((name) => `role-${name}`)]);
 
 skins.register("circuit", circuitSkin);
 // How one map of the circuit differs from the next (circuit/variety.ts) and how a small board is laid out
@@ -92,7 +95,7 @@ strategies.register("circuit", {
     return SMALL.railFrom;
   },
   // A big map is budgeted from the top down (circuit/floorplan.ts). A small one reads as a line (circuit/footprint.ts).
-  layout: (input) => floorplan(input) ?? layoutSmall(input),
+  layout: (input) => floorplan(input) ?? layoutBoard(input),
   // A small board is cut round what it carries (circuit/cut.ts). A planned board fills its rectangle already.
   fit(frame) {
     if (!frame.routed || !SMALL.cut) return;

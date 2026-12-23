@@ -24,13 +24,18 @@ earlier atlas settled always win over both (``assemble --keep-ids``).
 
 from __future__ import annotations
 
+import hashlib
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
 from ..model.common import ID_PATTERN
+from .parts import stem_of
 from .rerun import apply_renames
+
+#: The longest id the format allows (``model.common.Id``).
+MAX_ID = 200
 
 #: Id policies a work folder may name in ``workspace.json`` (``"ids"``).
 ID_POLICIES = ("canonical", "written")
@@ -140,6 +145,18 @@ def anchor(entity: dict[str, Any]) -> tuple[str, str] | None:
             break
         common.append(bits[0])
     return (own[0][0], "/".join(common)) if common else None
+
+
+def _one_file(own: list[tuple[str, str]]) -> str | None:
+    """The path several files share when they are one thing: a source file, its header and its
+    test (``server.c``, ``server.h``), so they get the id the file alone would."""
+    if len(own) < 2 or not all(is_file_path(p) for _, p in own):
+        return None
+    shared = {(p.rpartition("/")[0], stem_of(p)) for _, p in own}
+    if len(shared) != 1:
+        return None
+    folder, stem = shared.pop()
+    return f"{folder}/{stem}" if folder else stem
 
 
 def _path_id(source: str, path: str, is_file: bool) -> str:
@@ -336,6 +353,8 @@ def canonical_ids(
             out = eid  # a region the scaffold proposed: renaming it keeps its id
         elif kind in REGION_KINDS:
             out = f"{home(eid)}/{slug(name)}"
+        elif (one := _one_file(claims(entity))) is not None and kind == "module":
+            out = _path_id(claims(entity)[0][0], one, is_file=True)
         elif (found := anchor(entity)) is not None and kind not in ("interface", "table", "actor"):
             source, path = found
             own = claims(entity)
@@ -390,6 +409,9 @@ def canonical_relationship_ids(doc: dict[str, Any]) -> dict[str, str]:
     )
     for rel in rels:
         base = f"{rel.get('from')}-{rel.get('kind')}-{str(rel.get('to')).split('/', 1)[-1]}"
+        if len(base) > MAX_ID - 4:  # room for the ``-2`` of a repeat
+            digest = hashlib.sha256(base.encode()).hexdigest()[:10]
+            base = f"{base[: MAX_ID - 15].rstrip('-./')}-{digest}"
         new, n = base, 2
         while new in used:
             new, n = f"{base}-{n}", n + 1

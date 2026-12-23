@@ -7,6 +7,7 @@
 | Command | Does |
 |---|---|
 | `codeatlas demo` | Opens an example map, with made-up traffic. Needs no files. |
+| `codeatlas map FOLDER` | Maps a repository in seconds, without AI, and opens it. The map is kept in `.codeatlas/map`, out of git. `--no-view` only builds it, `--out FILE` also writes the atlas somewhere else. |
 | `codeatlas view FILE` | Opens a map. `--root ID=PATH` lets it open source files in your editor, `--live` shows [live data](live.md). [All options](viewer.md#run-it). |
 | `codeatlas publish FILE --one-file` | Writes one HTML file anyone can open. `--out site/` writes a static site, and `--ci cloudflare` or `--ci github` prints a workflow that keeps it fresh. [Which to choose](team.md#sharing-the-map). |
 | `codeatlas export FILE --format mermaid` | Writes the map as text: `mermaid`, `mermaid-flow`, `mermaid-lifecycle` or `structurizr`. |
@@ -16,6 +17,7 @@
 | Command | Does |
 |---|---|
 | `codeatlas ask FILE "What uses checkout?"` | Answers a plain question, and says how sure it is. `--format json` for agents. |
+| `codeatlas mcp FILE` | Lets a coding agent ask the map while it works: what a part does, what a change reaches, how something happens. [Set it up](agents.md). |
 | `codeatlas where FILE icon` | Where a new icon goes. |
 | `codeatlas team who FILE PATH` | Who looks after a file, and which line says so. |
 | `codeatlas health FILE` | Loops, links against the layers and broken rules. `--fail` for CI. |
@@ -73,7 +75,7 @@ The exploring agent runs these, in about this order. [How a run works](skill.md)
 
 | Command | Does |
 |---|---|
-| `codeatlas score FILE` | How much an atlas says: roles, starts, stores, flows, stories. |
+| `codeatlas score FILE` | How much an atlas says: half for structure, half for what it explains (notes, flows, stories). A map that explains nothing scores at most 50%. |
 | `codeatlas eval FILE --expect TOML` | Scores it against what a person who knows the code expects. [How](skill-eval.md). |
 | `codeatlas repeat FILE FILE` | How alike atlases of the same code are. |
 
