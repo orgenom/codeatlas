@@ -150,10 +150,6 @@ Runs vary. One run each says little: do three for each version on the same codeb
 
 Record with each result: the CodeAtlas commit of the instructions, the profile, the model, the codebase commit, and the date. `meta.generator` in the atlas holds the profile and model when the agent passed them to `assemble`.
 
-### A first run
-
-One run on `gin-realworld.toml`, generic profile, at the commit that added `codeatlas eval`: score 1.00, every gate passing, 10 entities, 17 links, 5 flows, 2 stories. Phase 6b (actors, tables, lifecycles, tests) was skipped, and nothing scored it then. With the `behaviour` category and gate added since, the same atlas scores 0.88 (behaviour 0/3) and `check` warns under `behaviour` about the test files and the missing actor. Treat this as a smoke test, not a baseline: the same agent wrote the expectations and did the run, so the expectations measure what that agent thought mattered. A baseline needs expectations written by someone who has not seen a run, and three runs in fresh sessions.
-
 ## Write expectations for a new codebase
 
 Read the code first, without the skill. List what a newcomer must learn: where work starts, the five to ten links that carry the main flows, every store and outside service, the three to six things people do with it. Leave out what a good atlas may reasonably draw differently. Prefer folders to files in `links`, so a package-level atlas is not punished for being package-level. Pin the commit, and say in `why` what each expectation is for, so the next person can tell a wrong expectation from a weak run.

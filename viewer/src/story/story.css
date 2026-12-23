@@ -1142,3 +1142,248 @@ button.story-at:hover {
     max-height: calc(100% - var(--story-dock, 0px) - 16px);
   }
 }
+
+/* -- Stories as scenes (story/stage.ts) ------------------------------------------------- */
+
+/* Over the map, under the panels: movement on a canvas, words as elements placed each frame. */
+.story-stage-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+.story-stage-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.story-stage-words > * {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+
+/* A question asked of a part, on a card that flips to the answer. Placed by its bottom centre. */
+.story-qa {
+  width: max-content;
+  max-width: 260px;
+  translate: -50% -100%;
+  margin: 0;
+  perspective: 600px;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.story-qa.is-on {
+  opacity: 1;
+}
+.story-qa-face {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 5px 12px 6px 14px;
+  border-radius: calc(6px * var(--ui-round));
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  backface-visibility: hidden;
+  transition: transform 0.4s ease;
+  font-size: var(--ui-text-md);
+  line-height: 1.25;
+  text-align: center;
+}
+.story-qa-who {
+  font-size: var(--ui-text-xs);
+  opacity: 0.65;
+}
+.story-qa-q {
+  background: #f4f6fa;
+  color: #0b0f14;
+  border-left: 4px solid var(--warn);
+}
+/* Said from the step's caption, not written as a question by the atlas: quieter. */
+.story-qa.is-said .story-qa-q {
+  background: #dfe4ec;
+}
+.story-qa-a {
+  position: absolute;
+  inset: 0 auto auto 0;
+  min-width: 100%;
+  width: max-content;
+  background: #12301c;
+  color: #e9ffe9;
+  border: 1px solid var(--good, #4ed38f);
+  border-left-width: 4px;
+  transform: rotateY(180deg);
+}
+.story-qa.is-answered .story-qa-q {
+  transform: rotateY(-180deg);
+}
+.story-qa.is-answered .story-qa-a {
+  transform: rotateY(0deg);
+}
+
+/* What a part gave, kept on it once its card has gone. */
+.story-qa-pin,
+.story-loop,
+.story-way,
+.story-said {
+  translate: -50% 0;
+  width: max-content;
+  max-width: 240px;
+  padding: 1px 8px 2px;
+  border-radius: 999px;
+  font-size: var(--ui-text-xs);
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.story-qa-pin {
+  background: var(--good, #4ed38f);
+  color: #0b0f14;
+  font-weight: 600;
+}
+.story-qa-pin.is-on,
+.story-loop.is-on,
+.story-way.is-on,
+.story-said.is-on {
+  opacity: 1;
+}
+/* A loop's counter, under the part it starts at. */
+.story-loop {
+  background: var(--ui-panel);
+  color: var(--warn);
+  border: 1px solid var(--warn);
+}
+.story-loop.is-bump {
+  background: var(--warn);
+  color: var(--ui-accent-ink);
+}
+/* The condition of a branch not taken, at the end of its dashed road. A click takes it. */
+.story-way {
+  translate: -50% -100%;
+  background: var(--ui-panel);
+  color: var(--bad, #ff7a6b);
+  border: 1px dashed var(--bad, #ff7a6b);
+  cursor: pointer;
+}
+.story-way.is-on {
+  pointer-events: auto;
+}
+/* What the person says or does. */
+.story-said {
+  translate: -50% -100%;
+  max-width: 340px;
+  padding: 4px 12px 5px;
+  border-radius: calc(10px * var(--ui-round));
+  background: var(--ui-ink);
+  color: var(--ui-panel);
+  font-size: var(--ui-text-sm);
+  white-space: normal;
+}
+
+/* In the dock: one filling segment per scene, with its name under it. */
+.story-scenes-bar {
+  display: flex;
+  gap: 4px;
+  padding: 8px 12px 6px;
+}
+.story-scene {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ui-muted);
+  text-align: left;
+  cursor: pointer;
+}
+.story-scene-track {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--ui-border);
+  overflow: hidden;
+}
+.story-scene-fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--warn);
+}
+.story-scene-name {
+  font-size: var(--ui-text-xs);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.story-scene:hover .story-scene-name,
+.story-scene.is-current .story-scene-name {
+  color: var(--ui-ink);
+}
+.story-scene.is-current .story-scene-track {
+  outline: 1px solid var(--warn);
+  outline-offset: 1px;
+}
+/* The parts a scene passes through, by name, lighting as it reaches them. */
+.story-chain {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  font-size: var(--ui-text-sm);
+  color: var(--ui-muted);
+}
+.story-chain-part {
+  opacity: 0.55;
+  transition: opacity 0.2s ease, color 0.2s ease;
+}
+.story-chain-part.is-on {
+  opacity: 1;
+  color: var(--ui-ink);
+}
+.story-chain-part.is-now {
+  color: var(--warn);
+  font-weight: 600;
+}
+.story-chain-sep {
+  opacity: 0.4;
+}
+/* Everything the scene folds away, on request. */
+.story-steps summary {
+  cursor: pointer;
+  color: var(--ui-muted);
+  font-size: var(--ui-text-sm);
+}
+.story-steps-list {
+  margin: 4px 0 0;
+  padding-left: 22px;
+  max-height: 180px;
+  overflow: auto;
+  font-size: var(--ui-text-sm);
+}
+.story-steps-list li.is-heading {
+  list-style: none;
+  margin: 4px 0 1px -22px;
+  font-weight: 600;
+}
+.story-steps-list li.is-person {
+  font-style: italic;
+}
+.story-steps-list li.is-now {
+  color: var(--warn);
+}
+/* The scene has ended and waits: Next asks for the click. */
+.stories .step.is-waiting {
+  color: var(--warn);
+  border-color: var(--warn);
+}
+.stories.is-scenic .stories-body {
+  flex: 0 0 auto;
+  overflow: visible;
+}

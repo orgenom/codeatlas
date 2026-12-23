@@ -1,7 +1,7 @@
 // Shape proposals: candidate builders for core shapes, kept apart from the
 // runtime. They register here, never in `shapes`, so nothing the viewer draws
 // for an atlas can pick one up by accident. Only the gallery's proposals view
-// imports this folder. See docs/STEP4-SPIKE.md and `proposals/` at the repo root.
+// imports this folder. See docs/notes/shape-generation.md and `proposals/` at the repo root.
 import { Registry } from "../registry";
 import type { NodeShape } from "../shapes/types";
 import type { ParamDef } from "../vocab/vocab";

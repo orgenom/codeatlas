@@ -177,9 +177,34 @@ When the atlas draws its users (entities of kind `actor`, which the skill gather
 
 An atlas that draws no people gets a walker wherever a flow begins, in place of a start marker. It is the same cut-out as an actor, standing on a disc cut into one segment per flow that begins there; the one playing now lights up. Click the walker to choose one of the stories and flows that begin there (stories first, marked ◆). Click a segment to play its flow. A walker takes the colour of the first story's actor that begins there, or the start green when no story does. While a story is open, the walkers it uses stay bright and the others fade.
 
-The dock lists stories by the person who lives through them: a row per person with their stories as cards (each says how many chapters it has and about how long it plays), then **Runs by itself** for flows no person sets off, then the guides, then every single flow, folded, by the codebase it starts in. An atlas that draws no people groups its stories by the words of their actor. Searching opens the folded flows.
+The dock lists stories by the person who lives through them: a row per person with their stories as cards (each says how many scenes it has and about how long it plays), then **Runs by itself** for flows no person sets off, then the guides, then every single flow, folded, by the codebase it starts in. An atlas that draws no people groups its stories by the words of their actor. Searching opens the folded flows.
 
-A story opens on its whole route. Every place it goes is framed to fill the part of the map the dock leaves free, the route draws itself in chapter by chapter in each chapter's colour (about five seconds), and a numbered pin stands where each chapter starts, raised on a short stem so it does not cover the names (click one to ride that chapter). The caption says what the story is, how many chapters it has and about how long it plays, with **▶ Start**. The side panel closes while a story is open, so the map has the width, and comes back as it was when the story closes.
+### Scenes
+
+A story is told as a handful of **scenes**: one per top-level beat of the story (a flow, a loop, a fork, or things that happen side by side), with the moments before a beat folded into its scene. The same goes for a single flow opened from the dock, which is one scene. Each scene is a short animation over the map, and its movement carries the shape of what happens, so nothing is lost by not stopping at every step:
+
+| In a scene | Means |
+|---|---|
+| A white card at a part, then it flips to green | What the part is asked for ("frontend asks: the product list?") and what it gives back ("product-catalog answers: ✓ every product"): a step's `asks` and `gives`. The question shows from the moment the request sets off. |
+| A green chip left on a part | What it gave, kept there once its card has gone, so a finished scene reads as a still picture. |
+| A bright dot along a thick line | The request, going from one part of the code to another. A dot coming back along a thin line is a call returning. |
+| A thin, fast line | A step that neither asks nor gives: it only passes the work along. |
+| A quick ring in place | Hops between places inside one part of the code. |
+| A ring closing over a part, a dashed ring opening from one | A write landing in a store, and a read. A dashed line is a hand-off through a queue. |
+| "↻ 2 of 3 · per product" under a part, and faint fast lines | A loop: its first pass plays in full, each later pass is a fast echo. |
+| Two requests setting off half a second apart | Things that happen side by side, in the same scene. |
+| A dashed red road with a chip ("if the card is declined") | The branch not taken. Click the chip, or the branch in the dock, to play the scene that way. |
+| A light card with the person's words | A moment: what the person says or does. |
+
+The camera takes one still shot of everywhere the scene goes and does not move again. The dock shows the scene's one sentence, the parts it passes through by name (each lights as the story reaches it), a bar with one filling segment per scene, and **All N steps**, which opens the full list and pauses. When a scene ends it waits: **Next scene** (Right) plays the next, Left plays this one again or the one before, Space pauses. The first Start opens the map to its deepest level, where the story's places are.
+
+**Step through** in the dock's title row walks the same story stop by stop instead, as described below, and **Scenes** there comes back; the choice is remembered. Guides are always walked stop by stop, and so is a flow started from the map, the bar or a link, since that is at a step that can be shared.
+
+Scenes are cut and timed by pure functions in `viewer/src/story/scenes.ts` (`cutScenes`, `compileScene`: a timeline of legs, marks and needs) and drawn by `viewer/src/story/stage.ts`. Two registries there take additions from a pack or a plugin: `MOVES` (how a relationship kind moves: `call`, `read`, `write`, `queue` or `go`) and `BEATS` (how a kind of beat is laid on the timeline). The timing is the `story-scenes` knobs (`SCENES`: a hop, the question and answer holds, how fast a loop echoes, how far apart side-by-side tracks start, and whether a scene waits for Next), and `MOTION.play` (`scenes` or `stops`) is the default way to tell a story.
+
+### Step through
+
+A story walked stop by stop opens on its whole route. Every place it goes is framed to fill the part of the map the dock leaves free, the route draws itself in chapter by chapter in each chapter's colour (about five seconds), and a numbered pin stands where each chapter starts, raised on a short stem so it does not cover the names (click one to ride that chapter). The caption says what the story is, how many chapters it has and about how long it plays, with **▶ Start**. The side panel closes while a story is open, so the map has the width, and comes back as it was when the story closes.
 
 A story is read a chapter at a time. A chapter is a flow, a moment, a decision, or a later pass of a loop: the first pass of a loop is shown in full and each pass after it is one chapter ("The same again, for each product"). Next (Right) rides the chapter: the marker goes from one key stop to the next, a key stop being a hop that moves to another part of the code, and the hops in between fold into the key they lead to ("(+3 inside checkout)"). Key stops in a row on one closed part are one stop, whose card says what comes next inside ("then cart, catalog, currency…"). Each key is held until the marker has landed. Back (Left) goes to where the chapter before ended. **Chapters** in the header (or Down) opens the chapter instead, so Next and Back step one key stop at a time; Up closes it again. A flow opened by itself is one chapter, so there Next and Back always go one step at a time.
 
@@ -214,6 +239,7 @@ An embed opened with `?embed=1&stories=page` leaves the Stories dock out and let
 | Page | `{target: "codeatlas", type: "open", story, chapter?, play?}` | Open a story, optionally at a chapter (from 0), optionally playing. |
 | Page | `{target: "codeatlas", type: "play" \| "pause" \| "next" \| "back" \| "close"}` | What the dock's buttons do. |
 | Page | `{target: "codeatlas", type: "chapter", chapter}` | Ride one chapter; -1 goes back to the whole route. |
+| Page | `{target: "codeatlas", type: "tell", how}` | How stories are told: `"scenes"` (the default) or `"stops"`. The `story` message says which in `told`. Told as scenes, `chapters` are the scenes (`kind` is `flow`, `stops` is how many questions the scene asks), `caption` is the scene's sentence, `reason`, `fork` and `ask` are null, and playing stops at the end of each scene until `next`. |
 | Frame | `{source: "codeatlas", type: "view", levels, level, layouts, layout}` | Sent after the map opens or changes layout, for a page that draws the depth control and layout switch itself (`&corner=page`, or `EMBED.corner` `"page"` in a small frame). Each level is `{label, count}`, each layout `{name, label}`. |
 | Page | `{target: "codeatlas", type: "depth", level}` / `{..., type: "layout", layout}` | Open the map to a level (from 0), or switch to a layout named in `view`. |
 | Page | `{target: "codeatlas", type: "pace", pace}` | Set how long stages of a story last, in seconds at speed 1, from the next stop on: any of `title`, `trace`, `establish`, `travel`, `read`, `end`, `ask`, `overview`, `uncover`, and `why` (a share of the why card's reading time). The `stories` message carries `pace`, the lengths in use. |

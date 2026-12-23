@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from codeatlas import WHEEL_URL
 from codeatlas.cli import main
 from codeatlas.model.story import EditBeat
 from codeatlas.team import adr, assets, cochange, glossary, homes, teamfile, tours
@@ -386,3 +387,5 @@ def test_publish_prints_a_ci_template(capsys: pytest.CaptureFixture[str]) -> Non
     text = capsys.readouterr().out
     assert "codeatlas homes check" in text
     assert "actions/deploy-pages" in text
+    # `codeatlas` on PyPI is another project: the workflow installs our own release.
+    assert f'CODEATLAS: "{WHEEL_URL}"' in text and "@WHEEL_URL@" not in text
