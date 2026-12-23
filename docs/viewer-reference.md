@@ -2,7 +2,7 @@
 
 Generated from the viewer's live registries by `npm run docs` in `viewer/`. Do not edit by hand: `npm run docs:check` fails when it is stale.
 Every table is one registry, listed in registration order, and a plugin adds to each the same way the core does (see [Extending](extending.md#the-viewer)).
-What each part looks like on screen and why is in [the viewer guide](viewer.md).
+What each part stands for on the map is in [Layouts](layouts.md), and how the viewer is built in [Viewer internals](viewer-internals.md).
 
 ## Layout strategies
 

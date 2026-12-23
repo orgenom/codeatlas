@@ -9,7 +9,7 @@
 // Everything it needs is in this folder and is added through the same
 // registries a plugin uses: a layout strategy, a skin, shapes and a layer.
 // Every look is a knob in factory/knobs.ts: it draws with the `PICKED` set, and the knobs at `TODAY` draw the
-// factory as it was before round 16. docs/viewer.md has the mapping.
+// factory as it was before round 16. docs/layouts.md has the mapping.
 import { FACTORY_PALETTE, FACTORY_ROLE_PARTS, polishedMachine } from "./roles";
 import { withDesigns } from "../shapes/familyStyles";
 import { knobs } from "../knobs";
