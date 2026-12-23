@@ -20,7 +20,7 @@ on:
   workflow_dispatch:
     inputs:
       browser:
-        description: Also run the browser check (Linux, about 6 minutes)
+        description: Also run the browser check (Linux, about 10 minutes)
         type: boolean
         default: true
       windows:
