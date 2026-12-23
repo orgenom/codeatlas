@@ -559,6 +559,8 @@ export class SceneView {
   /** What bars and panels cover at the screen's edges, in pixels. The app reads them from the page. */
   covers: () => Covers = () => NO_COVERS;
   private cameraMove: { flight: Flight; started: number } | null = null;
+  /** The view `frameFacing` turned to, and the one before it. */
+  private facing: { back: { position: Vec3; target: Vec3 }; at: THREE.Vector3; move: SceneView["cameraMove"] } | null = null;
   /** Where the opening reveal's camera lands (flyIn), kept up to date while the map opens under it. */
   private flyInGoal: { position: Vec3; target: Vec3 } | null = null;
   /** The board top's height, or null until worked out again for a new frame (see floorHeight). */
@@ -2293,7 +2295,22 @@ export class SceneView {
       covers,
       margin: 0.03,
     });
+    const back = this.facing && this.stillFacing() ? this.facing.back : this.pose();
     this.moveCamera(v3(view.position), v3(view.target), true);
+    this.facing = { back, at: v3(view.position), move: this.cameraMove };
+  }
+
+  /** Leave what `frameFacing` turned to for where the camera was before, unless a hand has moved it since. */
+  turnBack(): void {
+    if (this.facing && this.stillFacing()) this.setPose(this.facing.back);
+    this.facing = null;
+  }
+
+  /** On the way to what `frameFacing` turned to, or resting there. */
+  private stillFacing(): boolean {
+    const { at, move } = this.facing!;
+    if (this.cameraMove) return this.cameraMove === move;
+    return this.camera.position.distanceTo(at) < 0.01 * at.distanceTo(this.controls.target);
   }
 
   /** Frame a few things together, keeping the viewing direction. Used to follow a flow. */

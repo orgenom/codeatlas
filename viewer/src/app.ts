@@ -594,6 +594,8 @@ export class App {
         else scene.frameBox(middle, size, flat ? 1.15 : 1.6);
       }
     }
+    // A part put back gives back the view it was opened from, unless something else is taking the camera somewhere.
+    if (changed?.has("xray") && !state.xray && !(["strategy", "isolate", "trace", "flow", "open"] as const).some((k) => changed.has(k))) scene.turnBack();
     if (changed?.has("flow") && state.flow && this.frame) {
       // Follow the flow: frame the step and where it came from, or the whole route on the trigger.
       const marker = this.frame.marker;
