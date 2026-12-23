@@ -18,6 +18,9 @@ import { mixHex } from "../style/themes";
 import { treeOf } from "../view/layoutInput";
 import { layers, type FrameExtra, type LayerContext } from "../view/layers";
 import { planOf } from "./floorplan";
+import { interiorOf } from "./footprint";
+import { lidPrints } from "./lids";
+import { scaleOf } from "../shapes/scaled";
 import { SILK, titleOf } from "./boards";
 import { chipFace, crystalFace, glassFace, memoryChips, memoryFace, type Face } from "./parts";
 import { coreFace, libraryFace, storageFace } from "./roles";
@@ -97,7 +100,10 @@ const INK = "#e6ecf5";
 const DIM = "#9fb0c8";
 
 function partPrints(id: string, name: string, center: Vec3, marking: Marking, params: Params, entity: EntityNode, world: World, fade: number): Print[] {
-  const face = marking.face(params);
+  // A part drawn larger or lower has a larger or lower face.
+  const [k, up] = scaleOf(params);
+  const own = marking.face(params);
+  const face = { x0: own.x0 * k, x1: own.x1 * k, z0: own.z0 * k, z1: own.z1 * k, y: own.y * up };
   const [w, d] = [face.x1 - face.x0, face.z1 - face.z0];
   if (w < 0.2 || d < MARK.least) return [];
   const ref = { type: "entity" as const, id };
@@ -124,7 +130,7 @@ function partPrints(id: string, name: string, center: Vec3, marking: Marking, pa
   }
   // A chip: the name across the middle, the detail under it when there is room for two lines.
   const two = detail != null && d >= MARK.least * 3.2;
-  const height = Math.min(MARK.name, two ? d * 0.36 : d * 0.6, w * 0.32);
+  const height = Math.min(MARK.name * k, two ? d * 0.36 : d * 0.6, w * 0.32);
   if (height < MARK.least) return [];
   const mid = center[2] + (face.z0 + face.z1) / 2;
   out.push({ kind: "print", key: `mark:${id}`, ref, at: [center[0] + face.x0, y, two ? mid - height * 0.42 : mid], text: name, height, width: w, color: INK, opacity: 0.95 * fade, names: "name" });
@@ -144,6 +150,13 @@ function compose(ctx: LayerContext): { extras: FrameExtra[] } {
     const name = nameOf?.(id) ?? entity.raw.name;
     const fade = box.glass ? 0.3 : 1;
     if (box.station) {
+      const lid = look.params.says
+        ? lidPrints({ id, name, world, center: box.center, size: box.size, params: look.params, fade, inside: interiorOf(world, id), nameOf: (other) => nameOf?.(other) ?? world.entities.get(other)?.raw.name ?? other, holds: (e) => holds(e, world) })
+        : null;
+      if (lid) {
+        extras.push(...lid);
+        continue;
+      }
       const marking = FACES[look.shape];
       if (marking) extras.push(...partPrints(id, name, box.center, marking, look.params, entity, world, fade));
       // A closed datastore names each table on its chip, when it has a chip per table.

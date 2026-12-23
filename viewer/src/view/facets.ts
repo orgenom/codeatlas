@@ -395,9 +395,9 @@ export function encode(world: World, choice: EncodingChoice): Encoding {
     for (const e of entities) {
       const params = { ...e.look.params };
       const c = colorOf(e);
-      // `lens` tells a part its colour is a lens's, so a dark moulded body shows more of it (circuit/kit.ts).
+      // `lens` tells a part its colour is a lens's, so a dark moulded body shows more of it (circuit/kit.ts); `sized` that its height is.
       if (c && "color" in params) (params.color = c), (params.lens = 1);
-      if (heightOf && typeof params.height === "number") params.height = heightOf(e);
+      if (heightOf && typeof params.height === "number") (params.height = heightOf(e)), (params.sized = 1);
       if (baseOf && typeof params.width === "number" && typeof params.depth === "number") {
         params.width = params.depth = baseOf(e);
       }
