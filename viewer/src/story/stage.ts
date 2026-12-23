@@ -248,11 +248,11 @@ export function mountStage(root: HTMLElement, api: Api, hooks: StageHooks): Stag
 
   // -- movement over the map -------------------------------------------------------------
 
-  let colours = { main: "#ffb84d", good: "#4ed38f", road: "#ff7a6b", ink: "#ffffff", edge: "#0b0f14" };
+  let colours = { main: "#ffb84d", good: "#4ed38f", road: "#ff7a6b", ink: "#ffffff", edge: "#0b0f14", trip: "#ffe7a3" };
   function readColours(): void {
     const style = getComputedStyle(layer);
     const read = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback;
-    colours = { main: read("--warn", "#ffb84d"), good: read("--good", "#4ed38f"), road: read("--bad", "#ff7a6b"), ink: read("--ui-ink", "#ffffff"), edge: "#0b0f14" };
+    colours = { main: read("--warn", "#ffb84d"), good: read("--good", "#4ed38f"), road: read("--bad", "#ff7a6b"), ink: read("--ui-ink", "#ffffff"), edge: "#0b0f14", trip: "#ffe7a3" };
   }
 
   /**
@@ -370,10 +370,12 @@ export function mountStage(root: HTMLElement, api: Api, hooks: StageHooks): Stag
     const track = trackOf(leg, a, b);
     if (leg.road) return stroke(track, 0, u, 1.6, colours.road, 0.6, [5, 6]);
     if (leg.ghost) return stroke(track, 0, done ? 1 : u, done ? 1 : 1.3, colours.main, done ? 0.12 : 0.45, dash);
-    const width = leg.thin ? 1.5 : 3;
-    // A dark edge under it: the map's own wires are close to it in colour.
-    if (!leg.thin) stroke(track, 0, done ? 1 : u, width + 3, colours.edge, done ? 0.45 : 0.7, null);
-    stroke(track, 0, done ? 1 : u, width, colours.main, done ? (leg.back || leg.thin ? 0.28 : 0.6) : 0.95, dash);
+    // Home again along the wire it went out on, whose line is still there.
+    if (leg.back && done) return;
+    const width = leg.thin ? 1.8 : 3.5;
+    // A dark edge under a light line: the wires it runs along are as wide as it is, and calls are close to it in colour.
+    stroke(track, 0, done ? 1 : u, width + (leg.thin ? 2.5 : 5), colours.edge, done && leg.thin ? 0.4 : 0.8, null);
+    stroke(track, 0, done ? 1 : u, width, colours.trip, done ? (leg.thin ? 0.45 : 0.9) : 1, dash);
   }
 
   function paintHead(leg: Leg): void {
