@@ -72,13 +72,15 @@ export function mountControl(root: HTMLElement, api: Api): () => void {
     const series = recent();
     const rate = live.simulated && live.sim ? (live.sim.now?.load ?? live.sim.load) : (series[series.length - 1] ?? 0);
     const failing = live.sources.filter((s) => s.status === "error").length;
-    const word = live.simulated && live.status === "live" ? "Simulated" : (STATUS[live.status] ?? live.status);
+    // Green says data is arriving. Connected to a server that has received nothing is not that.
+    const waiting = waitingFor(live.status, live.latest?.mode, live.sources);
+    const word = waiting ? "No live data yet" : live.simulated && live.status === "live" ? "Simulated" : (STATUS[live.status] ?? live.status);
     return h(
       "button",
-      { class: `live-pill is-${live.status}`, "aria-expanded": "false", title: "Live data: where it comes from, the window, pause and back. Click to open.", onclick: () => ((open = true), render()) },
+      { class: `live-pill is-${waiting ? "waiting" : live.status}`, "aria-expanded": "false", title: waiting ? `Nothing has arrived. Click to see what each source is waiting on.\n${waiting.detail}` : "Live data: where it comes from, the window, pause and back. Click to open.", onclick: () => ((open = true), render()) },
       h("i"),
-      `${word}${live.status === "live" ? ` · ${fmtRate(rate)}` : ""}`,
-      sparkline(series),
+      `${word}${live.status === "live" && !waiting ? ` · ${fmtRate(rate)}` : ""}`,
+      !waiting && sparkline(series),
       failing > 0 && h("span", { class: "badge bad" }, `${failing} failing`),
       h("span", { "aria-hidden": "true" }, "▾"),
     );
@@ -105,7 +107,7 @@ export function mountControl(root: HTMLElement, api: Api): () => void {
       h(
         "button",
         {
-          class: `live-dot is-${live.status}${on ? "" : " is-hidden"}`,
+          class: `live-dot is-${waiting ? "waiting" : live.status}${on ? "" : " is-hidden"}`,
           title: on ? "Hide live data on the map" : "Show live data on the map",
           "aria-pressed": String(on),
           onclick: () => {

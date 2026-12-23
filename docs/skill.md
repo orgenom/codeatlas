@@ -12,16 +12,15 @@ The agent judges. The tool measures, merges and decides when the atlas is finish
 
 Install the instructions where your agent looks for skills, then ask it to map a codebase.
 
-```powershell
+```
 # Claude Code: writes .claude/skills/codeatlas/ in the current folder
-uv run codeatlas skill install --profile claude --cli "uv run --project C:\path\to\CodeAtlas codeatlas"
+codeatlas skill install --profile claude
 
 # Any other agent: one Markdown file to point it at
-uv run codeatlas skill install --profile generic --target .codeatlas/skill
+codeatlas skill install --profile generic --target .codeatlas/skill
 ```
 
-`--cli` is how the agent should call this tool. Leave it off when `codeatlas` is on the PATH.
-`codeatlas skill list` shows the profiles.
+`codeatlas skill list` shows the profiles. When `codeatlas` is not on the PATH, `--cli "uv run --project C:\path\to\CodeAtlas codeatlas"` tells the agent how to call it.
 
 Then, in the agent: "Map this repository with CodeAtlas", or for several: "Map D:\a as `a` and D:\b as `b` into one atlas".
 
@@ -59,32 +58,9 @@ A **fragment** is a JSON object holding any sections of an atlas. Fragments are 
 - When a thing appears twice, lists are joined without duplicates, objects are merged, and a plain value must be the same in both. A different value is a clash, reported with both file names. Nothing is silently overwritten.
 - A flow's steps are ordered, so they are never joined.
 
-This is why the notes phase can add to an entity the skeleton phase made, why codebases can be mapped in parallel, and why one codebase can be redone by deleting its fragments.
+So the notes phase can add to an entity the skeleton phase made, codebases can be mapped in parallel, and one codebase can be redone by deleting its fragments.
 
-## Commands
-
-| Command | Does |
-|---|---|
-| `codeatlas init WORK --title T --root ID=PATH ...` | Creates the work folder, surveys each source and writes the sources fragment with revision, home and link template read from `.git`. `--previous FILE` names an earlier atlas whose ids should be kept. `--from FILE` runs an earlier atlas again: it keeps its ids, carries each source's name, ignores, includes, depth and commands into the sources fragment, surveys with those ignores. Old ids stay as they are; `--prefix-ids` also writes `renames.json` with a source-prefixed id for each old id that lacks one. `--ids canonical\|written` sets how `assemble` treats ids (default `canonical`). |
-| `codeatlas survey [WORK] [--source ID] [--root ID=PATH]` | The measured facts: files, lines, languages, build units, dependencies, what runs in containers, guidance files and entry point candidates. Long lists are summarised in text; `--section NAME`, `--under FOLDER`, `--kind KIND` and `--full` print the rest. `--format json` for tools, always complete. |
-| `codeatlas guide [NAME]` | The field guide of an ecosystem pack, or the list of packs that have one. |
-| `codeatlas refs WORK [--source ID]` | Imports and loads between files, lifted onto the fragment's entities as `depends_on` candidates (and `notifies` for signals) with a weight and a basis. `--include-linked` also prints those the fragments already have. |
-| `codeatlas edges WORK-OR-ATLAS --expect FILE` | Compares the links with a map the repository keeps itself (a test listing service edges, an architecture diagram), written out as `from -> to` lines: pairs the atlas has no link for, links the map does not have, names no entity answers to. Exit 1 when a pair is missing. |
-| `codeatlas cite PATH "PHRASE" --source ID --work WORK` | The lines a phrase is on, so a citation is found and not counted by hand. |
-| `codeatlas cite-migrate WORK --from FILE [--write]` | Moves every line citation in the fragments to where its text is now: the old text is the citation's `x-quote`, or the cited lines at the old atlas's revision (read with `git show`). Lists what moved, and what it could not find. |
-| `codeatlas outline WORK-or-FILE` | Every id as a tree, with links and flows, in a few lines. |
-| `codeatlas assemble WORK -o FILE` | Merges the fragments, adds line counts from the survey, the default stylesheet and the generator details. `--source ID` builds one codebase alone; `--keep-ids` preserves path-matched ids from an earlier atlas. `--ids canonical` (the default `init --ids` sets) renames every id to one made from its path and sorts the output, so the same fragments always give the same bytes (`SOURCE_DATE_EPOCH` fixes the build time); `--ids written` keeps the ids the fragments wrote. |
-| `codeatlas scaffold WORK [--source ID] [--force]` | Writes `fragments/05-<source>.scaffold.json` and `WORK/scaffold.json` from the survey: parts with path-made ids, kinds from the product table, links compose, addresses, config hosts, imports and code generation prove, 3 to 7 working regions grouped by links plus edge regions, landmarks and flow starts. The same survey always gives the same bytes. |
-| `codeatlas repeat ATLAS ATLAS [...]` | How alike atlases of the same code are. Parts are matched by the files they claim, then their folder, then likeness, never by id; then it scores ids, kinds, roles, nesting, regions (adjusted Rand index), links, link kinds, flow starts and landmarks. |
-| `codeatlas propose WORK` | Runs deterministic Tier-0 proposers over surveys, fragments and source files to write `<work>/proposed.json`. |
-| `codeatlas enrich TARGET [--write]` | Deterministically fills missing `role:*` tags and `attrs` (`trigger`, `engine`, `family`, `protocol`) with `x-prov` provenance. |
-| `codeatlas check FILE --work WORK` | Validation, source checks, coverage and the gates in one run. Exit code 0 only when every gate passes. `--format json` for tools. |
-| `codeatlas health FILE` | Loops, links against the layers and broken constraints, in full. |
-| `codeatlas history FILE --work WORK` | Git hotspots and change coupling into `<name>.overlay.json`. Sources not in git are skipped. |
-| `codeatlas score FILE` | Scores structural and semantic richness (roles, triggers, stores, interfaces, flows, stories, regions) without an expectations file. |
-| `codeatlas eval FILE --expect TOML [--work WORK]` | Scores an atlas against an expectations file: recall and precision per category. See [skill-eval.md](skill-eval.md). |
-| `codeatlas view FILE --work WORK` | Opens the viewer, taking local folders from the work folder. |
-| `codeatlas skill install`, `codeatlas skill list` | Renders a profile. |
+The commands the agent runs are listed in [Commands](commands.md#make-a-map).
 
 ## What the survey finds
 
@@ -100,15 +76,11 @@ Many matches of one kind in one file are one candidate with a count, so a file o
 
 ### On a large codebase
 
-The text survey is read by the agent, so it has a budget. A list longer than three times `--limit` (15 by default) is summarised: counts by kind, a folder table for main code (big folders opened first), the rows in tests, examples and tooling counted by the folder that makes them so, a sample of rows that takes every kind once before any kind twice and main code first, and the exact command that prints the rest. Which folders count as tests, examples or tooling is a guess from names (`test`, `e2e`, `integration`, `sample`, `examples`, `scripts`, `.github`, `*.spec.ts`, `*_test.go` ...) and only orders and labels rows: nothing is dropped.
+The agent reads the survey, so a long list is summarised: counts by kind, a folder table, a sample that takes every kind once, and the exact command that prints the rest. Nothing is dropped. nestjs/nest (2,825 files) comes to 25 KB of text.
 
-| Repository | Files | Before | After |
-|---|---|---|---|
-| nestjs/nest (`bfebc75`) | 2,825 | 204 KB | 25 KB |
-| fastapi/full-stack-fastapi-template (`a79cf1c`) | 250 | 22 KB | 20 KB |
-| gin-gonic/gin (`eb4d4b5`) | 130 | 8.4 KB | 8.2 KB |
+Look closer with `--section entry_points --under packages/core`, or `--section units --kind node-package --full`. `--format json` is never summarised.
 
-Drill down with `--section entry_points --under packages/core`, `--section units --kind node-package --full`, and so on. The sections are named as in the JSON. Each is registered in `src/codeatlas/explore/surveytext.py` with the `@section` decorator, and shares one summariser, so a new section summarises the same way. `--format json` is never summarised; `--section`, `--under` and `--kind` cut it down when given.
+When reading every file would cost too much, use [lazy exploration](lazy.md).
 
 ## Finished means the gates pass
 
@@ -157,28 +129,6 @@ The agent states facts and chooses no shapes. `assemble` puts these rules first,
 
 `--no-default-styles` leaves them out.
 
-## What the first trial taught
-
-The skill was first run on four private repositories (a .NET desktop app, a FastAPI service, a Discord bot and an Astro site): one sub-agent per repository for phases 2 to 6, then one for the join. Every sub-agent was asked what in the instructions was unclear, and the instructions were changed from their answers.
-
-| Found | Changed |
-|---|---|
-| Four well-mapped codebases with no links between them passed every gate. | The `joined` gate. Sub-agents now link to the other codebase's repository entity, and the join repoints those links. |
-| Sub-agents sharing one scratch folder overwrote each other's helper scripts. | Helper files go in `<work>/tmp/<source id>/`. |
-| Nobody knew who completes the repository entity. | The sub-agent that maps it does. |
-| Group, flow and link ids could collide between codebases. | Every id starts with its source id. |
-| Unclear what to cite for things with no files: an interface, a runtime store, a built artifact. | Cite the lines that define them. |
-| `*.md` was ignored for coverage, so the survey listed nothing to read first. | Guidance files are found regardless of `ignore`, and the instructions say ignored files can be cited. |
-| `calls` was used for in-process use, against its meaning. | `depends_on` inside a process, `calls` across a boundary, and a flow may travel along any kind. |
-| Merging duplicate entities by writing a second definition clashes. | The join edits the fragments, with the steps spelled out. |
-| "Do not read ahead" made sub-agents redo work. | Phase 2 now says what phases 3 and 4 will need. |
-
-Still open after the trial:
-
-- Nothing checks that each boundary between codebases is crossed by a flow, or that no duplicate outside service is left. These are instructions only.
-- `via` is checked against the step it is on, not against the step before it.
-- A flow cannot fork, so an event that fans out is written as steps in turn or as several flows.
-
 ## Add a host, an ecosystem pack or a gate
 
 See [Extending](extending.md#the-exploration-skill). Each is one folder or one file.
@@ -189,4 +139,5 @@ See [Extending](extending.md#the-exploration-skill). Each is one folder or one f
 - References are found by pattern too. Each carries its basis: `path` when the text names a file, `name` when a declared name was matched, which can be wrong when two things share a name.
 - Running again keeps ids if the agent is given the previous atlas, but it explores everything again. Updating only what changed is not built.
 - The CLI never calls a model. The skill runs inside an agent host, so CodeAtlas needs no API key.
+- Nothing checks that every boundary between codebases is crossed by a flow, or that one outside service is not drawn twice. The instructions ask for both.
 - At `module` and `symbol` depth each codebase becomes a child atlas with its own work folder. This path is described in the instructions and has had less trial than the default depth.

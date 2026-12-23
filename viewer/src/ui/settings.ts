@@ -1,7 +1,7 @@
 // Settings: each is one control in the settings panel, bound to a view state
-// key. A registry entry, so a plugin's layout or theme shows up without any
+// key. A registry entry, so a plugin's theme or camera shows up without any
 // change here, and a plugin can add a setting of its own.
-import { strategies } from "../layout/types";
+// The layout changes the picture more than any of these, so it is in the bar instead (ui/layoutSwitch.ts).
 import { Registry } from "../registry";
 import { cameras } from "../scene/cameras";
 import { themes } from "../style/themes";
@@ -19,11 +19,6 @@ export interface Setting {
 
 export const settings = new Registry<Setting>("setting");
 
-settings.register("layout", {
-  label: "Layout",
-  key: "strategy",
-  options: () => strategies.entries().map(([value, s]) => ({ value, label: s.label, hint: s.description })),
-});
 settings.register("camera", {
   label: "Camera",
   key: "camera",

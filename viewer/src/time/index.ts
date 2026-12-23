@@ -25,6 +25,7 @@ import { layers } from "../view/layers";
 import { fmtAgo } from "../live/model";
 import { live } from "../live/store";
 import { clocks, stopIndex, type Clock, type Span } from "./clock";
+import { ticks } from "./ticks";
 import "./time.css";
 
 const PLAY_MS = 900;
@@ -146,7 +147,8 @@ export function mountTime(root: HTMLElement, api: Api): () => void {
   const barsBox = h("div", { class: "time-bars", "aria-hidden": "true" });
   const head = h("div", { class: "time-head", "aria-hidden": "true" });
   const tip = h("div", { class: "time-tip", "aria-hidden": "true" });
-  track.append(barsBox, head, tip);
+  const axis = h("div", { class: "time-axis", "aria-hidden": "true" });
+  track.append(barsBox, axis, head, tip);
   const label = h("strong", { class: "time-label" });
   const status = h("span", { class: "hint time-status" });
   const readout = h("div", { class: "time-readout" }, label, status);
@@ -239,7 +241,27 @@ export function mountTime(root: HTMLElement, api: Api): () => void {
     });
     barsBox.replaceChildren(...bars);
     track.classList.toggle("is-continuous", !span.stops);
+    nameDates();
   };
+
+  /** The dates under the bars, as many as fit the track. */
+  const nameDates = () => {
+    const width = track.clientWidth;
+    if (!clocks.has(clockName) || !width) return;
+    const c = clock();
+    axis.replaceChildren(
+      ...ticks(span, width, (t) => c.format(t, api)).map(({ x, text }) => {
+        const el = h("span", {}, text);
+        el.style.left = `${x * 100}%`;
+        // The outer two lean inward, so neither hangs over the buttons beside the track.
+        el.classList.toggle("at-start", x * width < 30);
+        el.classList.toggle("at-end", (1 - x) * width < 30);
+        return el;
+      }),
+    );
+  };
+  const sized = new ResizeObserver(nameDates);
+  sized.observe(track);
 
   /** Everything that moves with time, updated in place. */
   const paint = () => {
@@ -383,6 +405,7 @@ export function mountTime(root: HTMLElement, api: Api): () => void {
     stopPlay();
     if (frame) window.cancelAnimationFrame(frame);
     stopWatch?.();
+    sized.disconnect();
     stopStore();
     window.removeEventListener("keydown", keys);
     dropEscape();

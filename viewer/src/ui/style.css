@@ -210,6 +210,23 @@ input {
   font: inherit;
   color: inherit;
 }
+/* Every text box looks like one of ours unless its own class says more, so a new one never shows as the browser's grey field. */
+:where(input:is(:not([type]), [type="text"], [type="search"])) {
+  box-sizing: border-box;
+  padding: 5px 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: calc(7px * var(--ui-round));
+  background: color-mix(in srgb, var(--ui-bg) 70%, transparent);
+  color: var(--ui-ink);
+}
+:where(input:is(:not([type]), [type="text"], [type="search"]))::placeholder {
+  color: var(--ui-muted);
+  opacity: 1;
+}
+:where(input:is(:not([type]), [type="text"], [type="search"])):focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
+}
 button {
   cursor: pointer;
   border: 1px solid var(--ui-border);
@@ -1758,6 +1775,9 @@ kbd.menu-key {
 .has-outline .legend-dock {
   left: 304px;
 }
+.legend-dock .legend {
+  margin-left: 0;
+}
 .legend-dock-head {
   display: flex;
   align-items: center;
@@ -1845,6 +1865,7 @@ kbd.menu-key {
   font-size: var(--ui-text-xs);
   line-height: 1.35;
 }
+.view-card.is-on,
 .view-card:hover,
 .view-card:focus-visible {
   border-color: var(--ui-accent);
@@ -2042,9 +2063,10 @@ kbd.menu-key {
   color: var(--ui-muted);
 }
 .view-name {
-  width: 130px;
+  width: 150px;
+  height: 28px;
+  padding: 0 8px;
   font-size: var(--ui-text-xs);
-  padding: 2px 8px;
 }
 .tray h3 {
   margin: 0;

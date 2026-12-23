@@ -2,7 +2,7 @@
 
 Opt in: ``uv run pytest --realrepo -m realrepo`` (or ``CODEATLAS_REALREPO=1``). Each test
 clones its repository at depth 1 at the pinned commit and checks the facts that a pack
-got wrong before (see ``docs/packs-real-repos.md``). Clones are kept in
+got wrong before (see ``docs/notes/packs-real-repos.md``). Clones are kept in
 ``CODEATLAS_REALREPO_CACHE`` when it is set, so a second run needs no network; otherwise
 in a temporary folder. A clone that fails (offline, GitHub unreachable) skips its test.
 """
@@ -137,7 +137,7 @@ def check_nest(result: Survey) -> None:
     assert not [u for u in modules if u["path"].endswith("errors/test")]
 
 
-#: (repository, commit, check). Commits are the ones docs/packs-real-repos.md reports.
+#: (repository, commit, check). Commits are the ones docs/notes/packs-real-repos.md reports.
 REPOS: list[tuple[str, str, Callable[[Survey], None]]] = [
     ("charmbracelet/glow", "6ede681f674bf55802295860dd53cd43cdbfb50e", check_glow),
     ("sharkdp/hyperfine", "c5161524980522320c7d3425e714cc0965a869a5", check_hyperfine),

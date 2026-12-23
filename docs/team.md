@@ -1,6 +1,6 @@
 # Team knowledge: owners, homes, words, decisions, guides
 
-An atlas says what the code is and how it runs. A team also needs to know **who to ask**, **how to start**, **where a new thing goes**, **what the team's words mean**, **why it was built this way** and **how to do the common jobs**. CodeAtlas reads both from the repository rather than asking anyone to type them into the atlas, following the rules agreed in the team-roles design:
+An atlas says what the code is and how it runs. A team also needs to know **who to ask**, **how to start**, **where a new thing goes**, **what the team's words mean**, **why it was built this way** and **how to do the common jobs**. CodeAtlas reads both from the repository rather than asking anyone to type them into the atlas. The rules:
 
 - The repository stays the source of truth. CODEOWNERS is read as it is.
 - What people write survives every re-run. Their file is never written by a tool.
