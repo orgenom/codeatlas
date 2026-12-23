@@ -63,6 +63,9 @@ jobs:
 
       - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6.8.0
 
+      - name: Check that the maps in it cite today's lines
+        run: uv run --quiet python scripts/refresh_maps.py --check --lines
+
       - name: Build the wheel and the sdist
         run: uv build
 

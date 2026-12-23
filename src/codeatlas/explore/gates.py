@@ -96,6 +96,17 @@ def valid(ctx: GateContext) -> GateResult:
     return GateResult("valid", not errors, summary, _cut(todo, ctx.thresholds.todo_limit))
 
 
+@gate("description")
+def description(ctx: GateContext) -> GateResult:
+    """The atlas says in a sentence or two what the whole thing is."""
+    if ctx.atlas is None:
+        return GateResult("description", False, "Not checked: the atlas is not valid yet.")
+    if (ctx.atlas.meta.description or "").strip():
+        return GateResult("description", True, "The map says what the system is.")
+    todo = ['Write {"meta": {"description": "..."}} in 05-system.json: what it is and who for.']
+    return GateResult("description", False, "Nothing says what the system is.", todo)
+
+
 def _moved_quotes(ctx: GateContext) -> list[str]:
     """Citations made by quote whose lines no longer start with that quote."""
     from .cite import quote_still_there

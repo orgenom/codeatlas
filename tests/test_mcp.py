@@ -57,6 +57,7 @@ def test_an_overview_names_the_main_parts_with_their_paths() -> None:
     text = call(OTEL, "atlas_overview")
     assert "checkout: Places an order" in text and "[src/checkout]" in text
     assert "An order is placed" in text
+    assert "The Astronomy Shop: a small web shop" in text, "what the system is comes from the map"
     assert len(text) < 12_000
 
 
