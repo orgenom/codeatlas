@@ -39,6 +39,7 @@
 //            base, and the light on the can beats at the dispatch rate.
 //   led      an entry point: an LED on two legs that flashes once per run.
 import * as THREE from "three";
+import { lidInside } from "./lids";
 import { at, group, halo } from "../shapes/kit";
 import { stacks, tank } from "../shapes/core/drum";
 import { figure } from "../shapes/core/figure";
@@ -823,7 +824,8 @@ export function glassFace(p: Params): Face {
 /**
  * A closed area on a small board: a smoked glass lid over a low model of what is inside (`mini`), each
  * part where it stands when the area is open and in its own colour. So a closed area shows what it
- * holds, how much, and of what kind, and opening it lifts the lid off the same arrangement.
+ * holds, how much, and of what kind, and opening it lifts the lid off the same arrangement. With `says`
+ * the model is the fuller one of circuit/lids.ts.
  */
 export const glasslid: NodeShape = {
   category: "node",
@@ -838,9 +840,11 @@ export const glasslid: NodeShape = {
       // The tray the model stands on: dark, so the colours of the parts carry.
       at(mesh(new THREE.BoxGeometry(w, tray, d), plain(p, ctx, mixHex(color, "#05080c", 0.82))), 0, floor + STANDOFF + tray / 2, 0),
     );
-    const items = unpackMini(str(p, "mini", ""));
     const room = h - STANDOFF - tray - 0.05;
     const base = floor + STANDOFF + tray;
+    const says = str(p, "says", "") !== "";
+    if (says) for (const piece of lidInside(p, ctx, base, room)) out.add(piece);
+    const items = says ? [] : unpackMini(str(p, "mini", ""));
     const byColor = new Map<string, Box[]>();
     const lines: Box[] = [];
     // `quiet` (FIRST.minis): the model in one tone of the lid's colour, so from afar it reads as what the area holds, not as parts.

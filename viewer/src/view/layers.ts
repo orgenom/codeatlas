@@ -107,6 +107,8 @@ export type FrameExtra =
       names?: "name" | "title";
       /** The tallest a title may grow, in scene units: the room its region keeps clear for it. */
       room?: number;
+      /** The name this is one line of: its lines are shown together or not at all. */
+      lineOf?: string;
     }
   /** A small person standing on `feet`: someone who uses the system, not code. */
   | {

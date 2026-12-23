@@ -10,12 +10,14 @@ dependencies = ["pydantic>=2.7"]
 [project.optional-dependencies]
 # Protobuf OTLP for `codeatlas view --live`. JSON OTLP needs nothing extra.
 live-otlp = ["opentelemetry-proto>=1.20"]
+# `codeatlas mcp`, which lets coding agents ask the atlas.
+mcp = ["mcp>=2,<3"]
 
 [project.scripts]
 codeatlas = "codeatlas.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.6", "pyright>=1.1.380"]
+dev = ["pytest>=8", "ruff>=0.6", "pyright>=1.1.380", "mcp>=2,<3"]
 
 [build-system]
 requires = ["hatchling"]

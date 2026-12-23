@@ -18,6 +18,8 @@
 import type { World } from "../atlas/world";
 import { knobs } from "../knobs";
 import type { Look } from "../style/looks";
+import { BOARD } from "./board";
+import { isSpecial } from "./standout";
 
 export type Family = "logic" | "store" | "entry" | "outside" | "person" | "shared";
 
@@ -109,6 +111,8 @@ export function farLook(world: World, id: string, look: Look, skin: string | und
   if (!bases || HOLDERS.has(look.shape)) return null;
   const entity = world.entities.get(id);
   if (!entity) return null;
+  // A special part drawn bigger than the rest is there to be known at a glance: it keeps its own shape from afar.
+  if (BOARD.special > 1 && isSpecial(look.shape)) return null;
   const base = bases[familyOf(entity.raw.kind, entity.raw.tags ?? [], look.shape)];
   const style = styleFor(base);
   if (base === look.shape) {
@@ -130,7 +134,7 @@ export function styleFor(base: string, knobs: FamilyKnobs = FAMILY): string {
 /** The variant's own facts stay with the variant: the stand-in keeps only how it is coloured and finished. */
 function farParams(params: Look["params"]): Look["params"] {
   const out: Look["params"] = {};
-  for (const key of ["color", "opacity", "emphasis", "surface", "mount", "width", "depth", "height", "floors", "fill", "polish", "lens"]) {
+  for (const key of ["color", "opacity", "emphasis", "surface", "mount", "width", "depth", "height", "floors", "fill", "polish", "lens", "grow", "tall"]) {
     if (params[key] !== undefined) out[key] = params[key]!;
   }
   out.label = "never";

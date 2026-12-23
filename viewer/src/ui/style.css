@@ -1831,6 +1831,18 @@ kbd.menu-key {
   gap: 6px;
   font-size: var(--ui-text-sm);
 }
+.key-row.is-link {
+  grid-template-columns: 26px auto 1fr;
+}
+.key-links {
+  margin-top: 8px;
+}
+.key-wire {
+  align-self: center;
+}
+.key-note {
+  margin: 6px 0 0;
+}
 /* A glyph in the text colour, not a swatch: the key says what a shape is, the legend says what colour means. */
 .key-glyph {
   text-align: center;

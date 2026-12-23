@@ -12,6 +12,7 @@ import { CHASSIS } from "../src/circuit/chassis";
 import { SMALL, SMALL_DEFAULT } from "../src/circuit/small";
 import { lensesOf, unanswered } from "../src/team/lens";
 import type { Api } from "../src/ui/api";
+import { BOARD, PICKED as BOARD_PICKED, TODAY as BOARD_TODAY } from "../src/view/board";
 import { compose } from "../src/view/compose";
 import { frameSignature } from "../src/view/signature";
 import { initialState } from "../src/view/state";
@@ -66,10 +67,12 @@ function changes(doc: Atlas, strategy: string, set: () => void): boolean {
 afterEach(() => {
   Object.assign(SMALL, SMALL_DEFAULT);
   CHASSIS.side = CHASSIS_SIDE;
+  Object.assign(BOARD, BOARD_PICKED);
 });
 
 describe("settings that only some maps reach", () => {
   it("chassis.side moves boards on a map of several repositories", () => {
+    Object.assign(BOARD, BOARD_TODAY); // The placers of circuit/small.ts and circuit/chassis.ts, which columns stand in for.
     const doc = system();
     expect(changes(doc, "circuit", () => (CHASSIS.side = 0))).toBe(true);
     // One repository has no chassis: nothing to move.
@@ -81,6 +84,7 @@ describe("settings that only some maps reach", () => {
   });
 
   it("blockAtRoots reaches a repository that assemble calls a tangle", () => {
+    BOARD.place = "flow";
     expect(changes(otel(true), "circuit", () => (SMALL.blockAtRoots = !SMALL_DEFAULT.blockAtRoots))).toBe(true);
     // Without the archetype there is nothing for it to allow.
     expect(changes(otel(false), "circuit", () => (SMALL.blockAtRoots = !SMALL_DEFAULT.blockAtRoots))).toBe(false);

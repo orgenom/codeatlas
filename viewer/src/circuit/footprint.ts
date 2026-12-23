@@ -20,7 +20,9 @@
 // each thing stands exactly where it stands when everything is open: opening
 // reveals, and nothing moves.
 import type { World } from "../atlas/world";
-import { runLayout } from "../layout/engine";
+import { PLATE, runLayout } from "../layout/engine";
+import { layoutColumns } from "../layout/columns";
+import { BOARD, boardKey } from "../view/board";
 import { type Dress, type Footprints, heldPlans, measureOpen, themeId } from "../layout/held";
 import { row } from "../layout/arrangements";
 import { setChosenAspect, type LayoutInput, type Placement } from "../layout/types";
@@ -37,7 +39,25 @@ const BANDS = pcbOf("bands");
 const STRIP = pcbOf("strip");
 const GRID = pcbOf("grid");
 
-/** The small-map layout: boards and zones by the board arrangement, archetypes honoured from assemble. */
+/**
+ * A small map on the circuit: in columns (layout/columns.ts), or, with `BOARD.place` at `flow` or parts that have
+ * outgrown the columns, as `layoutSmall` places it. `aspect` is given while the map is measured.
+ */
+export function layoutBoard(input: LayoutInput, aspect?: number): Placement {
+  if (BOARD.place === "columns") {
+    const placed = layoutColumns(input, {
+      gap: SMALL.gap,
+      aspect: aspect ?? input.aspect ?? SMALL.aspect,
+      key: `${JSON.stringify(SMALL)}|${JSON.stringify(VARIETY)}`,
+      plate: PLATE,
+      measuring: aspect != null,
+    });
+    if (placed) return placed;
+  }
+  return layoutSmall(input, SMALL.gap, aspect);
+}
+
+/** Boards and zones by the board arrangement, archetypes honoured from assemble. The factory's flow plan uses it too. */
 export function layoutSmall(input: LayoutInput, gap = SMALL.gap, aspect?: number): Placement {
   const withAspect = aspect != null ? { ...input, aspect } : input;
   return runLayout(withAspect, {
@@ -83,12 +103,12 @@ export function footprints(world: World, dress: Dress): Footprints | null {
   }
   // Every knob that changes a part's size or a board's placing is in the key, so a tuner page's change is measured
   // again; so is the theme, whose colours the miniatures under a closed lid are painted in.
-  const key = `${world.entities.size}|${railRule()}|${themeId(world.theme)}|${JSON.stringify(SMALL)}|${JSON.stringify(VARIETY)}|${JSON.stringify(CHASSIS)}`;
+  const key = `${world.entities.size}|${railRule()}|${themeId(world.theme)}|${JSON.stringify(SMALL)}|${JSON.stringify(VARIETY)}|${JSON.stringify(CHASSIS)}|${boardKey()}`;
   const cachedAspect = aspectCache.get(world);
   if (cachedAspect && cachedAspect.key === key) setChosenAspect(world, cachedAspect.aspect);
   return held.footprints(world, key, () => {
     if (planOf(treeOf(world))) return null;
-    const { plan, aspect: best } = guardBand(world, (aspect) => measureOpen(world, (inp) => layoutSmall(inp, SMALL.gap, aspect), dress));
+    const { plan, aspect: best } = guardBand(world, (aspect) => measureOpen(world, (inp) => layoutBoard(inp, aspect), dress));
     aspectCache.set(world, { key, aspect: best });
     setChosenAspect(world, best);
     return plan;

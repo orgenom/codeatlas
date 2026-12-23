@@ -3,11 +3,11 @@
 // The router hands over one path. Where it runs flat on a board it is drawn
 // as thin flat traces, one lane per relationship in the bundle (up to LANES),
 // side by side like a bus, with the router's sharp 45 degree bends (the
-// round 7 call; `BEND` rounds them instead). The lanes are plain copper, as on a real board;
-// the link's colour is in the pads at its ends, its arrow and the comets of
-// traffic that ride it. A health layer's `rail` colour still recolours the
-// copper, since that is the point of turning it on. A link nobody cited a source for is dashed copper
-// (`drawsInferred`), not a see-through ghost. Live traffic rides it as comets. Where it leaves a board, drops to the chassis and runs
+// round 7 call; `BEND` rounds them instead). The lanes wear the colour and the line pattern
+// of what the link does (circuit/wire.ts; `BOARD.wires`), or are plain copper, as on a real board, with
+// the link's colour in the pads at its ends, its arrow and the comets of traffic that ride it. A health layer's `rail` colour still recolours the
+// copper, since that is the point of turning it on. A link nobody cited a source for is drawn
+// faint in its kind's pattern, or in dashed copper (`drawsInferred`), not as a see-through ghost. Live traffic rides it as comets. Where it leaves a board, drops to the chassis and runs
 // to another board, it is drawn as a ribbon cable (the round 6 review pick): one
 // round wire per relationship, the first one red as on a real ribbon, with a
 // plug at each board edge it crosses. Live traffic rides it as pulses (load
@@ -22,7 +22,9 @@ import { mixHex } from "../style/themes";
 import { keep } from "../shapes/connectorKit";
 import { flag, num, str, type ConnectorShape } from "../shapes/types";
 import { HERO, linkTreatment } from "../view/concepts";
+import { BOARD } from "../view/board";
 import { COPPER, GOLD } from "./kit";
+import { WirePen, wireLook } from "./wire";
 
 /** Most lanes drawn for one bundle. A bigger bundle is still this wide. */
 export const LANES = 5;
@@ -89,6 +91,8 @@ export function offsetPath(points: THREE.Vector3[], offset: number): THREE.Vecto
  * 45 degree bends, which the maintainer chose over rounded ones; raise it to round them.
  */
 const BEND = 0;
+/** How strong a wire nobody cited a source for is drawn, when wires say what they do. */
+const UNPROVEN = 0.4;
 /** Dash and gap along an inferred trace. */
 const DASH: [number, number] = [0.1, 0.07];
 
@@ -149,18 +153,21 @@ export const trace: ConnectorShape = {
     const health = str(p, "rail", "");
     const relKind = str(p, "relKind", "");
     const treatment = !health && HERO.linkKinds && relKind ? linkTreatment(relKind) : {};
-    const accent = health || treatment.accent || color;
-    const opacity = num(p, "opacity", 1);
+    const said = health ? null : wireLook(p, ctx.theme.dark);
+    const accent = health || said?.color || treatment.accent || color;
+    // In a pattern of its own a wire cannot be dashed as well, so one nobody cited a source for is faint.
+    const opacity = num(p, "opacity", 1) * (said && ctx.inferred ? UNPROVEN : 1);
     const lanes = lanesFor(ctx.bundle);
-    const width = TRACE.lane * num(p, "width", 1);
+    const width = TRACE.lane * num(p, "width", 1) * (said?.width ?? 1);
     const pitch = width * TRACE.pitch;
-    const dashed = Boolean(ctx.inferred) || Boolean(treatment.dashed);
+    const dashed = !said && (Boolean(ctx.inferred) || Boolean(treatment.dashed));
     const height = Math.max(0.016, width * 0.25); // A wide bus stands proud enough to be seen from across a big board.
     const wire = 0.022; // Each ribbon wire's radius.
     const ribbon = wire * 2.3; // Wire to wire.
 
-    const copper = ctx.finish(health ? "solid" : "metal", health || COPPER, opacity, health ? 0.45 : 0.1).fill;
-    const tinned = flag(p, "feedback") && ctx.directed && !health ? ctx.finish("solid", FEEDBACK.color, opacity, 0.1).fill : null;
+    const painted = health || said?.color;
+    const copper = ctx.finish(painted ? "solid" : "metal", painted || COPPER, opacity, painted ? 0.45 : 0.1).fill;
+    const tinned = flag(p, "feedback") && ctx.directed && !painted ? ctx.finish("solid", FEEDBACK.color, opacity, 0.1).fill : null;
     const own = ctx.finish("solid", accent, opacity, 0.6).fill; // The link's colour: pads and arrow.
     const jacket = ctx.finish("solid", mixHex(accent, "#000000", 0.3), opacity).fill;
     const object = new THREE.Group();
@@ -179,6 +186,7 @@ export const trace: ConnectorShape = {
     // The leg each lane lands on. It belongs to the link, so every leg on a part is a link and sits exactly where its copper ends.
     const pins = make(FLAT, plugs.material as THREE.Material, LANES * 2);
 
+    const pen = said && said.pattern !== "solid" ? new WirePen(said.pattern, copper, object) : null;
     let arrow: THREE.Mesh | null = null;
     if (ctx.directed) {
       const size = +Math.max(0.08, ((lanes - 1) * pitch + width) * 0.8).toFixed(3);
@@ -186,6 +194,7 @@ export const trace: ConnectorShape = {
         new THREE.ConeGeometry(size, size * 2.2, 3).rotateY(Math.PI).rotateX(Math.PI / 2).scale(1, 0.12, 1).translate(0, 0, -size * 1.1),
       );
       arrow = new THREE.Mesh(head, own);
+      arrow.scale.setScalar(BOARD.arrow);
       object.add(arrow);
     }
 
@@ -228,6 +237,7 @@ export const trace: ConnectorShape = {
       };
 
       let strip = 0;
+      pen?.start();
       const pieces: [THREE.Vector3, THREE.Vector3, number][] = [];
       let tube = 0;
       let pad = 0;
@@ -280,7 +290,9 @@ export const trace: ConnectorShape = {
             matrix.compose(middle.copy(moved[k]!).addScaledVector(direction, -(PIN.out + PIN.foot / 2)).setY(moved[k]!.y + height * 0.65), quaternion, stretch);
             pads.setMatrixAt(pad++, matrix);
           }
-          if (dashed) {
+          if (pen) {
+            pen.lane(moved, width, height);
+          } else if (dashed) {
             for (const [a, b] of dashesOf(moved)) pieces.push([a, b, 0]);
           } else {
             for (let k = 0; k < moved.length - 1; k++) pieces.push([moved[k]!, moved[k + 1]!, moved.length > 2 ? width * 0.5 : 0]);
@@ -301,6 +313,7 @@ export const trace: ConnectorShape = {
         mesh.count = count;
         mesh.instanceMatrix.needsUpdate = true;
       }
+      pen?.finish();
       if (arrow) {
         const end = points[points.length - 1]!;
         direction.subVectors(end, points[points.length - 2]!);

@@ -1,0 +1,205 @@
+{
+  "about": "The questions an atlas answers, shared by `codeatlas ask` (team/ask.py) and the viewer's Find box (viewer/src/team/ask.ts, which gets a copy from `npm run gen`). Patterns are tried in this order, ignoring case. `x` is the subject. Named groups are written the JavaScript way; Python reads them too. Keep to syntax both know.",
+  "shapes": [
+    {
+      "shape": "start",
+      "example": "Where do I start?",
+      "patterns": [
+        "^where\\s+(?:do|should|can|would)\\s+(?:i|we)\\s+(?:start|begin)(?:\\s+reading)?\\s*\\?*$",
+        "^what\\s+(?:is\\s+this|should\\s+(?:i|we)\\s+read\\s+first|does\\s+this\\s+(?:do|project\\s+do|repo(?:sitory)?\\s+do))(?:\\s+(?:codebase|project|repo|repository|app))?\\s*\\?*$",
+        "^how\\s+do\\s+(?:i|we)\\s+get\\s+started\\s*\\?*$"
+      ]
+    },
+    {
+      "shape": "untested",
+      "example": "What is untested?",
+      "patterns": [
+        "^what(?:'s|\\s+is|\\s+are)?\\s+(?:untested|not\\s+(?:covered|tested)(?:\\s+by\\s+tests)?|missing\\s+tests)\\s*\\?*$",
+        "^(?:what|which\\s+(?:parts|files|code))\\s+(?:has|have|lacks?|is|are)\\s+(?:no\\s+|without\\s+|not\\s+)?test(?:s|ed)\\s*\\?*$"
+      ]
+    },
+    {
+      "shape": "sensitive",
+      "example": "Where is sensitive data?",
+      "patterns": [
+        "^(?:where\\s+is|where's|what\\s+(?:is|handles|stores|touches))\\s+(?:the\\s+|our\\s+)?(?:sensitive|personal|private)(?:\\s+data)?\\s*\\?*$"
+      ]
+    },
+    {
+      "shape": "breaks",
+      "example": "What breaks if the database goes down?",
+      "patterns": [
+        "^what\\s+(?:else\\s+)?(?:(?:would\\s+|will\\s+|could\\s+|might\\s+)?(?:breaks?|stops?(?:\\s+working)?|fails?)|(?:is|are|would\\s+be|gets)\\s+affected|happens|would\\s+happen|will\\s+happen)\\s+(?:if|when)\\s+(?:i|we|you|someone)\\s+(?:change|edit|modify|touch|refactor|rename|move|remove|delete|replace|lose|stop)\\s+(?:the\\s+|an?\\s+)?(?<x>.+?)\\s*\\?*$",
+        "^what\\s+(?:else\\s+)?(?:(?:would\\s+|will\\s+|could\\s+|might\\s+)?(?:breaks?|stops?(?:\\s+working)?|fails?)|(?:is|are|would\\s+be|gets)\\s+affected|happens|would\\s+happen|will\\s+happen)\\s+(?:if|when)\\s+(?:the\\s+|an?\\s+)?(?<x>.+?)\\s+(?:goes\\s+(?:down|away|offline)|(?:is|was|were|gets)\\s+(?:down|offline|unavailable|unreachable|gone|changed|edited|removed|deleted|renamed|replaced|broken)|fails|dies|crashes|stops|breaks|changes)\\s*\\?*$",
+        "^what\\s+(?:else\\s+)?(?:(?:would\\s+|will\\s+|could\\s+|might\\s+)?(?:breaks?|stops?(?:\\s+working)?|fails?)|(?:is|are|would\\s+be|gets)\\s+affected)\\s+(?:if|when|by|without)\\s+(?:changing\\s+|removing\\s+|losing\\s+)?(?:the\\s+|an?\\s+)?(?<x>.+?)\\s*\\?*$",
+        "^what\\s+(?:does|do|would|will)\\s+(?:changing|editing|removing|deleting|renaming|losing)\\s+(?:the\\s+|an?\\s+)?(?<x>.+?)\\s+(?:break|affect|touch|do)\\s*\\?*$",
+        "^(?:what(?:'s|\\s+is)\\s+)?(?:the\\s+)?(?:impact|blast\\s+radius|effect)\\s+of\\s+(?:changing\\s+|editing\\s+|removing\\s+|deleting\\s+|renaming\\s+|losing\\s+|an?\\s+change\\s+to\\s+)?(?:the\\s+|an?\\s+)?(?<x>.+?)\\s*\\?*$",
+        "^(?:can|should|may)\\s+(?:i|we)\\s+(?:safely\\s+)?(?:change|edit|modify|refactor|rename|move|remove|delete|replace)\\s+(?:the\\s+|an?\\s+)?(?<x>.+?)(?:\\s+safely)?\\s*\\?*$",
+        "^is\\s+it\\s+safe\\s+to\\s+(?:change|edit|modify|refactor|rename|move|remove|delete|replace)\\s+(?:the\\s+|an?\\s+)?(?<x>.+?)\\s*\\?*$"
+      ]
+    },
+    {
+      "shape": "go",
+      "example": "Where does a new payment provider go?",
+      "patterns": [
+        "^where\\s+(?:do(?:es)?|should|would|can)\\s+(?:i\\s+put\\s+|we\\s+put\\s+)?(?:an?\\s+|the\\s+|my\\s+|new\\s+)*(?<x>.+?)\\s+(?:go|belong)\\s*\\?*$",
+        "^where\\s+(?:(?:do|should|can|would)\\s+(?:i|we)\\s+|to\\s+)(?:put|add)\\s+(?:an?\\s+|the\\s+|my\\s+|new\\s+)*(?<x>.+?)\\s*\\?*$"
+      ]
+    },
+    {
+      "shape": "where",
+      "example": "Where is the mailer?",
+      "patterns": [
+        "^where\\s+(?:is|are|lives?|(?:do|can)\\s+(?:i|we)\\s+find)\\s+(?:the\\s+|an?\\s+)?(?<x>.+?)\\s*\\?*$",
+        "^where\\s+(?:does|do)\\s+(?:the\\s+|an?\\s+)?(?<x>.+?)\\s+(?:live|sit)\\s*\\?*$"
+      ]
+    },
+    {
+      "shape": "who",
+      "example": "Who owns checkout?",
+      "patterns": [
+        "^(?:who\\s+(?:owns|looks\\s+after|maintains|reviews|do\\s+i\\s+ask\\s+about)|owner\\s+of)\\s+(?:the\\s+|an?\\s+)?(?<x>.+?)\\s*\\?*$"
+      ]
+    },
+    {
+      "shape": "uses",
+      "example": "What uses checkout?",
+      "patterns": [
+        "^(?:what|who)\\s+(?:else\\s+)?(?:uses|calls|loads|reads|writes(?:\\s+to)?|depends\\s+on|relies\\s+on|needs|talks\\s+to)\\s+(?:the\\s+|an?\\s+)?(?<x>.+?)\\s*\\?*$"
+      ]
+    },
+    {
+      "shape": "needs",
+      "example": "What does checkout use?",
+      "patterns": [
+        "^what\\s+(?:does|do)\\s+(?:the\\s+|an?\\s+)?(?<x>.+?)\\s+(?:use|call|load|read|write(?:\\s+to)?|depend\\s+on|rely\\s+on|need|talk\\s+to)\\s*\\?*$"
+      ]
+    },
+    {
+      "shape": "add",
+      "example": "How do I add an icon?",
+      "patterns": [
+        "^how\\s+(?:do|can|should)\\s+(?:i|we)\\s+(?:add|make|create)\\s+(?:an?\\s+|the\\s+|new\\s+)*(?<x>.+?)\\s*\\?*$"
+      ]
+    },
+    {
+      "shape": "run",
+      "example": "How do I run it?",
+      "patterns": [
+        "^how\\s+(?:do|can)\\s+(?:i|we)\\s+(?:run|start|build|test|deploy|install|set\\s+up|setup)(?:\\s+(?:it|this|the\\s+project))?(?:\\s+(?:the\\s+)?(?<x>.+?))?\\s*\\?*$"
+      ]
+    },
+    {
+      "shape": "how",
+      "example": "How does checkout work?",
+      "patterns": [
+        "^how\\s+(?:does|do|is|are|did|can)\\s+(?:the\\s+|an?\\s+|i\\s+|we\\s+)?(?<x>.+?)(?:\\s+(?:works?|functions?|happens?|done))?\\s*\\?*$",
+        "^what\\s+happens\\s+(?:when|if|after|once)\\s+(?:the\\s+|an?\\s+|i\\s+|we\\s+)?(?<x>.+?)\\s*\\?*$",
+        "^(?:walk\\s+me\\s+through|explain|show\\s+me)\\s+(?:how\\s+)?(?:the\\s+|an?\\s+)?(?<x>.+?)(?:\\s+works?)?\\s*\\?*$"
+      ]
+    },
+    {
+      "shape": "means",
+      "example": "What does Reminder mean?",
+      "patterns": [
+        "^what\\s+(?:does|do|is|are)\\s+(?:an?\\s+|the\\s+)?(?<x>.+?)(?:\\s+(?:mean|do|for))?\\s*\\?*$"
+      ]
+    }
+  ],
+  "changing": "\\b(?:chang|edit|modif|touch|refactor|renam|mov(?:e|ing)|remov|delet|replac|safe)",
+  "losing": "\\b(?:down|away|offline|unavailable|unreachable|gone|fails|dies|crashes|stops|los(?:e|ing)|without)\\b",
+  "runs": [
+    "datastore",
+    "table",
+    "external_service",
+    "interface",
+    "system"
+  ],
+  "groupings": [
+    "system",
+    "cluster",
+    "repository"
+  ],
+  "tests": [
+    "verifies"
+  ],
+  "still": [
+    "implements",
+    "extends",
+    "generates",
+    "verifies"
+  ],
+  "code": [
+    "module",
+    "package",
+    "symbol",
+    "asset_set",
+    "artifact"
+  ],
+  "feeds": {
+    "generates": "made from it",
+    "publishes": "published by it",
+    "notifies": "told by it"
+  },
+  "same_word": {
+    "database": "datastore",
+    "db": "datastore",
+    "store": "datastore",
+    "topic": "table",
+    "api": "interface",
+    "endpoint": "interface",
+    "route": "interface",
+    "person": "actor",
+    "user": "actor",
+    "users": "actor"
+  },
+  "endings": [
+    "ation",
+    "ment",
+    "ing",
+    "ion",
+    "ed",
+    "er",
+    "or",
+    "es",
+    "e",
+    "s"
+  ],
+  "small_words": [
+    "a",
+    "an",
+    "the",
+    "is",
+    "are",
+    "be",
+    "get",
+    "gets",
+    "to",
+    "of",
+    "in",
+    "on",
+    "it",
+    "its",
+    "and",
+    "or",
+    "for",
+    "with",
+    "by",
+    "from",
+    "new",
+    "my"
+  ],
+  "sensitive": {
+    "secret": "Secrets and keys",
+    "payment": "Payments",
+    "pii": "Personal data",
+    "public-api": "Open to the outside",
+    "user-text": "Text people wrote",
+    "telemetry": "Usage and crash data"
+  },
+  "aside": [
+    "tests",
+    "tooling",
+    "generated"
+  ]
+}

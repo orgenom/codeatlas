@@ -42,7 +42,8 @@ def test_the_person_names_regions_and_assemble_keeps_their_names(work: Workspace
     assert main(["assemble", str(work.path)]) == 0
     atlas = json.loads((work.path / "atlas.json").read_text())
     names = {e["id"]: e.get("name") for e in atlas["entities"]}
-    assert names[zone].startswith("Zone ")
+    scaffolded = next(e for e in build_scaffold(work, "shop").entities if e["id"] == zone)
+    assert names[zone] == scaffolded["name"] != "Model's pick"
     # The person's name wins, from the command.
     assert main(["regions", str(work.path), "--name", f"{zone}=Ordering"]) == 0
     assert main(["assemble", str(work.path)]) == 0

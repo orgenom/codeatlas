@@ -578,7 +578,10 @@ def team(ctx: GateContext) -> GateResult:
 
 @gate("richness")
 def richness(ctx: GateContext) -> GateResult:
-    """Non-blocking check: roles, triggers, stores, protocols, why-steps, regions."""
+    """Closed once the atlas explains anything at all: some notes, flows and, with three flows
+    or more, stories. The gaps in each family, and in roles, triggers, stores, protocols and
+    regions, are advice.
+    """
     if ctx.atlas is None:
         return GateResult("richness", False, "Not checked: the atlas is not valid yet.")
     from ..evaluate.richness import score_atlas
@@ -592,10 +595,13 @@ def richness(ctx: GateContext) -> GateResult:
         if not warnings
         else f"richness {report.score:.0%} ({len(warnings)} gap(s); advisory)."
     )
+    if report.silent:
+        summary = f"richness {report.score:.0%}; the atlas has no {' and no '.join(report.silent)}."
     return GateResult(
         "richness",
-        True,
+        not report.silent,
         summary,
+        [f"write {name}" for name in report.silent],
         warnings=_cut(warnings, ctx.thresholds.todo_limit),
     )
 

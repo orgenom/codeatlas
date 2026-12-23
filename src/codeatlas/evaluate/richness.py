@@ -1,4 +1,10 @@
-"""Zero-expectation structural and semantic richness score (``codeatlas score``)."""
+"""How much an atlas says, scored without an expectations file (``codeatlas score``).
+
+Two halves of equal weight. **Structure** is what a script can settle: roles, triggers, stores,
+interfaces, regions. **Explanation** is what somebody has to work out: notes, flows, stories. A
+map with no explanation therefore never scores above a half, however tidy its structure is.
+Within a half each family counts the same, and one with nothing to score is left out.
+"""
 
 from __future__ import annotations
 
@@ -11,6 +17,8 @@ from ..model.story import walk
 
 _HOLDER_KINDS = frozenset({"system", "repository", "cluster", "actor"})
 _STORE_KINDS = frozenset({"datastore", "broker"})
+#: The families that say how the code behaves and why.
+EXPLANATION = ("notes", "flows", "stories")
 _VALID_ROLES = frozenset(ROLE_TAGS)
 _VALID_TRIGGERS = frozenset(TRIGGERS)
 
@@ -35,22 +43,51 @@ class FamilyScore:
         }
 
 
+def _mean(families: list[FamilyScore]) -> float | None:
+    counted = [f.score for f in families if f.total]
+    return sum(counted) / len(counted) if counted else None
+
+
 @dataclass
 class RichnessReport:
-    """Breakdown and aggregate richness score across all seven families."""
+    """The score of every family, of each half, and of the whole."""
 
-    score: float
     families: list[FamilyScore]
 
+    @property
+    def structure(self) -> float | None:
+        return _mean([f for f in self.families if f.name not in EXPLANATION])
+
+    @property
+    def explanation(self) -> float | None:
+        return _mean([f for f in self.families if f.name in EXPLANATION])
+
+    @property
+    def score(self) -> float:
+        halves = [half for half in (self.structure, self.explanation) if half is not None]
+        return sum(halves) / len(halves) if halves else 0.0
+
+    @property
+    def silent(self) -> list[str]:
+        """The explanation families the atlas has nothing in."""
+        return [f.name for f in self.families if f.name in EXPLANATION and f.total and not f.score]
+
     def to_dict(self) -> dict[str, Any]:
+        halves = {"structure": self.structure, "explanation": self.explanation}
         return {
             "score": round(self.score, 3),
+            **{k: round(v, 3) for k, v in halves.items() if v is not None},
             "families": [f.to_dict() for f in self.families],
         }
 
     def format(self, *, verbose: bool = False) -> str:
-        lines = [f"# Richness score: {self.score:.2f} ({self.score:.0%})", ""]
+        halves = [("structure", self.structure), ("explanation", self.explanation)]
+        shown = ", ".join(f"{name} {half:.0%}" for name, half in halves if half is not None)
+        lines = [f"# Richness score: {self.score:.2f} ({self.score:.0%}): {shown}", ""]
         for fam in self.families:
+            if not fam.total:
+                lines.append(f"{fam.name:<12} -     (none to score)")
+                continue
             ratio = f"{fam.matched}/{fam.total}"
             lines.append(f"{fam.name:<12} {fam.score:.2f}  ({ratio})")
             shown = fam.missing if verbose else fam.missing[:5]
@@ -116,15 +153,17 @@ def score_atlas(atlas: Atlas | dict[str, Any]) -> RichnessReport:
     flows_fam = _fraction(
         "flows", len(later_steps) - len(flow_missing), len(later_steps), flow_missing
     )
+    if not model.flows and role_elig:
+        starts = f" from any of its {len(entries)} entry points" if entries else ""
+        flows_fam = FamilyScore("flows", 0, 1, 0.0, [f"no flow{starts}"])
 
-    # 6. Stories: end-to-end journeys joining >= 2 flows (expected once >= 3 flows exist).
+    # 6. Stories: end-to-end journeys joining >= 2 flows. One or two flows need none.
     if not model.stories:
         if len(model.flows) >= 3:
-            stories_fam = FamilyScore(
-                "stories", 0, 1, 0.0, [f"{len(model.flows)} flows but no story"]
-            )
+            said = [f"{len(model.flows)} flows but no story"]
         else:
-            stories_fam = FamilyScore("stories", 1, 1, 1.0, [])
+            said = [] if model.flows else ["no story"]
+        stories_fam = FamilyScore("stories", 0, len(said) if role_elig else 0, 0.0, said)
     else:
         bad_stories = [
             s.id
@@ -173,14 +212,24 @@ def score_atlas(atlas: Atlas | dict[str, Any]) -> RichnessReport:
             [f"only {n_reg} working region(s) (target 3-7)"],
         )
 
+    # 8. Notes: every entity says why it is there, how it works or what to watch for.
+    note_missing = [e.id for e in model.entities if not e.notes]
+    if len(note_missing) == len(model.entities):
+        said = ["no entity has a note"] if role_elig else []
+        notes_fam = FamilyScore("notes", 0, len(role_elig), 0.0, said)
+    else:
+        notes_fam = _fraction(
+            "notes", len(model.entities) - len(note_missing), len(model.entities), note_missing
+        )
+
     families = [
         roles_fam,
         triggers_fam,
         stores_fam,
         ifaces_fam,
+        regions_fam,
+        notes_fam,
         flows_fam,
         stories_fam,
-        regions_fam,
     ]
-    overall = sum(f.score for f in families) / len(families)
-    return RichnessReport(score=overall, families=families)
+    return RichnessReport(families=families)

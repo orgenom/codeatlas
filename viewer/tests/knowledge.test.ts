@@ -67,6 +67,10 @@ describe("questions, as codeatlas ask answers them", () => {
     ["How do I run it?", "run", ""],
     ["What does Reminder mean?", "means", "Reminder"],
     ["Where is the mailer?", "where", "mailer"],
+    ["How does the mailer work?", "how", "mailer"],
+    ["What breaks if the store goes down?", "breaks", "store"],
+    ["impact of the store", "breaks", "store"],
+    ["What does the mailer use?", "needs", "mailer"],
   ])("reads %s by its shape", (question, shape, subject) => {
     expect(parse(question)).toEqual({ shape, subject });
     expect(isQuestion(question)).toBe(true);
@@ -114,6 +118,8 @@ describe("role lenses", () => {
     expect(fillQuestion(world, "Where does … go?")).toBe("Where does icon go?");
     expect(fillQuestion(world, "What does … mean?")).toBe("What does Reminder mean?");
     expect(answer(world, fillQuestion(world, "Where does … go?")).found).toBe(true);
+    // The other samples are about a part worth asking about, so none of them comes up empty.
+    for (const q of [...lensesOf(api).values()].flatMap((l) => l.questions ?? [])) expect(answer(world, fillQuestion(world, q)).found, fillQuestion(world, q)).toBe(true);
   });
 
   it("carries the role in a shared link", () => {
