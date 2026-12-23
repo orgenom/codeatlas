@@ -8847,6 +8847,8 @@
         {
           "at": "shop/edge/frontend/pages",
           "caption": "Next.js serves the home page.",
+          "asks": "the home page",
+          "gives": "the page shell",
           "via": "shop/proxy-routes-frontend",
           "evidence": [
             {
@@ -8916,6 +8918,8 @@
         {
           "at": "shop/services/product-catalog/main",
           "caption": "The handler runs one query for every product.",
+          "asks": "the product list",
+          "gives": "every product",
           "via": "shop/gateway-calls-catalog",
           "evidence": [
             {
@@ -8949,6 +8953,8 @@
         {
           "at": "shop/services/currency",
           "caption": "Each price is converted, one call per product.",
+          "asks": "prices in their currency",
+          "gives": "prices converted",
           "via": "shop/gateway-calls-currency",
           "evidence": [
             {
@@ -9005,6 +9011,8 @@
         {
           "at": "shop/services/product-catalog/main",
           "caption": "The handler checks the failure flag for this product id, then queries.",
+          "asks": "this product",
+          "gives": "name, price, picture",
           "via": "shop/gateway-calls-catalog",
           "evidence": [
             {
@@ -9077,6 +9085,8 @@
         {
           "at": "shop/services/recommendation",
           "caption": "The service reads the cache flag, then takes product ids from cache or catalogue.",
+          "asks": "what else to show",
+          "gives": "product ids",
           "via": "shop/gateway-calls-recommendation",
           "evidence": [
             {
@@ -9093,6 +9103,8 @@
         {
           "at": "shop/services/product-catalog/main",
           "caption": "On a cache miss the whole catalogue is listed.",
+          "asks": "details for those ids",
+          "gives": "products to show",
           "via": "shop/recommendation-calls-catalog",
           "evidence": [
             {
@@ -9155,6 +9167,8 @@
         {
           "at": "shop/services/ad",
           "caption": "Ads are picked by category, or at random with no category.",
+          "asks": "ads for this category",
+          "gives": "two ads",
           "via": "shop/gateway-calls-ad",
           "evidence": [
             {
@@ -9227,6 +9241,8 @@
         {
           "at": "shop/services/cart/service",
           "caption": "The handler passes the item to the store.",
+          "asks": "the item put in the cart",
+          "gives": "cart updated",
           "via": "shop/gateway-calls-cart",
           "evidence": [
             {
@@ -9259,6 +9275,8 @@
         {
           "at": "shop/data/valkey",
           "caption": "The cart is written back and its 60 minute expiry renewed.",
+          "asks": "the cart remembered",
+          "gives": "saved for 60 minutes",
           "via": "shop/cart-writes-valkey",
           "evidence": [
             {
@@ -9331,6 +9349,8 @@
         {
           "at": "shop/services/quote",
           "caption": "The quote service prices the shipment by item count.",
+          "asks": "a shipping cost",
+          "gives": "quote in dollars",
           "via": "shop/shipping-calls-quote",
           "evidence": [
             {
@@ -9348,6 +9368,8 @@
         {
           "at": "shop/services/currency",
           "caption": "The cost is converted to the shopper's currency.",
+          "asks": "the cost in their currency",
+          "gives": "quote converted",
           "via": "shop/gateway-calls-currency",
           "evidence": [
             {
@@ -9426,6 +9448,8 @@
         {
           "at": "shop/services/checkout/main",
           "caption": "PlaceOrder starts and gives the order an id.",
+          "asks": "an order to fill in",
+          "gives": "order id",
           "via": "shop/gateway-calls-checkout",
           "evidence": [
             {
@@ -9442,6 +9466,8 @@
         {
           "at": "shop/services/cart/service",
           "caption": "The shopper's cart is fetched.",
+          "asks": "what is in the cart",
+          "gives": "the items",
           "via": "shop/checkout-calls-cart",
           "evidence": [
             {
@@ -9458,6 +9484,8 @@
         {
           "at": "shop/services/product-catalog/main",
           "caption": "Each item's price is looked up.",
+          "asks": "each item's price",
+          "gives": "prices",
           "via": "shop/checkout-calls-catalog",
           "evidence": [
             {
@@ -9474,6 +9502,8 @@
         {
           "at": "shop/services/currency",
           "caption": "Prices are converted to the shopper's currency.",
+          "asks": "prices in their currency",
+          "gives": "converted total",
           "via": "shop/checkout-calls-currency",
           "evidence": [
             {
@@ -9506,6 +9536,8 @@
         {
           "at": "shop/services/quote",
           "caption": "The quote service prices the shipment.",
+          "asks": "a shipping cost",
+          "gives": "shipping quote",
           "via": "shop/shipping-calls-quote",
           "evidence": [
             {
@@ -9522,6 +9554,8 @@
         {
           "at": "shop/services/payment/charge",
           "caption": "The card is validated and a transaction id returned.",
+          "asks": "the card charged",
+          "gives": "transaction id",
           "via": "shop/checkout-calls-payment",
           "evidence": [
             {
@@ -9539,6 +9573,8 @@
         {
           "at": "shop/services/shipping",
           "caption": "The order is shipped and gets a tracking id.",
+          "asks": "the parcel sent",
+          "gives": "tracking id",
           "via": "shop/checkout-calls-shipping",
           "evidence": [
             {
@@ -9556,6 +9592,8 @@
         {
           "at": "shop/services/cart/service",
           "caption": "The cart is emptied. A failure here is ignored.",
+          "asks": "the cart emptied",
+          "gives": "empty cart",
           "via": "shop/checkout-calls-cart",
           "evidence": [
             {
@@ -9572,6 +9610,8 @@
         {
           "at": "shop/services/email",
           "caption": "A confirmation email is rendered and logged.",
+          "asks": "a confirmation",
+          "gives": "email sent",
           "via": "shop/checkout-calls-email",
           "evidence": [
             {
@@ -9605,6 +9645,8 @@
         {
           "at": "shop/data/kafka/orders",
           "caption": "The order lands on the orders topic and the request returns.",
+          "asks": "the order passed on",
+          "gives": "on the orders topic",
           "via": "shop/checkout-publishes-order",
           "evidence": [
             {
@@ -9630,6 +9672,8 @@
         {
           "at": "shop/services/checkout/main",
           "caption": "The charge error stops the order before anything ships.",
+          "asks": "the card charged",
+          "gives": "declined",
           "via": "shop/checkout-calls-payment",
           "evidence": [
             {
@@ -9651,6 +9695,8 @@
         {
           "at": "shop/edge/frontend/api",
           "caption": "The route recognises a declined card and answers 422 PAYMENT_FAILED.",
+          "asks": "the shopper told",
+          "gives": "card error page",
           "via": "shop/api-uses-rpc-gateways",
           "evidence": [
             {
@@ -9695,6 +9741,8 @@
         {
           "at": "shop/data/kafka/orders",
           "caption": "The next order message is taken from the topic.",
+          "asks": "the next order",
+          "gives": "order read from the topic",
           "via": "shop/accounting-reads-orders",
           "evidence": [
             {
@@ -9712,6 +9760,8 @@
         {
           "at": "shop/data/postgres/order",
           "caption": "The order row is added.",
+          "asks": "the order kept for good",
+          "gives": "order, items and shipping rows",
           "via": "shop/accounting-writes-order",
           "evidence": [
             {
@@ -9783,6 +9833,8 @@
         {
           "at": "shop/data/kafka/orders",
           "caption": "A batch of order messages is taken.",
+          "asks": "the next orders",
+          "gives": "orders read from the topic",
           "via": "shop/fraud-reads-orders",
           "evidence": [
             {
@@ -9816,6 +9868,8 @@
         {
           "at": "shop/telemetry/collector/otlp",
           "caption": "Order and sales metrics leave for the collector.",
+          "asks": "a record of the check",
+          "gives": "metrics for the order",
           "via": "shop/services-export-otlp",
           "evidence": [
             {
@@ -9841,6 +9895,8 @@
         {
           "at": "shop/flags/flagd-ui/web",
           "caption": "The dashboard receives the flag and the chosen variant.",
+          "asks": "a flag switched on",
+          "gives": "the new variant",
           "via": "shop/operator-opens-flag-ui",
           "evidence": [
             {
@@ -9873,6 +9929,8 @@
         {
           "at": "shop/flags/flag-file",
           "caption": "The whole file is rewritten through a temporary file and a rename.",
+          "asks": "the change kept",
+          "gives": "flag file rewritten",
           "via": "shop/storage-writes-file",
           "evidence": [
             {
@@ -9890,6 +9948,8 @@
         {
           "at": "shop/flags/flagd",
           "caption": "flagd sees the file change and reloads its flags.",
+          "asks": "the new flags loaded",
+          "gives": "flags reloaded",
           "via": "shop/flagd-reads-file",
           "evidence": [
             {
@@ -9906,6 +9966,8 @@
         {
           "at": "shop/services/payment/charge",
           "caption": "The next charge evaluates paymentFailure and may now fail.",
+          "asks": "whether to fail the charge",
+          "gives": "payment now fails",
           "via": "shop/payment-reads-flags",
           "evidence": [
             {
@@ -9945,6 +10007,8 @@
         {
           "at": "shop/flags/flagd-ui/storage",
           "caption": "Each chosen flag is switched on, and a revert timer is set.",
+          "asks": "a fault switched on",
+          "gives": "flag on, revert timer set",
           "via": "shop/scheduler-uses-storage",
           "evidence": [
             {
@@ -9961,11 +10025,15 @@
         {
           "at": "shop/flags/flag-file",
           "caption": "The file is rewritten with the flag on.",
+          "asks": "the change kept",
+          "gives": "flag file rewritten",
           "via": "shop/storage-writes-file"
         },
         {
           "at": "shop/flags/flagd",
           "caption": "flagd reloads. Services see the fault until the revert timer turns it off.",
+          "asks": "the new flags loaded",
+          "gives": "fault live until reverted",
           "via": "shop/flagd-reads-file"
         }
       ]
@@ -10016,11 +10084,15 @@
         {
           "at": "shop/edge/frontend/api",
           "caption": "The same /api routes a real shopper uses do the work.",
+          "asks": "a shopper's request served",
+          "gives": "the same pages and data",
           "via": "shop/proxy-routes-frontend"
         },
         {
           "at": "shop/ai/agent",
           "caption": "One task posts a question straight to the agent.",
+          "asks": "an answer from the assistant",
+          "gives": "a chat reply",
           "via": "shop/loadgen-calls-agent",
           "evidence": [
             {
@@ -10083,6 +10155,8 @@
         {
           "at": "shop/ai/agent",
           "caption": "The message is posted to /prompt and a ReAct agent is built for it.",
+          "asks": "an answer to the question",
+          "gives": "an agent working on it",
           "via": "shop/chatbot-calls-agent",
           "evidence": [
             {
@@ -10099,6 +10173,8 @@
         {
           "at": "shop/ai/llm",
           "caption": "The model decides whether to answer or call a tool.",
+          "asks": "what to do next",
+          "gives": "a tool to call",
           "via": "shop/agent-calls-llm",
           "evidence": [
             {
@@ -10148,6 +10224,8 @@
         {
           "at": "shop/edge/frontend/api",
           "caption": "The shop API is called exactly as a browser would call it.",
+          "asks": "products that match",
+          "gives": "matching products",
           "via": "shop/tools-call-api",
           "evidence": [
             {
@@ -10188,6 +10266,8 @@
         {
           "at": "shop/telemetry/collector",
           "caption": "Spans are sanitised and redacted, and span metrics are derived from them.",
+          "asks": "the batch cleaned up",
+          "gives": "redacted spans, span metrics",
           "via": "shop/otlp-feeds-collector",
           "evidence": [
             {
@@ -10204,6 +10284,8 @@
         {
           "at": "shop/telemetry/jaeger",
           "caption": "Traces are sent to Jaeger.",
+          "asks": "traces kept",
+          "gives": "traces in Jaeger",
           "via": "shop/collector-writes-jaeger",
           "evidence": [
             {
@@ -10222,6 +10304,8 @@
         {
           "at": "shop/telemetry/prometheus",
           "caption": "Metrics are pushed to Prometheus.",
+          "asks": "metrics kept",
+          "gives": "metrics in Prometheus",
           "via": "shop/collector-writes-prometheus",
           "evidence": [
             {
@@ -10239,6 +10323,8 @@
         {
           "at": "shop/telemetry/opensearch",
           "caption": "Logs are indexed in OpenSearch.",
+          "asks": "logs kept",
+          "gives": "logs in OpenSearch",
           "via": "shop/collector-writes-opensearch",
           "evidence": [
             {
@@ -10256,6 +10342,8 @@
         {
           "at": "shop/telemetry/grafana",
           "caption": "Dashboards query all three and link them to each other.",
+          "asks": "one place to look",
+          "gives": "linked dashboards",
           "via": "shop/grafana-reads-prometheus",
           "evidence": [
             {
@@ -10295,6 +10383,8 @@
         {
           "at": "shop/services/cart/store",
           "caption": "The store reads the flag and compares it with what it last applied.",
+          "asks": "the store reconciled",
+          "gives": "flag compared with last time",
           "via": "shop/cart-pressure-uses-store",
           "evidence": [
             {
@@ -10311,11 +10401,15 @@
         {
           "at": "shop/flags/flagd",
           "caption": "valkeyMemoryPressure is evaluated.",
+          "asks": "whether to starve Valkey",
+          "gives": "valkeyMemoryPressure on",
           "via": "shop/cart-store-reads-flags"
         },
         {
           "at": "shop/data/valkey",
           "caption": "maxmemory is set just under current use with no eviction, so cart writes fail.",
+          "asks": "memory squeezed",
+          "gives": "cart writes now fail",
           "via": "shop/cart-writes-valkey",
           "evidence": [
             {
@@ -10377,6 +10471,8 @@
         {
           "at": "shop/edge/frontend/api",
           "caption": "The same /api routes answer.",
+          "asks": "the product list",
+          "gives": "products for the app",
           "via": "shop/proxy-routes-frontend"
         }
       ]
@@ -10390,6 +10486,8 @@
         {
           "at": "shop/build/make",
           "caption": "The start target picks its compose files.",
+          "asks": "the stack started",
+          "gives": "compose files picked",
           "via": "shop/operator-runs-make",
           "evidence": [
             {
@@ -10406,6 +10504,8 @@
         {
           "at": "shop/build/compose",
           "caption": "docker compose merges the files into one stack.",
+          "asks": "one stack from the files",
+          "gives": "merged stack",
           "via": "shop/make-runs-compose",
           "evidence": [
             {
@@ -10422,6 +10522,8 @@
         {
           "at": "shop/build/images",
           "caption": "Images are pulled from ghcr.io, or built locally first.",
+          "asks": "the images",
+          "gives": "pulled or built",
           "via": "shop/compose-consumes-images",
           "evidence": [
             {
@@ -10438,6 +10540,8 @@
         {
           "at": "shop/edge/front-door",
           "caption": "Envoy starts last, once the frontend and the tools it routes to are healthy.",
+          "asks": "the shop reachable",
+          "gives": "shop on port 8080",
           "via": "shop/compose-starts-front-door",
           "evidence": [
             {
@@ -10478,6 +10582,8 @@
         {
           "at": "shop/telemetry/schema",
           "caption": "Weaver checks the telemetry registry.",
+          "asks": "the telemetry registry checked",
+          "gives": "registry valid",
           "via": "shop/ci-checks-schema",
           "evidence": [
             {
@@ -10494,6 +10600,8 @@
         {
           "at": "shop/build/images",
           "caption": "Images are built for the services the change touches.",
+          "asks": "images for the change",
+          "gives": "built images",
           "via": "shop/ci-builds-images",
           "evidence": [
             {
@@ -10510,6 +10618,8 @@
         {
           "at": "shop/build/make",
           "caption": "Once a maintainer approves, CI starts the full stack.",
+          "asks": "the full stack running",
+          "gives": "stack up",
           "via": "shop/ci-runs-make",
           "evidence": [
             {
@@ -10526,6 +10636,8 @@
         {
           "at": "shop/build/trace-tests",
           "caption": "The pytest container runs against the live stack.",
+          "asks": "the tests run",
+          "gives": "pytest results",
           "via": "shop/make-runs-trace-tests",
           "evidence": [
             {
@@ -10542,6 +10654,8 @@
         {
           "at": "shop/telemetry/jaeger",
           "caption": "Tests read back traces and assert each service sent what it should.",
+          "asks": "proof each service reported",
+          "gives": "traces asserted",
           "via": "shop/trace-tests-read-jaeger",
           "evidence": [
             {
@@ -10571,6 +10685,8 @@
         {
           "at": "shop/build/tools",
           "caption": "make docker-generate-protobuf runs protoc in containers.",
+          "asks": "code from the contract",
+          "gives": "protoc run in containers",
           "via": "shop/tools-consume-proto",
           "evidence": [
             {
@@ -10587,11 +10703,15 @@
         {
           "at": "shop/services/checkout/genproto",
           "caption": "Go stubs for checkout are rewritten.",
+          "asks": "Go stubs for checkout",
+          "gives": "stubs rewritten",
           "via": "shop/tools-generate-checkout-stubs"
         },
         {
           "at": "shop/services/product-catalog/generated",
           "caption": "Go stubs for the catalogue are rewritten.",
+          "asks": "Go stubs for the catalogue",
+          "gives": "stubs rewritten",
           "via": "shop/tools-generate-catalog-stubs",
           "evidence": [
             {
@@ -10608,6 +10728,8 @@
         {
           "at": "shop/edge/frontend/protos",
           "caption": "TypeScript types for the frontend are rewritten.",
+          "asks": "TypeScript types",
+          "gives": "types rewritten",
           "via": "shop/tools-generate-frontend-stubs",
           "evidence": [
             {
@@ -10690,7 +10812,8 @@
                 }
               ]
             }
-          ]
+          ],
+          "caption": "For each product they look at: its page, recommendations and ads beside it, and maybe into the cart."
         },
         {
           "kind": "flow",
@@ -10767,7 +10890,8 @@
                 }
               ]
             }
-          ]
+          ],
+          "caption": "A good charge is stored by accounting and screened for fraud, side by side. A declined card is an error page."
         }
       ]
     },
@@ -10839,7 +10963,8 @@
                 }
               ]
             }
-          ]
+          ],
+          "caption": "For each tool the model calls, the shop API does what a browser would ask: look up, add to cart or check out."
         },
         {
           "kind": "moment",
@@ -10916,7 +11041,8 @@
                 }
               ]
             }
-          ]
+          ],
+          "caption": "Simulated shoppers keep the shop busy while every service sends its telemetry to the backends."
         },
         {
           "kind": "moment",
@@ -10944,7 +11070,8 @@
                 }
               ]
             }
-          ]
+          ],
+          "caption": "A fault is switched on, by hand or on a schedule."
         },
         {
           "kind": "choice",
@@ -10972,7 +11099,8 @@
               "when": "another flag",
               "beats": []
             }
-          ]
+          ],
+          "caption": "What breaks depends on the flag: checkouts fail, or the cart store runs out of memory."
         },
         {
           "kind": "moment",

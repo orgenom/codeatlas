@@ -1,0 +1,93 @@
+# Publishes the OpenTelemetry Demo map as a live demo on GitHub Pages:
+# https://orgenom.github.io/codeatlas/
+#
+# To turn it on, choose "GitHub Actions" under Settings, Pages, Source. Until then a
+# run says so and stops without failing.
+name: demo
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - viewer/**
+      - examples/otel-demo/otel-demo.*
+      - src/codeatlas/publish.py
+      - .github/workflows/demo.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: demo
+  cancel-in-progress: true
+
+env:
+  ATLAS: examples/otel-demo/otel-demo.atlas.json
+
+jobs:
+  build:
+    if: github.event.repository.private != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      on: ${{ steps.pages.outputs.on }}
+    steps:
+      - name: Is GitHub Pages on?
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type 2> /dev/null)" = workflow ]; then
+            echo "on=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::GitHub Pages is off. Choose GitHub Actions under Settings, Pages, Source."
+          fi
+
+      # The repository uses SHA-256 object names, which actions/checkout cannot fetch yet.
+      - name: Check out (SHA-256 repository)
+        if: steps.pages.outputs.on == 'true'
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}"
+          git fetch -q --depth=1 origin "${{ github.sha }}"
+          git checkout -q FETCH_HEAD
+          git remote set-url origin "https://github.com/${{ github.repository }}"
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0
+        if: steps.pages.outputs.on == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: viewer/package-lock.json
+
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6.8.0
+        if: steps.pages.outputs.on == 'true'
+
+      - name: Build the site
+        if: steps.pages.outputs.on == 'true'
+        run: |
+          npm ci --prefix viewer
+          npm run build --prefix viewer
+          uv run codeatlas publish "$ATLAS" --out site
+
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf  # v5.0.1
+        if: steps.pages.outputs.on == 'true'
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.on == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5.0.1

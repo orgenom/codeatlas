@@ -61,6 +61,7 @@ Rules, each of which the checker enforces or the viewer relies on:
 - **Follow the work to its end**: the store it lands in, the service it is sent to, the artifact it produces. A flow that stops at a service layer has not finished.
 - **Cite the step** where the code makes the hop.
 - Three to ten steps is typical. Two is usually a link, not a flow.
+- **Aim for eight hops between parts or fewer.** Hops inside one service are cheap: playback folds them into a quick spark. What makes a flow long to watch is how many times it moves from one service, store or queue to another. Past eight, end the flow where the person has their answer and trace what happens afterwards (the queue's consumers, the nightly job) as its own flow. One request that truly fans out through many services is the exception, and stays whole. The `scenes` line of `check` lists the flows over the budget.
 
 To write a flow, trace it in the code: open the entry point, follow the call, open that, follow again. Do not reconstruct a flow from names.
 

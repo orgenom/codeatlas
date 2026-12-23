@@ -24,8 +24,9 @@ from .report import Diagnostic, info, warning
 #: of one of these minors is readable: each minor so far only added to the last.
 RELEASES: dict[str, str] = {
     "0.1.0": "Structure, relationships, groups, flows, notes, visuals and layout hints.",
-    "0.2.0": "Stories, constraints, lifecycles, flow forks and rejoins, step carries, state and "
-    "why, kinds actor, table, verifies and notifies, tags minor-entry and standalone, "
+    "0.2.0": "Stories, constraints, lifecycles, flow forks and rejoins, step carries, state, "
+    "why, asks and gives, kinds actor, table, verifies and notifies, tags minor-entry and "
+    "standalone, "
     "teams and owners, links, run commands, runtime hints, constraint exceptions, "
     "evidence and notes, metric definitions' better, kind, source and formula, and team "
     "knowledge: homes, terms, lenses, guides with stop and edit beats, decisions, entity "
@@ -180,7 +181,7 @@ def _forks(atlas: Atlas) -> Iterator[str]:
             yield f"/flows/{i}/rejoins"
 
 
-@feature("step carries, state and why", "0.2.0")
+@feature("step carries, state, why, asks and gives", "0.2.0")
 def _step_fields(atlas: Atlas) -> Iterator[str]:
     for i, flow in enumerate(atlas.flows):
         for j, step in enumerate(flow.steps):
@@ -190,6 +191,10 @@ def _step_fields(atlas: Atlas) -> Iterator[str]:
                 yield f"/flows/{i}/steps/{j}/state"
             if step.why is not None:
                 yield f"/flows/{i}/steps/{j}/why"
+            if step.asks is not None:
+                yield f"/flows/{i}/steps/{j}/asks"
+            if step.gives is not None:
+                yield f"/flows/{i}/steps/{j}/gives"
 
 
 def _kinds(*names: str) -> Finder:

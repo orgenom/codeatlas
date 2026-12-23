@@ -25,7 +25,7 @@ from .skeleton import Skeleton
 #: Bump when the instructions or the answer's shape change: every cached answer goes stale.
 PROMPT_VERSION = "2"
 #: Characters per token for packets, which are mostly C-like code. Measured on Claude
-#: Haiku 5.5 and Sonnet 5.5 (1.9 to 2.3), see docs/lazy.md. Prose runs nearer 4.
+#: Haiku 5.5 and Sonnet 5.5 (1.9 to 2.3), see docs/notes/lazy-measurements.md. Prose runs nearer 4.
 CHARS_PER_TOKEN = 2.1
 #: No one file may take more than this share of a folder's allowance.
 FILE_SHARE = 0.35
