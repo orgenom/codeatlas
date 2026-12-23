@@ -37,13 +37,14 @@ import { ProgramKeeper } from "./programs";
 import { Finishing } from "./finishing";
 import { LOOK } from "./look";
 import { PathLine } from "./pathline";
-import { PinLayer, type Pin } from "./pins";
-import { seat } from "./pinSlots";
+import { PIN_LIFT, PinLayer, type Pin } from "./pins";
+import { seat, type Taken } from "./pinSlots";
 import { crossings } from "./crossings";
 import { IdPicker } from "./picker";
 import { rayBox } from "./rayBox";
-import { DEFAULT_FIT, FIT, NO_COVERS, arcFlight, fitDirection, frameBox, straightFlight, type Covers, type FitStyle, type Flight } from "./framing";
-import { judgePrint, linkRule, linkWidth, printPx, regionsOf, wholeNames, type Project } from "./legible";
+import { DEFAULT_FIT, FIT, NO_COVERS, arcFlight, fitDirection, frameBox, straightFlight, type Covers, type FitStyle, type Flight, type View } from "./framing";
+import { boxOnPage, freeRect, inSight, isClear, sameCovers, slideClear, type ClearRequest } from "./keepClear";
+import { NEARER, judgePrint, linkRule, linkWidth, nearNames, printPx, regionsOf, wholeNames, type NearThing, type Project } from "./legible";
 import { hullHitsRect, withCorner } from "./framing";
 import { FIRST } from "../view/firstView";
 import { CUE, CueTracker } from "../view/cues";
@@ -81,6 +82,8 @@ export interface SceneCallbacks {
   acts?(pick: Pick): boolean;
   /** The camera turned: degrees from straight on (as Fit and Home face), clockwise seen from above. For the compass. */
   onHeading?(degrees: number): void;
+  /** The name of something inside a closed container was clicked: open up to it. */
+  onReveal?(id: string): void;
   /** A shape was dragged by this much in world space. */
   onDragEnd(id: string, delta: Vec3): void;
   /** A builder threw. The scene drew the neutral shape for its category instead. */
@@ -547,11 +550,23 @@ export class SceneView {
   private fitGoal: { position: Vec3; target: Vec3 } | null = null;
   private fitCamera: THREE.PerspectiveCamera | null = null;
   /** The covers the last Fit kept clear of, to tell when the page has changed under it (`refit`). */
-  private fitCovers = "";
+  private fitCovers: Covers = NO_COVERS;
+  /** The trip the last Fit started, to tell it from any other. */
+  private fitMove: SceneView["cameraMove"] = null;
+  /** The view `keepClear` slid the map to, the one before it, and what the page covered then. */
+  private slid: { back: View; at: View; move: SceneView["cameraMove"]; covers: Covers } | null = null;
+  /** What was kept clear of the panels last, and what they covered. */
+  private kept: { key: string; covers: Covers } = { key: "", covers: NO_COVERS };
   /** Things whose own print reads at the current view: their name pins stand down while it does (FIRST, scene/legible.ts). */
   private printed = new Set<string>();
   /** What the print layer draws now: each print's key and the height it is drawn at. */
   private drawn = new Map<string, number>();
+  /** The print that names something, as it is drawn now: name pins keep clear of it. */
+  private namePrints: Print[] = [];
+  /** What is named for being near the camera (scene/legible.ts `nearNames`), with its place in the order. */
+  private near = new Map<string, number>();
+  /** Name pins of what stands inside closed containers, made when they come near and dropped when they are not. */
+  private readonly within = new Map<string, Pin>();
   /** Each link's width multiplier and dimming at this view (scene/legible.ts `linkRule`), by drawn key (`l:` or `t:`). Absent: as built. */
   private linkRules = new Map<string, { scale: number; dim: number }>();
   /** Where the camera was when print and links were last decided, so the decision is taken again only once it rests somewhere new. */
@@ -560,7 +575,7 @@ export class SceneView {
   covers: () => Covers = () => NO_COVERS;
   private cameraMove: { flight: Flight; started: number } | null = null;
   /** The view `frameFacing` turned to, and the one before it. */
-  private facing: { back: { position: Vec3; target: Vec3 }; at: THREE.Vector3; move: SceneView["cameraMove"] } | null = null;
+  private facing: { back: { position: Vec3; target: Vec3 }; at: THREE.Vector3; move: SceneView["cameraMove"]; of: [center: Vec3, size: Vec3] } | null = null;
   /** Where the opening reveal's camera lands (flyIn), kept up to date while the map opens under it. */
   private flyInGoal: { position: Vec3; target: Vec3 } | null = null;
   /** The board top's height, or null until worked out again for a new frame (see floorHeight). */
@@ -725,6 +740,26 @@ export class SceneView {
     if (v.z < -1 || v.z > 1) return null;
     const rect = this.renderer.domElement.getBoundingClientRect();
     return { x: rect.left + (v.x * 0.5 + 0.5) * rect.width, y: rect.top + (-v.y * 0.5 + 0.5) * rect.height };
+  }
+
+  /** The box a part stands in on the page, or null when it is not drawn or behind the camera. */
+  partOnPage(id: string): { left: number; top: number; right: number; bottom: number } | null {
+    const box = this.boxAround([id]);
+    if (!box) return null;
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const on = boxOnPage({ lo: box.min.toArray() as Vec3, hi: box.max.toArray() as Vec3, view: this.pose(), fov: this.camera.fov, width: rect.width, height: rect.height });
+    return on && { left: on.left + rect.left, top: on.top + rect.top, right: on.right + rect.left, bottom: on.bottom + rect.top };
+  }
+
+  /** The point on the floor in the middle of what the panels leave free: what the reader is looking at. */
+  lookingAt(): Vec3 {
+    const [width, height] = [Math.max(1, this.host.clientWidth), Math.max(1, this.host.clientHeight)];
+    const free = freeRect({ width, height, covers: this.kept.covers });
+    const { position: eye, target } = this.pose();
+    const through = new THREE.Vector3(((free.left + free.right) / width) - 1, 1 - (free.top + free.bottom) / height, 0.5).unproject(this.camera);
+    const [dx, dy, dz] = sub3(through.toArray() as Vec3, eye);
+    const t = (target[1] - eye[1]) / dy;
+    return dy < 0 && t > 0 && Number.isFinite(t) ? [eye[0] + dx * t, target[1], eye[2] + dz * t] : target;
   }
 
   invalidate(): void {
@@ -935,6 +970,8 @@ export class SceneView {
     this.invalidate();
     this.routesStale = true;
     const snap = first || !this.motion;
+    this.near = this.nearNow(frame);
+    this.nameWithin();
     this.lodLinks = frame.edges.length > LOD_LINKS;
     this.lodNodes = frame.nodes.length > LOD_NODES;
     this.detailStale = true;
@@ -979,7 +1016,7 @@ export class SceneView {
       record.name = node.name;
       record.label = node.label;
       record.pin.badge = node.more && node.inside ? `▸ ${node.inside}` : "";
-      record.pin.order = node.order;
+      record.pin.order = node.order ?? this.nearOrder(node);
       this.pins.set(record.pin, node.name, this.named(node.id, node.label, node.selected) || node.id === this.hoverPinned, node.glass, node.selected);
     }
     if (this.nodes.size > seen.size) for (const id of [...this.nodes.keys()]) if (!seen.has(id)) this.removeNode(id);
@@ -2106,6 +2143,7 @@ export class SceneView {
     if (onlyIfSpills && !this.cameraMove && this.boxOnScreen(box)) return;
     const view = this.fitView(box);
     this.moveCamera(v3(view.position), v3(view.target), animate);
+    this.fitMove = this.cameraMove;
     this.fitAt(view);
   }
 
@@ -2115,19 +2153,99 @@ export class SceneView {
    */
   refit(): void {
     if (!this.fitGoal || !this.atFit()) return;
+    if (sameCovers(this.coveredNow(), this.fitCovers, 0)) return;
+    this.fit(false);
+  }
+
+  /** What the page covers now, a story's dock counted. */
+  private coveredNow(): Covers {
     const covers = { ...this.covers() };
     covers.bottom = Math.max(covers.bottom, this.insetBottom);
-    if (JSON.stringify(covers) === this.fitCovers) return;
-    this.fit(false);
+    return covers;
+  }
+
+  /** The box around these things' resting places, or null when none is drawn. */
+  private boxAround(ids: readonly string[]): THREE.Box3 | null {
+    const box = new THREE.Box3();
+    for (const id of ids) {
+      const record = this.nodes.get(id) ?? this.enclosures.get(`entity:${id}`);
+      if (!record) continue;
+      const half = v3(record.size).multiplyScalar(0.5);
+      box.expandByPoint(record.target.clone().sub(half)).expandByPoint(record.target.clone().add(half));
+    }
+    return box.isEmpty() ? null : box;
+  }
+
+  /**
+   * Keep what is being read clear of the page's panels, called when a panel came or went or something else was picked
+   * (scene/keepClear.ts). `ids` are the parts being read, none when nothing is picked.
+   *
+   *   the whole map in view (Fit)     it is fitted into what is left, and back when the panel goes
+   *   an opened part's card in view   the same
+   *   closer in                       the map slides just far enough to clear the part, and back when the panel goes
+   *
+   * A camera on its way somewhere else is left alone, and so is one the reader has moved since.
+   */
+  keepClear(ids: readonly string[]): void {
+    const now = this.coveredNow();
+    const covers: Covers = { ...now, corners: (now.corners ?? []).filter((c) => !c.passing) };
+    const was = this.kept;
+    const key = ids.join("|");
+    this.kept = { key, covers };
+    const moved = !sameCovers(covers, was.covers);
+    if (this.fitGoal && this.atFit()) {
+      this.slid = null;
+      if (sameCovers(covers, { ...this.fitCovers, corners: (this.fitCovers.corners ?? []).filter((c) => !c.passing) })) return;
+      const box = this.sceneBox();
+      if (box.isEmpty() || this.isAt(this.fitView(box))) return;
+      return this.fit(true);
+    }
+    if (this.facing && this.stillFacing()) {
+      if (moved) this.frameFacing(...this.facing.of);
+      return;
+    }
+    if (this.cameraMove && this.cameraMove !== this.slid?.move) return;
+    if (this.slid && !(this.cameraMove ? this.cameraMove === this.slid.move : this.isAt(this.slid.at))) this.slid = null;
+    if (!moved && key === was.key) return;
+    const from: View = this.cameraMove ? this.slid!.at : this.pose();
+    const box = this.boxAround(ids);
+    const ask = (view: View, sides: Covers): ClearRequest => ({
+      lo: (box ?? new THREE.Box3()).min.toArray() as Vec3,
+      hi: (box ?? new THREE.Box3()).max.toArray() as Vec3,
+      view,
+      fov: this.camera.fov,
+      width: this.host.clientWidth,
+      height: this.host.clientHeight,
+      covers: sides,
+      ground: this.mode === "ground",
+    });
+    // The panel that made it slide is gone: back to where the reader was, if that still shows what is picked.
+    if (this.slid && sameCovers(covers, this.slid.covers)) {
+      const { back } = this.slid;
+      this.slid = null;
+      if (!box || isClear(ask(back, covers))) return this.moveCamera(v3(back.position), v3(back.target), true);
+    }
+    if (!box) return;
+    // A panel does not fetch a part the reader has moved away from.
+    if (key === was.key && !inSight(ask(from, was.covers))) return;
+    const view = slideClear(ask(from, covers));
+    if (!view) return;
+    const back = this.slid ?? { back: from, covers: was.covers };
+    this.moveCamera(v3(view.position), v3(view.target), true, "straight");
+    this.slid = { back: back.back, covers: back.covers, at: view, move: this.cameraMove };
+  }
+
+  /** Whether the camera rests at a view. */
+  private isAt(view: View): boolean {
+    const reach = Math.max(1e-3, Math.hypot(...sub3(view.position, view.target)));
+    const near = (a: THREE.Vector3, b: Vec3) => a.distanceTo(v3(b)) < reach * 0.01;
+    return !this.cameraMove && near(this.camera.position, view.position) && near(this.controls.target, view.target);
   }
 
   /** Whether the camera rests at (or is on its way to) the view the last Fit chose. */
   atFit(): boolean {
-    const goal = this.cameraMove ? null : this.fitGoal;
-    if (!goal) return Boolean(this.cameraMove && this.fitGoal);
-    const reach = Math.max(1e-3, Math.hypot(...sub3(goal.position, goal.target)));
-    const near = (a: THREE.Vector3, b: Vec3) => a.distanceTo(v3(b)) < reach * 0.01;
-    return near(this.camera.position, goal.position) && near(this.controls.target, goal.target);
+    if (!this.fitGoal) return false;
+    return this.cameraMove ? this.cameraMove === this.fitMove : this.isAt(this.fitGoal);
   }
 
   /** Remember the view a Fit chose: titles and trace floors are sized for it (scene/legible.ts). */
@@ -2164,7 +2282,7 @@ export class SceneView {
     const style: FitStyle = this.mode === "ground" ? { ...this.fitStyle, tilt: FIT.tilt } : { ...this.fitStyle, turn: "layout", tilt: null };
     const covers = style.avoidCovers ? { ...this.covers() } : { ...NO_COVERS };
     covers.bottom = Math.max(covers.bottom, this.insetBottom);
-    this.fitCovers = JSON.stringify(covers);
+    this.fitCovers = covers.corners ? { ...covers, corners: [...covers.corners] } : { ...covers };
     const [width, height] = [this.host.clientWidth, this.host.clientHeight];
     const frame = (sides: Covers) => frameBox({ lo, hi, direction: fitDirection(style, this.viewFrom, lo, hi), fov: this.camera.fov, width, height, covers: sides, margin: style.margin });
     let view = frame(covers);
@@ -2264,7 +2382,7 @@ export class SceneView {
     const radius = Math.max(2.5, Math.hypot(...record.size) * 2.2);
     const current = this.camera.position.distanceTo(this.controls.target);
     const distance = Math.min(current, Math.max(radius * 2.4, 9));
-    const view = this.aim(record.target, direction, distance);
+    const view = this.aim(record.target, direction, distance, this.coveredNow());
     this.moveCamera(view.position, view.target, true);
   }
 
@@ -2275,7 +2393,7 @@ export class SceneView {
     const sphere = box.getBoundingSphere(new THREE.Sphere());
     const direction = this.camera.position.clone().sub(this.controls.target).normalize();
     const distance = (Math.max(3, sphere.radius) / Math.sin((this.camera.fov * Math.PI) / 360)) * room;
-    const view = this.aim(sphere.center, direction, distance);
+    const view = this.aim(sphere.center, direction, this.roomFor(sphere.radius, distance), this.coveredNow());
     this.moveCamera(view.position, view.target, true);
   }
 
@@ -2297,7 +2415,7 @@ export class SceneView {
     });
     const back = this.facing && this.stillFacing() ? this.facing.back : this.pose();
     this.moveCamera(v3(view.position), v3(view.target), true);
-    this.facing = { back, at: v3(view.position), move: this.cameraMove };
+    this.facing = { back, at: v3(view.position), move: this.cameraMove, of: [center, size] };
   }
 
   /** Leave what `frameFacing` turned to for where the camera was before, unless a hand has moved it since. */
@@ -2321,18 +2439,12 @@ export class SceneView {
 
   /** Where the camera goes to frame these things from `direction`, where they are going: null when none is drawn. */
   private thingsView(ids: string[], room: number, direction: THREE.Vector3): { position: THREE.Vector3; target: THREE.Vector3 } | null {
-    const box = new THREE.Box3();
-    for (const id of ids) {
-      const record = this.nodes.get(id) ?? this.enclosures.get(`entity:${id}`);
-      if (!record) continue;
-      const half = v3(record.size).multiplyScalar(0.5);
-      box.expandByPoint(record.target.clone().sub(half)).expandByPoint(record.target.clone().add(half));
-    }
-    if (box.isEmpty()) return null;
+    const box = this.boxAround(ids);
+    if (!box) return null;
     const sphere = box.getBoundingSphere(new THREE.Sphere());
     // Leave room around the subject so its surroundings stay in the picture.
     const distance = (Math.max(4, sphere.radius) / Math.sin((this.camera.fov * Math.PI) / 360)) * room;
-    return this.aim(sphere.center, direction, distance);
+    return this.aim(sphere.center, direction, this.roomFor(sphere.radius, distance), this.coveredNow());
   }
 
   /**
@@ -2374,18 +2486,33 @@ export class SceneView {
     this.insetBottom = Math.max(0, bottom);
   }
 
+  /** `distance`, or further back when a ball this big would stick out at the sides of what the page leaves free (a phone, two panels). */
+  private roomFor(radius: number, distance: number): number {
+    const free = freeRect({ width: this.host.clientWidth, height: this.host.clientHeight, covers: this.coveredNow() });
+    const half = Math.max(1, free.right - free.left) / Math.max(1, this.host.clientHeight);
+    return Math.max(distance, (radius * 1.08) / Math.sin(Math.atan(Math.tan((this.camera.fov * Math.PI) / 360) * half)));
+  }
+
   /**
    * Where the camera goes to see `center` from `direction` at `distance`. With
    * a panel over the bottom of the view the camera steps back a little and
    * looks below the subject, so the subject sits in the middle of the free part.
+   * `covers` counts the panels at the sides too; without it only the dock's height is
+   * (a ride asks on every frame, and reading the page that often is slow).
    */
-  private aim(center: THREE.Vector3, direction: THREE.Vector3, distance: number): { position: THREE.Vector3; target: THREE.Vector3 } {
-    const share = Math.min(0.6, this.insetBottom / Math.max(1, this.host.clientHeight));
-    const far = distance / (1 - share * 0.8);
+  private aim(center: THREE.Vector3, direction: THREE.Vector3, distance: number, covers?: Covers): { position: THREE.Vector3; target: THREE.Vector3 } {
+    const [W, H] = [Math.max(1, this.host.clientWidth), Math.max(1, this.host.clientHeight)];
+    const free = covers ? freeRect({ width: W, height: H, covers }) : { left: 0, right: W, top: 0, bottom: H - Math.min(0.6 * H, this.insetBottom) };
+    const far = distance / (1 - Math.min(0.6, (H - (free.bottom - free.top)) / H) * 0.8);
     const right = new THREE.Vector3(0, 1, 0).cross(direction);
     if (right.lengthSq() < 1e-6) right.set(1, 0, 0);
     const up = direction.clone().cross(right.normalize());
-    const target = center.clone().addScaledVector(up, -share * far * Math.tan((this.camera.fov * Math.PI) / 360));
+    // One pixel, at the distance of what is looked at.
+    const pixel = (2 * far * Math.tan((this.camera.fov * Math.PI) / 360)) / H;
+    const target = center
+      .clone()
+      .addScaledVector(right, -((free.left + free.right - W) / 2) * pixel)
+      .addScaledVector(up, ((free.top + free.bottom - H) / 2) * pixel);
     return { position: target.clone().addScaledVector(direction, far), target };
   }
 
@@ -3324,29 +3451,109 @@ export class SceneView {
       el.classList.contains("is-selected") || el.classList.contains("pin-start") ? 0 : pin.order !== undefined && pin.selected === false ? 1 + pin.order / 1000 : el.classList.contains("pin-enclosure") ? 2 : 1;
     const all = this.pins.visible().filter((pin) => pin.element?.isConnected && pin.element.style.display !== "none");
     // A small screen keeps only the first few of them (FIRST.room): eight names fill an embedded frame.
-    const room = FIRST.room > 0 ? Math.max(6, Math.floor((this.host.clientWidth * this.host.clientHeight) / FIRST.room)) : Infinity;
+    // Close in, the names of what is near come on top of those, so there is room for twice as many.
+    const [width, height] = [this.host.clientWidth, this.host.clientHeight];
+    const room = FIRST.room > 0 ? Math.max(6, Math.floor((width * height) / FIRST.room)) * (this.near.size ? 2 : 1) : Infinity;
     const hovered = this.hoverPinned ? this.nodes.get(this.hoverPinned)?.pin : undefined;
-    const ranked = all.filter((pin) => pin.order !== undefined && pin !== hovered && !pin.selected).sort((a, b) => a.order! - b.order!);
+    const ranked = all.filter((pin) => pin.order !== undefined && pin !== hovered && !pin.selected && pin.x > 0 && pin.x < width && pin.y > 0 && pin.y < height).sort((a, b) => a.order! - b.order!);
     const spare = new Set(ranked.slice(room));
     for (const pin of spare) pin.element!.classList.add("is-crowded");
     const pins = all.filter((pin) => !spare.has(pin));
     const names = pins.map((pin) => {
       const el = pin.element!;
       const rect = el.getBoundingClientRect();
-      return { x: pin.x, y: pin.y, width: rect.width, height: rect.height, rank: rank(pin, el), was: el.classList.contains("is-crowded") ? -1 : pin.slot };
+      return { x: pin.x, y: pin.y - PIN_LIFT, width: rect.width, height: rect.height, rank: rank(pin, el), was: el.classList.contains("is-crowded") ? -1 : pin.slot };
     });
-    seat(names).forEach((slot, i) => {
+    seat(names, undefined, this.taken()).forEach((slot, i) => {
       const pin = pins[i]!;
       pin.element!.classList.toggle("is-crowded", slot < 0);
       if (slot >= 0) this.pins.seat(pin, slot);
     });
   }
 
+  /** What name pins keep clear of besides each other: the page's panels, the window's edges and names printed on the board. */
+  private taken(): Taken {
+    const [width, height] = [this.host.clientWidth, this.host.clientHeight];
+    const project = this.projector(this.camera);
+    const written: { quad: { x: number; y: number }[]; left: number; right: number; top: number; bottom: number }[] = [];
+    for (const print of this.namePrints) {
+      const quad = this.extras.printCorners(print, print.height).map((c) => project(c));
+      if (quad.some((q) => !q.ok)) continue;
+      const [xs, ys] = [quad.map((q) => q.x), quad.map((q) => q.y)];
+      const box = { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
+      if (box.right > 0 && box.left < width && box.bottom > 0 && box.top < height) written.push({ quad, ...box });
+    }
+    return {
+      within: freeRect({ width, height, covers: this.coveredNow() }),
+      over: (r) => written.some((w) => r.left < w.right && r.right > w.left && r.top < w.bottom && r.bottom > w.top && hullHitsRect(w.quad, r)),
+    };
+  }
+
   // -- what reads at this view (round 22, scene/legible.ts) ------------------------------
 
   /** Whether a thing's name pin shows: asked for by the frame, and not standing down for a print that reads (a picked one always shows). */
   private named(id: string, label: boolean, selected: boolean): boolean {
-    return label && (selected || !this.printed.has(id));
+    return (label || this.near.has(id)) && (selected || !this.printed.has(id));
+  }
+
+  /** Where a thing named only for being near stands in the queue: after every name the first view gives. */
+  private nearOrder(thing: { id: string; label: boolean; selected: boolean }): number | undefined {
+    const at = this.near.get(thing.id);
+    return at === undefined || thing.label || thing.selected ? undefined : 500 + at;
+  }
+
+  /** Name what is near and stands inside a closed container. A click on such a name opens up to it. True when any name came or went. */
+  private nameWithin(): boolean {
+    const due = new Map<string, NonNullable<FrameNode["within"]>[number]>();
+    if (this.near.size) for (const n of this.frame?.nodes ?? []) for (const part of n.within ?? []) if (this.near.has(part.id)) due.set(part.id, part);
+    let changed = false;
+    for (const [id, pin] of this.within) {
+      if (due.has(id)) continue;
+      this.pins.remove(pin);
+      this.within.delete(id);
+      changed = true;
+    }
+    for (const [id, part] of due) {
+      let pin = this.within.get(id);
+      if (!pin) {
+        const reveal = () => this.callbacks.onReveal?.(id);
+        pin = this.pins.make(new THREE.Vector3(), "pin-node pin-within", reveal, reveal);
+        pin.title = "Show it in its place";
+        this.within.set(id, pin);
+        changed = true;
+      }
+      pin.at.set(...part.center);
+      if (part.size[1] === 0) pin.dz = -part.size[2] / 2; // An area is named at its far edge, clear of what stands in it.
+      pin.order = 500 + this.near.get(id)!;
+      this.pins.set(pin, part.name, true, false, false);
+    }
+    return changed;
+  }
+
+  /** What is near enough to the camera to have its name, in order (scene/legible.ts `nearNames`). */
+  private nearNow(frame: Frame): Map<string, number> {
+    const fit = this.fitGoal ? Math.hypot(...sub3(this.fitGoal.position, this.fitGoal.target)) : 0;
+    const closer = fit / Math.max(1e-3, this.camera.position.distanceTo(this.controls.target));
+    if (!(FIRST.near > 0) || !fit || closer < NEARER) return new Map();
+    this.camera.updateMatrixWorld();
+    const [w, h] = [this.host.clientWidth || 1, this.host.clientHeight || 1];
+    const project = this.projector(this.camera);
+    const e = this.camera.matrixWorld.elements;
+    const perUnit = h / (2 * Math.tan((this.camera.fov * Math.PI) / 360));
+    const at = new THREE.Vector3();
+    const things: NearThing[] = [];
+    const see = (thing: { id: string; center: Vec3; size: Vec3 }, holds: boolean) => {
+      const p = project(thing.center);
+      if (!p.ok) return;
+      const depth = -at.set(...thing.center).applyMatrix4(this.camera.matrixWorldInverse).z;
+      // How wide it stands across the screen: its sides along the camera's right.
+      things.push({ id: thing.id, px: ((Math.abs(e[0]!) * thing.size[0] + Math.abs(e[2]!) * thing.size[2]) * perUnit) / Math.max(1e-3, depth), x: p.x, y: p.y, holds });
+    };
+    for (const n of frame.nodes) if (n.near) see(n, false);
+    for (const n of frame.nodes) for (const part of n.within ?? []) see(part, part.size[1] === 0);
+    for (const c of frame.enclosures) if (c.near) see(c, true);
+    const free = freeRect({ width: w, height: h, covers: this.coveredNow() });
+    return new Map(nearNames(things, FIRST.near, closer, free).map((id, i) => [id, i]));
   }
 
   /** A page projection for a camera, in CSS pixels of the view. */
@@ -3375,13 +3582,17 @@ export class SceneView {
    * stand down for a print that reads, and how wide each link is drawn. True when anything on screen changed.
    */
   private legible(): boolean {
-    const before = { printed: this.printed, drawn: this.drawn };
+    const before = { printed: this.printed, drawn: this.drawn, near: this.near };
     this.extras.reprint();
+    this.near = this.frame ? this.nearNow(this.frame) : new Map();
     let changed = this.drawn.size !== before.drawn.size || [...this.drawn].some(([k, h]) => before.drawn.get(k) !== h);
     // Pins whose print started or stopped reading.
     const flipped = new Set<string>();
     for (const id of this.printed) if (!before.printed.has(id)) flipped.add(id);
     for (const id of before.printed) if (!this.printed.has(id)) flipped.add(id);
+    for (const id of this.near.keys()) if (!before.near.has(id)) flipped.add(id);
+    for (const id of before.near.keys()) if (!this.near.has(id)) flipped.add(id);
+    for (const n of this.frame && (this.near.size || before.near.size) ? this.frame.nodes : []) if (n.near) this.nodes.get(n.id)!.pin.order = n.order ?? this.nearOrder(n);
     for (const id of flipped) {
       const node = this.nodes.get(id);
       if (node) this.pins.set(node.pin, node.name, this.named(id, node.label, node.pin.selected) || id === this.hoverPinned, node.glass, node.pin.selected);
@@ -3390,6 +3601,7 @@ export class SceneView {
       if (enclosure && drawn) this.pins.set(enclosure.pin, drawn.name, this.named(id, drawn.label, drawn.selected), drawn.glass, drawn.selected);
       changed = true;
     }
+    if (this.nameWithin()) changed = true;
     if (this.relink()) changed = true;
     if (changed) this.pinsDue = true;
     return changed;
@@ -3407,6 +3619,7 @@ export class SceneView {
     const judging = floor > 0 || FIRST.titles > 0 || FIRST.landmarks > 0;
     this.printed = new Set();
     this.drawn = new Map();
+    this.namePrints = [];
     if (!judging || !prints.length) {
       for (const p of prints) this.drawn.set(p.key, p.height);
       return prints;
@@ -3442,6 +3655,7 @@ export class SceneView {
     // A grown title takes the room its region's second line stood in.
     const whole = wholeNames(prints, out);
     if (whole.length < out.length) for (const p of out) if (!whole.includes(p)) this.drawn.delete(p.key);
+    this.namePrints = whole.filter((p) => p.names);
     if (!grown.size) return whole;
     return whole.filter((p) => {
       const crowded = p.key.endsWith(":d") && grown.has(p.key.slice(0, -2));

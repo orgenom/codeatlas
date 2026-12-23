@@ -22,7 +22,7 @@ export const TODAY = {
   titles: 0,
   /** Opening on load: `breadth` (today) opens breadth first by importance; `salient` first opens what hides entry points, datastores, outside services or people. */
   open: "breadth" as "breadth" | "salient",
-  /** How many shapes the first view may hold: `fixed` (today, 40), or `screen`, from the free screen area (a phone shows fewer, a big screen more). The layout never changes with the screen. */
+  /** How many shapes the first view may hold: `fixed` (today, 40), or `screen`, from the free screen area (a phone shows fewer, a big screen more). Where things stand does not change with it (only `upright` does that). */
   budget: "fixed" as "fixed" | "screen",
   /** On a planned board (2,000+ parts), whether zones open by zooming while the camera rests at Fit. `true` (today): the first Fit opens thousands of tiny cells. */
   zoomAtFit: true,
@@ -48,6 +48,10 @@ export const TODAY = {
   embedHeader: false,
   /** At most one first-view name per this many square CSS pixels of screen, the first in rank kept (at least 6). 0: no cap (today). A 736 × 480 embed keeps 8. */
   room: 0,
+  /** Closer in than Fit, a part at least this many CSS pixels wide has its name when its own print does not read. 0: only the first view's names, however close. */
+  near: 0,
+  /** On a phone held upright, the circuit's board is planned this wide for its depth, so it fills the screen instead of a strip of it. 0: the shape every screen gets. */
+  upright: 0,
   /** On a phone (not embedded): the title keeps its room, the depth control comes first in the bar, and the mini-map is off below 600 px. */
   phone: false,
 };
@@ -73,6 +77,8 @@ export const PICKED: FirstView = {
   header: "counts",
   embedHeader: true,
   room: 40000,
+  near: 40,
+  upright: 0.5,
   phone: true,
 };
 
@@ -101,6 +107,15 @@ export function openingLayout(o: { atlas?: string | null; saved?: string | null;
   if (o.saved && o.has(o.saved)) return o.saved;
   if (o.atlas && o.has(o.atlas) && !(o.embedded && mode === "circuit")) return o.atlas;
   return null;
+}
+
+/**
+ * The board shape a map opens in on a phone held upright (`FIRST.upright`), or null to keep the shape every screen
+ * gets: on any other screen, or when things on this map were dragged into place on the shared board.
+ */
+export function uprightAspect(o: { phone: boolean; width: number; height: number; dragged: number }, aspect: number = FIRST.upright): number | null {
+  if (!aspect || !o.phone || o.dragged || o.height < o.width * 1.2) return null;
+  return aspect;
 }
 
 /** Longest header line shown; the rest is in its tooltip. */

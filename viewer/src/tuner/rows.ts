@@ -669,6 +669,8 @@ export const KNOB_SETS: KnobSet[] = [
       pick("header", "Header line", "Title only, a 60-character title and summary line, or that line plus a counts strip.", "title:Title only", "line:60-char line", "counts:Line and counts"),
       flag("embedHeader", "Show header in embeds", "Show the one-line header inside embedded maps under the corner controls."),
       { field: "room", label: "Screen room per name", hint: "Square CSS pixels required per first-view name pin (minimum 6 names kept). 0 disables the cap.", kind: "number", min: 0, max: 80000, step: 5000, choices: choices([0, "0 (no cap)"], [25000, "25k px²"], [40000, "40k px²"], [60000, "60k px²"]) },
+      { field: "near", label: "Names close in", hint: "Closer than Fit, a part at least this many pixels wide has its name when its own print does not read. 0 keeps the first view's names only.", kind: "number", min: 0, max: 120, step: 5, choices: choices([0, "0 (off)"], [30, "30 px"], [40, "40 px"], [60, "60 px"]) },
+      { field: "upright", label: "Board on an upright phone", hint: "Width over depth the circuit's board is planned at on a phone held upright. 0 keeps the shape every screen gets. Read when a map opens.", kind: "number", min: 0, max: 1.2, step: 0.05, choices: choices([0, "0 (same as a desktop)"], [0.5, "0.5"], [0.7, "0.7"]) },
       flag("phone", "Phone chrome layout", "Give the title room, move depth first in the bar, and hide the mini-map under 600 px."),
     ],
   },

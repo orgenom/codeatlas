@@ -2,6 +2,8 @@
 // toolbar, the controls, the flow strip, search, the outline, settings, the
 // click card and the welcome screen. Each function builds or refreshes one
 // piece from the current state.
+import type { Rect } from "../scene/pinSlots";
+import { cardCorner, cardSide, type CardSide } from "./cardPlace";
 import type { Problem } from "../atlas/load";
 import type { ViewState } from "../view/state";
 import type { Api } from "./api";
@@ -36,6 +38,9 @@ import type { Frame } from "../view/compose";
 import { linkKeyEntries, plainPartsNote, renderShapeKey, shapeKeyEntries } from "./key";
 import { emphasisOf } from "../view/compose";
 
+/** Where a card's clicked spot is on the page, and the box of the part it is on. */
+export type CardSpot = { x: number; y: number; part?: Rect | null };
+
 export interface Chrome {
   root: HTMLElement;
   panel: HTMLElement;
@@ -43,9 +48,10 @@ export interface Chrome {
   update(api: Api, changed: ReadonlySet<keyof ViewState> | null): void;
   /**
    * The card that says what a clicked thing is, beside the click. A null ref puts it away. `anchor` gives
-   * the clicked spot's place on the page as the camera moves, so the card stays beside it (part card pick 12C).
+   * the clicked spot's place on the page as the camera moves, so the card stays beside it (part card pick 12C),
+   * and with it the box of the part, so the card stands clear of that too (ui/cardPlace.ts).
    */
-  describe(api: Api | null, ref: DataRef | null, x: number, y: number, anchor?: () => { x: number; y: number } | null): void;
+  describe(api: Api | null, ref: DataRef | null, x: number, y: number, anchor?: () => CardSpot | null): void;
   /** The camera moved: keep the card beside the spot it is about. */
   follow(): void;
   /** One line beside the pointer naming what it is over (a link, a port, a mark). Null puts it away. */
@@ -97,7 +103,7 @@ export function createChrome(host: HTMLElement): Chrome {
   const crumb = h("nav", { class: "crumb", "aria-label": "Where you are", "data-cover": "top" });
   const bar = h("div", { class: "bar surface", role: "toolbar", "aria-label": "Viewer", "data-cover": "bottom" });
   // An open tray stands over the map's foot, so Fit with one open keeps the map clear of it (FIT.covers "all").
-  const tray = h("div", { class: "tray surface" });
+  const tray = h("div", { class: "tray surface", "data-passing": "" });
   const chips = h("div", { class: "in-force" });
   const strip = h("div", { class: "strip surface" });
   const panel = h("aside", { class: "panel surface", "aria-label": "Details", "data-cover": "right" });
@@ -172,9 +178,9 @@ export function createChrome(host: HTMLElement): Chrome {
   /** The card's buttons by the key printed on them. */
   const cardKeys = new Map<string, () => void>();
   /** Where the card's spot is on the page now, and which side of it the card chose. */
-  let cardAnchor: (() => { x: number; y: number } | null) | null = null;
-  let cardAt = { x: 0, y: 0 };
-  let cardSide = { right: true, below: true };
+  let cardAnchor: (() => CardSpot | null) | null = null;
+  let cardAt: CardSpot = { x: 0, y: 0 };
+  let side: CardSide = { of: "spot", right: true, below: true };
   /**
    * The menu's rows: a heading where the group changes, the shortcut on the right, and a folded list
    * ("Play a flow ▸ 10") opening in place with a way back. Right and Left open and close it from the keys.
@@ -1207,13 +1213,16 @@ export function createChrome(host: HTMLElement): Chrome {
       bottom: bounds.height - cover.bottom - 8,
     };
   }
-  /** Put the card beside a spot (page coordinates inside the host), on the side it chose, clear of every bar and panel. */
-  function put(px: number, py: number): void {
-    const { width: w, height: hgt } = around;
-    const left = cardSide.right ? px + 16 : px - 16 - w;
-    const top = cardSide.below ? py + 18 : py - 18 - hgt;
-    card.style.left = `${Math.max(around.left, Math.min(left, around.right - w))}px`;
-    card.style.top = `${Math.max(around.top, Math.min(top, around.bottom - hgt))}px`;
+  /** Put the card beside its spot, on the side it chose (or chooses now), clear of its part and of every bar and panel. */
+  function put(choose = false): void {
+    const [dx, dy] = [hostBox.left, hostBox.top];
+    const spot = { x: cardAt.x - dx, y: cardAt.y - dy };
+    const b = cardAt.part;
+    const part = b ? { left: b.left - dx, top: b.top - dy, right: b.right - dx, bottom: b.bottom - dy } : null;
+    if (choose) side = cardSide(spot, part, around);
+    const at = cardCorner(side, spot, part, around);
+    card.style.left = `${at.left}px`;
+    card.style.top = `${at.top}px`;
   }
   let hostBox = { left: 0, top: 0 };
 
@@ -1344,10 +1353,8 @@ export function createChrome(host: HTMLElement): Chrome {
         const bounds = host.getBoundingClientRect();
         hostBox = { left: bounds.left, top: bounds.top };
         measureAround();
-        const px = x - bounds.left;
-        const py = y - bounds.top;
-        cardSide = { right: px + 16 + around.width <= around.right, below: py + 18 + around.height <= around.bottom };
-        put(cardAt.x - bounds.left, cardAt.y - bounds.top);
+        cardAt = cardAnchor?.() ?? cardAt;
+        put(true);
       };
       place();
       requestAnimationFrame(() => requestAnimationFrame(place));
@@ -1357,7 +1364,7 @@ export function createChrome(host: HTMLElement): Chrome {
       const at = cardAnchor();
       if (!at) return;
       cardAt = at;
-      put(at.x - hostBox.left, at.y - hostBox.top);
+      put();
     },
     tag(text, x, y) {
       // Over the spot the card is about, the line would only say what the click already did (a study defect).
