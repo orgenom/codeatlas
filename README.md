@@ -134,7 +134,8 @@ The viewer build writes `THIRD_PARTY_LICENSES.txt` (and a comment at the top of 
 | `codeatlas health FILE` | Lists dependency loops, links that run against the layers, and broken `constraints`. `--fail` for CI. |
 | `codeatlas history FILE --root ID=PATH` | Reads `git log` and writes `<name>.overlay.json` beside the atlas: how often each thing changes, and which things change together. |
 | `codeatlas team apply FILE --root ID=PATH`, `codeatlas team who FILE PATH` | Folds CODEOWNERS and `.codeatlas/team.toml` into an atlas (teams, owners, links, run commands), and says who owns a path. See [team knowledge](docs/team.md). |
-| `codeatlas ask FILE "Where does a new icon go?"`, `codeatlas where FILE icon` | Answers the questions each role asks (where does it go, who owns it, what uses it, how do I add or run it, what does a word mean), saying how sure it is. |
+| `codeatlas ask FILE "Where does a new icon go?"`, `codeatlas where FILE icon` | Answers the questions each role asks (where does it go, who owns it, what uses it, how does it work, what breaks if it goes down, how do I add or run it, what does a word mean), saying how sure it is. |
+| `codeatlas mcp FILE` | Lets a coding agent ask the map while it works: what a part does, what a change reaches, how something happens. See [coding agents](docs/agents.md). |
 | `codeatlas team scan <work>`, `codeatlas team diff <folder>`, `codeatlas homes check FILE` | What the skill proposes for a team (homes, words, decisions, guides), what to copy into `team.toml`, and which files sit outside an agreed home. |
 | `codeatlas publish FILE --one-file` | One HTML file of the map to send to the team: they open it by double-clicking. |
 | `codeatlas publish FILE --out site/` | A static site for a link the team opens. `--ci cloudflare` prints a workflow that keeps it fresh behind a sign-in. |

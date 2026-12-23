@@ -19,6 +19,7 @@ Everything CodeAtlas looks up by name is a registry, on both sides, and each can
 | `codeatlas.team.sections` | tables read from `team.toml` (`@section`) | [team.md](team.md) |
 | `codeatlas.lazy.digesters`, `.signals`, `.runners`, `.facts` | the lazy pipeline's file digests, ranking signals, model runners and build-system facts | [lazy.md](lazy.md) |
 | `codeatlas.commands` | subcommands of `codeatlas`: `register(sub, ctx)` | [A command](#a-command) |
+| `codeatlas.mcp_tools` | tools a coding agent can call: `fn(atlas, ...) -> str` | [A tool for coding agents](#a-tool-for-coding-agents) |
 
 An entry point names a module that registers its parts with the decorator as it is imported (`mine = "my_package.checks"`), or, for a registry of named things, the thing itself under the entry point's name (`plantuml = "my_package:plantuml"` in `codeatlas.exporters`). A plugin that fails to load is reported by `codeatlas plugins` and exits it with 1.
 
@@ -578,6 +579,33 @@ owners = "my_package.cli:register"
 ```
 
 `func` gets the parsed arguments and returns the exit code. Plugin groups come after the built-in ones in `codeatlas --help`, and one that fails to load is left out and named by `codeatlas plugins` instead of breaking the command line.
+
+## A tool for coding agents
+
+`codeatlas mcp` offers an agent what is in one registry, `TOOLS`. A tool is a function that takes the atlas file first and returns text. The agent sees the other arguments and the docstring, so the docstring says when to call it.
+
+```python
+# my_package/agent.py
+from codeatlas.mcp.tools import TOOLS, AtlasFile
+
+
+@TOOLS.register("atlas_risks")
+def risks(atlas: AtlasFile, part: str) -> str:
+    """The risks written on a part, by its id. Call this before planning work on it."""
+    notes = atlas.graph.entities[part].get("notes", [])
+    return "\n".join(n["text"] for n in notes if n.get("aspect") == "risk") or "None written."
+```
+
+```toml
+[project.entry-points."codeatlas.mcp_tools"]
+risks = "my_package.agent"
+```
+
+`atlas.doc` is the atlas as written, `atlas.graph` follows its links and flows (`codeatlas.team.graph.Graph`), and `atlas.place(id)` is the path to show for a part. The file is read again when it changes.
+
+## A question the map can answer
+
+The kinds of question `codeatlas ask` and the viewer's Find box know are in `src/codeatlas/team/questions.json`: patterns, an example, and the words and link kinds the answers go by. A new kind needs an entry there, a function in `ANSWERS` in `team/ask.py`, and its copy in `viewer/src/team/ask.ts`. Add questions of the new kind to `scripts/ask_fixture.py` and run `npm run gen` in `viewer/`; a test then checks that both answer the same.
 
 ## Changing the format itself
 

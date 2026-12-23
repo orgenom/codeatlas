@@ -144,15 +144,28 @@ function matchesSomething(world: World, filter: string): boolean {
 export function fillQuestion(world: World, question: string): string {
   if (!question.includes("…")) return question;
   const k = knowledge(world);
-  const top = world.roots.flatMap((r) => world.entities.get(r)?.children ?? [])[0] ?? world.roots[0];
   const name = (id: string | undefined) => (id ? world.entities.get(id)?.raw.name : undefined);
   const recipe = k.guides.find((g) => g.kind === "recipe");
   const pick =
     /go\?$/i.test(question) ? k.homes[0]?.for
     : /mean\?$/i.test(question) ? k.terms[0]?.term
     : /^how do i add/i.test(question) ? (recipe?.name.replace(/^(add|make|create)\s+(an?\s+)?/i, "") ?? k.homes[0]?.for)
-    : name(top);
+    : name(worthAsking(world, /goes down\?$/i.test(question)));
   return pick ? question.replace("…", pick) : question;
+}
+
+/** The part a sample question is about: the busiest one with a name of its own, or the most used store or service. */
+function worthAsking(world: World, runs: boolean): string | undefined {
+  return world.keep(`worth-asking-${runs}`, () => {
+    const names = new Map<string, number>();
+    for (const e of world.entities.values()) names.set(e.raw.name, (names.get(e.raw.name) ?? 0) + 1);
+    // A link counts for the part it touches and for what holds it, as in the answers.
+    const links = new Map<string, number>();
+    for (const r of world.relationships) for (const id of runs ? [r.to] : [r.from, r.to]) for (const at of [id, ...world.ancestors(id)]) links.set(at, (links.get(at) ?? 0) + 1);
+    const kinds = runs ? ["datastore", "external_service"] : ["package", "module"];
+    const fits = [...world.entities.values()].filter((e) => kinds.includes(e.raw.kind) && names.get(e.raw.name) === 1);
+    return fits.sort((a, b) => (links.get(b.id) ?? 0) - (links.get(a.id) ?? 0) || a.id.length - b.id.length)[0]?.id ?? world.roots[0];
+  });
 }
 
 /** The lenses of the atlas on screen, kept for the scene, which has no vocabulary to look them up in. */
@@ -220,7 +233,7 @@ function viewpointCard(api: Api, lens: ResolvedLens, now: ResolvedLens | null, c
 function fillRoles(api: Api, tray: HTMLElement, close: () => void): void {
   const lenses = [...lensesOf(api).values()];
   const now = currentLens(api);
-  const questions = (now?.questions ?? []).map((q) => fillQuestion(api.world, q));
+  const questions = (now?.questions ?? []).map((q) => fillQuestion(api.world, q)).filter((q) => !q.includes("…"));
   const cards = lenses.map((lens) => viewpointCard(api, lens, now, close)).filter((c) => c != null);
   // `last`: the ones this map cannot answer go after the rest.
   if (UI.unavailable === "last") cards.sort((a, b) => Number(a.empty) - Number(b.empty));
