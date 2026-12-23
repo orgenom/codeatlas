@@ -1,23 +1,17 @@
-# Runs scripts/check.py: lint, types, tests, drift checks and the viewer build.
+# Runs scripts/check.py: lint, types, tests, drift checks and the viewer build,
+# and the browser check (viewer/scripts/smoke.mjs) beside it.
 #
-# Pull requests to main run the two Linux jobs (Python 3.11 and 3.13, about 4
-# minutes) without the smoke test. Started by hand, from the Actions tab
-# ("check", then "Run workflow") or with `gh workflow run check.yml -f smoke=true`,
-# it can also run the browser smoke test and a Windows job (tick boxes, both off).
-# Branch pushes never run it. Run `python scripts/check.py` (add --smoke) locally.
+# Pull requests to main run it all on Linux: Python 3.11 and 3.13 (about 2 minutes)
+# and the browser check (about 6). Branch pushes never run it. Started by hand, from
+# the Actions tab ("check", then "Run workflow"), it can run on Windows too.
 #
-# Why it is shaped this way: while the repository was private, its 94 runs over
-# 2026-12-12..15 cost $11.17 (Linux $0.006 and Windows $0.010 a minute, each job
-# rounded up), about all of the $12 a month a free account includes, and Actions
-# stopped. The browser smoke test took 6 to 24 minutes a run on the 2-core runner;
-# the two Windows jobs were half the bill ($5.40); every commit to a branch with a
-# pull request ran twice (push and pull_request, $3.89 of it); every push to every
-# branch ran. Public repositories run on standard runners for free, but the smoke
-# test and Windows stay opt-in for the wait they add.
+# Cost: standard runners are free while the repository is public. While it was private
+# these checks used up a month of a free account's minutes in four days, mostly on the
+# browser check and Windows. So the browser check does not run on pull requests to a
+# private repository, and Windows runs only when asked for.
 #
-# To pause the pull request runs again, set the repository variable CHECK_ON_PR to
-# false (Settings, Secrets and variables, Actions, Variables). A paused pull request
-# shows this workflow as skipped, which costs nothing.
+# To pause pull request runs, set the repository variable CHECK_ON_PR to false
+# (Settings, Secrets and variables, Actions, Variables).
 name: check
 
 on:
@@ -25,10 +19,10 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
-      smoke:
-        description: Also run the browser smoke test (Linux, Python 3.13; about 15 minutes)
+      browser:
+        description: Also run the browser check (Linux, about 6 minutes)
         type: boolean
-        default: false
+        default: true
       windows:
         description: Also run on Windows (Python 3.13)
         type: boolean
@@ -46,8 +40,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || vars.CHECK_ON_PR != 'false'
     name: ${{ matrix.os }}, Python ${{ matrix.python }}
     runs-on: ${{ matrix.os }}
-    # check.py alone takes 1.5 to 3 minutes; the smoke test 6 to 24.
-    timeout-minutes: ${{ inputs.smoke && 30 || 10 }}
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
@@ -57,8 +50,6 @@ jobs:
         include:
           - os: ubuntu-latest
             python: "3.11"
-    env:
-      SMOKE: ${{ inputs.smoke && matrix.os == 'ubuntu-latest' && matrix.python == '3.13' }}
     steps:
       # The repository uses SHA-256 object names, which actions/checkout cannot fetch yet.
       - name: Check out (SHA-256 repository)
@@ -90,17 +81,57 @@ jobs:
         working-directory: viewer
         run: npm ci
 
-      - name: Install Playwright for the smoke test
-        if: env.SMOKE == 'true'
+      - name: Check
+        run: uv run python scripts/check.py
+
+  browser:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.browser)
+      || (github.event_name == 'pull_request' && vars.CHECK_ON_PR != 'false' && !github.event.repository.private)
+    name: Browser check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # The repository uses SHA-256 object names, which actions/checkout cannot fetch yet.
+      - name: Check out (SHA-256 repository)
+        shell: bash
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}"
+          git fetch -q --depth=1 origin "${{ github.sha }}"
+          git checkout -q FETCH_HEAD
+          git remote set-url origin "https://github.com/${{ github.repository }}"
+
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6.8.0
+        with:
+          python-version: "3.13"
+          enable-cache: true
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: viewer/package-lock.json
+
+      - name: Install Python dependencies
+        run: uv sync --locked
+
+      - name: Install viewer dependencies
+        working-directory: viewer
+        run: npm ci
+
+      - name: Install Playwright
         working-directory: viewer
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium
 
-      - name: Check
-        if: env.SMOKE != 'true'
-        run: uv run python scripts/check.py
+      - name: Build the viewer
+        working-directory: viewer
+        run: npm run build
 
-      - name: Check, with the browser smoke test
-        if: env.SMOKE == 'true'
-        run: uv run python scripts/check.py --smoke
+      - name: Browser check
+        working-directory: viewer
+        run: node scripts/smoke.mjs

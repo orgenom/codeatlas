@@ -1,0 +1,71 @@
+# Installs CodeAtlas the way README.md says, on clean Linux, macOS and Windows machines,
+# and opens the example map. Runs after a release, when a pull request changes the
+# README, and once a week, so an install line that stops working is noticed.
+name: install
+
+on:
+  workflow_call:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths: [README.md, .github/workflows/install.yml]
+  schedule:
+    - cron: "17 6 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    # Free while the repository is public.
+    if: github.event.repository.private != true
+    name: Install on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6.8.0
+        with:
+          enable-cache: false
+
+      - name: Read the README's install line
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -H "Accept: application/vnd.github.raw" \
+            "repos/$GITHUB_REPOSITORY/contents/README.md?ref=$GITHUB_SHA" > readme.md
+          url=$(sed -n 's/^uv tool install \(https:[^ ]*\)$/\1/p' readme.md | head -n 1 | tr -d '\r')
+          tag=$(echo "$url" | sed -n 's|.*/download/\([^/]*\)/.*|\1|p')
+          if [ -z "$tag" ]; then
+            echo "::error::README.md has no line 'uv tool install https://...'"
+            exit 1
+          fi
+          echo "URL=$url" >> "$GITHUB_ENV"
+          echo "VERSION=${tag#v}" >> "$GITHUB_ENV"
+          # The pull request that prepares a release names a version that is not out yet.
+          # The release tries the line itself once it is.
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && ! gh release view "$tag" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "::notice::$tag is not published yet, so there is nothing to install."
+            echo "SKIP=true" >> "$GITHUB_ENV"
+          fi
+
+      - name: Install
+        if: env.SKIP != 'true'
+        run: |
+          uv tool install "$URL"
+          uv tool dir --bin >> "$GITHUB_PATH"
+
+      - name: Open the example map
+        if: env.SKIP != 'true'
+        run: |
+          codeatlas --version | grep -F "codeatlas $VERSION "
+          codeatlas demo --no-open --port 8765 &
+          curl --silent --show-error --fail --retry 20 --retry-delay 1 --retry-all-errors \
+            http://127.0.0.1:8765/ | grep -i "<title>"
+          kill $! 2> /dev/null || true

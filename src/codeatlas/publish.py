@@ -36,6 +36,7 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
+from . import WHEEL_URL
 from .explore.gitinfo import read_git
 from .export import vocab_bundle
 from .validate import Options, validate_file
@@ -252,4 +253,5 @@ def ci_template(name: str) -> str:
         file = CI_TEMPLATES[name]
     except KeyError as exc:
         raise SystemExit(f"No CI template '{name}'. Known: {', '.join(CI_TEMPLATES)}") from exc
-    return (resources.files("codeatlas") / "templates" / file).read_text(encoding="utf-8")
+    text = (resources.files("codeatlas") / "templates" / file).read_text(encoding="utf-8")
+    return text.replace("@WHEEL_URL@", WHEEL_URL)

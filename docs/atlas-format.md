@@ -98,7 +98,7 @@ Used as `source` on entities and `evidence` on notes, relationships and flow ste
 | `layout` | `arrangement` (`grid`, `ring`, `row`, `layers`, `free`) for its children, `archetype` (`flow`, `block`, `bands`, `strip`, `grid`, written by `assemble`), `order`, `rows`, `importance` (0 to 1), `near`. |
 | `child_atlas` | `{ "href": "other.atlas.json" }`, a complete atlas loaded when the entity is opened. |
 | `lifecycle` | The states something this entity keeps moves through. See Lifecycle. |
-| `runtime` | Names it goes by when running, so live data can find it: `service`, `routes`, `loggers`, `functions`, `spans` (globs), `attributes`, and for an outside service `hosts` (globs over `server.address`). See [live.md](live.md#runtime-hints-in-the-atlas). |
+| `runtime` | Names it goes by when running, so live data can find it: `service`, `routes`, `loggers`, `functions`, `spans` (globs), `attributes`, and for an outside service `hosts` (globs over `server.address`). See [live.md](live-reference.md#runtime-hints-in-the-atlas). |
 | `owners` | `team`, `share`, `origin`: who looks after it. Written by `codeatlas assemble` and `codeatlas team apply`, never by hand. |
 | `links` | `kind`, `url`, `label`: docs, design files, runbooks, dashboards. |
 | `stage` | `experimental`, `production` or `deprecated`. Sensitivity is tags: `secret`, `payment`, `pii`, `public-api`, `user-text`, `telemetry`. |
