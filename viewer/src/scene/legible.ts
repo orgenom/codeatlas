@@ -70,6 +70,17 @@ export function judgePrint<P extends PrintLine>(print: P, now: Project, fit: Pro
   return { print: shown, px, grown };
 }
 
+/** The lines that may show, of those that read: one of a name over several lines waits until all of that name's lines read. */
+export function wholeNames<P extends { lineOf?: string }>(all: readonly P[], reads: P[]): P[] {
+  const count = (lines: readonly P[]) => {
+    const out = new Map<string, number>();
+    for (const { lineOf } of lines) if (lineOf) out.set(lineOf, (out.get(lineOf) ?? 0) + 1);
+    return out;
+  };
+  const [of, shown] = [count(all), count(reads)];
+  return of.size ? reads.filter((p) => !p.lineOf || shown.get(p.lineOf) === of.get(p.lineOf)) : reads;
+}
+
 /**
  * The region each thing on screen belongs to: its top area, the first container down from the top
  * that has siblings (as zone colours are chosen). Two ends in different regions make a link "between".

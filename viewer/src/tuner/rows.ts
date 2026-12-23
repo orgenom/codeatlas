@@ -22,6 +22,7 @@ import { PICKED as MOTION_PICKED, TODAY as MOTION_TODAY } from "../story/motion"
 import { PACE_PICKED } from "../story/pace";
 import { SCENES_PICKED } from "../story/scenes";
 import { PICKED as EMBED_PICKED, TODAY as EMBED_TODAY } from "../ui/embedLook";
+import { PICKED as BOARD_PICKED, TODAY as BOARD_TODAY } from "../view/board";
 import { DOORS } from "../view/doors";
 import { PICKED as FIRST_PICKED, TODAY as FIRST_TODAY } from "../view/firstView";
 import { LANDMARK } from "../view/landmarks";
@@ -147,6 +148,39 @@ const FAMILY_PART_ROWS: [string, string, string][] = [
 // -- the table ---------------------------------------------------------------------------------------------------
 
 export const KNOB_SETS: KnobSet[] = [
+  {
+    name: "board",
+    label: "The board: full and clear",
+    about: "Where parts stand, how big they are, which stand out, and what wires, closed parts and an opened part's card say.",
+    file: "viewer/src/view/board.ts",
+    constName: "PICKED",
+    layouts: ["circuit", "factory"],
+    apply: "build",
+    probe: "frame",
+    picked: copy(BOARD_PICKED),
+    today: copy(BOARD_TODAY),
+    rows: [
+      pick("place", "Where parts stand", "Columns pack areas and parts so they fill the board: ways in on the left, services in the middle, data and outside on the right. The production line keeps a wide empty channel between columns. The factory keeps its line.", "flow:Production line", "columns:Columns"),
+      amount("partGap", "Room between parts", "In columns: the space between two parts. Less makes parts larger on screen, more makes wires easier to follow.", 0.05, 0.8, 0.05),
+      amount("regionGap", "Room between areas", "In columns: the space between two areas, where most wires run.", 0.05, 1.2, 0.05),
+      amount("head", "Room for an area's name", "In columns: how deep the strip at an area's back edge is, where its name is printed.", 0.2, 0.8, 0.02),
+      amount("grow", "How big parts are", "Every part this many times its own size.", 0.7, 2, 0.1),
+      amount("special", "Special parts", "How much bigger again an agent, a model, a gateway, a queue, a plugin or sign-in is.", 1, 3, 0.1),
+      amount("important", "Stores and ways in", "How much bigger again a store, a way in or a guarded part is.", 1, 2.5, 0.05),
+      pick("plain", "Ordinary code", "In its own colour, or in grey so colour is left for the parts that matter.", "own:Own colour", "grey:Grey"),
+      flag("heightByLines", "Height is size", "Ordinary code stands as tall as it has lines of code, from a thin wafer up."),
+      pick("wires", "What wires say", "Plain copper, or what each link does by its colour and line pattern: calls, reads, writes, sends out, checks, is built on.", "copper:Copper", "kinds:Colour and pattern"),
+      amount("arrow", "Arrowheads", "How big the arrowhead at the end of a circuit's wire is.", 0.5, 4, 0.1),
+      pick("lid", "Closed areas on the circuit", "What shows under the glass lid: grey blocks, or a small model in the shape of each thing inside.", "blocks:Blocks", "models:Small models"),
+      pick("first", "The first level", "What a closed board shows, on a map of one repository: blocks, or each area in its colour with its name and how much it holds.", "blocks:Blocks", "areas:Coloured areas"),
+      pick("roof", "Closed halls in the factory", "A saw-tooth roof over the hall's model, or flat glass to see it through.", "shed:Saw-tooth roof", "glass:Glass roof"),
+      pick("card", "An opened part's files", "A chip for each file as big as its lines, or a list with the longest first and generated files folded into one line.", "chips:A chip each", "list:A list"),
+      amount("cardPrint", "Print on an opened part", "How much larger the words on an opened part's card are.", 0.8, 2, 0.05),
+      flag("cardFacing", "Camera faces the card", "Opening a part up brings the camera close to its card and square to it, so its print can be read."),
+      pick("dim", "Selecting a part", "What darkens when a part is selected: the parts it has nothing to do with, or the board under them too.", "parts:Other parts", "board:The board too"),
+      pick("ground", "The board's colour", "Each repository's own colour, or one dark graphite so areas and parts are the colour on the screen.", "mask:By repository", "graphite:Graphite"),
+    ],
+  },
   {
     name: "circuit-variety",
     label: "Circuit: variety",

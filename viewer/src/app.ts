@@ -21,6 +21,7 @@ import "./layout/strategies";
 import { clearPins, emptySidecar, pinCount, pinsFor, readSidecar, savedLayout, setPin, viewToSave, isLink, type Sidecar } from "./layout/sidecar";
 import { getChosenAspect, strategies } from "./layout/types";
 import { SMALL } from "./circuit/small";
+import { BOARD } from "./view/board";
 import { cameras } from "./scene/cameras";
 import { isPhone } from "./scene/graphics";
 import { SceneView, type Pick as Ref } from "./scene/SceneView";
@@ -588,9 +589,13 @@ export class App {
         const hi = [0, 1, 2].map((i) => Math.max(...parts.map((p) => p.center[i]! + p.size[i]! / 2)));
         // Something flat (a die on its tray) needs less room around it than a stack of floors.
         const flat = hi[1]! - lo[1]! < 0.4 * Math.max(hi[0]! - lo[0]!, hi[2]! - lo[2]!);
-        scene.frameBox([0, 1, 2].map((i) => (lo[i]! + hi[i]!) / 2) as [number, number, number], [0, 1, 2].map((i) => hi[i]! - lo[i]!) as [number, number, number], flat ? 1.15 : 1.6);
+        const [middle, size] = [[0, 1, 2].map((i) => (lo[i]! + hi[i]!) / 2), [0, 1, 2].map((i) => hi[i]! - lo[i]!)] as [[number, number, number], [number, number, number]];
+        if (BOARD.cardFacing && flat) scene.frameFacing(middle, size);
+        else scene.frameBox(middle, size, flat ? 1.15 : 1.6);
       }
     }
+    // A part put back gives back the view it was opened from, unless something else is taking the camera somewhere.
+    if (changed?.has("xray") && !state.xray && !(["strategy", "isolate", "trace", "flow", "open"] as const).some((k) => changed.has(k))) scene.turnBack();
     if (changed?.has("flow") && state.flow && this.frame) {
       // Follow the flow: frame the step and where it came from, or the whole route on the trigger.
       const marker = this.frame.marker;

@@ -6,6 +6,12 @@ The long version of every entry up to 0.5.0, with measurements and causes, is in
 ## Unreleased
 
 - **Story scenes are easier to read.** Requests run along the wires on the board, cards and answers no longer cover each other or the names of parts, and the camera fills more of the space above the dock.
+- **The circuit fills its board.** Areas and parts are packed in columns and parts are a third larger. On the OpenTelemetry demo they cover 18% of the window at Fit, up from 4%.
+- **What matters stands out.** Agents, models, gateways and other special parts are large and bright; ordinary code is grey, and the taller it is, the more lines it has.
+- **Wires say what they do.** Calls, reads, writes, messages, checks and dependencies each have a colour and a pattern, with a large arrowhead. The shape key in the Colour tray explains them. Links nobody cited a source for are faint, no longer dashed.
+- **Closed areas show what is in them**: small models on the circuit, a glass roof in the factory. The first level is coloured areas with their names.
+- **An opened part lists its files**, longest first, and turns to face you. Generated files fold into one line. Putting it back returns the camera to where it was.
+- **Selecting a part takes the board back too**, so what it touches is the brightest thing on screen. Boards are graphite under every map.
 - **`Enter` opens and closes the details.** It was `D`, which also moved the camera. `W` `A` `S` `D` now only travel.
 - **Opening a link no longer changes your saved view.** `?layout=` counts for that visit; the layout is saved when you pick one yourself.
 - **The layout is in the bar.** Circuit and Factory are under **Layout**, no longer in Settings.

@@ -32,7 +32,8 @@ import { strategies } from "../layout/types";
 import { applyUiLook } from "./uiLook";
 import { FIT } from "../scene/framing";
 import { DETAILS_KEY, isDetailsKey } from "../keys";
-import { renderShapeKey, shapeKeyEntries } from "./key";
+import type { Frame } from "../view/compose";
+import { linkKeyEntries, plainPartsNote, renderShapeKey, shapeKeyEntries } from "./key";
 import { emphasisOf } from "../view/compose";
 
 export interface Chrome {
@@ -851,10 +852,16 @@ export function createChrome(host: HTMLElement): Chrome {
         h(
           "details",
           { class: "shape-key" },
-          h("summary", {}, "Shape key · what the parts mean"),
-          renderShapeKey(shapeKeyEntries(api.frame()!, api.store.state.strategy, true, emphasisOf(api.world, api.store.state)?.named)),
+          h("summary", {}, "Shape key · what the parts and lines mean"),
+          shapeKey(api, api.frame()!),
         ),
     );
+  }
+
+  /** What the shapes, heights, greys and lines on screen mean. */
+  function shapeKey(api: Api, frame: Frame): HTMLElement {
+    const { world, store } = api;
+    return renderShapeKey(shapeKeyEntries(frame, store.state.strategy, true, emphasisOf(world, store.state)?.named), linkKeyEntries(frame, world.theme.dark), plainPartsNote(frame));
   }
 
   /** While a colour is on, its legend stays bottom left, clear of the bar: click an entry to keep only those. */
@@ -882,7 +889,7 @@ export function createChrome(host: HTMLElement): Chrome {
       ),
       legend,
       source && h("p", { class: "hint legend-source" }, source),
-      legendKeyOpen && api.frame() && h("div", { class: "legend-dock-key" }, renderShapeKey(shapeKeyEntries(api.frame()!, api.store.state.strategy, true, emphasisOf(api.world, api.store.state)?.named))),
+      legendKeyOpen && api.frame() && h("div", { class: "legend-dock-key" }, shapeKey(api, api.frame()!)),
     );
   }
 
