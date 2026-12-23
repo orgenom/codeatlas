@@ -17,7 +17,9 @@ import { storyDock } from "../story/dock";
 import { registerFigures } from "../story/figures";
 import { flowsIn, storiesOf } from "../story/model";
 import { opensTo } from "../xray/styles";
+import { DETAILS_KEY } from "../keys";
 import type { Api } from "./api";
+import { kindWords } from "./words";
 
 export interface Card {
   title: string;
@@ -204,7 +206,7 @@ function nothingInside(ref: DataRef, api: Api, card: Card): Card {
     if (rel.to === ref.id && rel.from !== ref.id) usedBy.add(name(api, rel.from));
   }
   const list = (names: Set<string>) => [...names].slice(0, 4).join(", ") + (names.size > 4 ? ` and ${names.size - 4} more` : "");
-  const kind = entity.raw.kind.replace(/_/g, " ");
+  const kind = kindWords(entity.raw.kind);
   return {
     ...card,
     rows: [
@@ -223,7 +225,7 @@ describers.register("entity", {
     const rows = api.frame()?.encoding.channels(ref.id).map((c) => ({ label: `${CHANNEL[c.channel] ?? c.channel} · ${c.label}`, value: c.value })) ?? [];
     const c = counts(api.world).get(ref.id);
     if (c?.notes) rows.push({ label: "Notes", value: [...c.byAspect].map(([aspect, n]) => `${n} ${aspect}`).join(", ") });
-    const card: Card = { title: entity.raw.name, kind: entity.raw.kind, text: entity.raw.summary ?? undefined, rows };
+    const card: Card = { title: entity.raw.name, kind: kindWords(entity.raw.kind), text: entity.raw.summary ?? undefined, rows };
     return opensTo(api.world, ref.id) ? card : nothingInside(ref, api, card);
   },
   click: (ref, api) => api.select({ type: "entity", id: ref.id }),
@@ -277,12 +279,12 @@ describers.register("entity.pip", {
   verb: () => "Click · read the note",
 });
 
-// The tab beside it that opens the part's details (part card pick 13B): what D does, said on the part.
+// The tab beside it that opens the part's details (part card pick 13B): what the details key does, said on the part.
 describers.register("entity.details", {
   card: () => null,
   click: (ref, api) => api.store.set({ selection: { type: "entity", id: ref.id }, panel: true }),
   clickInside: (ref, api) => api.store.set({ selection: { type: "entity", id: ref.id }, panel: true }),
-  verb: () => "Click · its details (D)",
+  verb: () => `Click · its details (${DETAILS_KEY.label})`,
 });
 
 // The tab on an opened part's lid that puts it back together (pick 9B).
@@ -491,7 +493,7 @@ describers.register("group", {
     if (!group) return null;
     return {
       title: group.raw.name,
-      kind: group.raw.kind,
+      kind: kindWords(group.raw.kind),
       text: group.raw.summary ?? undefined,
       rows: [{ label: "Members", value: String(group.members.length) }],
     };

@@ -2,23 +2,63 @@
 
 Issues and pull requests are welcome. For a large change, open an issue first so the approach can be agreed before the work.
 
-## Setting up
+## Set up
 
-You need [uv](https://docs.astral.sh/uv/), Node 22 for the viewer, and Git 2.29 or newer: this repository uses SHA-256 object names, which older Git and some Git tools cannot read. Then follow [Develop](README.md#develop) in the README.
+You need [uv](https://docs.astral.sh/uv/), Node 22 for the viewer, and Git 2.29 or newer: this repository uses SHA-256 object names, which older Git and some Git tools cannot read.
+
+```
+uv sync
+cd viewer; npm ci; npm run build; cd ..
+uv run codeatlas view examples/tiny/tiny.atlas.json --root tinytodo=examples/tiny/project
+```
+
+## Where things are
+
+| Path | What it is |
+|---|---|
+| `src/codeatlas/model/` | Pydantic models, the source of truth for the format. `schema/` is exported from them. |
+| `src/codeatlas/packs/core/` | The built-in vocabulary: kinds, note aspects and shapes. |
+| `src/codeatlas/validate/` | The validator and its checks. |
+| `src/codeatlas/explore/` | What the exploring agent runs: survey, scaffold, assemble, gates. |
+| `src/codeatlas/skill/` | The agent's instructions, and the profiles that package them for an agent host. |
+| `src/codeatlas/live/` | Live data: the receiver, the adapters, placing and summing. |
+| `src/codeatlas/showcase/` | The map `codeatlas demo` opens. |
+| `viewer/` | The Three.js viewer, built with Vite. |
+| `examples/` | `tiny` (small and complete), `otel-demo` (real), `plugin` (a third-party pack), `invalid` (one atlas per error code, used by the tests). |
+| `launch/` | One-step starters for Windows, macOS and Linux. |
+| `docs/notes/` | Measurements and experiments behind some decisions. Nobody needs them to use CodeAtlas. |
+
+New kinds, shapes, ecosystems, layouts, panels and gates go through the extension points in [docs/extending.md](docs/extending.md).
 
 ## Before a pull request
 
 ```
-cd viewer; npm ci; cd ..
-uv run python scripts/check.py
+uv run python scripts/check.py           # lint, types, tests, generated files, viewer build
+uv run python scripts/check.py --smoke   # also the browser check
 ```
 
-It runs what CI runs: lint, types, Python and viewer tests, the drift checks on generated files, and the viewer build. `--smoke` adds the browser check, which needs Playwright with Chromium. CI on a pull request runs the Linux checks without the smoke test, so run `--smoke` yourself before asking for a merge; a maintainer can start it on CI by hand (`gh workflow run check.yml -f smoke=true`).
+The browser check needs Playwright once per machine: `npm install -g playwright`, then `npx playwright install chromium`.
+A pull request runs all of it on Linux, and tries the README's install line when the README changes. Windows is a tick box when the `check` workflow is started by hand.
 
-- Add a line under **Unreleased** in [CHANGELOG.md](CHANGELOG.md) for anything a user would notice.
-- Regenerate what the drift checks name (`codeatlas schema`, `codeatlas docs ...`, `npm run gen`, `npm run docs`) rather than editing generated files by hand.
-- New kinds, shapes, ecosystems, layouts and panels go through the extension points in [docs/extending.md](docs/extending.md).
-- Atlases committed as examples must describe public code only.
+- When a check says a generated file is stale, run the command it names. Do not edit the file by hand.
+- Atlases committed as examples describe public code only.
+
+## Writing docs
+
+- Write for someone using CodeAtlas, not for whoever built it. Say what to do and what they will see. How a thing came to be belongs in the pull request.
+- For anything a user would notice, add **one line** under **Unreleased** in [CHANGELOG.md](CHANGELOG.md): what is different for them, in 60 words at most. Measurements, causes and test names go in the pull request.
+- A new command gets a line in [docs/commands.md](docs/commands.md).
+
+`tests/test_docs.py` checks the last two, that links between the docs work, and that the README installs the current version.
+
+## Releases
+
+1. In one pull request, set the version in `pyproject.toml`, `src/codeatlas/__init__.py`, `viewer/package.json` and the README's install line, run `uv lock`, `npm install` in `viewer/` and the generators the checks name, and turn **Unreleased** in the changelog into `## <version>, <date>`.
+2. Merge it, then push the tag `v<version>` straight away, because until then the README points at a file that is not there.
+
+`.github/workflows/release.yml` builds the viewer, the wheel (which carries the viewer, so users need no Node), the sdist and [`CodeAtlas-windows.zip`](launch/README.md), publishes them, then installs from the README's own line on Linux, macOS and Windows.
+
+To build the same files yourself: `npm ci` and `npm run build` in `viewer/`, then `uv build`.
 
 ## Licence
 

@@ -48,8 +48,19 @@ const ready = () => page.waitForFunction(() => window.codeatlas?.debug().frame()
 const settle = (ms = 500) => page.waitForTimeout(ms);
 
 try {
+  // A link that names a layout shows it for that visit and writes nothing beside the atlas.
+  const layoutNow = () => page.evaluate(() => window.codeatlas.debug().store.state.strategy);
   await page.goto(url);
   await ready();
+  const own = await layoutNow();
+  const lent = own === "factory" ? "circuit" : "factory";
+  await page.goto(`${url}?layout=${lent}`);
+  await ready();
+  await settle(1500);
+  check("a ?layout= link opens in that layout and writes no file", (await layoutNow()) === lent && !existsSync(sidecar), JSON.stringify({ lent, now: await layoutNow(), file: existsSync(sidecar) }));
+  await page.goto(url);
+  await ready();
+  check("the next plain visit opens as before", (await layoutNow()) === own, await layoutNow());
   const counts = await page.evaluate(() => {
     const f = window.codeatlas.debug().frame();
     return { nodes: f.nodes.length, edges: f.edges.length, enclosures: f.enclosures.length };
@@ -161,6 +172,8 @@ try {
   // At a decision, playback stops and a card over the map asks which way; picking one plays on down it (story/fork.ts).
   const fork = await page.evaluate(() => {
     const d = window.codeatlas.debug().stories();
+    // Asking which way is how a story walked stop by stop meets a decision; told as scenes it draws the other way as a road.
+    d.tell("stops");
     d.open("todo/week-of-todos");
     const at = d.reading().chapters.findIndex((c) => c.kind === "choice");
     d.chapter(at - 1);
@@ -174,6 +187,28 @@ try {
   const picked = await page.evaluate(() => window.codeatlas.debug().stories().reading());
   check("picking a way plays on down it", picked.playing && picked.chapter > fork, JSON.stringify({ chapter: picked.chapter, playing: picked.playing }));
   await page.evaluate(() => window.codeatlas.debug().stories().close());
+
+  // A story is told as a few animated scenes by default (story/scenes.ts, story/stage.ts): one per beat, each waits for Next.
+  const scenes = await page.evaluate(() => {
+    const d = window.codeatlas.debug().stories();
+    d.tell("scenes");
+    d.open("todo/week-of-todos");
+    const before = d.reading();
+    d.play();
+    return { told: before.told, count: before.chapters.length, chapter: before.chapter, playing: d.reading().playing, started: d.reading().chapter };
+  });
+  check("a story opens as a handful of scenes and plays the first", scenes.told === "scenes" && scenes.count >= 2 && scenes.count <= 8 && scenes.chapter === -1 && scenes.playing && scenes.started === 0, JSON.stringify(scenes));
+  await page.waitForFunction(() => window.codeatlas.debug().stories().debug().stage.ended, null, { timeout: 60000 }).catch(() => {});
+  const ended = await page.evaluate(() => ({ ...window.codeatlas.debug().stories().debug().stage, scenes: undefined, pins: document.querySelectorAll(".story-qa-pin.is-on").length, flow: window.codeatlas.debug().store.state.flow }));
+  check("a scene plays to its end, leaves what each part gave on the map, and waits for Next", ended.ended && !ended.playing && ended.index === 0 && ended.pins > 0 && ended.flow === null, JSON.stringify(ended));
+  await page.keyboard.press("ArrowRight");
+  await settle(300);
+  const second = await page.evaluate(() => window.codeatlas.debug().stories().reading());
+  check("Next plays the next scene", second.chapter === 1 && second.playing, JSON.stringify({ chapter: second.chapter, playing: second.playing }));
+  await page.locator(".stories .tell").click();
+  const walked = await page.evaluate(() => window.codeatlas.debug().stories().reading());
+  check("Step through walks the same story stop by stop", walked.told === "stops" && walked.chapters.length > scenes.count, JSON.stringify({ told: walked.told, chapters: walked.chapters.length }));
+  await page.evaluate(() => { const d = window.codeatlas.debug().stories(); d.tell("scenes"); d.close(); });
 
   // Dragging saves to the sidecar file, and the layout honours it after a reload.
   await page.goto(url);
@@ -286,6 +321,23 @@ try {
   await settle(100);
   now = await pose();
   check("W travels over the board at the same height", differs(was.p, now.p) && Math.abs(was.p[1] - now.p[1]) < 1e-3, JSON.stringify({ was: was.p, now: now.p }));
+  await settle(800);
+  // D travels and does nothing else; Enter opens and closes the details.
+  const panelOpen = () => page.evaluate(() => window.codeatlas.debug().store.state.panel);
+  await page.evaluate(() => { const d = window.codeatlas.debug(); d.store.set({ selection: { type: "entity", id: "todo/server" }, panel: false }); d.store.flush(); document.activeElement?.blur(); });
+  await still();
+  was = await pose();
+  await page.keyboard.down("d");
+  await settle(300);
+  await page.keyboard.up("d");
+  await still();
+  now = await pose();
+  check("D travels and leaves the details alone", differs(was.p, now.p) && !(await panelOpen()), JSON.stringify({ was: was.p, now: now.p, panel: await panelOpen() }));
+  await page.keyboard.press("Enter");
+  const opened1 = await panelOpen();
+  await page.keyboard.press("Enter");
+  check("Enter opens the details and closes them", opened1 && !(await panelOpen()));
+  await page.evaluate(() => window.codeatlas.debug().store.set({ selection: null, panel: false }));
   await settle(800);
   const rest = await pose();
   await settle(400);
@@ -475,6 +527,7 @@ try {
   await settle(600);
   await page.locator('[data-tray="look"]').dispatchEvent("click");
   await settle(300);
+  check("the bar says which layout draws the map", /Layout/.test((await page.locator('.bar [data-tray="layout"]').textContent().catch(() => "")) ?? ""));
   check("the Colour tray opens from the bar", await page.locator('.tray[data-kind="look"]').isVisible());
   const entry = page.locator(".legend-entry").first();
   // The tray may sit under the Stories dock, so press the entry without the pointer.
@@ -584,6 +637,8 @@ try {
     const listed = await host.evaluate(() => window.got.find((m) => m.type === "stories").stories.map((s) => s.id));
     check("an embed with stories=page lists its stories to the page", listed.includes("todo/week-of-todos"), JSON.stringify(listed));
     const send = (message) => host.evaluate((m) => document.getElementById("map").contentWindow.postMessage({ target: "codeatlas", ...m }, "*"), message);
+    // The page picks how a story is told; the checks below are of a story walked stop by stop.
+    await send({ type: "tell", how: "stops" });
     await send({ type: "open", story: "todo/week-of-todos", chapter: 1 });
     await host.waitForTimeout(1500);
     const reading = await host.evaluate(() => window.got.filter((m) => m.type === "story").at(-1));
@@ -669,6 +724,15 @@ try {
   await settle(300);
   const roles = await page.locator(".tray .role").count();
   check("the viewpoint tray offers the seven viewpoints and Just looking", roles >= 8, String(roles));
+  await settle(1500);
+  await still();
+  const beforeStart = await pose();
+  await page.locator(".tray .role", { hasText: "Start here" }).first().click();
+  await settle(700);
+  await still();
+  const afterStart = await pose();
+  check("Start here leaves the camera where it is", !differs(beforeStart.p, afterStart.p) && !differs(beforeStart.q, afterStart.q), JSON.stringify([beforeStart.p, afterStart.p]));
+  if (!(await page.locator(".tray .role").first().isVisible())) await page.locator('.bar [data-tray="role"]').click();
   await page.locator(".tray .role", { hasText: "Design" }).first().click();
   await settle(700);
   const role = await page.evaluate(() => {

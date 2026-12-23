@@ -11,6 +11,13 @@ import { knobs } from "../knobs";
 
 export const TODAY = {
   /**
+   * How a story is told. `stops`: chapter by chapter, landing on each key stop (rounds 10 and 19; the reader can
+   * still switch to it, "Step through"). `scenes`: a handful of scenes, one per beat of the story, each a short
+   * animation whose movement carries the shape and whose stops say what they are asked and what they give
+   * (round 24; story/scenes.ts and story/stage.ts). Guides are always walked stop by stop.
+   */
+  play: "stops" as "stops" | "scenes",
+  /**
    * The camera between stops. `today`: every hop pulls out to a wide shot of both ends, rides down with
    * the marker and settles close. `glide`: one wide shot when a chapter starts, then the camera slides along
    * with the marker at the height it is at. `still`: one shot that holds the whole chapter, the camera does
@@ -50,6 +57,7 @@ export type Motion = typeof TODAY;
 
 /** What the tuner page proposes. */
 export const SUGGESTED: Motion = {
+  play: "scenes",
   camera: "glide",
   mover: "comet",
   route: "ahead",
@@ -63,8 +71,9 @@ export const SUGGESTED: Motion = {
   overview: "draw",
 };
 
-/** What the maintainer picked on the tuner page (2026-12-14). */
+/** What the maintainer picked on the tuner pages (2026-12-14; `play` 2026-12-21). */
 export const PICKED: Motion = {
+  play: "scenes",
   camera: "glide",
   mover: "comet",
   route: "ahead",

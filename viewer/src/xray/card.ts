@@ -17,7 +17,9 @@ import type { Vec3 } from "../layout/types";
 import type { DataRef } from "../scene/dataref";
 import { mixHex } from "../style/themes";
 import type { FrameExtra, LayerContext } from "../view/layers";
+import { BOARD } from "../view/board";
 import { ASPECT_TOKENS } from "../view/marks";
+import { fileList, foldGenerated, isGenerated } from "./fileList";
 import { floorFor, type Floor } from "./styles";
 
 /** Sizes of a lifted card, in scene units. A dress may use its own. */
@@ -93,6 +95,9 @@ export interface Board {
   /** Whether a side carries links: 0 left (what uses it), 1 right (what it uses). */
   sides: [number, number];
 }
+
+/** A card is dark in every theme, so its print is light in every theme. */
+const INK = "#e8edf6";
 
 type FileFloor = Extract<Floor, { kind: "file" }>;
 type EntityFloor = Extract<Floor, { kind: "entity" }>;
@@ -236,12 +241,14 @@ export function childAsPart(card: Card, floor: EntityFloor, r: Rect, silk: strin
 /** Lay a thing out on a lifted card in a dress. */
 export function liftedCard(ctx: LayerContext, id: string, floors: Floor[], dress: Dress): FrameExtra[] {
   const { world, boxes, tokens, bundles, lookOf, nameOf } = ctx;
-  const S = dress.sizes;
+  // The card's print, and the rows it stands in, against its usual size.
+  const K = BOARD.cardPrint;
+  const S = K === 1 ? dress.sizes : { ...dress.sizes, pitch: dress.sizes.pitch * K, tight: dress.sizes.tight * K, back: dress.sizes.back * K, key: dress.sizes.key * K };
   const box = boxes.get(id)!;
   const entity = world.entities.get(id)!;
   const token = (name: string) => tokens[name] ?? "#888888";
   const calm = mixHex(token("muted"), token("surface"), 0.35);
-  const ink = token("ink");
+  const ink = INK;
   const key = (part: string) => `xray:${id}:${part}`;
   const own: DataRef = { type: "entity", id };
   const extras: FrameExtra[] = [];
@@ -278,11 +285,11 @@ export function liftedCard(ctx: LayerContext, id: string, floors: Floor[], dress
   const aspect = Math.min(S.oblong, Math.max(1 / S.oblong, box.size[0] / Math.max(0.01, box.size[2])));
   // What there is to say about a part nobody measured: the paths it cites, what it is for, then its notes, a line each.
   const notes = (entity.raw.notes ?? []).slice(0, 24);
-  const LINE = 0.29;
+  const LINE = 0.29 * K;
   const plainW = S.plain * S.bigger;
-  const chars = Math.floor((plainW - 0.3) / (0.19 * 0.5));
+  const chars = Math.floor((plainW - 0.3) / (0.19 * K * 0.5));
   const about = measured ? [] : wrap(String(entity.raw.summary ?? ""), chars, 4);
-  const said = measured ? [] : notes.slice(0, 6).map((note) => wrap(note.text, chars - 2, 2));
+  const said = measured ? [] : notes.slice(0, Math.round(6 / K)).map((note) => wrap(note.text, chars - 2, 2));
   const citedShown = measured ? [] : floors.slice(0, 6);
   const own3d = dress.plain.showPart ? Math.min(1.3, 1.5) : 0;
   const need = 0.75 + own3d + citedShown.length * 0.24 + (citedShown.length ? 0.25 : 0) + (about.length + said.reduce((a, lines) => a + lines.length, 0)) * LINE + (said.length ? 0.2 : 0);
@@ -303,7 +310,7 @@ export function liftedCard(ctx: LayerContext, id: string, floors: Floor[], dress
   const CZ = (z0 + z1) / 2;
   // Each side's names stand past the link ends, off the card, as wide as the longest.
   const nameRoom = sides.map((side) =>
-    side.length ? Math.min(3, Math.max(printWidth(`USED BY ${side.length}`, 0.11), ...side.map((l) => printWidth(linkName(l), 0.17)))) + 0.3 : 0,
+    side.length ? Math.min(3 * K, Math.max(printWidth(`USED BY ${side.length}`, 0.11 * K), ...side.map((l) => printWidth(linkName(l), 0.17 * K)))) + 0.3 : 0,
   );
   const reach = [x0 - (nameRoom[0] ? nameRoom[0] + 0.34 : 0), x1 + (nameRoom[1] ? nameRoom[1] + 0.34 : 0)];
   // Above the part, and clear of anything taller that stands under the card or its names.
@@ -409,7 +416,7 @@ export function liftedCard(ctx: LayerContext, id: string, floors: Floor[], dress
     at += citedShown.length ? 0.25 : 0;
     // What it is for, then its notes, each behind its light.
     const line = (k: string, text: string, indent: number, ref: DataRef, opacity: number) => {
-      push({ kind: "print", key: key(k), ref, at: [r.x + 0.08 + indent, on + 0.006, at], text, height: 0.19, width: r.w - 0.16 - indent, color: SILK, opacity });
+      push({ kind: "print", key: key(k), ref, at: [r.x + 0.08 + indent, on + 0.006, at], text, height: 0.19 * K, width: r.w - 0.16 - indent, color: SILK, opacity });
       at += LINE;
     };
     about.forEach((text, n) => line(`about:${n}`, text, 0, own, 0.92));
@@ -426,14 +433,27 @@ export function liftedCard(ctx: LayerContext, id: string, floors: Floor[], dress
     file(floors[0] as FileFloor, 0, r);
     for (let i = 1; i < floors.length; i++) regions.set(i, regions.get(0)!);
   } else {
+    const files = floors.flatMap((floor, index) => (floor.kind === "file" ? [{ floor, index }] : []));
+    const listed = BOARD.card === "list" && files.length > 1;
+    const made = listed ? files.filter((f) => isGenerated(f.floor.file.path)) : [];
+    const folded = made.length < files.length ? made : []; // When a tool wrote them all, they are what there is to show.
+    const placed = (i: number, r: Rect, h: number) => void (spots.add("files"), regions.set(i, { r, h }));
+    const die = foldGenerated(card, whole, folded, placed);
+    const kept = floors.flatMap((floor, index) => (folded.some((f) => f.index === index) ? [] : [{ floor, index }]));
+    if (listed && files.length === floors.length) fileList(card, SILK, die, files.filter((f) => !folded.includes(f)), placed);
+    else tile(die, kept);
+  }
+
+  /** Files and parts as rectangles of the die, each as big as its lines. */
+  function tile(die: Rect, kept: readonly { floor: Floor; index: number }[]): void {
     const weight = (f: Floor) => (f.kind === "file" ? f.file.loc : f.kind === "entity" ? ((world.entities.get(f.id)?.raw.metrics as Record<string, number> | undefined)?.loc ?? 0) : 0);
-    const raw = floors.map(weight);
+    const raw = kept.map((k) => weight(k.floor));
     const total = raw.reduce((a, b) => a + b, 0);
     // With no sizes every region is the same. With sizes a small file still gets a share it can be pointed at.
     const weights = total > 0 ? raw.map((v) => Math.max(v, total * S.floor)) : raw.map(() => 1);
-    const rects = share(whole, weights);
-    floors.forEach((floor, i) => {
-      const r = inset(rects[i]!, S.gap);
+    const rects = share(die, weights);
+    kept.forEach(({ floor, index: i }, n) => {
+      const r = inset(rects[n]!, S.gap);
       if (floor.kind === "file") return file(floor, i, r);
       if (floor.kind !== "entity") return;
       dress.child(card, floor, r);
@@ -473,7 +493,7 @@ export function liftedCard(ctx: LayerContext, id: string, floors: Floor[], dress
     const zBot = zAt(Math.min(side.length, shown + 1) - 1) + pitch / 2 + 0.05;
     push({ kind: "box", key: key(`side:${s}:back`), ref: own, center: [outer + sign * (0.34 + room2 / 2), top - 0.13, (zTop + zBot) / 2], size: [room2, 0.004, zBot - zTop], color: dress.backing, opacity: 0.78 });
     const text = (n: number, value: string, color: string, opacity: number, ref: DataRef, part: string) =>
-      push({ kind: "print", key: key(`${part}:${s}:${n}`), ref, at: [nameX, top - 0.124, n < 0 ? head : zAt(n)], text: value, height: n < 0 ? 0.11 : Math.min(0.17, pitch * 0.66), width: room2 - 0.2, color, opacity, align: s === 0 ? "right" : "left", mono: n < 0 });
+      push({ kind: "print", key: key(`${part}:${s}:${n}`), ref, at: [nameX, top - 0.124, n < 0 ? head : zAt(n)], text: value, height: n < 0 ? 0.11 * K : Math.min(0.17 * K, pitch * 0.66), width: room2 - 0.2, color, opacity, align: s === 0 ? "right" : "left", mono: n < 0 });
     text(-1, s === 0 ? `USED BY ${side.length}` : `USES ${side.length}`, faint, 0.9, own, "side");
     side.slice(0, shown).forEach((link, n) => {
       const z = zAt(n);
@@ -517,7 +537,7 @@ export function liftedCard(ctx: LayerContext, id: string, floors: Floor[], dress
   // The key: what each kind of spot on this card does when clicked.
   const said2 = (["links", "notes", "files", "parts"] as const).filter((k) => spots.has(k)).map((k) => dress.keyWords[k]);
   if (said2.length) {
-    push({ kind: "print", key: key("key"), ref: own, at: [x0 + 0.45, top + 0.006, z1 - S.key / 2 - 0.06], text: `CLICK  ${said2.join(" · ")}`, height: 0.12, width: CW - 0.9, color: faint, opacity: 0.95, mono: true });
+    push({ kind: "print", key: key("key"), ref: own, at: [x0 + 0.45, top + 0.006, z1 - S.key / 2 - 0.06], text: `CLICK  ${said2.join(" · ")}`, height: 0.12 * K, width: CW - 0.9, color: faint, opacity: 0.95, mono: true });
   }
   return extras;
 }

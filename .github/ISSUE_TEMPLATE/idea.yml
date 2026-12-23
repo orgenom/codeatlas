@@ -1,0 +1,11 @@
+name: An idea, or a stack that maps badly
+description: Something CodeAtlas should do, or a language or framework it does not understand
+labels: [enhancement]
+body:
+  - type: textarea
+    id: want
+    attributes:
+      label: What are you trying to do?
+      description: For a language or framework, name it and link a public repository that uses it.
+    validations:
+      required: true

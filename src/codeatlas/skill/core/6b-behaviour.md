@@ -61,6 +61,17 @@ Then tie flows to it. A step that moves the thing names the state it leaves behi
 
 `why` on a step says why the journey comes here next, in one sentence of at most 120 characters. Playback shows it while the camera travels to the step, so the reader learns the reason before they arrive. The caption says what happens here; the why says what the step before needs from this place: "to ask the daemon to start recording", "because only the payments service holds the card key", "the token must be checked before anything is stored". Write it from the code you read, as the purpose of the call, not its mechanics (`via` already says it is a call). Give every step after the first a why; leave the first step without one, since the trigger says why the flow starts.
 
+## What a step asks and what it gives
+
+The viewer plays a story as a few short scenes, and in a scene each stop that matters is a question and an answer: a card at the part says what it is asked for, then flips to what it gives back. `asks` and `gives` on a step are those two lines, each a noun phrase of at most 40 characters.
+
+- `asks` is the thing wanted from this place, said so that a question mark fits after it: "the product list", "the card charged", "a shipping cost".
+- `gives` is what comes back or is left done: "every product", "transaction id", "saved for 60 minutes".
+
+Write them on the steps where something is asked of a part and it answers: a service called, a store read or written, a message taken from a queue. Three to six in a flow is typical. Leave both off a step that only passes the work along (a proxy, a gateway, a router, a handler that forwards): playback draws those thin and fast, which is what tells the reader they are plumbing. A flow with no `asks` or `gives` at all is played from its captions, and nothing in it reads as more important than anything else.
+
+Write them from the code you traced, like the caption. `asks` and `why` are not the same line: `why` is a sentence on the reason for the hop, `asks` is the two or three words a person would use for what they want.
+
 ## Forks
 
 A flow is one straight path. When the code can go another way after a step, write the other way as its own flow that forks from the first:

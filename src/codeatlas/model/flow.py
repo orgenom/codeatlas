@@ -50,6 +50,17 @@ class Step(AtlasModel):
         default=None,
         description="What moves in this step: 'the new to-do', 'a signed token'. Budget: 40.",
     )
+    asks: str | None = Field(
+        default=None,
+        description="What this place is asked for, as the thing wanted: 'the product list', "
+        "'the card charged'. Playback shows it as a question at the part. A step with neither "
+        "`asks` nor `gives` only passes the work along and is played thin and fast. Budget: 40.",
+    )
+    gives: str | None = Field(
+        default=None,
+        description="What this place gives back or leaves done: 'every product', 'transaction "
+        "id', 'saved for 60 minutes'. Playback shows it as the answer. Budget: 40.",
+    )
     state: StateChange | None = Field(
         default=None, description="The lifecycle state this step leaves something in."
     )

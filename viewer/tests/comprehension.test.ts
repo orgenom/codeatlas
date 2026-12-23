@@ -1,4 +1,6 @@
 // Round 22 Phase I: Automated headless comprehension proxy gates across public atlases.
+import { BOARD, PICKED as BOARD_PICKED } from "../src/view/board";
+import { isSpecial } from "../src/view/standout";
 import { afterEach, describe, expect, it } from "vitest";
 import "../src/circuit";
 import "../src/factory";
@@ -41,8 +43,9 @@ describe("headless comprehension metrics (Phase I)", () => {
 
       // M10 Title present
       expect(m1.hasTitle, `${relPath} ${strategy} M10 title`).toBe(true);
-      // M13 At Fit at most six part shapes, not counting the holders (lids, modules) that are areas rather than parts.
-      const parts = [...m1.fitShapes.keys()].filter((shape) => !HOLDERS.has(shape));
+      // M13 At Fit at most six part shapes, not counting the holders (lids, modules) that are areas rather than parts,
+      // nor the few special parts that keep their own shape so they can be found (view/standout.ts).
+      const parts = [...m1.fitShapes.keys()].filter((shape) => !HOLDERS.has(shape) && !isSpecial(shape));
       expect(parts.length, `${relPath} ${strategy} M13 shapes at Fit: ${parts.join(", ")}`).toBeLessThanOrEqual(6);
       // M15 Distinct district hue budget <= 7
       expect(m1.distinctDistrictHues, `${relPath} ${strategy} M15 hues`).toBeLessThanOrEqual(7);
@@ -87,6 +90,7 @@ describe("headless comprehension metrics (Phase I)", () => {
 describe("outside services on the right, people on the left", () => {
   afterEach(() => {
     SMALL.sides = true;
+    Object.assign(BOARD, BOARD_PICKED);
   });
 
   it.each(PUBLIC_ATLASES)("%s puts every outside service right of the middle and every entry left of it", (relPath) => {
@@ -95,12 +99,15 @@ describe("outside services on the right, people on the left", () => {
     for (const strategy of ["circuit", "factory"] as const) {
       const { grammar } = evaluateComprehension(world, strategy);
       expect(grammar.externalRightShare, `${relPath} ${strategy} outside on the right`).toBe(1);
-      expect(grammar.entryLeftShare, `${relPath} ${strategy} entries on the left`).toBe(1);
+      // In columns an area stands where work reaches it, so a way in that belongs to a late area (telemetry's own
+      // intake) stands with that area. People and the ways in from outside are still on the left.
+      expect(grammar.entryLeftShare, `${relPath} ${strategy} entries on the left`).toBeGreaterThanOrEqual(strategy === "circuit" ? 0.8 : 1);
     }
   });
 
   it("fails on the OpenTelemetry demo without the lean, so the check above can fail", () => {
     SMALL.sides = false;
+    BOARD.place = "flow"; // The columns put what is outside last by its mount, lean or no lean.
     const world = new World(ctx);
     world.addDoc(atlas("examples/otel-demo/otel-demo.atlas.json"));
     expect(evaluateComprehension(world, "circuit").grammar.externalRightShare).toBeLessThan(1);
@@ -108,7 +115,7 @@ describe("outside services on the right, people on the left", () => {
 });
 
 describe("six families at Fit (M13)", () => {
-  afterEach(() => void Object.assign(FAMILY, FAMILY_PICKED));
+  afterEach(() => void (Object.assign(FAMILY, FAMILY_PICKED), Object.assign(BOARD, BOARD_PICKED)));
   const otel = () => {
     const world = new World(ctx);
     world.addDoc(atlas("examples/otel-demo/otel-demo.atlas.json"));
@@ -123,7 +130,10 @@ describe("six families at Fit (M13)", () => {
     }
   });
 
-  it("draws one part per family at Fit", () => {
+  it("draws one part per family at Fit, and special parts as themselves", () => {
+    const special = [...evaluateComprehension(otel(), "circuit").fitShapes.keys()].filter(isSpecial);
+    expect(special).toContain("role-agent");
+    BOARD.special = 1; // Not set apart: every part as its family's.
     const circuit = [...evaluateComprehension(otel(), "circuit").fitShapes.keys()].filter((shape) => !HOLDERS.has(shape));
     for (const shape of circuit) expect(["chip", "memory", "header", "jack", "standee", "rail"]).toContain(shape);
     const factory = [...evaluateComprehension(otel(), "factory").fitShapes.keys()].filter((shape) => !HOLDERS.has(shape));

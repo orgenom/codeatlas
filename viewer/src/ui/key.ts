@@ -3,8 +3,11 @@
 // stays honest and compact without listing absent parts.
 import type { EntityNode, World } from "../atlas/world";
 import type { Frame } from "../view/compose";
-import { heroConcept, interfaceSubtype, storeSubtype } from "../view/concepts";
+import { BOARD } from "../view/board";
+import { heroConcept, interfaceSubtype, linkTreatment, storeSubtype } from "../view/concepts";
 import { emptyLine, facet, format } from "../view/facets";
+import { LINK_KINDS, linkKindOf, type LinkKind, type WirePattern } from "../view/linkKinds";
+import { isGrey } from "../view/standout";
 import { h } from "./dom";
 
 export interface ShapeKeyEntry {
@@ -134,6 +137,41 @@ export function shapeKeyEntries(frame: Frame, _strategy: string, plain = true, f
     .map(({ asked: _asked, ...row }) => row);
 }
 
+export interface LinkKeyEntry {
+  kind: LinkKind;
+  /** As this view draws it: a circuit's wire has the kind's own pattern, a factory's belt a coloured edge. */
+  color: string;
+  pattern: WirePattern;
+  /** How many wires of it are drawn. Several links between the same two parts share a wire. */
+  count: number;
+}
+
+/** The kinds of link on screen, in the table's order (view/linkKinds.ts), each as it is drawn here. A kind drawn in no colour of its own has no row. */
+export function linkKeyEntries(frame: Frame, dark = true): LinkKeyEntry[] {
+  const rows = new Map<LinkKind, LinkKeyEntry>();
+  for (const { look } of frame.edges) {
+    const relation = typeof look.params.relKind === "string" ? look.params.relKind : "";
+    if (!relation) continue;
+    const kind = linkKindOf(relation);
+    const wire = look.shape === "trace" && BOARD.wires === "kinds";
+    const belt = wire ? undefined : linkTreatment(relation);
+    if (belt && !belt.accent) continue;
+    const row = rows.get(kind);
+    if (row) row.count += 1;
+    else rows.set(kind, { kind, color: belt?.accent ?? (dark ? kind.color : kind.light), pattern: belt ? (belt.dashed ? "short" : "solid") : look.params.unpatterned ? "solid" : kind.pattern, count: 1 });
+  }
+  return LINK_KINDS.flatMap((kind) => rows.get(kind) ?? []);
+}
+
+/** What size and colour say about ordinary parts, when this view draws them so; else null. */
+export function plainPartsNote(frame: Frame): string | null {
+  const drawn = frame.nodes.filter((n) => SHAPE_RULES[n.look.shape]?.family === "logic");
+  const tall = drawn.some((n) => n.look.params.tall != null);
+  const grey = drawn.some((n) => isGrey(n.look.params));
+  const says = [grey && "Grey is ordinary code.", tall && "The taller it is, the more lines it has."].filter(Boolean);
+  return says.length ? says.join(" ") : null;
+}
+
 const FAMILY_WORDS: Record<string, string> = {
   sop: "a small chip: few links",
   gull: "a chip with legs on two sides: a moderate number of links",
@@ -182,6 +220,7 @@ export function explainLook(
   const shapeName = drawn?.look.shape ?? "";
   const params = drawn?.look.params ?? {};
   const kind = entity.raw.kind.replace(/_/g, " ");
+  const lines = Number((entity.raw.metrics as Record<string, number> | undefined)?.loc ?? 0);
 
   let shape: string;
   const hero = heroConcept(entity, world);
@@ -210,10 +249,11 @@ export function explainLook(
   } else {
     shape = article(kind).replace(/^a/, "A");
   }
+  if (params.tall != null && lines) shape += `, as tall as its ${lines.toLocaleString("en")} line${lines === 1 ? "" : "s"}`;
 
   let colour: string;
   if (colorBy === "atlas") {
-    colour = open || entity.children.length > 0 ? "Colour: this area's own colour" : `Colour: the colour for ${article(kind)}`;
+    colour = open || entity.children.length > 0 ? "Colour: this area's own colour" : isGrey(params) ? "Colour: grey, as ordinary code is" : `Colour: the colour for ${article(kind)}`;
   } else {
     const f = facet(world, colorBy);
     const rawVal = f?.value(entity, world) ?? null;
@@ -229,11 +269,34 @@ export function explainLook(
   return { shape, colour };
 }
 
+/** Strokes that stand for each pattern in a box 26 by 10: how high it sits, how thick it is, its dashes. */
+const STROKES: Record<WirePattern, readonly (readonly [y: number, width: number, dash?: string])[]> = {
+  solid: [[5, 3]],
+  long: [[5, 3, "7 3"]],
+  short: [[5, 3, "3 3"]],
+  dots: [[5, 4, "0.1 6"]],
+  double: [[3, 1.5], [7, 1.5]],
+  thin: [[5, 1.5]],
+};
+const SVG = "http://www.w3.org/2000/svg";
+
+/** A short length of a wire as the map draws it. */
+function wireSample({ color, pattern }: LinkKeyEntry): SVGElement {
+  const make = (tag: string, attrs: Record<string, string | number>) => {
+    const el = document.createElementNS(SVG, tag);
+    for (const [name, value] of Object.entries(attrs)) el.setAttribute(name, String(value));
+    return el;
+  };
+  const box = make("svg", { class: "key-wire", viewBox: "0 0 26 10", width: 26, height: 10, "aria-hidden": "true" });
+  for (const [y, width, dash] of STROKES[pattern]) box.append(make("line", { x1: 2, x2: 24, y1: y, y2: y, stroke: color, "stroke-width": width, "stroke-linecap": pattern === "dots" ? "round" : "butt", ...(dash ? { "stroke-dasharray": dash } : {}) }));
+  return box;
+}
+
 /**
  * The shape key: a mark, the plain name, how many are drawn, and one line on what it is. How it is laid out
  * (rows, chips, cards, bars; a glyph or the family's colour) is the style sheet's, from UI knob `key`.
  */
-export function renderShapeKey(entries: ShapeKeyEntry[]): HTMLElement {
+export function renderShapeKey(entries: ShapeKeyEntry[], links: LinkKeyEntry[] = [], note: string | null = null): HTMLElement {
   if (!entries.length) return h("p", { class: "hint" }, "No parts in view.");
   const most = Math.max(...entries.map((e) => e.count));
   const row = (e: ShapeKeyEntry) =>
@@ -245,5 +308,13 @@ export function renderShapeKey(entries: ShapeKeyEntry[]): HTMLElement {
       h("span", { class: "hint key-detail" }, e.detail),
       h("i", { class: "key-bar", "aria-hidden": "true" }),
     );
-  return h("div", { class: "key-list", role: "list", "aria-label": "Shape key" }, entries.map(row));
+  const wire = (e: LinkKeyEntry) =>
+    h("div", { class: "key-row is-link", role: "listitem", title: e.kind.detail }, wireSample(e), h("strong", {}, e.kind.label, h("span", { class: "key-count" }, ` × ${e.count}`)), h("span", { class: "hint key-detail" }, e.kind.detail));
+  return h(
+    "div",
+    {},
+    h("div", { class: "key-list", role: "list", "aria-label": "Shape key" }, entries.map(row)),
+    note && h("p", { class: "hint key-note" }, note),
+    links.length > 0 && h("div", { class: "key-list key-links", role: "list", "aria-label": "What the lines mean" }, links.map(wire)),
+  );
 }

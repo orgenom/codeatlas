@@ -46,17 +46,19 @@
 .matrix {
   position: absolute;
   left: 12px;
-  top: 52px;
+  top: 64px;
   /* As tall as the grid, never past the bar. */
-  max-height: calc(100vh - 52px - var(--bar-h, 60px) - 24px);
+  max-height: calc(100vh - 64px - var(--bar-h, 60px) - 24px);
   box-sizing: border-box;
-  width: min(46vw, 760px);
+  width: max-content;
+  min-width: 260px;
+  max-width: min(54vw, 760px);
   padding: 8px 10px;
   overflow: auto;
   z-index: 3;
 }
 .stories-open .matrix {
-  max-height: calc(54vh - 72px);
+  max-height: calc(54vh - 84px);
 }
 .matrix header {
   display: flex;
@@ -83,35 +85,74 @@
   box-sizing: border-box;
   display: block;
 }
-.matrix-grid button.matrix-cell,
-.matrix-grid button.matrix-col {
+.matrix-grid button.matrix-cell {
   text-align: center;
 }
-.matrix-row {
+/* Names stay on one line and in sight: rows at the left, columns along the top, reading upward. */
+.matrix-grid button.matrix-row {
+  position: sticky;
+  left: -10px;
+  z-index: 1;
+  max-width: 132px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  padding-right: 6px;
+  padding: 0 6px 0 10px;
+  margin-left: -10px;
+  background: linear-gradient(var(--ui-panel), var(--ui-panel)), var(--ui-bg);
   font-size: var(--ui-text-xs);
   height: 16px;
   line-height: 16px;
 }
-.matrix-row .n,
-.matrix-col {
-  color: var(--ui-muted);
-  font-variant-numeric: tabular-nums;
+.matrix-grid button.matrix-col {
+  position: sticky;
+  top: -8px;
+  z-index: 2;
+  align-self: end;
+  height: 104px;
+  padding: 8px 0 4px;
+  background: linear-gradient(var(--ui-panel), var(--ui-panel)), var(--ui-bg);
 }
-.matrix-row .n {
-  display: inline-block;
-  width: 18px;
+.matrix-col > span {
+  display: block;
+  width: 15px;
+  max-height: 92px;
+  margin: 0 auto;
+  line-height: 15px;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.matrix-col {
-  text-align: center;
-  height: 16px;
-  line-height: 16px;
+.matrix-corner {
+  position: sticky;
+  left: -10px;
+  top: -8px;
+  z-index: 3;
+  align-self: stretch;
+  margin-left: -10px;
+  background: linear-gradient(var(--ui-panel), var(--ui-panel)), var(--ui-bg);
 }
-.matrix-row.on,
-.matrix-col.on {
+/* What the colours stand for. */
+.matrix-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 0 0 4px;
+}
+.matrix-key > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.matrix-key i {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+.matrix-grid button:is(.matrix-row, .matrix-col).on {
   color: var(--ui-accent);
   font-weight: 700;
 }
@@ -236,11 +277,6 @@ pre.code .ln {
 .matrix-grid.folders .matrix-cell {
   width: 30px;
 }
-.matrix-grid.folders button.matrix-row {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 .matrix-grid .matrix-cell.wide {
   color: inherit;
   font-weight: 500;
@@ -257,8 +293,11 @@ pre.code .ln {
 }
 
 /* The matrix beside the map: the hovered row and column light here as on the map. */
-.matrix-grid .is-cross {
+.matrix-grid .matrix-cell.is-cross {
   background-color: color-mix(in srgb, var(--ui-accent) 16%, transparent);
+}
+.matrix-grid button:is(.matrix-row, .matrix-col).is-cross {
+  color: var(--ui-accent);
 }
 .matrix-grid .matrix-cell.full.is-cross {
   outline: 1px solid var(--ui-accent);

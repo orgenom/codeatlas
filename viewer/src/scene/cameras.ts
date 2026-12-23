@@ -140,7 +140,8 @@ const HORIZON = 5 * DEG;
 const ZOOM_EASE = 0.07;
 /** How fast Q and E turn in ground mode, radians per second. */
 const KEY_TURN = 70 * DEG;
-const KEYS: Record<string, [x: number, y: number, z: number]> = {
+/** What travels, by key. Each of these moves the camera and does nothing else (keys.ts). */
+export const TRAVEL_KEYS: Record<string, [x: number, y: number, z: number]> = {
   w: [0, 0, 1],
   s: [0, 0, -1],
   a: [-1, 0, 0],
@@ -523,7 +524,7 @@ export class Rig implements CameraRig {
     }
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     if (target && /^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName)) return;
-    if (KEYS[key]) {
+    if (TRAVEL_KEYS[key]) {
       this.held.add(key);
       this.env.onGrab();
     }
@@ -570,7 +571,7 @@ export class Rig implements CameraRig {
     let spin = 0;
     for (const key of this.held) {
       if (ground && (key === "q" || key === "e")) spin += key === "q" ? 1 : -1;
-      else push.add(new THREE.Vector3(...KEYS[key]!));
+      else push.add(new THREE.Vector3(...TRAVEL_KEYS[key]!));
     }
     const want = new THREE.Vector3();
     if (push.lengthSq() > 0) {

@@ -48,6 +48,8 @@ def text_budgets(ctx: Context) -> Iterator[Diagnostic]:
                 step.caption, opts.caption_budget, f"/flows/{i}/steps/{j}/caption", "Caption"
             )
             yield from _over(step.why, opts.caption_budget, f"/flows/{i}/steps/{j}/why", "Why")
+            yield from _over(step.asks, opts.name_budget, f"/flows/{i}/steps/{j}/asks", "Asks")
+            yield from _over(step.gives, opts.name_budget, f"/flows/{i}/steps/{j}/gives", "Gives")
     for i, story in enumerate(ctx.atlas.stories):
         yield from _over(story.name, opts.name_budget * 2, f"/stories/{i}/name", "Story name")
         yield from _over(story.summary, opts.summary_budget, f"/stories/{i}/summary", "Summary")

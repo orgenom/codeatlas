@@ -7,6 +7,7 @@
 // walks every object in the scene on every frame, which at 2,000 modules was
 // 40% of a frame.)
 import * as THREE from "three";
+import { DETAILS_KEY } from "../keys";
 import { SLOTS } from "./pinSlots";
 
 export interface Pin {
@@ -103,9 +104,9 @@ export class PinLayer {
         tab.className = "pin-tab";
         tab.append(pin.tab);
         const key = document.createElement("kbd");
-        key.textContent = "D";
+        key.textContent = DETAILS_KEY.cap;
         tab.append(key);
-        tab.title = "Its details (D)";
+        tab.title = `Its details (${DETAILS_KEY.label})`;
         tab.addEventListener("click", (event) => {
           event.stopPropagation();
           pin.onTab?.();

@@ -32,7 +32,7 @@ concurrency:
 env:
   ATLAS: docs/atlas/app.atlas.json   # the atlas the skill wrote, committed to the repository
   SOURCE: app                        # the source id that atlas gives this repository
-  CODEATLAS: codeatlas               # or: git+https://github.com/<you>/CodeAtlas
+  CODEATLAS: "@WHEEL_URL@"  # the CodeAtlas release to use
 
 jobs:
   publish:

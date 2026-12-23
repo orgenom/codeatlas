@@ -33,6 +33,8 @@ import { lanesFor, TRACE } from "./trace";
 import { entryLook, heroStyleParams, roleLook } from "./role";
 import { maskIndex, VARIETY, zonePattern } from "./variety";
 import { FIRST, printedLabel } from "../view/firstView";
+import { BOARD } from "../view/board";
+import { withStandOut } from "../view/standout";
 import { dominantRelKind, HERO, heroesOf, interfaceSubtype, storeSubtype } from "../view/concepts";
 
 const NODE: Record<string, { shape: string; extra?: Record<string, boolean> }> = {
@@ -102,7 +104,11 @@ export function isBoard(entity: EntityNode, world: World): boolean {
   return entity.children.length > 0 && !siblings.some((id) => world.entities.get(id)?.raw.kind === "repository");
 }
 
+/** The one board colour under every map (`BOARD.ground`), so areas and parts are the colour on the screen: dark and light theme. */
+const GRAPHITE = ["#23272e", "#b9bec6"] as const;
+
 function maskFor(entity: EntityNode, world: World): string {
+  if (BOARD.ground === "graphite") return GRAPHITE[world.theme.dark ? 0 : 1];
   const siblings = (entity.parent ? world.entities.get(entity.parent)!.children : world.roots).filter((id) => isBoard(world.entities.get(id)!, world));
   const calm = FIRST.masks === "calm";
   const palette = world.theme.dark ? (calm ? CALM_MASKS : MASKS) : calm ? CALM_MASKS_LIGHT : MASKS_LIGHT;
@@ -216,7 +222,7 @@ function mountOf(entity: EntityNode, world: World): string | null {
   return zoneMount(entity, world, SMALL.storesBelow, SERVICE_TAGS);
 }
 
-export const circuitSkin: Skin = {
+const dressed: Skin = {
   entity(look, entity, world): EntityLook {
     const board = isBoard(entity, world);
     const system = entity.raw.kind === "system";
@@ -343,7 +349,7 @@ export const circuitSkin: Skin = {
     const params: Look["params"] = { ...look.params, width: Number(look.params.width ?? 1) * width, was: look.shape };
     // On a planned board a trace sized for one chip is a hair: a bus is as wide as what it carries, within its channel.
     const planned = Boolean(bundle && world && planOf(treeOf(world)));
-    if (planned) params.width = busWidth(bundle!.rels.length);
+    if (planned) (params.width = busWidth(bundle!.rels.length)), (params.unpatterned = true);
     // A small board reads left to right, so a link that runs back is drawn as feedback (circuit/trace.ts).
     else if (SMALL.feedback) params.feedback = true;
     const relKind = bundle ? (world ? dominantRelKind(bundle.rels, world) : undefined) ?? bundle.kind : undefined;
@@ -357,3 +363,11 @@ export const circuitSkin: Skin = {
     return { shape: "shield", requested: look.requested, params: { ...look.params, walls } };
   },
 };
+
+export const circuitSkin: Skin = withStandOut(dressed, {
+  colour: zoneColor,
+  inside: interiorOf,
+  board: isBoard,
+  // A planned board's parts fill the outlines its floorplan gave them.
+  skip: (world) => planOf(treeOf(world)) != null,
+});

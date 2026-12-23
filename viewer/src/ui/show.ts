@@ -146,7 +146,7 @@ export function fillShow(api: Api, tray: HTMLElement, panels: readonly string[],
         chip(!state.hide.has(`edge:${kind}`), counted(kind, inv?.edgeKinds.get(kind)), api.vocab.kind("relationships", kind)?.meaning, () => hide(`edge:${kind}`, !state.hide.has(`edge:${kind}`))),
       ),
       ((inv?.inferred ?? 0) > 0 || state.hide.has("edge:inferred")) &&
-        chip(!state.hide.has("edge:inferred"), counted("unproven", inv?.inferred), "Links nothing in the evidence backs, drawn dashed.", () => hide("edge:inferred", !state.hide.has("edge:inferred"))),
+        chip(!state.hide.has("edge:inferred"), counted("unproven", inv?.inferred), "Links nothing in the evidence backs, drawn faint or dashed.", () => hide("edge:inferred", !state.hide.has("edge:inferred"))),
     );
 
   // Marks and start pins.
