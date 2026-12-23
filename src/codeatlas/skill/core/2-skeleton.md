@@ -13,7 +13,7 @@ regions, different links. Most of that was never a judgement. Run this first:
 
 It writes `fragments/05-<id>.scaffold.json` from the survey and prints what it made:
 
-- **Parts**: every build unit, every folder beside one, every top-level folder, and every compose service that runs a stock image (a store or an outside service). Ids come from paths and are never yours to choose.
+- **Parts**: every build unit, every folder beside one, every top-level folder (when one of them holds most of the code, its own folders and largest files take its place), and every compose service that runs a stock image (a store or an outside service). Ids come from paths and are never yours to choose.
 - **Inner parts**: inside each part, every folder with 3 or more code files (wrapper folders such as `src/main/java/...` are stepped through), and every folder of generated code (`origin: generated`, `role:schema`) whatever its size. This is the granularity: keep it.
 - **Start modules**: the file each flow start is in, as a `module` (phase 4 starts its flow there).
 - **Data**: a `table` per `CREATE TABLE` (`<store>/<schema>.<table>`), a topic per name a client reads with a default (`<broker>/<topic>`, linked `publishes`/`consumes`), and an `external_service` per address variable that points outside the stack (`LLM_BASE_URL=https://...`), named by the API key its service is given (`OPENAI_API_KEY` makes `openai`).
@@ -24,7 +24,7 @@ It writes `fragments/05-<id>.scaffold.json` from the survey and prints what it m
 
 Your part in this phase:
 
-1. **Describe every region, and leave its name alone.** Repeat each region's id in your own fragment with a one-sentence `summary` of its job. Region names are the person's: the scaffold's placeholder (`Zone 3 (around cart)`) stays until they name it with `{{cli}} regions <work> --name <id>=<name>`, and `assemble` writes those names over any a fragment gives. When you finish, list the regions with `{{cli}} regions <work>` in your report and suggest a two- or three-word name for each (`Ordering`, `Storefront`), so the person can pick.
+1. **Describe every region, and leave its name alone.** Repeat each region's id in your own fragment with a one-sentence `summary` of its job. Region names are the person's: the scaffold's placeholder, made from what is inside (`cart, checkout and 3 more`), stays until they name it with `{{cli}} regions <work> --name <id>=<name>`, and `assemble` writes those names over any a fragment gives. When you finish, list the regions with `{{cli}} regions <work>` in your report and suggest a two- or three-word name for each (`Ordering`, `Storefront`), so the person can pick.
 2. **Write each part's** `summary` and `tech`. Keep the scaffold's `role:*` tag: `check` lists a changed role like a dropped part, and it needs a `why` note that starts with the part's id.
 3. **Add nothing finer.** No inner packages, modules or interfaces beyond the scaffold's: its rule is the granularity two runs share, and flow steps go at its parts and modules. The one addition is an outside service the code calls that no variable names.
 

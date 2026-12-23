@@ -23,7 +23,15 @@ See an example map with `codeatlas demo`. Ctrl+C stops it.
 
 ## Map your own code
 
-A coding agent reads the code and writes the map. With [Claude Code](https://claude.com/claude-code):
+In your project's folder, run:
+
+```
+codeatlas map .
+```
+
+It draws the parts, what uses what, and a sentence on each from the code's own words, in seconds and without AI. Nothing leaves your computer. This command is newer than 0.5.0, so it arrives with the next release.
+
+To add why things are there and how they behave, a coding agent reads the code and carries on. With [Claude Code](https://claude.com/claude-code):
 
 1. In your project's folder, run `codeatlas skill install --profile claude`.
 2. Start Claude Code there and ask: *"Map this repository with CodeAtlas."* It writes a file ending in `.atlas.json`.

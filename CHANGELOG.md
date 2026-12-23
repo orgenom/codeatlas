@@ -5,6 +5,10 @@ The long version of every entry up to 0.5.0, with measurements and causes, is in
 
 ## Unreleased
 
+- **A map in seconds, without AI**: `codeatlas map .` draws any repository and opens it. Parts, links and a sentence on each part come from the code itself, and an agent can carry on from there.
+- **Libraries and packages kept in one folder are split into parts**, instead of drawn as a single chip, and regions are named after what is in them.
+- **`codeatlas score` counts what a map explains**: one with no notes, flows or stories scores at most 50%, and `check` no longer passes it.
+- **Large repositories are read about twice as fast**, and committed `node_modules` folders are left out.
 - **The circuit fills its board.** Areas and parts are packed in columns and parts are a third larger. On the OpenTelemetry demo they cover 18% of the window at Fit, up from 4%.
 - **What matters stands out.** Agents, models, gateways and other special parts are large and bright; ordinary code is grey, and the taller it is, the more lines it has.
 - **Wires say what they do.** Calls, reads, writes, messages, checks and dependencies each have a colour and a pattern, with a large arrowhead. The shape key in the Colour tray explains them. Links nobody cited a source for are faint, no longer dashed.

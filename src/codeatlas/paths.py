@@ -67,6 +67,38 @@ def glob_to_regex(pattern: str) -> re.Pattern[str]:
     return re.compile("".join(out))
 
 
+def _reach(pattern: str, anywhere: bool) -> str:
+    """The regex source for a pattern and all beneath it, for paths already normalised."""
+    if anywhere:  # a bare name: any folder or file called that
+        name = glob_to_regex(pattern.replace("**", "*")).pattern
+        return rf"(?:(?s:.*)/)?(?:{name})(?:/(?s:.*))?"
+    if not pattern or pattern == ".":
+        return r"(?s:.*)"
+    own = glob_to_regex(pattern).pattern if is_glob(pattern) else re.escape(pattern)
+    return rf"(?:{own})(?:/(?s:.*))?"
+
+
+@lru_cache(maxsize=4096)
+def _reaches(patterns: tuple[str, ...], pinned: bool) -> re.Pattern[str]:
+    """One regex for a whole ignore list, so a path that nothing matches is one test."""
+    each: list[str] = []
+    for raw in patterns:
+        pattern = normalise(raw)
+        bare = "/" not in pattern and not pattern.startswith("**")
+        each.append(_reach(pattern, bare and not (pinned and raw.startswith("/"))))
+    return re.compile("|".join(f"(?:{one})" for one in each) or r"(?!)")
+
+
+def first_match(patterns: tuple[str, ...], path: str) -> str | None:
+    """The first ignore glob that matches a normalised path or one of its folders.
+
+    A glob with no ``/`` is a name, matched at any depth. A leading ``/`` pins it to the root.
+    """
+    if _reaches(patterns, True).fullmatch(path) is None:
+        return None
+    return next((p for p in patterns if _reaches((p,), True).fullmatch(path)), None)
+
+
 def covers(pattern: str, file_path: str) -> bool:
     """True if a reference path accounts for a file.
 
@@ -78,22 +110,14 @@ def covers(pattern: str, file_path: str) -> bool:
         return True
     if not is_glob(pattern):
         return file_path == pattern or file_path.startswith(pattern + "/")
-    regex = glob_to_regex(pattern)
-    if regex.fullmatch(file_path):
-        return True
-    parts = file_path.split("/")
-    return any(regex.fullmatch("/".join(parts[:n])) for n in range(1, len(parts)))
+    return _covering(pattern).fullmatch(file_path) is not None
+
+
+@lru_cache(maxsize=4096)
+def _covering(pattern: str) -> re.Pattern[str]:
+    return re.compile(_reach(pattern, False))
 
 
 def ignored(patterns: list[str], file_path: str) -> bool:
     """True if any ignore glob matches the path or one of its directories."""
-    file_path = normalise(file_path)
-    parts = file_path.split("/")
-    for pattern in patterns:
-        pattern = normalise(pattern)
-        if "/" not in pattern and not pattern.startswith("**"):
-            if any(glob_to_regex(pattern).fullmatch(part) for part in parts):
-                return True
-        elif covers(pattern, file_path):
-            return True
-    return False
+    return _reaches(tuple(patterns), False).fullmatch(normalise(file_path)) is not None
