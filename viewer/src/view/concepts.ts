@@ -1,6 +1,7 @@
 // Shared fact-to-concept resolver and knobs read by both Circuit and Factory skins.
 // Every variant and hero choice comes from explicit tags, attrs, relationship kinds, or
 // unambiguous technology markers — never from arbitrary guesses or name hashes.
+import { linkKindOf } from "./linkKinds";
 import type { EntityNode, World } from "../atlas/world";
 import { knobs } from "../knobs";
 import { rankLandmarks, type LandmarkFacts } from "./landmarks";
@@ -169,18 +170,12 @@ export interface LinkTreatment {
   tote?: boolean;
 }
 
-const LINK_TREATMENTS: Record<string, LinkTreatment> = {
-  reads: { accent: "#38bdf8" },
-  writes: { accent: "#f59e0b" },
-  notifies: { accent: "#a78bfa", dashed: true, tote: true },
-  publishes: { accent: "#a78bfa", dashed: true, tote: true },
-  consumes: { accent: "#a78bfa", dashed: true, tote: true },
-  verifies: { accent: "#4fd18b", dashed: true },
-  generates: { accent: "#e3b341", dashed: true },
-};
-
+/** What a belt or a wire adds for a kind of link: the kind's own colour (view/linkKinds.ts). Calls and plain dependencies add nothing. */
 export function linkTreatment(kind: string): LinkTreatment {
-  return LINK_TREATMENTS[kind] ?? {};
+  const { id, color } = linkKindOf(kind);
+  if (id === "calls" || id === "uses") return {};
+  if (id === "messages") return { accent: color, dashed: true, tote: true };
+  return id === "checks" ? { accent: color, dashed: true } : { accent: color };
 }
 
 export function dominantRelKind(

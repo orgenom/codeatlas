@@ -43,7 +43,7 @@ import { crossings } from "./crossings";
 import { IdPicker } from "./picker";
 import { rayBox } from "./rayBox";
 import { DEFAULT_FIT, FIT, NO_COVERS, arcFlight, fitDirection, frameBox, straightFlight, type Covers, type FitStyle, type Flight } from "./framing";
-import { judgePrint, linkRule, linkWidth, printPx, regionsOf, type Project } from "./legible";
+import { judgePrint, linkRule, linkWidth, printPx, regionsOf, wholeNames, type Project } from "./legible";
 import { hullHitsRect, withCorner } from "./framing";
 import { FIRST } from "../view/firstView";
 import { CUE, CueTracker } from "../view/cues";
@@ -2277,6 +2277,25 @@ export class SceneView {
     this.moveCamera(view.position, view.target, true);
   }
 
+  /** Frame something flat with print on it, such as an opened part's card: as large as the free part of the window lets it be, seen square on from above. */
+  frameFacing(center: [number, number, number], size: [number, number, number]): void {
+    const half = v3(size).multiplyScalar(0.5);
+    const tilt = (72 * Math.PI) / 180; // Steep enough to read, short of a plan so the card still stands over its part.
+    const covers = { ...this.covers() };
+    covers.bottom = Math.max(covers.bottom, this.insetBottom);
+    const view = frameBox({
+      lo: v3(center).sub(half).toArray() as Vec3,
+      hi: v3(center).add(half).toArray() as Vec3,
+      direction: [0, Math.sin(tilt), Math.cos(tilt)],
+      fov: this.camera.fov,
+      width: this.host.clientWidth,
+      height: this.host.clientHeight,
+      covers,
+      margin: 0.03,
+    });
+    this.moveCamera(v3(view.position), v3(view.target), true);
+  }
+
   /** Frame a few things together, keeping the viewing direction. Used to follow a flow. */
   frameThings(ids: string[], room = 2): void {
     const view = this.thingsView(ids, room, this.camera.position.clone().sub(this.controls.target).normalize());
@@ -3404,8 +3423,10 @@ export class SceneView {
       if (shown.names && judged.px >= reads && shown.ref.type === "entity" && this.extras.namesFully(shown, shown.height)) this.printed.add(shown.ref.id);
     }
     // A grown title takes the room its region's second line stood in.
-    if (!grown.size) return out;
-    return out.filter((p) => {
+    const whole = wholeNames(prints, out);
+    if (whole.length < out.length) for (const p of out) if (!whole.includes(p)) this.drawn.delete(p.key);
+    if (!grown.size) return whole;
+    return whole.filter((p) => {
       const crowded = p.key.endsWith(":d") && grown.has(p.key.slice(0, -2));
       if (crowded) this.drawn.delete(p.key);
       return !crowded;
