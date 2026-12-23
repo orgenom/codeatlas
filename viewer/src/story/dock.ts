@@ -951,7 +951,6 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     else if (event.key === "ArrowLeft") prev();
     else if (event.key === "ArrowDown") setOpened(true);
     else if (event.key === "ArrowUp") setOpened(false);
-    else if (event.key === "d" || event.key === "D") setDetail(!detail);
     else return;
     event.preventDefault();
     event.stopImmediatePropagation();
@@ -1222,7 +1221,7 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
       story &&
         h(
           "button",
-          { class: "ghost detail", title: "Show how each step arrives, what it carries and where the code is (D). One line otherwise.", "aria-pressed": String(detail), onclick: () => setDetail(!detail) },
+          { class: "ghost detail", title: "Show how each step arrives, what it carries and where the code is. One line otherwise.", "aria-pressed": String(detail), onclick: () => setDetail(!detail) },
           "Detail",
         ),
       story &&

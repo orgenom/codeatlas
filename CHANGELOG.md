@@ -5,7 +5,7 @@ The long version of every entry up to 0.5.0, with measurements and causes, is in
 
 ## Unreleased
 
-- **`Enter` opens and closes the details.** It was `D`, which also moved the camera. `W` `A` `S` `D` now only travel.
+- **`Enter` opens and closes the details.** It was `D`, which also moved the camera. `W` `A` `S` `D` now only travel, in a story's list of steps too.
 - **Opening a link no longer changes your saved view.** `?layout=` counts for that visit; the layout is saved when you pick one yourself.
 - **The layout is in the bar.** Circuit and Factory are under **Layout**, no longer in Settings.
 - **Health colours show what is wrong**: dependency loops, wrong-way links and broken rules, no longer the number of risk notes.
