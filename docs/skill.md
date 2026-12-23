@@ -65,6 +65,7 @@ This is why the notes phase can add to an entity the skeleton phase made, why co
 
 | Command | Does |
 |---|---|
+| `codeatlas map [FOLDER]` | A map with no model at all: `init`, `scaffold` and `assemble`, then a sentence for each part from its README, manifest, docstring or header comment (a plain count when it has none), line counts, git history and the viewer. It keeps an ordinary work folder in `FOLDER/.codeatlas/map` (`--work` puts it elsewhere), so an agent can carry on from it. Once that folder holds a fragment `map` did not write, `map` opens the atlas in it and changes nothing. |
 | `codeatlas init WORK --title T --root ID=PATH ...` | Creates the work folder, surveys each source and writes the sources fragment with revision, home and link template read from `.git`. `--previous FILE` names an earlier atlas whose ids should be kept. `--from FILE` runs an earlier atlas again: it keeps its ids, carries each source's name, ignores, includes, depth and commands into the sources fragment, surveys with those ignores. Old ids stay as they are; `--prefix-ids` also writes `renames.json` with a source-prefixed id for each old id that lacks one. `--ids canonical\|written` sets how `assemble` treats ids (default `canonical`). |
 | `codeatlas survey [WORK] [--source ID] [--root ID=PATH]` | The measured facts: files, lines, languages, build units, dependencies, what runs in containers, guidance files and entry point candidates. Long lists are summarised in text; `--section NAME`, `--under FOLDER`, `--kind KIND` and `--full` print the rest. `--format json` for tools, always complete. |
 | `codeatlas guide [NAME]` | The field guide of an ecosystem pack, or the list of packs that have one. |
@@ -81,7 +82,7 @@ This is why the notes phase can add to an entity the skeleton phase made, why co
 | `codeatlas check FILE --work WORK` | Validation, source checks, coverage and the gates in one run. Exit code 0 only when every gate passes. `--format json` for tools. |
 | `codeatlas health FILE` | Loops, links against the layers and broken constraints, in full. |
 | `codeatlas history FILE --work WORK` | Git hotspots and change coupling into `<name>.overlay.json`. Sources not in git are skipped. |
-| `codeatlas score FILE` | Scores structural and semantic richness (roles, triggers, stores, interfaces, flows, stories, regions) without an expectations file. |
+| `codeatlas score FILE` | Scores how much an atlas says, without an expectations file. Half is structure (roles, triggers, stores, interfaces, regions) and half is explanation (notes, flows, stories), so a map that explains nothing scores at most 50%. |
 | `codeatlas eval FILE --expect TOML [--work WORK]` | Scores an atlas against an expectations file: recall and precision per category. See [skill-eval.md](skill-eval.md). |
 | `codeatlas view FILE --work WORK` | Opens the viewer, taking local folders from the work folder. |
 | `codeatlas skill install`, `codeatlas skill list` | Renders a profile. |
@@ -127,7 +128,7 @@ Drill down with `--section entry_points --under packages/core`, `--section units
 | `behaviour` | Never open: phase 6b is optional. It warns when the survey or the atlas suggests it was skipped: test files but no `verifies` link, two or more table names but no `table`, flows starting at an interface (or survey entry points a person, request, timer or event sets off) but no `actor`, and main-code lines that look like named states (`enum OrderStatus`, `status = "paid"`) but no `lifecycle`. Each warning names what it saw. |
 | `team` | Every source says how to run it (`W430`), and who looks after it is in `team.toml`, a `CODEOWNERS` file or phase 6c's proposals, each of which reads without error. |
 | `scaffold` | Advisory (`WARN`): lists what the atlas changed from `codeatlas scaffold`'s proposal (parts dropped, parts moved between regions, flow starts with no flow, landmarks dropped) and which of those no note explains. Never open. |
-| `richness` | Advisory (`WARN`): reports missing `role:*` tags, `attrs.trigger`, `attrs.engine`, `attrs.protocol`, step `why`, or working regions outside `3-7`. |
+| `richness` | The atlas has notes, flows and, with three flows or more, a story. The rest is advice (`WARN`): it reports missing `role:*` tags, `attrs.trigger`, `attrs.engine`, `attrs.protocol`, step `why`, or working regions outside `3-7`. |
 
 A gate result may carry `warnings` beside its `todo`: things worth a look that do not block. `check` prints such a gate as `WARN`.
 

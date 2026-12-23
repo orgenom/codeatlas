@@ -179,37 +179,20 @@ def cmd_health(args: argparse.Namespace) -> int:
     return 1 if args.fail and not health.clean else 0
 
 
-def _in_git(root: Path) -> bool:
-    """True when ``root`` is inside a git work tree that git can read."""
-    import subprocess
-
-    try:
-        done = subprocess.run(  # noqa: S603 - fixed program and arguments
-            ["git", "-C", str(root), "rev-parse", "--is-inside-work-tree"],  # noqa: S607
-            capture_output=True, text=True, check=False,
-        )  # fmt: skip
-    except OSError:
-        return False
-    return done.returncode == 0 and done.stdout.strip() == "true"
+def _now() -> datetime | None:
+    """A fixed "now" (CODEATLAS_NOW), for reproducible examples and tests."""
+    fixed = os.environ.get("CODEATLAS_NOW")
+    return datetime.fromisoformat(fixed) if fixed else None
 
 
 def cmd_metrics(args: argparse.Namespace) -> int:
-    from .history import render_overlay
-    from .measure import build_metrics, measure_sources, metrics_path
+    from .measure import write_metrics
 
     atlas = _load(args.file)
     roots = _work_roots(args)
     if not roots:
         raise SystemExit("metrics needs --root <source-id>=<path> for at least one source.")
-    # A fixed "now" (CODEATLAS_NOW), as for history, keeps the examples reproducible.
-    now = (
-        datetime.fromisoformat(os.environ["CODEATLAS_NOW"])
-        if os.environ.get("CODEATLAS_NOW")
-        else None
-    )
-    overlay = build_metrics(atlas, measure_sources(atlas, roots), now=now)
-    out = Path(args.out) if args.out else metrics_path(args.file)
-    out.write_text(render_overlay(overlay), encoding="utf-8")
+    out, overlay = write_metrics(atlas, args.file, roots, out=args.out, now=_now())
     print(
         f"wrote {out}: {sum(overlay.files.values())} files measured, "
         f"{len(overlay.entities)} entities with numbers."
@@ -218,45 +201,30 @@ def cmd_metrics(args: argparse.Namespace) -> int:
 
 
 def cmd_history(args: argparse.Namespace) -> int:
-    from .history import build_overlay, overlay_path, read_log, render_overlay
+    from .history import in_git, write_history
 
     atlas = _load(args.file)
     roots = _work_roots(args) if getattr(args, "work", None) else _roots(args.root)
     if not roots:
         raise SystemExit("history needs --root <source-id>=<path> for at least one source.")
-    for source in [s for s, root in roots.items() if not _in_git(root)]:
+    for source in [s for s, root in roots.items() if not in_git(root)]:
         print(f"skipped {source}: {roots.pop(source)} is not in a git repository, so no history.")
-    if not roots:
-        print("No source is in a git repository. No overlay written.")
-        return 0
-    logs = {source: read_log(root, args.commits) for source, root in roots.items()}
-    # Today's line counts let the timeline work sizes out backwards.
-    # A metrics overlay beside the atlas is fresher than the atlas.
-    from .measure import metrics_path
-
-    loc: dict[str, float] = {}
-    measured = metrics_path(args.file)
-    if measured.is_file():
-        data = json.loads(measured.read_text(encoding="utf-8"))
-        for eid, entry in (data.get("entities") or {}).items():
-            value = (entry.get("metrics") or {}).get("loc")
-            if isinstance(value, int | float):
-                loc[eid] = value
-    overlay = build_overlay(
+    written = write_history(
         atlas,
-        logs,
+        args.file,
+        roots,
+        commits=args.commits,
+        out=args.out,
         min_shared=args.min_shared,
         min_degree=args.min_degree,
         max_files=args.max_files,
-        loc=loc,
         names=not args.counts_only,
-        # Fixed "now" for reproducible examples and tests.
-        now=datetime.fromisoformat(os.environ["CODEATLAS_NOW"])
-        if os.environ.get("CODEATLAS_NOW")
-        else None,
+        now=_now(),
     )
-    out = Path(args.out) if args.out else overlay_path(args.file)
-    out.write_text(render_overlay(overlay), encoding="utf-8")
+    if written is None:
+        print("No source is in a git repository. No overlay written.")
+        return 0
+    out, overlay = written
     hidden = [c for c in overlay.couplings if not c.linked]
     look = sum(1 for c in hidden if c.expected is None)
     print(

@@ -16,6 +16,7 @@ Everything CodeAtlas looks up by name is a registry, on both sides, and each can
 | `codeatlas.exporters` | `codeatlas export --format` text diagrams: `fn(atlas, options) -> str` | |
 | `codeatlas.eval` | `codeatlas eval` scoring categories (`@category`) | [skill-eval.md](skill-eval.md) |
 | `codeatlas.survey.sections` | sections of the survey's text (`@section`) | |
+| `codeatlas.describers` | where `codeatlas map` finds a part's one-sentence summary (`@DESCRIBERS.register`, in `explore/propose/words.py`) | |
 | `codeatlas.team.sections` | tables read from `team.toml` (`@section`) | [team.md](team.md) |
 | `codeatlas.lazy.digesters`, `.signals`, `.runners`, `.facts` | the lazy pipeline's file digests, ranking signals, model runners and build-system facts | [lazy.md](lazy.md) |
 | `codeatlas.commands` | subcommands of `codeatlas`: `register(sub, ctx)` | [A command](#a-command) |

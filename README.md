@@ -34,7 +34,15 @@ Use the name of the file you downloaded. Press Ctrl+C in the terminal to stop.
 
 ### Map your own code
 
-You need [Claude Code](https://claude.com/claude-code) and CodeAtlas installed as above.
+With CodeAtlas installed as above, go to the folder with your code in a terminal and run:
+
+```
+codeatlas map .
+```
+
+It draws the parts, what uses what, and a sentence on each from the code's own words, in seconds and without AI. Nothing leaves your computer.
+
+To add why things are there and how they behave (notes, flows and stories), an agent carries on from that map. You need [Claude Code](https://claude.com/claude-code).
 
 1. In a terminal, go to the folder with your code and run `codeatlas skill install --profile claude`.
 2. Start Claude Code there and ask it: *"Map this repository with CodeAtlas."* It writes a file ending in `.atlas.json`.
@@ -126,6 +134,7 @@ The viewer build writes `THIRD_PARTY_LICENSES.txt` (and a comment at the top of 
 
 | Command | Does |
 |---|---|
+| `codeatlas map [FOLDER]` | Maps a repository in seconds, without AI, and opens it. The map is kept in `.codeatlas/map`, out of git. `--no-view` only builds it, `--out FILE` writes the atlas somewhere else too. |
 | `codeatlas validate FILE...` | Checks atlases. `--format json` for tools and agents, `--strict` to fail on warnings, `-v` to show info-level findings. |
 | `codeatlas coverage FILE --root ID=PATH` | Lists files in a source that no entity covers. `--fail-under 95` for CI. |
 | `codeatlas schema [export] [--check]` | Writes the JSON Schema from the models, or fails if the committed copy is stale. `export` is the default. |

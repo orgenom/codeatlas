@@ -94,7 +94,7 @@ def _brief(guide: str) -> str:
     return "\n".join(keep) + "\n"
 
 
-def _source_entry(source_id: str, result: dict[str, Any]) -> dict[str, Any]:
+def source_entry(source_id: str, result: dict[str, Any]) -> dict[str, Any]:
     git = result["git"]
     entry: dict[str, Any] = {"id": source_id, "kind": "git" if git["revision"] else "dir"}
     for key in ("url", "revision", "url_template"):
@@ -136,7 +136,7 @@ def register(sub: Any, ctx: CliContext) -> None:
             result = survey_source(source_id, root, ignore=ignore,
                                    include=before.get("x-include"))  # fmt: skip
             work.survey_file(source_id).write_text(json.dumps(result) + "\n", encoding="utf-8")
-            fresh[source_id] = _source_entry(source_id, result)
+            fresh[source_id] = source_entry(source_id, result)
             print(
                 f"{source_id}: {result['totals']['files']} files, {result['totals']['loc']} lines"
             )
