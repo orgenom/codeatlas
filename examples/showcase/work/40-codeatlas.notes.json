@@ -1,2590 +1,3205 @@
 {
- "entities": [
-  {
-   "id": "codeatlas",
-   "notes": [
+  "entities": [
     {
-     "aspect": "why",
-     "text": "The atlas is the contract between three parts that never share code: an agent writes it, Python checks it, a TypeScript viewer draws it.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "pyproject.toml",
-       "find": "description = \"Atlas schema, validator, viewer launcher and exploration skill for CodeAtlas, a 3D map of a codebase.\""
-      }
-     ]
+      "id": "codeatlas",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "The atlas is the contract between parts that never share code: scripts and an agent write it, Python checks it, a TypeScript viewer draws it.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "pyproject.toml",
+              "find": "description = \"Atlas schema, validator, viewer launcher and exploration skill for CodeAtlas, a 3D map of a codebase.\""
+            }
+          ]
+        },
+        {
+          "aspect": "how",
+          "text": "One Python package with a codeatlas command. The viewer is built separately with Vite and shipped inside the wheel as static files.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "pyproject.toml",
+              "find": "codeatlas = \"codeatlas.cli:main\""
+            }
+          ]
+        }
+      ]
     },
     {
-     "aspect": "how",
-     "text": "One Python package on PyPI-style packaging with a codeatlas script; the viewer is built separately with Vite and shipped as static files.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "pyproject.toml",
-       "find": "codeatlas = \"codeatlas.cli:main\""
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/outside",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "Grouped so the people and systems around CodeAtlas sit apart from its code: actors start flows, outside services are only ever called or polled."
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/outside/newcomer",
-   "notes": [
-    {
-     "aspect": "when",
-     "text": "Opens a map with codeatlas view, or a hosted copy of the viewer with ?atlas=, usually on the first day with a codebase.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "docs/viewer.md",
-       "find": "The server only listens on localhost."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/outside/agent",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "Follows the procedure: it judges what matters and lets the codeatlas tool measure, cite and decide when it is finished.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/skill/core/procedure.md",
-       "find": "You judge. The `{{cli}}` tool measures."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/outside/contributor",
-   "notes": [
-    {
-     "aspect": "rule",
-     "text": "Runs scripts/check.py before pushing: the same checks CI runs, in the same order.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "scripts/check.py",
-       "find": "\"\"\"Runs every check the project has, in order, and says which passed."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/outside/program",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "Needs no CodeAtlas library: any OpenTelemetry SDK pointed at localhost:4318 is enough.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/live/adapters/otlp.py",
-       "find": "collector sends to when told ``OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318``."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/outside/git",
-   "notes": [
-    {
-     "aspect": "risk",
-     "text": "When a checkout is not a git repository, file lists fall back to walking the folder and history has nothing to read.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/files.py",
-       "find": "The repository already says what its source is: what git tracks, plus new"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/outside/editor",
-   "notes": [
-    {
-     "aspect": "rule",
-     "text": "The server opens only files inside a --root that was passed, so a page cannot open arbitrary paths.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "docs/viewer.md",
-       "find": "The server only listens on localhost. It serves JSON files from the atlas's folder, writes only the sidecar file, and opens only files inside a `--root` you passed."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/outside/monitoring",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "Each backend is read by its own adapter; adapters that need a client library are skipped with a message when it is missing.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/live/__init__.py",
-       "find": "Nothing here needs more than the standard library. Adapters that need a client"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/outside/monitoring/tempo",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "Polled with TraceQL for recent traces, then each trace is read whole and its spans placed like OTLP spans.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/live/adapters/__init__.py",
-       "find": "Built-in adapters are listed here. Others are added through the"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/outside/monitoring/prometheus",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "Polled with PromQL; each series becomes a metric event on the entity its labels resolve to.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/live/adapters/__init__.py",
-       "find": "Built-in adapters are listed here. Others are added through the"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/outside/monitoring/loki",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "Polled with LogQL; each log line is placed by its logger name or file path.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/live/adapters/__init__.py",
-       "find": "Built-in adapters are listed here. Others are added through the"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/outside/monitoring/sentry",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "Issues are placed by the deepest in-app stack frame of their latest event, the most precise rule after an explicit entity.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/live/adapters/__init__.py",
-       "find": "Built-in adapters are listed here. Others are added through the"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/outside/monitoring/grafana",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "One service account token reaches Tempo, Loki and Prometheus through Grafana's data source proxy, instead of three credentials.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/live/adapters/__init__.py",
-       "find": "Built-in adapters are listed here. Others are added through the"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/outside/monitoring/logfiles",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "The cheapest live source: plain files followed as they grow, so a program with no telemetry still shows up.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/live/adapters/__init__.py",
-       "find": "Built-in adapters are listed here. Others are added through the"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/contracts",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "These files are what the parts agree on; each is generated or checked so that no part can drift from another."
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/contracts/schema",
-   "notes": [
-    {
-     "aspect": "rule",
-     "text": "Committed and compared with the models by a test, so a stale copy fails the build.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/schema_export.py",
-       "find": "non-Python tools, such as the viewer, have a contract to read, and a test fails"
-      }
-     ]
+      "id": "codeatlas/outside",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Grouped so the people and systems around CodeAtlas sit apart from its code: actors start flows, outside services are only ever called or polled."
+        }
+      ]
     },
     {
-     "aspect": "how",
-     "text": "One folder per document and minor version (atlas v0.1, v0.2; overlay v0.1); older versions stay so old atlases still validate.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/schema_export.py",
-       "find": "\"\"\"Exporting the JSON Schemas from the pydantic models."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/contracts/atlas",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "An atlas is plain JSON so that any agent can write one and any tool can read it; the Python model decides what is valid.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/model/__init__.py",
-       "find": "\"\"\"Pydantic models for the atlas document. These are the schema's source of truth.\"\"\""
-      }
-     ]
+      "id": "codeatlas/outside/newcomer",
+      "notes": [
+        {
+          "aspect": "when",
+          "text": "Opens a map with codeatlas map, view or demo, or somebody's published site, usually on the first day with a codebase.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "docs/viewer.md",
+              "find": "The server only listens on localhost."
+            }
+          ]
+        }
+      ]
     },
     {
-     "aspect": "rule",
-     "text": "Things that go stale faster than the code (history, metrics, positions, live data) live beside the atlas, never in it.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/history.py",
-       "find": "These numbers go stale with every commit, so they live beside the atlas and"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/contracts/reference-docs",
-   "notes": [
-    {
-     "aspect": "rule",
-     "text": "Never edited by hand: docs:check fails when the viewer reference is stale.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "docs/viewer-reference.md",
-       "find": "Generated from the viewer's live registries by `npm run docs` in `viewer/`."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/contracts/installed-skill",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "For Claude Code it is a skill folder with SKILL.md and one file per phase, read on demand, and subagents allowed.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/skill/profiles/claude/profile.toml",
-       "find": "description = \"A Claude Code skill folder: SKILL.md plus one file per phase, read on demand.\""
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/contracts/viewer-dist",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "Paths are relative, so the same build works from any folder or web host as well as from codeatlas view.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/vite.config.ts",
-       "find": "// The viewer is a static app: `npm run build` writes viewer/dist, which can be"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/work",
-   "notes": [
-    {
-     "aspect": "rule",
-     "text": "Local to one machine: workspace.json holds folder paths and is never shared; the atlas only carries relative sources.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/explore/workspace.py",
-       "find": "workspace.json      title, local roots, generator details. Local, never shared."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/work/fragments",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "Small files are easier to get right, can be written in parallel, and let one repository be redone alone.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/explore/fragments.py",
-       "find": "agent writes many small ones (one per repository and concern) because small"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/work/survey",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "The agent reads measured facts instead of counting things itself, and spends its effort on what they mean.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/explore/survey.py",
-       "find": "An agent reads this instead of counting things itself, and spends its effort"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/work/workspace",
-   "notes": [
-    {
-     "aspect": "rule",
-     "text": "Never shared: it holds local paths that would leak a machine's layout into an atlas.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/explore/workspace.py",
-       "find": "workspace.json      title, local roots, generator details. Local, never shared."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/beside",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "Named after the atlas (<name>.*.json) so the viewer finds each one without being told, and each can be deleted on its own.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/history.py",
-       "find": "not in it. The viewer merges ``<name>.overlay.json`` when it finds one. The"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/beside/layout",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "The only file the server writes; with no server the page keeps the same data in browser storage.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/viewer.py",
-       "find": "things a browser cannot do alone: saving dragged positions to the sidecar file"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/beside/overlays",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "History and metrics go stale with every commit, so they live beside the atlas and are merged by the viewer when found.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/history.py",
-       "find": "These numbers go stale with every commit, so they live beside the atlas and"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/beside/runtime",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "Holds the same numbers the live map shows, so a past window can be drawn with no server running.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/live/snapshot.py",
-       "find": "The file, ``<name>.runtime.json``, holds the same numbers the live map shows,"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/beside/live-file",
-   "notes": [
-    {
-     "aspect": "rule",
-     "text": "Holds no secrets: a secret is named as env:NAME or keyring:service/user and read when the adapter starts.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/live/config.py",
-       "find": "It sits beside the atlas and holds no secrets. A secret is named, as"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/browser-storage",
-   "notes": [
-    {
-     "aspect": "when",
-     "text": "Used only when the page runs as plain static files; served by codeatlas view, the sidecar file is used instead.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/host.ts",
-       "find": "// atlas from a dropped file or a `?atlas=` address and keeps the sidecar in the"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/examples",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "The examples double as fixtures: the tests validate every one, and the viewer bundles copies to show with no server."
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/examples/tiny",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "The conformance fixture: it uses every feature of the format at least once.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "examples/tiny/build_tiny.py",
-       "find": "The tiny atlas is the conformance fixture: it uses every feature of the format"
-      }
-     ]
+      "id": "codeatlas/outside/agent",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "Follows the procedure: it judges what matters and lets the codeatlas tool measure, cite and decide when it is finished.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/skill/core/procedure.md",
+              "find": "You judge. The `{{cli}}` tool measures."
+            }
+          ]
+        }
+      ]
     },
     {
-     "aspect": "risk",
-     "text": "Its git history is made up: build_history.py replays the project into a throwaway repository over fourteen invented months.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "examples/tiny/build_history.py",
-       "find": "throwaway git repository as if it had been written over fourteen months by"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/examples/tiny/build",
-   "notes": [
-    {
-     "aspect": "when",
-     "text": "Run by hand from the repository root after changing the tiny atlas; tests then check the written files.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "examples/tiny/build_tiny.py",
-       "find": "at least once. It is kept as a script so the two files stay consistent. Run it"
-      }
-     ]
-    }
-   ],
-   "tags": [
-    "minor-entry"
-   ]
-  },
-  {
-   "id": "codeatlas/examples/invalid",
-   "notes": [
-    {
-     "aspect": "rule",
-     "text": "Each file must produce exactly the diagnostic code in its name; the test suite runs over the whole folder.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "examples/invalid/build_invalid.py",
-       "find": "Each file is named ``<CODE>-<what>.atlas.json`` and must produce exactly that"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/examples/plugin",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "A worked example of a pack plus its viewer plugin, adding a shape, a facet, a layer and describers through the core's own registries.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "examples/plugin/spire.plugin.js",
-       "find": "// A worked example of a viewer plugin for the `neon` pack. It adds one of each"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/examples/eval",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "Names are regular expressions matched against entity names and ids' text; ids themselves are never compared.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "examples/eval/tiny.toml",
-       "find": "# Paths are relative to the source root. Names are regular expressions,"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/tests",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "Over 50 modules: one per ecosystem pack family, plus the validator on every example, gates, live, team, history and the CLI.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "tests/test_schema.py",
-       "find": "\"\"\"The committed JSON Schema matches the models, and the models behave.\"\"\""
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/ci",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "One script holds every check so CI and a laptop run exactly the same steps.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "scripts/check.py",
-       "find": "\"\"\"Runs every check the project has, in order, and says which passed."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/ci/workflow",
-   "notes": [
-    {
-     "aspect": "when",
-     "text": "Runs on every push and pull request, and by hand, on Linux and Windows with Python 3.11 and 3.13.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": ".github/workflows/check.yml",
-       "find": "# Runs scripts/check.py: lint, types, tests, drift checks and the viewer build,"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/ci/check-script",
-   "notes": [
-    {
-     "aspect": "when",
-     "text": "Run by a contributor before pushing, or by CI; --smoke adds the end-to-end browser check.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "scripts/check.py",
-       "find": "python scripts/check.py --smoke    # also the end-to-end browser check"
-      }
-     ]
-    }
-   ],
-   "tags": [
-    "minor-entry"
-   ]
-  },
-  {
-   "id": "codeatlas/proposals",
-   "notes": [
-    {
-     "aspect": "rule",
-     "text": "Never loaded at run time: codeatlas view loads only core, installed packs and the packs named with --pack.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/proposals.py",
-       "find": "The runtime never loads either. ``codeatlas view`` loads only core, installed"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/proposals/tool",
-   "notes": [
-    {
-     "aspect": "when",
-     "text": "Run from a checkout while judging a candidate shape: check, export to the gallery, then promote.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/proposals.py",
-       "find": "Commands (run from a checkout)::"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/proposals/sdf",
-   "notes": [
-    {
-     "aspect": "when",
-     "text": "Run once by hand, with its dependencies supplied on the command line, to compare a signed-distance-field drum with a hand-written builder.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "proposals/experiments/sdf_drum.py",
-       "find": "uv run --with manifold3d --with trimesh --with fast-simplification \\"
-      }
-     ]
+      "id": "codeatlas/outside/contributor",
+      "notes": [
+        {
+          "aspect": "rule",
+          "text": "Runs scripts/check.py before pushing: the same checks CI runs, in the same order.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "scripts/check.py",
+              "find": "\"\"\"Runs every check the project has, in order, and says which passed."
+            }
+          ]
+        }
+      ]
     },
     {
-     "aspect": "why",
-     "text": "Stands alone on purpose: an experiment kept for the record, not a project dependency and imported by nothing.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "proposals/experiments/sdf_drum.py",
-       "find": "with the hand-written lathe builder (drum--grooved). Not a project dependency:"
-      }
-     ]
-    }
-   ],
-   "tags": [
-    "minor-entry",
-    "standalone"
-   ]
-  },
-  {
-   "id": "codeatlas/py",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "Everything that needs judgement-free certainty lives here: models, validation, measuring code, serving the viewer and live data.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/__init__.py",
-       "find": "\"\"\"CodeAtlas: the atlas schema, shape vocabulary and validator.\"\"\""
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/cli",
-   "notes": [
-    {
-     "aspect": "when",
-     "text": "Every task starts here: one subcommand per job, from validate and view to survey, assemble, check, history and live.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/cli.py",
-       "find": "sub = parser.add_subparsers(dest=\"command\", required=True)"
-      }
-     ]
+      "id": "codeatlas/outside/program",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "Needs no CodeAtlas library: any OpenTelemetry SDK pointed at localhost:4318 is enough.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/live/adapters/otlp.py",
+              "find": "collector sends to when told ``OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318``."
+            }
+          ]
+        }
+      ]
     },
     {
-     "aspect": "how",
-     "text": "Installed as the codeatlas script; exploration, skill and live commands register their own subparsers.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "pyproject.toml",
-       "find": "codeatlas = \"codeatlas.cli:main\""
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/core",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "The format itself, with no I/O beyond reading files: every other part, and the viewer through generated copies, builds on it."
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/model",
-   "notes": [
-    {
-     "aspect": "rule",
-     "text": "The pydantic models are the schema's source of truth; the JSON Schema is exported from them, never written by hand.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/model/__init__.py",
-       "find": "\"\"\"Pydantic models for the atlas document. These are the schema's source of truth.\"\"\""
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/model/atlas",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "The root document: meta, sources, entities, relationships, groups, flows, stories, constraints, styles and teams.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/model/atlas.py",
-       "find": "\"\"\"The atlas document.\"\"\""
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/validate",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "Passes run in order and stop at the first that finds errors, so one mistake is not reported five different ways.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/validate/__init__.py",
-       "find": "optional source checks. A pass only runs if every earlier pass found no errors,"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/vocab",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "Kinds, aspects and shapes are data in packs, so a third-party pack extends the vocabulary the same way the core defines it.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/packs/core/pack.json",
-       "find": "\"description\": \"The built-in CodeAtlas vocabulary. Loaded the same way as any third-party pack.\""
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/core-pack",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "kinds.json and one shape file per shape, loaded through the same loader as any third-party pack.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/packs/core/pack.json",
-       "find": "\"description\": \"The built-in CodeAtlas vocabulary. Loaded the same way as any third-party pack.\""
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/style",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "Three layers, later wins: the kind's default shape, the atlas's style rules in order, then the thing's own visual; rules merge by param.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/style.py",
-       "find": "Looks come from three layers, later wins: the kind's default shape from the"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/style/resolver",
-   "notes": [
-    {
-     "aspect": "rule",
-     "text": "The viewer's cascade must agree with this class; a viewer test compares both on shared fixtures.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/style/cascade.ts",
-       "find": "// This must agree with `codeatlas.style.StyleResolver` in the Python package."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/exports",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "Committed exports give non-Python tools a contract to read, and a test fails when a committed copy is stale.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/schema_export.py",
-       "find": "non-Python tools, such as the viewer, have a contract to read, and a test fails"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/files",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "A source's files are what git tracks plus new files git does not ignore, adjusted by the source's ignore and include.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/files.py",
-       "find": "The repository already says what its source is: what git tracks, plus new"
-      }
-     ]
+      "id": "codeatlas/outside/git",
+      "notes": [
+        {
+          "aspect": "risk",
+          "text": "When a checkout is not a git repository, file lists fall back to walking the folder and history has nothing to read.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/files.py",
+              "find": "The repository already says what its source is: what git tracks, plus new"
+            }
+          ]
+        }
+      ]
     },
     {
-     "aspect": "risk",
-     "text": "Coverage asks the ecosystem packs which files to skip, so this core module reaches up into explore at call time.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/coverage.py",
-       "find": "    from .explore.ecosystems import pack_ignore"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/explore",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "The deterministic half of writing an atlas: the agent judges what matters, this package measures, merges and decides when it is done.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/explore/__init__.py",
-       "find": "\"\"\"Exploration support: the deterministic half of writing an atlas."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/explore/commands",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "outline prints every id in a few lines, which keeps ids stable between runs and lets a join pass see each repository's result.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/explore/outline.py",
-       "find": "Used to keep ids stable between runs and to let a joining pass see what each"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/explore/survey",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "The text survey fits a reading budget: long lists are counted by kind and folder, with a sample of rows.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/explore/surveytext.py",
-       "find": "summarised: counted by kind and by folder, with a sample of the rows that say"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/explore/ecosystems",
-   "notes": [
-    {
-     "aspect": "rule",
-     "text": "A pack's detect.py imports from shared/ and never from another pack, and a shared module imports no pack; a test checks both.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "docs/extending.md",
-       "find": "A pack's `detect.py` imports from `shared/` and never from another pack, and a shared module imports no pack; a test checks both."
-      }
-     ]
+      "id": "codeatlas/outside/editor",
+      "notes": [
+        {
+          "aspect": "rule",
+          "text": "The server opens only files inside a --root that was passed, so a page cannot open arbitrary paths.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "docs/viewer.md",
+              "find": "The server only listens on localhost. It serves JSON files from the atlas's folder, writes only the sidecar file, and opens only files inside a `--root` you passed."
+            }
+          ]
+        }
+      ]
     },
     {
-     "aspect": "how",
-     "text": "A pack is a folder with pack.toml and, when a table is not enough, detect.py and guide.md.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/explore/ecosystems/__init__.py",
-       "find": "A pack is a folder holding ``pack.toml`` and, when a table is not enough,"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/explore/refs",
-   "notes": [
-    {
-     "aspect": "risk",
-     "text": "Reads one line at a time with per-language patterns; lexical.py strips comments and strings but is not a parser.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/explore/lexical.py",
-       "find": "syntax well enough to say which parts of a line are code. It is not a parser:"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/explore/cite",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "Line numbers are fragile, so an agent cites what it read and the script finds where that is.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/explore/cite.py",
-       "find": "Line numbers are fragile. An agent has to carry them from a read to a"
-      }
-     ]
+      "id": "codeatlas/outside/monitoring",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "Each backend is read by its own adapter; adapters that need a client library are skipped with a message when it is missing.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/live/__init__.py",
+              "find": "Nothing here needs more than the standard library. Adapters that need a client"
+            }
+          ]
+        }
+      ]
     },
     {
-     "aspect": "how",
-     "text": "On a re-run, citations move to where their text is now, and ids that still exist are kept.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/explore/rerun.py",
-       "find": "citations that still point at the same code. Three helpers do that:"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/explore/assemble",
-   "notes": [
-    {
-     "aspect": "rule",
-     "text": "Two fragments giving one thing different values is a clash reported with both files, never silently resolved.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/explore/fragments.py",
-       "find": "must be the same in both. A different value is a clash, reported with both"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/explore/check",
-   "notes": [
-    {
-     "aspect": "rule",
-     "text": "An agent does not decide for itself that it is done: it runs codeatlas check and works on whatever gate is still open.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/explore/gates.py",
-       "find": "An agent does not decide for itself that it is done. It runs ``codeatlas"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/skill",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "Instructions are written once; a profile says how one host wants them packaged, so adding a host is one profile folder.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/skill/__init__.py",
-       "find": "The instructions in ``core/`` are written once. A profile says how a host"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/skill/instructions",
-   "notes": [
-    {
-     "aspect": "rule",
-     "text": "The agent judges and the tool measures: never count lines, guess a revision or decide on its own that it is finished.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/skill/core/procedure.md",
-       "find": "You judge. The `{{cli}}` tool measures. Never count lines, guess a revision or decide for yourself that you are finished: the tool does those."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/skill/profiles",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "A profile names a layout, a default target folder and whether subagents are allowed.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/skill/profiles/claude/profile.toml",
-       "find": "default_target = \".claude/skills/codeatlas\""
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/skill/render",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "Templates use a very small subset of Mustache, so rendering the skill needs no dependency.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/skill/render.py",
-       "find": "Templates use a very small subset of Mustache, so no dependency is needed:"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/evaluate",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "Matches by path and name rather than id, so two runs that chose different ids still compare.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/evaluate/__init__.py",
-       "find": "have. Matching is by path and name, so runs that chose different ids compare."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/team",
-   "notes": [
-    {
-     "aspect": "rule",
-     "text": "CODEOWNERS is read the way GitHub reads it: the last matching line wins, and a pattern with no owners means nobody owns it.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/team/codeowners.py",
-       "find": "- The last matching line wins. A line with a pattern and no owners means nobody owns it."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/analysis",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "Worked out after the atlas is written, from the atlas plus git or the files; none of it needs a model."
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/history",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "Couplings are pairs of entities that keep changing in the same commits; a pair with no relationship is a dependency nobody wrote down.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/history.py",
-       "find": "When no relationship joins such a pair, that is a dependency nobody wrote down."
-      }
-     ]
+      "id": "codeatlas/outside/monitoring/tempo",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "Polled with TraceQL for recent traces, then each trace is read whole and its spans placed like OTLP spans.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/live/adapters/__init__.py",
+              "find": "Built-in adapters are listed here. Others are added through the"
+            }
+          ]
+        }
+      ]
     },
     {
-     "aspect": "risk",
-     "text": "Author names are written into the overlay unless --counts-only is passed.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/history.py",
-       "find": "description=\"Who made most of the commits. Leave out with --counts-only.\""
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/metrics",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "Gives each file to the entity that accounts for it, the same rule history uses, and measures it with no model and no git.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/measure.py",
-       "find": "``codeatlas metrics`` walks every source that has a local folder, gives each"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/health",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "Loops, links against the layers and broken constraints, all worked out from the atlas with no model and no source code.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/health.py",
-       "find": "Three findings, all worked out from the atlas with no model and no source code:"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/textexport",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "Every exporter is one entry in EXPORTERS that takes the atlas and returns text, so a new format is one function.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/textexport.py",
-       "find": "Every exporter is an entry in ``EXPORTERS``. Each takes the atlas and the"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/view-server",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "The viewer works without it; the server adds what a browser cannot do alone: saving the sidecar and opening evidence in an editor.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/viewer.py",
-       "find": "The viewer is a static app and works without this. Serving it locally adds the"
-      }
-     ]
+      "id": "codeatlas/outside/monitoring/prometheus",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "Polled with PromQL; each series becomes a metric event on the entity its labels resolve to.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/live/adapters/__init__.py",
+              "find": "Built-in adapters are listed here. Others are added through the"
+            }
+          ]
+        }
+      ]
     },
     {
-     "aspect": "rule",
-     "text": "Binds 127.0.0.1 only and uses only the standard library.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/viewer.py",
-       "find": "server = ThreadingHTTPServer((\"127.0.0.1\", options.port), make_handler(app))"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/http-api",
-   "notes": [
-    {
-     "aspect": "rule",
-     "text": "Writes and source reads need the page's token from /api/config, which only the served page can read.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/viewer.py",
-       "find": "\"\"\"Writes need the token from /api/config, which only this page can read.\"\"\""
-      }
-     ]
+      "id": "codeatlas/outside/monitoring/loki",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "Polled with LogQL; each log line is placed by its logger name or file path.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/live/adapters/__init__.py",
+              "find": "Built-in adapters are listed here. Others are added through the"
+            }
+          ]
+        }
+      ]
     },
     {
-     "aspect": "when",
-     "text": "Called by the page on load (config, vocab, layout) and whenever the reader saves positions or opens evidence."
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/live",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "The atlas stays a static description of the code; live data is a second layer keyed by atlas ids and fed to the page.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/live/__init__.py",
-       "find": "The atlas stays a static description of the code. Live data is a second layer,"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/live/otlp-in",
-   "notes": [
-    {
-     "aspect": "when",
-     "text": "Whenever an instrumented program or collector exports; the same paths are served on the viewer's port, so a busy 4318 costs nothing.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/live/adapters/otlp.py",
-       "find": "The same paths are also served on the viewer's own port, so a busy 4318 (a"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/live/live-api",
-   "notes": [
-    {
-     "aspect": "when",
-     "text": "Subscribed once by the page as a server-sent event stream; the other calls answer on demand (a trace, the past, unplaced names).",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/live/serve.py",
-       "find": "\"\"\"Setting up the hub for ``codeatlas view --live``, and answering its HTTP calls."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/live/adapters",
-   "notes": [
-    {
-     "aspect": "when",
-     "text": "Started by the hub in one thread each when codeatlas view --live runs; poll adapters wake every interval, push adapters wait.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/live/adapters/base.py",
-       "find": "\"\"\"Poll until stopped. Push adapters override this.\"\"\""
-      }
-     ]
+      "id": "codeatlas/outside/monitoring/sentry",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "Issues are placed by the deepest in-app stack frame of their latest event, the most precise rule after an explicit entity.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/live/adapters/__init__.py",
+              "find": "Built-in adapters are listed here. Others are added through the"
+            }
+          ]
+        }
+      ]
     },
     {
-     "aspect": "how",
-     "text": "Third-party adapters are added through the codeatlas.live entry point group, naming an Adapter class.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/live/adapters/__init__.py",
-       "find": "``codeatlas.live`` entry point group: the entry point names an Adapter class."
-      }
-     ]
+      "id": "codeatlas/outside/monitoring/grafana",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "One service account token reaches Tempo, Loki and Prometheus through Grafana's data source proxy, instead of three credentials.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/live/adapters/__init__.py",
+              "find": "Built-in adapters are listed here. Others are added through the"
+            }
+          ]
+        }
+      ]
     },
     {
-     "aspect": "how",
-     "text": "The demo adapter walks the atlas's own flows; one station is slow and one is flaky, so the live map has something to show.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/live/demo.py",
-       "find": "gets a steady typical duration, one station is slow and one is flaky, so the"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/live/otlp",
-   "notes": [
-    {
-     "aspect": "risk",
-     "text": "JSON needs nothing; protobuf needs the opentelemetry-proto extra, and without it a protobuf request is refused.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/live/otlp.py",
-       "find": "needs nothing. Protobuf needs the ``opentelemetry-proto`` package"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/live/hub",
-   "notes": [
-    {
-     "aspect": "rule",
-     "text": "Nothing in the hub knows about HTTP; serve.py answers the calls.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/live/hub.py",
-       "find": "back, and streams to subscribers. Nothing here knows about HTTP."
-      }
-     ]
+      "id": "codeatlas/outside/monitoring/logfiles",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "The cheapest live source: plain files followed as they grow, so a program with no telemetry still shows up.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/live/adapters/__init__.py",
+              "find": "Built-in adapters are listed here. Others are added through the"
+            }
+          ]
+        }
+      ]
     },
     {
-     "aspect": "risk",
-     "text": "Children usually arrive before their parents, so a child span waits briefly before it is counted as arriving from outside.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/live/hub.py",
-       "find": "before their parents (a parent span ends last), so a child waits briefly for"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/live/hub/hub",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "Runs each adapter in a thread, ticks twice a second, keeps a short history for scrubbing back and streams to subscribers.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/live/hub.py",
-       "find": "adapters in threads, ticks twice a second, keeps a short history for scrubbing"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/live/hub/ingestor",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "Kept pure, with no threads, so snapshots and tests can place and sum events without a running hub.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/live/hub.py",
-       "find": "``Ingestor`` is the pure part: it places events, joins spans to their parents"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/live/resolve",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "Tries methods from the most precise to the least (explicit entity, stack frame, code path, route, attribute, logger, span name); the first match wins.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/live/resolve.py",
-       "find": "another, from the most precise to the least, and the first that matches wins:"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/live/aggregate",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "Sums are kept per second and per window, and a second leaving a window is subtracted, so each tick costs the same at any event rate.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/live/aggregate.py",
-       "find": "subtracted from it, so each tick costs the same whatever the event rate."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/live/events",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "One shape for every stack, so placing and summing never care where an event came from.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/live/events.py",
-       "find": "\"\"\"The one shape every adapter produces, whatever stack the data came from.\"\"\""
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/live/config",
-   "notes": [
-    {
-     "aspect": "rule",
-     "text": "Nothing secret is ever sent to the page.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/live/config.py",
-       "find": "adapter starts. Nothing secret is ever sent to the page."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/live/serve",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "Kept apart from viewer.py so the server gains only a few lines and the live routes can be tested without a browser.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/live/serve.py",
-       "find": "Kept apart from ``viewer.py`` so the viewer only gains a few lines, and so the"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/live/hints",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "Reading logger names, routes and span names from the code once lets live data land on the right entity without a rule per name.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/live/hints.py",
-       "find": "of the code once, and writing them on the entities as ``runtime`` hints, lets"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/live/commands",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "snapshot writes each entity's numbers as overlay metrics too, so the past window also colours the map.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/live/snapshot.py",
-       "find": "numbers are also written as overlay metrics (``live_rate`` and the rest), so"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "A static app that draws any valid atlas; it takes its types and vocabulary from the Python package as generated copies, never as code.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/scripts/gen.mjs",
-       "find": "// Regenerates everything the viewer takes from the Python package, so the two"
-      }
-     ]
+      "id": "codeatlas/contracts",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "These files are what the parts agree on; each is generated or checked so that no part can drift from another."
+        }
+      ]
     },
     {
-     "aspect": "how",
-     "text": "A one-way pipeline: load, world, looks, visible, edges, layout, frame, then the scene, the only file that draws.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "docs/viewer.md",
-       "find": "Everything before the scene is plain data and runs in tests without a browser."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/page",
-   "notes": [
-    {
-     "aspect": "when",
-     "text": "Opened by codeatlas view, or from any static host with ?atlas=<address>, or by dropping an atlas file on it.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/host.ts",
-       "find": "// atlas from a dropped file or a `?atlas=` address and keeps the sidecar in the"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/shell",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "The few files that know about everything: start-up, the host, the app wiring and the registries the rest extend."
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/shell/main",
-   "notes": [
-    {
-     "aspect": "rule",
-     "text": "Plugins register before anything is drawn, so their shapes and layouts exist from the first frame.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/main.ts",
-       "find": "// Plugins register before anything is drawn, so their shapes and layouts are available from the first frame."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/shell/host",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "The rest of the app only talks to this interface, so the same app runs served or as static files.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/host.ts",
-       "find": "// browser. The rest of the app only talks to this interface."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/shell/app",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "Data flows one way: controls change view state, a change composes a new frame, and the scene and UI draw it.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/app.ts",
-       "find": "// Data flows one way. Controls change view state, a change composes a new"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/shell/registry",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "Every extensible part is a named registry, so the core never switches on a name and a plugin adds things the same way core does.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/registry.ts",
-       "find": "core never switches on a name and a plugin adds things the same way core does."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/shell/plugin-api",
-   "notes": [
-    {
-     "aspect": "when",
-     "text": "Handed to each plugin's register() at start-up, before the first frame.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/plugin.ts",
-       "find": "// The public extension API. A plugin is an ES module with one function:"
-      }
-     ]
+      "id": "codeatlas/contracts/schema",
+      "notes": [
+        {
+          "aspect": "rule",
+          "text": "Committed and compared with the models by a test, so a stale copy fails the build.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/schema_export.py",
+              "find": "non-Python tools, such as the viewer, have a contract to read, and a test fails"
+            }
+          ]
+        },
+        {
+          "aspect": "how",
+          "text": "One folder per document and minor version (atlas v0.1, v0.2; overlay v0.1); older versions stay so old atlases still validate.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/schema_export.py",
+              "find": "\"\"\"Exporting the JSON Schemas from the pydantic models."
+            }
+          ]
+        },
+        {
+          "aspect": "rule",
+          "text": "fields.json beside each schema says which version added each field, so an older release can open a newer file and leave out what it does not know.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/schema_fields.py",
+              "find": "\"\"\"The record of which format version added what, and the rule it holds the models to."
+            }
+          ]
+        }
+      ]
     },
     {
-     "aspect": "rule",
-     "text": "API version 2 only added things; nothing was taken away, so a version 1 plugin runs unchanged.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "docs/extending.md",
-       "find": "Nothing was taken away, so a version 1 plugin runs unchanged."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/atlas",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "Everything after this trusts its input: loading checks, repairs and merges once, at the door."
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/atlas/load",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "References are repaired instead of rejected, each repair reported, so a slightly broken atlas still renders and says what was wrong.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/atlas/load.ts",
-       "find": "// repaired instead of rejected: a relationship with a missing end is dropped,"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/atlas/world",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "Opening an entity with a child_atlas adds that document under it, with ids namespaced so documents never collide.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/atlas/world.ts",
-       "find": "// rules, and ids from a child are namespaced under the linking entity, so"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/atlas/world/world",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "Built once per load and extended per child atlas; every later stage reads its lookups rather than the raw JSON.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/atlas/world.ts",
-       "find": "// The world: every loaded atlas document merged into one set of lookups."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/atlas/overlay",
-   "notes": [
-    {
-     "aspect": "rule",
-     "text": "An overlay is optional: one that does not fit its schema is left out with the reason, and the atlas is drawn as if there were none.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/atlas/overlay.ts",
-       "find": "// go stale faster than the atlas, so it is optional: when it does not fit its"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/atlas/vocab",
-   "notes": [
-    {
-     "aspect": "rule",
-     "text": "The viewer never defines vocabulary of its own; it uses exactly what codeatlas vocab export wrote.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/vocab/vocab.ts",
-       "find": "// package exports them with `codeatlas vocab export`. The viewer never defines"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/atlas/generated",
-   "notes": [
-    {
-     "aspect": "rule",
-     "text": "Never edited by hand: npm run gen rewrites it, and --check fails if anything is stale.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/scripts/gen.mjs",
-       "find": "// vocabulary, the example atlases and the style-cascade fixtures.  `--check`"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/style",
-   "notes": [
-    {
-     "aspect": "rule",
-     "text": "The cascade must agree with the Python StyleResolver; tests compare the two on shared fixtures.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/style/cascade.ts",
-       "find": "// This must agree with `codeatlas.style.StyleResolver` in the Python package."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/view",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "Separates how the atlas is being looked at from the atlas itself, so a view can be saved, shared and undone."
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/view/state",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "The address bar holds the view, so any view can be shared as a link; the sidecar saves the same block.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/view/url.ts",
-       "find": "// The address bar holds the view, so any view can be shared as a link."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/view/compose",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "The scene only draws frames, so everything about what is on screen is decided here and testable without a browser.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/view/compose.ts",
-       "find": "// draws frames, so everything here can be tested without a browser."
-      }
-     ]
+      "id": "codeatlas/contracts/atlas",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "An atlas is plain JSON so that any agent can write one and any tool can read it; the Python model decides what is valid.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/model/__init__.py",
+              "find": "\"\"\"Pydantic models for the atlas document. These are the schema's source of truth.\"\"\""
+            }
+          ]
+        },
+        {
+          "aspect": "rule",
+          "text": "Things that go stale faster than the code (history, metrics, positions, live data) live beside the atlas, never in it.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/history.py",
+              "find": "These numbers go stale with every commit, so they live beside the atlas and"
+            }
+          ]
+        }
+      ]
     },
     {
-     "aspect": "how",
-     "text": "With 300 or more links, routing is handed to the worker and the frame is drawn first with the belts arriving a moment later.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/view/compose.ts",
-       "find": "export const ROUTE_LATER_FROM = 300;"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/view/facets",
-   "notes": [
-    {
-     "aspect": "rule",
-     "text": "A filter never hides anything: what does not match turns to glass.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/view/filter.ts",
-       "find": "// with a set of things to keep solid. Everything else turns to glass, so"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/view/layers",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "A layer contributes plain data to a frame: extras, marks riding on stations or belts, or belt colours.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/view/layers.ts",
-       "find": "// core does. A layer can contribute to a frame in three ways, all plain data:"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/layout",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "Pure data like the rest of the pipeline, so layouts and routers are tested and benchmarked without a browser.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/layout/routing.ts",
-       "find": "// names one. Pure data, like the rest of layout, so a router can be tested"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/layout/engine",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "Measures the tree bottom up, then places it top down; a strategy only supplies arrangements and whether things float or stand.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/layout/engine.ts",
-       "find": "// The part every strategy shares: measure the tree bottom up, then place it"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/layout/routing",
-   "notes": [
-    {
-     "aspect": "risk",
-     "text": "The floor grid search is where a big scene spends its time.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/layout/grid.ts",
-       "find": "// Why it is shaped like this, since it is where a big scene spends its time"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/layout/worker",
-   "notes": [
-    {
-     "aspect": "risk",
-     "text": "Only built-in routers run in the worker; a plugin's router keeps running on the page.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/layout/routeWorker.ts",
-       "find": "// Only built-in routers run here. A plugin's router was registered on the page"
-      }
-     ]
+      "id": "codeatlas/contracts/reference-docs",
+      "notes": [
+        {
+          "aspect": "rule",
+          "text": "Never edited by hand: docs:check fails when the viewer reference is stale.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "docs/viewer-reference.md",
+              "find": "Generated from the viewer's live registries by `npm run docs` in `viewer/`."
+            }
+          ]
+        }
+      ]
     },
     {
-     "aspect": "how",
-     "text": "Falls back to routing on the page whenever a worker is not available, for example under test.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/layout/routeService.ts",
-       "find": "// Falls back to \"cannot\" whenever a worker is not available, for example under"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/layout/circuit",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "Maps the tree onto electronics: the system is a chassis, a repository a board, a package a zone, a module a chip.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/circuit/index.ts",
-       "find": "// The circuit layout: the atlas drawn as electronics."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/scene",
-   "notes": [
-    {
-     "aspect": "rule",
-     "text": "The only part of the viewer that draws; it is handed frames and builds only what changed.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/scene/SceneView.ts",
-       "find": "// The scene stage: the only part of the viewer that draws. It is handed frames"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/scene/sceneview",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "Keeps three.js objects in step with each frame, easing everything that did not change into place.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/scene/SceneView.ts",
-       "find": "// only what changed and easing everything else into place."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/shapes",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "One builder file per shape, registered by name; a plugin registers its own shape the same way.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/plugin.ts",
-       "find": "//     viewer.shapes.register(\"neon:spire\", { category: \"node\", bounds, build });"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/ui",
-   "notes": [
-    {
-     "aspect": "rule",
-     "text": "UI code never touches the scene or the world's internals; it asks the app through api.ts.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/ui/api.ts",
-       "find": "// What the UI may ask the app to do. UI code never touches the scene or the"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/ui/chrome",
-   "notes": [
-    {
-     "aspect": "when",
-     "text": "Every reader action that is not a click in the scene: back, Find, Explode, Colour, Layers, Stories, Fit, Settings."
+      "id": "codeatlas/contracts/installed-skill",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "For Claude Code it is a skill folder with SKILL.md and one file per phase, read on demand, and subagents allowed.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/skill/profiles/claude/profile.toml",
+              "find": "description = \"A Claude Code skill folder: SKILL.md plus one file per phase, read on demand.\""
+            }
+          ]
+        }
+      ]
     },
     {
-     "aspect": "rule",
-     "text": "Strings always become text nodes, never HTML, because an atlas is untrusted.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/ui/dom.ts",
-       "find": "// A tiny DOM helper. Strings always become text nodes, never HTML, because"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/ui/panel",
-   "notes": [
-    {
-     "aspect": "when",
-     "text": "Appears only when the reader selects something; clicking a citation opens it in the editor.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/ui/panel.ts",
-       "find": "// The detail panel: depth three and four of the text budget. Nothing here is"
-      }
-     ]
+      "id": "codeatlas/contracts/viewer-dist",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "Paths are relative, so the same build works from any folder or web host as well as from codeatlas view.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/vite.config.ts",
+              "find": "// The viewer is a static app: `npm run build` writes viewer/dist, which can be"
+            }
+          ]
+        }
+      ]
     },
     {
-     "aspect": "how",
-     "text": "Every pickable thing has a describer saying what its hover card shows and what a click and double click do.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/ui/describe.ts",
-       "find": "// entry here, keyed by its type and part, that answers three questions:"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/ui/api",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "Keeps panels and plugins simple: they ask the app to do things instead of reaching into the scene.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/ui/api.ts",
-       "find": "// world's internals directly, which keeps panels and plugins simple."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/features",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "Each feature mounts itself through registries; the core knows almost nothing about any of them.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/structures/index.ts",
-       "find": "// Nothing in the core knows these exist. To add another, write a file that"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/story",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "Walking a story drives the same view state a flow always used, so the scene, panel and belts stay in step with the board.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/story/dock.ts",
-       "find": "// storyboard, and walks it. Walking means driving the same view state a flow"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/structures",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "Borrowed from other diagrams: sequence diagrams, state machines, activity diagrams, DSMs and code cities, each a registry entry.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/structures/index.ts",
-       "find": "// registry: time rising above the map (sequence diagrams), lifecycles (state"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/live",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "With no server, a <name>.runtime.json snapshot beside the atlas is drawn instead of the stream.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/live/index.ts",
-       "find": "// server, a `<name>.runtime.json` snapshot beside the atlas is drawn instead."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/team",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "Importing the module registers the Team facet, filter key and panel sections; nothing else in the viewer refers to it.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/team/index.ts",
-       "find": "// card sections in the detail panel. Importing this module registers them."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/time",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "Every clock shares one strip; a History | Live choice appears only when there is more than one.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/time/index.ts",
-       "find": "// share it: a History | Live choice appears when there is more than one."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/xray",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "The station turns to glass and a stack of floors stands above it, one per file, thickness by lines of code.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/xray/index.ts",
-       "find": "// Above the station (which turns to glass) stands a stack of floors, one per"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/workbench",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "A second page of the same build, for judging and designing shapes without an atlas."
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/gallery",
-   "notes": [
-    {
-     "aspect": "when",
-     "text": "Opened by a contributor designing or judging a shape; ?proposals swaps in the staged candidates.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/gallery.ts",
-       "find": "// developed here without an atlas. `gallery.html?proposals` shows staged"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/proposals",
-   "notes": [
-    {
-     "aspect": "how",
-     "text": "Adding a proposal is a shape file, an entry in proposals.json, a builder file here and one registration line.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/proposals/index.ts",
-       "find": "// Registers the candidate builders. Adding a proposal is a shape file and an"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/build",
-   "notes": [
-    {
-     "aspect": "why",
-     "text": "Kept apart from what ships: nothing here is in the built app."
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/tooling",
-   "notes": [
-    {
-     "aspect": "rule",
-     "text": "The viewer reference is rendered from the live registries, so it cannot drift from the code.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/scripts/reference.ts",
-       "find": "// Renders docs/viewer-reference.md from the viewer's live registries, so the"
-      }
-     ]
+      "id": "codeatlas/work",
+      "notes": [
+        {
+          "aspect": "rule",
+          "text": "Local to one machine: workspace.json holds folder paths and is never shared; the atlas only carries relative sources.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/workspace.py",
+              "find": "workspace.json      title, local roots, generator details. Local, never shared."
+            }
+          ]
+        }
+      ]
     },
     {
-     "aspect": "how",
-     "text": "The compose benchmark times layout and routing per explode level with no browser; --budget fails over the limit.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/bench/compose.bench.ts",
-       "find": "//   npm run bench -- --budget     (exit 1 if a step at 500 entities takes over BUDGET_MS)"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/examples",
-   "notes": [
+      "id": "codeatlas/work/fragments",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Small files are easier to get right, can be written in parallel, and let one repository be redone alone.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/fragments.py",
+              "find": "agent writes many small ones (one per repository and concern) because small"
+            }
+          ]
+        }
+      ]
+    },
     {
-     "aspect": "why",
-     "text": "Copies of the example atlases and overlays, so the static build shows the tiny example with no server.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/scripts/gen.mjs",
-       "find": "// vocabulary, the example atlases and the style-cascade fixtures.  `--check`"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/tests",
-   "notes": [
+      "id": "codeatlas/work/survey",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "The agent reads measured facts instead of counting things itself, and spends its effort on what they mean.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/survey.py",
+              "find": "An agent reads this instead of counting things itself, and spends its effort"
+            }
+          ]
+        }
+      ]
+    },
     {
-     "aspect": "rule",
-     "text": "A test fails if main.ts, app.ts, the shapes index or plugin.ts mentions proposals.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/tests/proposals.test.ts",
-       "find": "it(\"stays out of the runtime: the viewer never imports proposals and no proposal is a shape\", () => {"
-      }
-     ]
-    }
-   ]
-  }
- ],
- "relationships": [
-  {
-   "id": "codeatlas/view-server-opens-page",
-   "notes": [
+      "id": "codeatlas/work/workspace",
+      "notes": [
+        {
+          "aspect": "rule",
+          "text": "Never shared: it holds local paths that would leak a machine's layout into an atlas.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/workspace.py",
+              "find": "workspace.json      title, local roots, generator details. Local, never shared."
+            }
+          ]
+        }
+      ]
+    },
     {
-     "aspect": "why",
-     "text": "A loop across processes by design: the server opens the browser at the page, and the page calls the server back over HTTP. No code imports the other side.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/viewer.py",
-       "find": "url = f\"http://127.0.0.1:{server.server_address[1]}/\""
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/main-loads-plugins",
-   "notes": [
+      "id": "codeatlas/beside",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Named after the atlas (<name>.*.json) so the viewer finds each one without being told, and each can be deleted on its own.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/history.py",
+              "find": "not in it. The viewer merges ``<name>.overlay.json`` when it finds one. The"
+            }
+          ]
+        }
+      ]
+    },
     {
-     "aspect": "why",
-     "text": "Plugins implement the API and the page loads them at run time: the loop is how extension works.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/main.ts",
-       "find": "// Plugins register before anything is drawn, so their shapes and layouts are available from the first frame."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/live/commands-uses-codeatlas/py/cli",
-   "notes": [
+      "id": "codeatlas/beside/layout",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "Written when a reader drags parts or saves how they left the view; with no server the page keeps the same data in browser storage.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/viewer.py",
+              "find": "things a browser cannot do alone: saving dragged positions to the sidecar file"
+            }
+          ]
+        }
+      ]
+    },
     {
-     "aspect": "why",
-     "text": "live hints borrows _work_roots from the main CLI so --work means the same everywhere; a call-time import, not a module cycle.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/live/cli.py",
-       "find": "    from ..cli import _work_roots"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/ui/chrome-uses-codeatlas/viewer/story",
-   "notes": [
+      "id": "codeatlas/beside/overlays",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "History and metrics go stale with every commit, so they live beside the atlas and are merged by the viewer when found.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/history.py",
+              "find": "These numbers go stale with every commit, so they live beside the atlas and"
+            }
+          ]
+        }
+      ]
+    },
     {
-     "aspect": "why",
-     "text": "UI parts on one page call each other: the toolbar opens the Stories dock, and the dock and panel use the toolbar's DOM helper.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/ui/chrome.ts",
-       "find": "import { storyDock } from \"../story/dock\";"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/time-uses-codeatlas/viewer/live",
-   "notes": [
+      "id": "codeatlas/beside/runtime",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "Holds the same numbers the live map shows, so a past window can be drawn with no server running.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/live/snapshot.py",
+              "find": "The file, ``<name>.runtime.json``, holds the same numbers the live map shows,"
+            }
+          ]
+        }
+      ]
+    },
     {
-     "aspect": "why",
-     "text": "The time strip offers a Live clock read from the live store, and the Live bar opens the timeline: two features that know each other.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/time/index.ts",
-       "find": "import { live } from \"../live/store\";"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/explore/survey-uses-codeatlas/py/explore/ecosystems",
-   "notes": [
+      "id": "codeatlas/beside/live-file",
+      "notes": [
+        {
+          "aspect": "rule",
+          "text": "Holds no secrets: a secret is named as env:NAME or keyring:service/user and read when the adapter starts.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/live/config.py",
+              "find": "It sits beside the atlas and holds no secrets. A secret is named, as"
+            }
+          ]
+        }
+      ]
+    },
     {
-     "aspect": "why",
-     "text": "The survey runs every pack, and packs fill in the survey's own types (imported only for type checking): one feature in two halves.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/explore/ecosystems/__init__.py",
-       "find": "    from ..survey import EntryPoint, Findings, SourceFiles, Table, Unit"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/files-uses-codeatlas/py/explore/ecosystems",
-   "notes": [
+      "id": "codeatlas/browser-storage",
+      "notes": [
+        {
+          "aspect": "when",
+          "text": "Used only when the page runs as plain static files; served by codeatlas view, the sidecar file is used instead.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/host.ts",
+              "find": "// atlas from a dropped file or a `?atlas=` address and keeps the sidecar in the"
+            }
+          ]
+        }
+      ]
+    },
     {
-     "aspect": "why",
-     "text": "Coverage must count the same files the survey does, so it asks the packs which files to skip, importing them at call time.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/coverage.py",
-       "find": "    from .explore.ecosystems import pack_ignore"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/layout/engine-uses-codeatlas/viewer/layout/circuit",
-   "notes": [
+      "id": "codeatlas/examples",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "The examples double as fixtures: the tests validate every one, and the viewer bundles copies to show with no server."
+        }
+      ]
+    },
     {
-     "aspect": "why",
-     "text": "strategies.ts imports the circuit layout only so it registers itself wherever layouts are available.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/layout/strategies.ts",
-       "find": "// The circuit layout registers itself. It is imported here so every entry point that has layouts has it."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/view/layers-uses-codeatlas/viewer/scene",
-   "notes": [
+      "id": "codeatlas/examples/tiny",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "The conformance fixture: it uses every feature of the format at least once.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "examples/tiny/build_tiny.py",
+              "find": "The tiny atlas is the conformance fixture: it uses every feature of the format"
+            }
+          ]
+        },
+        {
+          "aspect": "risk",
+          "text": "Its git history is made up: build_history.py replays the project into a throwaway repository over fourteen invented months.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "examples/tiny/build_history.py",
+              "find": "throwaway git repository as if it had been written over fourteen months by"
+            }
+          ]
+        }
+      ]
+    },
     {
-     "aspect": "why",
-     "text": "A type-only import of DataRef, the tag every drawn part carries; no scene code runs in the data pipeline.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/view/layers.ts",
-       "find": "import type { DataRef } from \"../scene/dataref\";"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/view/compose-uses-codeatlas/viewer/shapes",
-   "notes": [
+      "id": "codeatlas/examples/tiny/build",
+      "notes": [
+        {
+          "aspect": "when",
+          "text": "Run by hand from the repository root after changing the tiny atlas; tests then check the written files.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "examples/tiny/build_tiny.py",
+              "find": "at least once. It is kept as a script so the two files stay consistent. Run it"
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "minor-entry"
+      ]
+    },
     {
-     "aspect": "why",
-     "text": "compose asks each enclosure shape for its plain-data footprint from the registry; it never builds geometry.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/view/compose.ts",
-       "find": "    const shape = shapes.get(look.shape) as EnclosureShape | undefined;"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/layout/circuit-uses-codeatlas/viewer/shapes",
-   "notes": [
+      "id": "codeatlas/examples/invalid",
+      "notes": [
+        {
+          "aspect": "rule",
+          "text": "Each file must produce exactly the diagnostic code in its name; the test suite runs over the whole folder.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "examples/invalid/build_invalid.py",
+              "find": "Each file is named ``<CODE>-<what>.atlas.json`` and must produce exactly that"
+            }
+          ]
+        }
+      ]
+    },
     {
-     "aspect": "why",
-     "text": "The circuit layout registers its own board, chip and cable shapes alongside its strategy, so the whole look ships as one folder.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "viewer/src/circuit/index.ts",
-       "find": "// The circuit layout: the atlas drawn as electronics."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/atlas-file-fits-model",
-   "notes": [
+      "id": "codeatlas/examples/plugin",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "A worked example of a pack plus its viewer plugin, adding a shape, a facet, a layer and describers through the core's own registries.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "examples/plugin/spire.plugin.js",
+              "find": "// A worked example of a viewer plugin for the `neon` pack. It adds one of each"
+            }
+          ]
+        }
+      ]
+    },
     {
-     "aspect": "why",
-     "text": "Every tool reads atlas files that the model defines: the file-to-model loop is the contract, not a code cycle.",
-     "evidence": [
-      {
-       "source": "codeatlas",
-       "path": "src/codeatlas/model/__init__.py",
-       "find": "\"\"\"Pydantic models for the atlas document. These are the schema's source of truth.\"\"\""
-      }
-     ]
+      "id": "codeatlas/examples/eval",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "Names are regular expressions matched against entity names and ids' text; ids themselves are never compared.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "examples/eval/tiny.toml",
+              "find": "# Paths are relative to the source root. Names are regular expressions,"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/tests",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Over 70 modules: the ecosystem packs, the validator on every example, gates, scaffold, live data, team, history, answers and the CLI.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "tests/test_schema.py",
+              "find": "\"\"\"The committed JSON Schema matches the models, and the models behave.\"\"\""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/ci",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "One script holds every check so CI and a laptop run exactly the same steps.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "scripts/check.py",
+              "find": "\"\"\"Runs every check the project has, in order, and says which passed."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/ci/workflow",
+      "notes": [
+        {
+          "aspect": "when",
+          "text": "Runs on pull requests to main and by hand, on Linux with Python 3.11 and 3.13. Windows runs only when asked for, and the browser check is a job of its own.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": ".github/workflows/check.yml",
+              "find": "# Runs scripts/check.py: lint, types, tests, drift checks and the viewer build,"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/ci/check-script",
+      "notes": [
+        {
+          "aspect": "when",
+          "text": "Run by a contributor before pushing, or by CI; --smoke adds the end-to-end browser check.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "scripts/check.py",
+              "find": "python scripts/check.py --smoke    # also the end-to-end browser check"
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "minor-entry"
+      ]
+    },
+    {
+      "id": "codeatlas/proposals",
+      "notes": [
+        {
+          "aspect": "rule",
+          "text": "Never loaded at run time: codeatlas view loads only core, installed packs and the packs named with --pack.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/proposals.py",
+              "find": "The runtime never loads either. ``codeatlas view`` loads only core, installed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/proposals/tool",
+      "notes": [
+        {
+          "aspect": "when",
+          "text": "Run from a checkout while judging a candidate shape: check, export to the gallery, then promote.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/proposals.py",
+              "find": "Commands (run from a checkout)::"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/proposals/sdf",
+      "notes": [
+        {
+          "aspect": "when",
+          "text": "Run once by hand, with its dependencies supplied on the command line, to compare a signed-distance-field drum with a hand-written builder.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "proposals/experiments/sdf_drum.py",
+              "find": "uv run --with manifold3d --with trimesh --with fast-simplification \\"
+            }
+          ]
+        },
+        {
+          "aspect": "why",
+          "text": "Stands alone on purpose: an experiment kept for the record, not a project dependency and imported by nothing.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "proposals/experiments/sdf_drum.py",
+              "find": "with the hand-written lathe builder (drum--grooved). Not a project dependency:"
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "minor-entry",
+        "standalone"
+      ]
+    },
+    {
+      "id": "codeatlas/py",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Everything that needs judgement-free certainty lives here: models, validation, measuring code, serving the viewer and live data.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/__init__.py",
+              "find": "\"\"\"CodeAtlas: the atlas schema, shape vocabulary and validator.\"\"\""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/cli",
+      "notes": [
+        {
+          "aspect": "when",
+          "text": "Every task starts here: one subcommand per job, from validate and view to survey, assemble, check, history and live.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/cli.py",
+              "find": "sub = parser.add_subparsers(dest=\"command\", required=True)"
+            }
+          ]
+        },
+        {
+          "aspect": "how",
+          "text": "Installed as the codeatlas script; exploration, skill and live commands register their own subparsers.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "pyproject.toml",
+              "find": "codeatlas = \"codeatlas.cli:main\""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/core",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "The format itself, with no I/O beyond reading files: every other part, and the viewer through generated copies, builds on it."
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/model",
+      "notes": [
+        {
+          "aspect": "rule",
+          "text": "The pydantic models are the schema's source of truth; the JSON Schema is exported from them, never written by hand.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/model/__init__.py",
+              "find": "\"\"\"Pydantic models for the atlas document. These are the schema's source of truth.\"\"\""
+            }
+          ]
+        },
+        {
+          "aspect": "rule",
+          "text": "A new optional field raises the last number of the format version: older releases still open the file. Anything else raises the middle one, and they refuse it.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/model/formats.py",
+              "find": "* A **patch** only adds what a reader can do without: an optional field, a word in the"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/model/atlas",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "The root document: meta, sources, entities, relationships, groups, flows, stories, constraints, styles and teams.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/model/atlas.py",
+              "find": "\"\"\"The atlas document.\"\"\""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/validate",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "Passes run in order and stop at the first that finds errors, so one mistake is not reported five different ways.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/validate/__init__.py",
+              "find": "optional source checks. A pass only runs if every earlier pass found no errors,"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/vocab",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Kinds, aspects and shapes are data in packs, so a third-party pack extends the vocabulary the same way the core defines it.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/packs/core/pack.json",
+              "find": "\"description\": \"The built-in CodeAtlas vocabulary. Loaded the same way as any third-party pack.\""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/core-pack",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "kinds.json and one shape file per shape, loaded through the same loader as any third-party pack.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/packs/core/pack.json",
+              "find": "\"description\": \"The built-in CodeAtlas vocabulary. Loaded the same way as any third-party pack.\""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/style",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "Three layers, later wins: the kind's default shape, the atlas's style rules in order, then the thing's own visual; rules merge by param.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/style.py",
+              "find": "Looks come from three layers, later wins: the kind's default shape from the"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/style/resolver",
+      "notes": [
+        {
+          "aspect": "rule",
+          "text": "The viewer's cascade must agree with this class; a viewer test compares both on shared fixtures.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/style/cascade.ts",
+              "find": "// This must agree with `codeatlas.style.StyleResolver` in the Python package."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/exports",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Committed exports give non-Python tools a contract to read, and a test fails when a committed copy is stale.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/schema_export.py",
+              "find": "non-Python tools, such as the viewer, have a contract to read, and a test fails"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/files",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "A source's files are what git tracks plus new files git does not ignore, adjusted by the source's ignore and include.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/files.py",
+              "find": "The repository already says what its source is: what git tracks, plus new"
+            }
+          ]
+        },
+        {
+          "aspect": "risk",
+          "text": "Coverage asks the ecosystem packs which files to skip, so this core module reaches up into explore at call time.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/coverage.py",
+              "find": "    from .explore.ecosystems import pack_ignore"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/explore",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "The deterministic half of writing an atlas: the agent judges what matters, this package measures, merges and decides when it is done.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/__init__.py",
+              "find": "\"\"\"Exploration support: the deterministic half of writing an atlas."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/explore/commands",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "outline prints every id in a few lines, which keeps ids stable between runs and lets a join pass see each repository's result.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/outline.py",
+              "find": "Used to keep ids stable between runs and to let a joining pass see what each"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/explore/survey",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "The text survey fits a reading budget: long lists are counted by kind and folder, with a sample of rows.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/surveytext.py",
+              "find": "summarised: counted by kind and by folder, with a sample of the rows that say"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/explore/ecosystems",
+      "notes": [
+        {
+          "aspect": "rule",
+          "text": "A pack's detect.py imports from shared/ and never from another pack, and a shared module imports no pack; a test checks both.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "docs/extending.md",
+              "find": "A pack's `detect.py` imports from `shared/` and never from another pack, and a shared module imports no pack; a test checks both."
+            }
+          ]
+        },
+        {
+          "aspect": "how",
+          "text": "A pack is a folder with pack.toml and, when a table is not enough, detect.py and guide.md.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/ecosystems/__init__.py",
+              "find": "A pack is a folder holding ``pack.toml`` and, when a table is not enough,"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/explore/refs",
+      "notes": [
+        {
+          "aspect": "risk",
+          "text": "Reads one line at a time with per-language patterns; lexical.py strips comments and strings but is not a parser.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/lexical.py",
+              "find": "syntax well enough to say which parts of a line are code. It is not a parser:"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/explore/cite",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Line numbers are fragile, so an agent cites what it read and the script finds where that is.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/cite.py",
+              "find": "Line numbers are fragile. An agent has to carry them from a read to a"
+            }
+          ]
+        },
+        {
+          "aspect": "how",
+          "text": "On a re-run, citations move to where their text is now, and ids that still exist are kept.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/rerun.py",
+              "find": "citations that still point at the same code. Three helpers do that:"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/explore/assemble",
+      "notes": [
+        {
+          "aspect": "rule",
+          "text": "Two fragments giving one thing different values is a clash reported with both files, never silently resolved.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/fragments.py",
+              "find": "must be the same in both. A different value is a clash, reported with both"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/explore/check",
+      "notes": [
+        {
+          "aspect": "rule",
+          "text": "An agent does not decide for itself that it is done: it runs codeatlas check and works on whatever gate is still open.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/gates.py",
+              "find": "An agent does not decide for itself that it is done. It runs ``codeatlas"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/skill",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Instructions are written once; a profile says how one host wants them packaged, so adding a host is one profile folder.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/skill/__init__.py",
+              "find": "The instructions in ``core/`` are written once. A profile says how a host"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/skill/instructions",
+      "notes": [
+        {
+          "aspect": "rule",
+          "text": "The agent judges and the tool measures: never count lines, guess a revision or decide on its own that it is finished.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/skill/core/procedure.md",
+              "find": "You judge. The `{{cli}}` tool measures. Never count lines, guess a revision or decide for yourself that you are finished: the tool does those."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/skill/profiles",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "A profile names a layout, a default target folder and whether subagents are allowed.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/skill/profiles/claude/profile.toml",
+              "find": "default_target = \".claude/skills/codeatlas\""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/skill/render",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Templates use a very small subset of Mustache, so rendering the skill needs no dependency.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/skill/render.py",
+              "find": "Templates use a very small subset of Mustache, so no dependency is needed:"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/evaluate",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "Matches by path and name rather than id, so two runs that chose different ids still compare.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/evaluate/__init__.py",
+              "find": "have. Matching is by path and name, so runs that chose different ids compare."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/team",
+      "notes": [
+        {
+          "aspect": "rule",
+          "text": "CODEOWNERS is read the way GitHub reads it: the last matching line wins, and a pattern with no owners means nobody owns it.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/team/codeowners.py",
+              "find": "- The last matching line wins. A line with a pattern and no owners means nobody owns it."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/analysis",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Worked out after the atlas is written, from the atlas plus git or the files; none of it needs a model."
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/history",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "Couplings are pairs of entities that keep changing in the same commits; a pair with no relationship is a dependency nobody wrote down.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/history.py",
+              "find": "When no relationship joins such a pair, that is a dependency nobody wrote down."
+            }
+          ]
+        },
+        {
+          "aspect": "risk",
+          "text": "Author names are written into the overlay unless --counts-only is passed.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/history.py",
+              "find": "description=\"Who made most of the commits. Leave out with --counts-only.\""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/metrics",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "Gives each file to the entity that accounts for it, the same rule history uses, and measures it with no model and no git.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/measure.py",
+              "find": "``codeatlas metrics`` walks every source that has a local folder, gives each"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/health",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "Loops, links against the layers and broken constraints, all worked out from the atlas with no model and no source code.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/health.py",
+              "find": "Three findings, all worked out from the atlas with no model and no source code:"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/textexport",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "Every exporter is one entry in EXPORTERS that takes the atlas and returns text, so a new format is one function.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/textexport.py",
+              "find": "Every exporter is an entry in ``EXPORTERS``. Each takes the atlas and the"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/view-server",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "The viewer works without it; the server adds what a browser cannot do alone: saving the sidecar and opening evidence in an editor.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/viewer.py",
+              "find": "The viewer is a static app and works without this. Serving it locally adds the"
+            }
+          ]
+        },
+        {
+          "aspect": "rule",
+          "text": "Binds 127.0.0.1 only and uses only the standard library.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/viewer.py",
+              "find": "server = ThreadingHTTPServer((\"127.0.0.1\", options.port), make_handler(app))"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/http-api",
+      "notes": [
+        {
+          "aspect": "rule",
+          "text": "Writes and source reads need the page's token from /api/config, which only the served page can read.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/viewer.py",
+              "find": "\"\"\"Writes need the token from /api/config, which only this page can read.\"\"\""
+            }
+          ]
+        },
+        {
+          "aspect": "when",
+          "text": "Called by the page on load (config, vocab, layout) and whenever the reader saves positions or opens evidence."
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/live",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "The atlas stays a static description of the code; live data is a second layer keyed by atlas ids and fed to the page.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/live/__init__.py",
+              "find": "The atlas stays a static description of the code. Live data is a second layer,"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/live/otlp-in",
+      "notes": [
+        {
+          "aspect": "when",
+          "text": "Whenever an instrumented program or collector exports; the same paths are served on the viewer's port, so a busy 4318 costs nothing.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/live/adapters/otlp.py",
+              "find": "The same paths are also served on the viewer's own port, so a busy 4318 (a"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/live/live-api",
+      "notes": [
+        {
+          "aspect": "when",
+          "text": "Subscribed once by the page as a server-sent event stream; the other calls answer on demand (a trace, the past, unplaced names).",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/live/serve.py",
+              "find": "\"\"\"Setting up the hub for ``codeatlas view --live``, and answering its HTTP calls."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/live/adapters",
+      "notes": [
+        {
+          "aspect": "when",
+          "text": "Started by the hub in one thread each when codeatlas view --live runs; poll adapters wake every interval, push adapters wait.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/live/adapters/base.py",
+              "find": "\"\"\"Poll until stopped. Push adapters override this.\"\"\""
+            }
+          ]
+        },
+        {
+          "aspect": "how",
+          "text": "Third-party adapters are added through the codeatlas.live entry point group, naming an Adapter class.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/live/adapters/__init__.py",
+              "find": "``codeatlas.live`` entry point group: the entry point names an Adapter class."
+            }
+          ]
+        },
+        {
+          "aspect": "how",
+          "text": "An adapter either waits for data to be pushed (otlp) or wakes at an interval to read it (tail, tempo, prometheus, loki, sentry, grafana)."
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/live/otlp",
+      "notes": [
+        {
+          "aspect": "risk",
+          "text": "JSON needs nothing; protobuf needs the opentelemetry-proto extra, and without it a protobuf request is refused.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/live/otlp.py",
+              "find": "needs nothing. Protobuf needs the ``opentelemetry-proto`` package"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/live/hub",
+      "notes": [
+        {
+          "aspect": "rule",
+          "text": "Nothing in the hub knows about HTTP; serve.py answers the calls.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/live/hub.py",
+              "find": "back, and streams to subscribers. Nothing here knows about HTTP."
+            }
+          ]
+        },
+        {
+          "aspect": "risk",
+          "text": "Children usually arrive before their parents, so a child span waits briefly before it is counted as arriving from outside.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/live/hub.py",
+              "find": "before their parents (a parent span ends last), so a child waits briefly for"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/live/hub/hub",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "Runs each adapter in a thread, ticks twice a second, keeps a short history for scrubbing back and streams to subscribers.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/live/hub.py",
+              "find": "adapters in threads, ticks twice a second, keeps a short history for scrubbing"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/live/hub/ingestor",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Kept pure, with no threads, so snapshots and tests can place and sum events without a running hub.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/live/hub.py",
+              "find": "``Ingestor`` is the pure part: it places events, joins spans to their parents"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/live/resolve",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "Tries methods from the most precise to the least (explicit entity, stack frame, code path, route, attribute, logger, span name); the first match wins.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/live/resolve.py",
+              "find": "another, from the most precise to the least, and the first that matches wins:"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/live/aggregate",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "Sums are kept per second and per window, and a second leaving a window is subtracted, so each tick costs the same at any event rate.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/live/aggregate.py",
+              "find": "subtracted from it, so each tick costs the same whatever the event rate."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/live/events",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "One shape for every stack, so placing and summing never care where an event came from.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/live/events.py",
+              "find": "\"\"\"The one shape every adapter produces, whatever stack the data came from.\"\"\""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/live/config",
+      "notes": [
+        {
+          "aspect": "rule",
+          "text": "Nothing secret is ever sent to the page.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/live/config.py",
+              "find": "adapter starts. Nothing secret is ever sent to the page."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/live/serve",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Kept apart from viewer.py so the server gains only a few lines and the live routes can be tested without a browser.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/live/serve.py",
+              "find": "Kept apart from ``viewer.py`` so the viewer only gains a few lines, and so the"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/live/hints",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Reading logger names, routes and span names from the code once lets live data land on the right entity without a rule per name.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/live/hints.py",
+              "find": "of the code once, and writing them on the entities as ``runtime`` hints, lets"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/live/commands",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "snapshot writes each entity's numbers as overlay metrics too, so the past window also colours the map.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/live/snapshot.py",
+              "find": "numbers are also written as overlay metrics (``live_rate`` and the rest), so"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "A static app that draws any valid atlas; it takes its types and vocabulary from the Python package as generated copies, never as code.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/scripts/gen.mjs",
+              "find": "// Regenerates everything the viewer takes from the Python package, so the two"
+            }
+          ]
+        },
+        {
+          "aspect": "how",
+          "text": "A one-way pipeline: load, world, looks, visible, edges, layout, frame, then the scene, the only file that draws.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "docs/viewer.md",
+              "find": "Everything before the scene is plain data and runs in tests without a browser."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/page",
+      "notes": [
+        {
+          "aspect": "when",
+          "text": "Opened by codeatlas view, or from any static host with ?atlas=<address>, or by dropping an atlas file on it.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/host.ts",
+              "find": "// atlas from a dropped file or a `?atlas=` address and keeps the sidecar in the"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/shell",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "The few files that know about everything: start-up, the host, the app wiring and the registries the rest extend."
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/shell/main",
+      "notes": [
+        {
+          "aspect": "rule",
+          "text": "Plugins register before anything is drawn, so their shapes and layouts exist from the first frame.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/main.ts",
+              "find": "// Plugins register before anything is drawn, so their shapes and layouts are available from the first frame."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/shell/host",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "The rest of the app only talks to this interface, so the same app runs served or as static files.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/host.ts",
+              "find": "// browser. The rest of the app only talks to this interface."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/shell/app",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "Data flows one way: controls change view state, a change composes a new frame, and the scene and UI draw it.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/app.ts",
+              "find": "// Data flows one way. Controls change view state, a change composes a new"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/shell/registry",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Every extensible part is a named registry, so the core never switches on a name and a plugin adds things the same way core does.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/registry.ts",
+              "find": "core never switches on a name and a plugin adds things the same way core does."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/shell/plugin-api",
+      "notes": [
+        {
+          "aspect": "when",
+          "text": "Handed to each plugin's register() at start-up, before the first frame.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/plugin.ts",
+              "find": "// The public extension API. A plugin is an ES module with one function:"
+            }
+          ]
+        },
+        {
+          "aspect": "rule",
+          "text": "API version 2 only added things; nothing was taken away, so a version 1 plugin runs unchanged.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "docs/extending.md",
+              "find": "Nothing was taken away, so a version 1 plugin runs unchanged."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/atlas",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Everything after this trusts its input: loading checks, repairs and merges once, at the door."
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/atlas/load",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "References are repaired instead of rejected, each repair reported, so a slightly broken atlas still renders and says what was wrong.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/atlas/load.ts",
+              "find": "// repaired instead of rejected: a relationship with a missing end is dropped,"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/atlas/world",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "Opening an entity with a child_atlas adds that document under it, with ids namespaced so documents never collide.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/atlas/world.ts",
+              "find": "// rules, and ids from a child are namespaced under the linking entity, so"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/atlas/world/world",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "Built once per load and extended per child atlas; every later stage reads its lookups rather than the raw JSON.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/atlas/world.ts",
+              "find": "// The world: every loaded atlas document merged into one set of lookups."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/atlas/overlay",
+      "notes": [
+        {
+          "aspect": "rule",
+          "text": "An overlay is optional: one that does not fit its schema is left out with the reason, and the atlas is drawn as if there were none.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/atlas/overlay.ts",
+              "find": "// go stale faster than the atlas, so it is optional: when it does not fit its"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/atlas/vocab",
+      "notes": [
+        {
+          "aspect": "rule",
+          "text": "The viewer never defines vocabulary of its own; it uses exactly what codeatlas vocab export wrote.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/vocab/vocab.ts",
+              "find": "// package exports them with `codeatlas vocab export`. The viewer never defines"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/atlas/generated",
+      "notes": [
+        {
+          "aspect": "rule",
+          "text": "Never edited by hand: npm run gen rewrites it, and --check fails if anything is stale.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/scripts/gen.mjs",
+              "find": "// fails if anything is stale."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/style",
+      "notes": [
+        {
+          "aspect": "rule",
+          "text": "The cascade must agree with the Python StyleResolver; tests compare the two on shared fixtures.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/style/cascade.ts",
+              "find": "// This must agree with `codeatlas.style.StyleResolver` in the Python package."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/view",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Separates how the atlas is being looked at from the atlas itself, so a view can be saved, shared and undone."
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/view/state",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "The address bar holds the view, so any view can be shared as a link; the sidecar saves the same block.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/view/url.ts",
+              "find": "// The address bar holds the view, so any view can be shared as a link."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/view/compose",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "The scene only draws frames, so everything about what is on screen is decided here and testable without a browser.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/view/compose.ts",
+              "find": "// draws frames, so everything here can be tested without a browser."
+            }
+          ]
+        },
+        {
+          "aspect": "how",
+          "text": "With 300 or more links, routing is handed to the worker and the frame is drawn first with the belts arriving a moment later.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/view/compose.ts",
+              "find": "export const ROUTE_LATER_FROM = 300;"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/view/facets",
+      "notes": [
+        {
+          "aspect": "rule",
+          "text": "A filter never hides anything: what does not match turns to glass.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/view/filter.ts",
+              "find": "// with a set of things to keep solid. Everything else turns to glass, so"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/view/layers",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "A layer contributes plain data to a frame: extras, marks riding on stations or belts, or belt colours.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/view/layers.ts",
+              "find": "// core does. A layer can contribute to a frame in three ways, all plain data:"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/layout",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Pure data like the rest of the pipeline, so layouts and routers are tested and benchmarked without a browser.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/layout/routing.ts",
+              "find": "// names one. Pure data, like the rest of layout, so a router can be tested"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/layout/engine",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "Measures the tree bottom up, then places it top down; a strategy only supplies arrangements and whether things float or stand.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/layout/engine.ts",
+              "find": "// The part every strategy shares: measure the tree bottom up, then place it"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/layout/routing",
+      "notes": [
+        {
+          "aspect": "risk",
+          "text": "The floor grid search is where a big scene spends its time.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/layout/grid.ts",
+              "find": "// Why it is shaped like this, since it is where a big scene spends its time"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/layout/worker",
+      "notes": [
+        {
+          "aspect": "risk",
+          "text": "Only built-in routers run in the worker; a plugin's router keeps running on the page.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/layout/routeWorker.ts",
+              "find": "// Only built-in routers run here. A plugin's router was registered on the page"
+            }
+          ]
+        },
+        {
+          "aspect": "how",
+          "text": "Falls back to routing on the page whenever a worker is not available, for example under test.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/layout/routeService.ts",
+              "find": "// Falls back to \"cannot\" whenever a worker is not available, for example under"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/layout/circuit",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "Maps the tree onto electronics: the system is a chassis, a repository a board, a package a zone, a module a chip.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/circuit/index.ts",
+              "find": "// The circuit layout: the atlas drawn as electronics."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/scene",
+      "notes": [
+        {
+          "aspect": "rule",
+          "text": "The only part of the viewer that draws; it is handed frames and builds only what changed.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/scene/SceneView.ts",
+              "find": "// The scene stage: the only part of the viewer that draws. It is handed frames"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/scene/sceneview",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "Keeps three.js objects in step with each frame, easing everything that did not change into place.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/scene/SceneView.ts",
+              "find": "// only what changed and easing everything else into place."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/shapes",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "One builder file per shape, registered by name; a plugin registers its own shape the same way.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/plugin.ts",
+              "find": "//     viewer.shapes.register(\"neon:spire\", { category: \"node\", bounds, build });"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/ui",
+      "notes": [
+        {
+          "aspect": "rule",
+          "text": "UI code never touches the scene or the world's internals; it asks the app through api.ts.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/ui/api.ts",
+              "find": "// What the UI may ask the app to do. UI code never touches the scene or the"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/ui/chrome",
+      "notes": [
+        {
+          "aspect": "when",
+          "text": "Every reader action that is not a click in the scene: back, Find, Depth, Layout, Colour, Show, Viewpoint, Stories, Fit, Settings."
+        },
+        {
+          "aspect": "rule",
+          "text": "Strings always become text nodes, never HTML, because an atlas is untrusted.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/ui/dom.ts",
+              "find": "// A tiny DOM helper. Strings always become text nodes, never HTML, because"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/ui/panel",
+      "notes": [
+        {
+          "aspect": "when",
+          "text": "Appears only when the reader selects something; clicking a citation opens it in the editor.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/ui/panel.ts",
+              "find": "// The detail panel: depth three and four of the text budget. Nothing here is"
+            }
+          ]
+        },
+        {
+          "aspect": "how",
+          "text": "Every pickable thing has a describer saying what its hover card shows and what a click and double click do.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/ui/describe.ts",
+              "find": "// entry here, keyed by its type and part, that answers three questions:"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/ui/api",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Keeps panels and plugins simple: they ask the app to do things instead of reaching into the scene.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/ui/api.ts",
+              "find": "// world's internals directly, which keeps panels and plugins simple."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/features",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Each feature mounts itself through registries; the core knows almost nothing about any of them.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/structures/index.ts",
+              "find": "// Nothing in the core knows these exist. To add another, write a file that"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/story",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "Walking a story drives the same view state a flow always used, so the scene, panel and belts stay in step with the board.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/story/dock.ts",
+              "find": "// Walking means driving the same view state a flow always used (`state.flow`),"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/structures",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Borrowed from other diagrams: sequence diagrams, state machines, activity diagrams, DSMs and code cities, each a registry entry.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/structures/index.ts",
+              "find": "// registry: time rising above the map (sequence diagrams), lifecycles (state"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/live",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "With no server, a <name>.runtime.json snapshot beside the atlas is drawn instead of the stream.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/live/index.ts",
+              "find": "// server, a `<name>.runtime.json` snapshot beside the atlas is drawn instead."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/team",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "Importing the module registers it all: owners, words, decisions, homes, viewpoints and roles. Nothing else in the viewer refers to it.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/team/index.ts",
+              "find": "// Team knowledge in the viewer. Importing this module registers it all:"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/time",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "Every clock shares one strip; a History | Live choice appears only when there is more than one.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/time/index.ts",
+              "find": "// share it: a History | Live choice appears when there is more than one."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/xray",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "The station turns to glass and a stack of floors stands above it, one per file, thickness by lines of code.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/xray/index.ts",
+              "find": "// Above the station (which turns to glass) stands a stack of floors, one per"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/workbench",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "A second page of the same build, for judging and designing shapes without an atlas."
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/gallery",
+      "notes": [
+        {
+          "aspect": "when",
+          "text": "Opened by a contributor designing or judging a shape; ?proposals swaps in the staged candidates.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/gallery.ts",
+              "find": "// developed here without an atlas. `gallery.html?proposals` shows staged"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/proposals",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "Adding a proposal is a shape file, an entry in proposals.json, a builder file here and one registration line.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/proposals/index.ts",
+              "find": "// Registers the candidate builders. Adding a proposal is a shape file and an"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/build",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Kept apart from what ships: nothing here is in the built app."
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/tooling",
+      "notes": [
+        {
+          "aspect": "rule",
+          "text": "The viewer reference is rendered from the live registries, so it cannot drift from the code.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/scripts/reference.ts",
+              "find": "// Renders docs/viewer-reference.md from the viewer's live registries, so the"
+            }
+          ]
+        },
+        {
+          "aspect": "how",
+          "text": "The compose benchmark times layout and routing per explode level with no browser; --budget fails over the limit.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/bench/compose.bench.ts",
+              "find": "//   npm run bench -- --budget     (exit 1 if a step at 500 entities takes over BUDGET_MS)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/examples",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Copies of the example atlases and overlays, so the static build shows the tiny example with no server.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/scripts/gen.mjs",
+              "find": "// fails if anything is stale."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/tests",
+      "notes": [
+        {
+          "aspect": "rule",
+          "text": "A test fails if main.ts, app.ts, the shapes index or plugin.ts mentions proposals.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/tests/proposals.test.ts",
+              "find": "it(\"stays out of the runtime: the viewer never imports proposals and no proposal is a shape\", () => {"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/explore/instant",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "It runs the steps an exploration starts with, then stands in for the model: a sentence for each part from its README, docstring or header comment.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/instant.py",
+              "find": "3. **words** (:mod:`.propose.words`): a sentence for each part, taken from its README,"
+            }
+          ]
+        },
+        {
+          "aspect": "how",
+          "text": "It writes no flows, stories or notes: a script cannot know them, and nothing is made up.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/instant.py",
+              "find": "Nothing is made up. There are no flows, stories or notes, because a script cannot know them,"
+            }
+          ]
+        },
+        {
+          "aspect": "rule",
+          "text": "Once somebody has worked on the folder, it opens the map there and changes nothing.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/instant.py",
+              "find": "\"\"\"The work folder, when its fragments are not just what this command left there.\"\"\""
+            }
+          ]
+        },
+        {
+          "aspect": "when",
+          "text": "Someone runs codeatlas map in a repository."
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/explore/scaffold",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Three runs of one model cut the same code three ways. What was never a judgement is now made by rule.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/scaffold.py",
+              "find": "Three explorations of the same code by the same model named, grouped and linked it"
+            }
+          ]
+        },
+        {
+          "aspect": "rule",
+          "text": "Region names belong to the person, not the model: codeatlas regions sets them and assemble writes them over whatever a fragment says.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/regionnames.py",
+              "find": "\"\"\"Region names are the person's call, not the model's."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/explore/propose",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "Each proposer is a function in a registry, run in order. What it sets says so in x-prov, so a guess is never taken for a fact somebody checked.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/propose/__init__.py",
+              "find": "metadata and ``x-prov`` provenance (``codeatlas enrich``)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/explore/lazy",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Reading a codebase end to end stops being affordable past a few hundred thousand lines, so scripts do every step that needs no judgement.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/lazy/__init__.py",
+              "find": "The full skill reads a codebase end to end. That stops being affordable somewhere"
+            }
+          ]
+        },
+        {
+          "aspect": "how",
+          "text": "A folder's fingerprint and answer are stored, so nothing unchanged is paid for twice.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/lazy/__init__.py",
+              "find": "fingerprint and the answer, so nothing unchanged is ever paid for twice;"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/registry",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "A registry may name an entry point group. It is read once, the first time anything is looked up, so an installed package adds parts with no change here.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/registry.py",
+              "find": "A registry may name an entry point group. Installed packages add parts through it, and the"
+            }
+          ]
+        },
+        {
+          "aspect": "rule",
+          "text": "codeatlas plugins lists every registry, and a test fails when a module defines one the list does not know.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/plugins.py",
+              "find": "one are listed here so the command can find them all; a test fails when a module defines a"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/team/ask",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "A question is matched to one of a dozen shapes in questions.json; then links, flows and team facts are followed. No model is asked.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/team/ask.py",
+              "find": "\"\"\"Answering plain questions from the atlas alone, with no model."
+            }
+          ]
+        },
+        {
+          "aspect": "rule",
+          "text": "The viewer keeps its own copy, and npm run gen:check asks both the same questions and compares every line.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/team/ask.py",
+              "find": "``viewer/src/team/ask.ts``; ``npm run gen:check`` asks both the same questions."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/team/file",
+      "notes": [
+        {
+          "aspect": "rule",
+          "text": "CodeAtlas reads the team file and never writes it. Proposals go to team.proposed.toml, and a person moves what they agree with.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/team/teamfile.py",
+              "find": "requests like code. CodeAtlas reads it and never writes it; the skill writes"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/team/scan",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "It decides nothing: a model gives the candidates meaning, and a person agrees or not.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/team/scan.py",
+              "find": "It decides nothing. The model gives the candidates meaning and writes"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/live/sim",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "Its spans, logs and gauges go through the same placing and summing as real data, so the map behaves the same when a real system is plugged in.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/live/sim.py",
+              "find": "same placing and summing as real data, so the map behaves exactly as it will"
+            }
+          ]
+        },
+        {
+          "aspect": "when",
+          "text": "Behind codeatlas demo, and whenever a map with flows is opened with no live file.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/live/sim.py",
+              "find": "flows and stories (``codeatlas live sim``, and the exploration skill's last"
+            }
+          ]
+        },
+        {
+          "aspect": "how",
+          "text": "One step is slow and one fails now and then, so a map with nothing connected still has something to find.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/live/sim.py",
+              "find": "its kind of thing. With ``hot_spots``, one step is slow and one fails now"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/serving",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Kept together because each one only reads a finished atlas: none of them writes or changes it."
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/publish",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "site.json holds the revision the atlas describes and the revision it was published from, so the viewer can say when the map is behind.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/publish.py",
+              "find": "from, so the viewer can say when the map is behind."
+            }
+          ]
+        },
+        {
+          "aspect": "how",
+          "text": "A one-file site does not update itself: publish again to refresh it.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/publish.py",
+              "find": "sent. It does not update itself; publish again to refresh it."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/demo",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "The files are copied to a cache folder and served from there, so the viewer never writes into the installed package.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/demo.py",
+              "find": "and served from there, so the viewer never writes into the installed package"
+            }
+          ]
+        },
+        {
+          "aspect": "when",
+          "text": "Someone runs codeatlas demo to look around before mapping anything of their own."
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/mcp",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "An agent asks the atlas instead of reading its way around the code: one call answers what would take many searches.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/mcp/__init__.py",
+              "find": "\"\"\"``codeatlas mcp``: a coding agent asks the atlas instead of reading its way around the code."
+            }
+          ]
+        },
+        {
+          "aspect": "how",
+          "text": "Each tool is a plain function of the atlas file that returns short text; a package adds more through an entry point.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/mcp/tools.py",
+              "find": "An installed package adds tools through the ``codeatlas.mcp_tools`` entry point group:"
+            }
+          ]
+        },
+        {
+          "aspect": "risk",
+          "text": "A map can be behind its code. Each answer says so when the repository has moved on.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/mcp/tools.py",
+              "find": "return f\"{text}\\n\\n{behind}\" if behind else text"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/mcp-api",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "Read-only tools, marked so for the client, bound to one atlas file that is read again whenever it changes.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/mcp/server.py",
+              "find": "read_only_hint=True, idempotent_hint=True, open_world_hint=False"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/contracts/site",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "A single-file site carries every file the viewer would fetch as one block of JSON, because a page opened from disk may not fetch.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/pack.ts",
+              "find": "a page opened from disk, so the files the viewer would fetch from a published"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/outside/static-host",
+      "notes": [
+        {
+          "aspect": "when",
+          "text": "The demo workflow deploys the OpenTelemetry map here on every push to main that touches it.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": ".github/workflows/demo.yml",
+              "find": "name: demo"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/examples/otel-demo",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "The one shipped example of a distributed system, and the map the shared demo page shows.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "examples/otel-demo/README.md",
+              "find": "one Envoy front door, with Postgres, Valkey, Kafka, a feature-flag service, an"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/examples/showcase",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "They are assembled into the atlas the package ships, and a check on every pull request fails when a line they quote has gone.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/showcase/README.md",
+              "find": "`examples/showcase/work/`: change those, never the atlas"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/launch",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "The Windows zip on each release holds the wheel and a launcher, so nobody needs Python, Node or a terminal.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "launch/README.md",
+              "find": "One-step starters for people who do not develop software. Each one makes sure"
+            }
+          ]
+        },
+        {
+          "aspect": "when",
+          "text": "Someone double-clicks CodeAtlas.cmd, or drops an atlas file on it."
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/ci/release",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "The built viewer goes inside the wheel, so codeatlas view works without Node.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "hatch_build.py",
+              "find": "\"\"\"Puts the built viewer into the wheel, so ``codeatlas view`` works without Node."
+            }
+          ]
+        },
+        {
+          "aspect": "when",
+          "text": "A version tag such as v0.5.0 is pushed, or a maintainer runs the workflow by hand.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": ".github/workflows/release.yml",
+              "find": "tags: [\"v*\"]"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/layout/factory",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "It is added through the same registries a plugin uses, like the circuit layout: shapes, a strategy and a skin.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/factory/index.ts",
+              "find": "//   link        a belt between machines; calls ride roller conveyors"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/scene/cameras",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "A scheme is a registry entry (map, free, orbit); the scene only knows the small CameraRig interface.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/scene/cameras.ts",
+              "find": "// registry entries, so the choice is a setting and a plugin can add its own."
+            }
+          ]
+        },
+        {
+          "aspect": "why",
+          "text": "Fit projects the eight corners of the board exactly: a flat board is far smaller than the sphere round it.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/scene/framing.ts",
+              "find": " * fitted the height of the screen. A flat board is far smaller than its"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/story/stage",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "The camera takes one still shot of everywhere a scene goes, and movement is drawn on a canvas laid over the map.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/story/stage.ts",
+              "find": "// plays one. The camera takes one still shot of everywhere the scene goes and does"
+            }
+          ]
+        },
+        {
+          "aspect": "how",
+          "text": "Two registries say how a link kind moves and how a kind of beat is laid on the timeline.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/story/scenes.ts",
+              "find": "// Two registries make this extensible: `MOVES` (how a link kind moves) and `BEATS`"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/team/ask",
+      "notes": [
+        {
+          "aspect": "rule",
+          "text": "The Python answers are the reference: change those first. A test asks both sides the same questions and compares every line.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/team/ask.ts",
+              "find": "// the one to change first: tests/ask-parity.test.ts asks both the same"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/ui/embed",
+      "notes": [
+        {
+          "aspect": "rule",
+          "text": "A page's stylesheet must be on the viewer's own origin, so a link cannot pull in someone else's styles.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/ui/pageTheme.ts",
+              "find": "// viewer's own origin (a relative path, or the same host), so a link cannot pull in someone else's styles."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/ui/show",
+      "notes": [
+        {
+          "aspect": "rule",
+          "text": "The key lists only what the current map draws, so it stays short and true.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/ui/key.ts",
+              "find": "// Every entry comes strictly from what is actually drawn on the current map so the key"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/tuner",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "Every knob is a row of data: its choices, how it looked before, and what ships. Tests hold every knob to a row or a reason.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/tuner/rows.ts",
+              "find": "// The tuner page's rows, as data: one entry per knob set (an object registered with `knobs.register`), each with"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/story/dock",
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "A story is a tree of beats. model.ts turns it into an order to walk (loops unrolled, one branch of each choice) and a place to draw each stop.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/story/model.ts",
+              "find": "// This file is the part with no DOM in it. It turns the atlas's `stories` into"
+            }
+          ]
+        }
+      ]
     }
-   ]
-  }
- ]
+  ],
+  "relationships": [
+    {
+      "id": "codeatlas/view-server-opens-page",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "A loop across processes by design: the server opens the browser at the page, and the page calls the server back over HTTP. No code imports the other side.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/viewer.py",
+              "find": "url = f\"http://127.0.0.1:{server.server_address[1]}/\""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/main-loads-plugins",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Plugins implement the API and the page loads them at run time: the loop is how extension works.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/main.ts",
+              "find": "// Plugins register before anything is drawn, so their shapes and layouts are available from the first frame."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/live/commands-uses-codeatlas/py/cli",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "live hints borrows _work_roots from the main CLI so --work means the same everywhere; a call-time import, not a module cycle.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/live/cli.py",
+              "find": "    from ..cli import _work_roots"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/chrome-opens-dock",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "The bar opens the dock through a small interface it is handed, and the dock uses the bar's DOM helpers: neither imports the other's insides."
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/time-uses-codeatlas/viewer/live",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "The time strip offers a Live clock read from the live store, and the Live bar opens the timeline: two features that know each other.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/time/index.ts",
+              "find": "import { live } from \"../live/store\";"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/explore/survey-uses-codeatlas/py/explore/ecosystems",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "The survey runs every pack, and packs fill in the survey's own types (imported only for type checking): one feature in two halves.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/ecosystems/__init__.py",
+              "find": "    from ..survey import EntryPoint, Findings, SourceFiles, Table, Unit"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/files-uses-codeatlas/py/explore/ecosystems",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Coverage must count the same files the survey does, so it asks the packs which files to skip, importing them at call time.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/coverage.py",
+              "find": "    from .explore.ecosystems import pack_ignore"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/layout/engine-uses-codeatlas/viewer/layout/circuit",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "strategies.ts imports the circuit layout only so it registers itself wherever layouts are available.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/layout/strategies.ts",
+              "find": "// The circuit layout registers itself. It is imported here so every entry point that has layouts has it."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/view/layers-uses-codeatlas/viewer/scene",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "A type-only import of DataRef, the tag every drawn part carries; no scene code runs in the data pipeline.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/view/layers.ts",
+              "find": "import type { DataRef } from \"../scene/dataref\";"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/view/compose-uses-codeatlas/viewer/shapes",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "compose asks each enclosure shape for its plain-data footprint from the registry; it never builds geometry.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/view/compose.ts",
+              "find": "    const shape = shapes.get(look.shape) as EnclosureShape | undefined;"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/layout/circuit-uses-codeatlas/viewer/shapes",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "The circuit layout registers its own board, chip and cable shapes alongside its strategy, so the whole look ships as one folder.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/circuit/index.ts",
+              "find": "// The circuit layout: the atlas drawn as electronics."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/atlas-file-fits-model",
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "Every tool reads atlas files that the model defines: the file-to-model loop is the contract, not a code cycle.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/model/__init__.py",
+              "find": "\"\"\"Pydantic models for the atlas document. These are the schema's source of truth.\"\"\""
+            }
+          ]
+        }
+      ]
+    }
+  ]
 }

@@ -1,0 +1,76 @@
+# Where new things go in CodeAtlas, and the words it uses. One person looks after the whole
+# repository, so no owner is named.
+
+# ---- homes: where each kind of thing goes
+
+[[home]]
+id = "ecosystem-pack"
+for = "ecosystem pack"
+aliases = ["stack", "language support", "framework support"]
+where = "src/codeatlas/explore/ecosystems/"
+name = "{stack}/pack.toml"
+example = "src/codeatlas/explore/ecosystems/django/pack.toml"
+summary = "One folder per stack: a table of what its files mean, and code only for what a table cannot say."
+
+[[home]]
+id = "gate"
+for = "gate"
+aliases = ["finished check", "done rule"]
+where = "src/codeatlas/explore/gates.py"
+example = "src/codeatlas/explore/gates.py"
+summary = "A function with @gate(name). It says what an atlas still needs before it is finished."
+
+[[home]]
+id = "diagnostic"
+for = "validation error or warning"
+aliases = ["finding", "error code", "warning code"]
+where = "src/codeatlas/validate/checks/"
+example = "src/codeatlas/validate/checks/lint.py"
+summary = "A numbered finding with a hint, listed in docs/diagnostics.md."
+
+[[home]]
+id = "shape"
+for = "shape"
+aliases = ["3D part", "chip", "mesh"]
+where = "viewer/src/shapes/core/"
+example = "viewer/src/shapes/core/block.ts"
+summary = "The drawing lives here; its meaning and its parameters are a JSON file in the core vocabulary pack."
+
+[[home]]
+id = "live-adapter"
+for = "live adapter"
+aliases = ["monitoring source", "backend"]
+where = "src/codeatlas/live/adapters/"
+example = "src/codeatlas/live/adapters/tempo.py"
+summary = "One module per monitoring stack: it reads, and turns what it reads into events."
+
+[[home]]
+id = "command"
+for = "command"
+aliases = ["CLI command", "subcommand"]
+where = "src/codeatlas/"
+example = "src/codeatlas/publish.py"
+summary = "Each module adds its own commands to the parser. Every command also needs its lines in docs/commands.md."
+
+# ---- terms: the project's own words
+
+[[term]]
+term = "atlas"
+means = "The one JSON file a map is drawn from: parts, links, groups, flows and stories."
+aliases = ["map file"]
+maps = ["codeatlas/contracts/atlas"]
+
+[[term]]
+term = "fragment"
+means = "A piece of an atlas in the work folder. Assembling merges them into one file."
+maps = ["codeatlas/work/fragments"]
+
+[[term]]
+term = "gate"
+means = "Something an atlas must have before it counts as finished. The check command lists the open ones."
+maps = ["codeatlas/py/explore/check"]
+
+[[term]]
+term = "overlay"
+means = "Numbers and history kept beside an atlas, so remeasuring never touches the map itself."
+maps = ["codeatlas/beside/overlays"]

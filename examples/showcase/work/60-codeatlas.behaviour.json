@@ -1,84 +1,358 @@
 {
   "entities": [
-    {"id": "codeatlas/viewer/ui/chrome", "tags": ["entry-point"]},
-    {"id": "codeatlas/viewer/ui/panel", "tags": ["entry-point"]},
-    {"id": "codeatlas/viewer/gallery", "tags": ["entry-point"]},
-    {"id": "codeatlas/ci/workflow", "tags": ["entry-point"]},
-    {"id": "codeatlas/proposals/tool", "tags": ["entry-point"]},
-    {"id": "codeatlas/py/live/adapters", "tags": ["entry-point"],
-     "lifecycle": {
-       "of": "a live source",
-       "states": [
-         {"id": "starting", "name": "Starting", "initial": true, "summary": "Built from the live file; nothing read yet."},
-         {"id": "ok", "name": "OK", "summary": "The last poll or payload was read."},
-         {"id": "error", "name": "Error", "summary": "The last poll or payload failed; the message says why. It keeps trying."}
-       ],
-       "transitions": [
-         {"from": "starting", "to": "ok", "trigger": "The first poll succeeds, or the OTLP receiver starts listening.",
-          "evidence": [{"source": "codeatlas", "path": "src/codeatlas/live/adapters/base.py", "find": "self.status, self.message = \"ok\", \"\""},
-                       {"source": "codeatlas", "path": "src/codeatlas/live/adapters/otlp.py", "find": "self.status = \"ok\""}]},
-         {"from": "starting", "to": "error", "trigger": "The source is missing an option or its adapter thread dies.",
-          "evidence": [{"source": "codeatlas", "path": "src/codeatlas/live/hub.py", "find": "adapter.status, adapter.message = \"error\", str(exc)[:300]"}]},
-         {"from": "ok", "to": "error", "trigger": "A poll raises, or an OTLP payload cannot be decoded.",
-          "evidence": [{"source": "codeatlas", "path": "src/codeatlas/live/adapters/base.py", "find": "self.status, self.message = \"error\", str(exc)[:300]"},
-                       {"source": "codeatlas", "path": "src/codeatlas/live/adapters/otlp.py", "find": "self.status, self.message = \"error\", str(exc)"}]},
-         {"from": "error", "to": "ok", "trigger": "The next poll or payload is read.", "guard": "The source is still configured; a failing source retries every interval.",
-          "evidence": [{"source": "codeatlas", "path": "src/codeatlas/live/adapters/otlp.py", "find": "if self.status == \"error\":", "until": "self.status, self.message = \"ok\", \"\""}]}
-       ]}},
-    {"id": "codeatlas/viewer/live",
-     "lifecycle": {
-       "of": "the page's live connection",
-       "states": [
-         {"id": "off", "name": "Off", "initial": true, "summary": "No live data: the page shows the atlas alone."},
-         {"id": "connecting", "name": "Connecting", "summary": "The event stream is open; no tick yet."},
-         {"id": "live", "name": "Live", "summary": "Ticks arrive twice a second and move the beads."},
-         {"id": "lost", "name": "Lost", "summary": "The stream dropped; the browser reconnects by itself."},
-         {"id": "snapshot", "name": "Snapshot", "summary": "A frozen window from a snapshot file, with no server."}
-       ],
-       "transitions": [
-         {"from": "off", "to": "connecting", "trigger": "The server reports a live endpoint and the page subscribes.",
-          "evidence": [{"source": "codeatlas", "path": "viewer/src/live/store.ts", "find": "this.status = \"connecting\";"}]},
-         {"from": "connecting", "to": "live", "trigger": "The first tick arrives.",
-          "evidence": [{"source": "codeatlas", "path": "viewer/src/live/store.ts", "find": "this.status = \"live\";"}]},
-         {"from": "live", "to": "lost", "trigger": "The event stream errors, for example when the server stops.",
-          "evidence": [{"source": "codeatlas", "path": "viewer/src/live/store.ts", "find": "this.status = \"lost\";"}]},
-         {"from": "lost", "to": "live", "trigger": "EventSource reconnects and a tick arrives again.",
-          "evidence": [{"source": "codeatlas", "path": "viewer/src/live/store.ts", "find": "// EventSource reconnects by itself; say so until it does."}]},
-         {"from": "off", "to": "snapshot", "trigger": "A snapshot file is opened beside the atlas.",
-          "evidence": [{"source": "codeatlas", "path": "viewer/src/live/store.ts", "find": "this.status = \"snapshot\";"}]},
-         {"from": "live", "to": "off", "trigger": "The page closes the stream, for example to load another atlas.",
-          "evidence": [{"source": "codeatlas", "path": "viewer/src/live/store.ts", "find": "this.status = \"off\";"}]}
-       ]}}
+    {
+      "id": "codeatlas/viewer/ui/chrome",
+      "tags": [
+        "entry-point"
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/ui/panel",
+      "tags": [
+        "entry-point"
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/gallery",
+      "tags": [
+        "entry-point"
+      ]
+    },
+    {
+      "id": "codeatlas/ci/workflow",
+      "tags": [
+        "entry-point"
+      ]
+    },
+    {
+      "id": "codeatlas/proposals/tool",
+      "tags": [
+        "entry-point"
+      ]
+    },
+    {
+      "id": "codeatlas/py/live/adapters",
+      "tags": [
+        "entry-point"
+      ],
+      "lifecycle": {
+        "of": "a live source",
+        "states": [
+          {
+            "id": "starting",
+            "name": "Starting",
+            "initial": true,
+            "summary": "Built from the live file; nothing read yet."
+          },
+          {
+            "id": "ok",
+            "name": "OK",
+            "summary": "The last poll or payload was read."
+          },
+          {
+            "id": "error",
+            "name": "Error",
+            "summary": "The last poll or payload failed; the message says why. It keeps trying."
+          }
+        ],
+        "transitions": [
+          {
+            "from": "starting",
+            "to": "ok",
+            "trigger": "The first poll succeeds, or the OTLP receiver starts listening.",
+            "evidence": [
+              {
+                "source": "codeatlas",
+                "path": "src/codeatlas/live/adapters/base.py",
+                "find": "self.status, self.message = \"ok\", \"\""
+              },
+              {
+                "source": "codeatlas",
+                "path": "src/codeatlas/live/adapters/otlp.py",
+                "find": "self.status = \"ok\""
+              }
+            ]
+          },
+          {
+            "from": "starting",
+            "to": "error",
+            "trigger": "The source is missing an option or its adapter thread dies.",
+            "evidence": [
+              {
+                "source": "codeatlas",
+                "path": "src/codeatlas/live/hub.py",
+                "find": "adapter.status, adapter.message = \"error\", str(exc)[:300]"
+              }
+            ]
+          },
+          {
+            "from": "ok",
+            "to": "error",
+            "trigger": "A poll raises, or an OTLP payload cannot be decoded.",
+            "evidence": [
+              {
+                "source": "codeatlas",
+                "path": "src/codeatlas/live/adapters/base.py",
+                "find": "self.status, self.message = \"error\", str(exc)[:300]"
+              },
+              {
+                "source": "codeatlas",
+                "path": "src/codeatlas/live/adapters/otlp.py",
+                "find": "self.status, self.message = \"error\", str(exc)"
+              }
+            ]
+          },
+          {
+            "from": "error",
+            "to": "ok",
+            "trigger": "The next poll or payload is read.",
+            "guard": "The source is still configured; a failing source retries every interval.",
+            "evidence": [
+              {
+                "source": "codeatlas",
+                "path": "src/codeatlas/live/adapters/otlp.py",
+                "find": "if self.status == \"error\":",
+                "until": "self.status, self.message = \"ok\", \"\""
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "codeatlas/viewer/live",
+      "lifecycle": {
+        "of": "the page's live connection",
+        "states": [
+          {
+            "id": "off",
+            "name": "Off",
+            "initial": true,
+            "summary": "No live data: the page shows the atlas alone."
+          },
+          {
+            "id": "connecting",
+            "name": "Connecting",
+            "summary": "The event stream is open; no tick yet."
+          },
+          {
+            "id": "live",
+            "name": "Live",
+            "summary": "Ticks arrive twice a second and move the beads."
+          },
+          {
+            "id": "lost",
+            "name": "Lost",
+            "summary": "The stream dropped; the browser reconnects by itself."
+          },
+          {
+            "id": "snapshot",
+            "name": "Snapshot",
+            "summary": "A frozen window from a snapshot file, with no server."
+          }
+        ],
+        "transitions": [
+          {
+            "from": "off",
+            "to": "connecting",
+            "trigger": "The server reports a live endpoint and the page subscribes.",
+            "evidence": [
+              {
+                "source": "codeatlas",
+                "path": "viewer/src/live/store.ts",
+                "find": "this.status = \"connecting\";"
+              }
+            ]
+          },
+          {
+            "from": "connecting",
+            "to": "live",
+            "trigger": "The first tick arrives.",
+            "evidence": [
+              {
+                "source": "codeatlas",
+                "path": "viewer/src/live/store.ts",
+                "find": "this.status = \"live\";"
+              }
+            ]
+          },
+          {
+            "from": "live",
+            "to": "lost",
+            "trigger": "The event stream errors, for example when the server stops.",
+            "evidence": [
+              {
+                "source": "codeatlas",
+                "path": "viewer/src/live/store.ts",
+                "find": "this.status = \"lost\";"
+              }
+            ]
+          },
+          {
+            "from": "lost",
+            "to": "live",
+            "trigger": "EventSource reconnects and a tick arrives again.",
+            "evidence": [
+              {
+                "source": "codeatlas",
+                "path": "viewer/src/live/store.ts",
+                "find": "// EventSource reconnects by itself; say so until it does."
+              }
+            ]
+          },
+          {
+            "from": "off",
+            "to": "snapshot",
+            "trigger": "A snapshot file is opened beside the atlas.",
+            "evidence": [
+              {
+                "source": "codeatlas",
+                "path": "viewer/src/live/store.ts",
+                "find": "this.status = \"snapshot\";"
+              }
+            ]
+          },
+          {
+            "from": "live",
+            "to": "off",
+            "trigger": "The page closes the stream, for example to load another atlas.",
+            "evidence": [
+              {
+                "source": "codeatlas",
+                "path": "viewer/src/live/store.ts",
+                "find": "this.status = \"off\";"
+              }
+            ]
+          }
+        ]
+      }
+    }
   ],
   "constraints": [
-    {"id": "codeatlas/viewer-app-skips-proposals",
-     "text": "The viewer app never imports the shape proposals; only gallery.html?proposals loads them.",
-     "forbid_from": {"entity": "codeatlas/viewer"}, "forbid_to": {"entity": "codeatlas/viewer/proposals"},
-     "kinds": ["depends_on"],
-     "except": [{"from": {"entity": "codeatlas/viewer/gallery"}, "why": "The gallery's ?proposals view is the one place proposals are meant to be seen, as a separate chunk.",
-                 "evidence": [{"source": "codeatlas", "path": "src/codeatlas/proposals.py", "find": "packs and the packs named with ``--pack``; the viewer app never imports", "until": "``src/proposals``. Only ``gallery.html?proposals`` does."}]}],
-     "evidence": [{"source": "codeatlas", "path": "src/codeatlas/proposals.py", "find": "The runtime never loads either.", "until": "``src/proposals``. Only ``gallery.html?proposals`` does."},
-                  {"source": "codeatlas", "path": "viewer/tests/proposals.test.ts", "find": "it(\"stays out of the runtime: the viewer never imports proposals and no proposal is a shape\", () => {"}]},
-    {"id": "codeatlas/runtime-skips-proposal-pack",
-     "text": "The Python package never loads the proposals pack; codeatlas view loads only core, installed packs and --pack.",
-     "forbid_from": {"entity": "codeatlas/py"}, "forbid_to": {"entity": "codeatlas/proposals"},
-     "kinds": ["depends_on"],
-     "evidence": [{"source": "codeatlas", "path": "src/codeatlas/proposals.py", "find": "The runtime never loads either. ``codeatlas view`` loads only core, installed"}]},
-    {"id": "codeatlas/viewer-takes-generated-copies",
-     "text": "The viewer takes nothing from the Python package in code: types, vocabulary and fixtures are generated copies.",
-     "forbid_from": {"entity": "codeatlas/viewer"}, "forbid_to": {"entity": "codeatlas/py"},
-     "kinds": ["depends_on"],
-     "evidence": [{"source": "codeatlas", "path": "viewer/scripts/gen.mjs", "find": "// Regenerates everything the viewer takes from the Python package, so the two", "until": "// fails if anything is stale."},
-                  {"source": "codeatlas", "path": "docs/viewer.md", "find": "The vocabulary, the atlas types and the style-cascade fixtures are generated from the Python package by `npm run gen`, and tests on both sides fail if they drift."}]},
-    {"id": "codeatlas/hub-knows-no-http",
-     "text": "The hub knows nothing about HTTP: it never reaches the server or an HTTP endpoint.",
-     "forbid_from": {"entity": "codeatlas/py/live/hub"}, "forbid_to": {"kind": "interface"},
-     "evidence": [{"source": "codeatlas", "path": "src/codeatlas/live/hub.py", "find": "back, and streams to subscribers. Nothing here knows about HTTP."}]},
-    {"id": "codeatlas/hub-below-server",
-     "text": "The hub never depends on the view server or the live routes that serve it.",
-     "forbid_from": {"entity": "codeatlas/py/live/hub"}, "forbid_to": {"entity": "codeatlas/py/view-server"},
-     "kinds": ["depends_on"],
-     "evidence": [{"source": "codeatlas", "path": "src/codeatlas/live/hub.py", "find": "back, and streams to subscribers. Nothing here knows about HTTP."},
-                  {"source": "codeatlas", "path": "src/codeatlas/live/serve.py", "find": "Kept apart from ``viewer.py`` so the viewer only gains a few lines, and so the"}]}
+    {
+      "id": "codeatlas/viewer-app-skips-proposals",
+      "text": "The viewer app never imports the shape proposals; only gallery.html?proposals loads them.",
+      "forbid_from": {
+        "entity": "codeatlas/viewer"
+      },
+      "forbid_to": {
+        "entity": "codeatlas/viewer/proposals"
+      },
+      "kinds": [
+        "depends_on"
+      ],
+      "except": [
+        {
+          "from": {
+            "entity": "codeatlas/viewer/gallery"
+          },
+          "why": "The gallery's ?proposals view is the one place proposals are meant to be seen, as a separate chunk.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/proposals.py",
+              "find": "packs and the packs named with ``--pack``; the viewer app never imports",
+              "until": "``src/proposals``. Only ``gallery.html?proposals`` does."
+            }
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/proposals.py",
+          "find": "The runtime never loads either.",
+          "until": "``src/proposals``. Only ``gallery.html?proposals`` does."
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/tests/proposals.test.ts",
+          "find": "it(\"stays out of the runtime: the viewer never imports proposals and no proposal is a shape\", () => {"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/runtime-skips-proposal-pack",
+      "text": "The Python package never loads the proposals pack; codeatlas view loads only core, installed packs and --pack.",
+      "forbid_from": {
+        "entity": "codeatlas/py"
+      },
+      "forbid_to": {
+        "entity": "codeatlas/proposals"
+      },
+      "kinds": [
+        "depends_on"
+      ],
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/proposals.py",
+          "find": "The runtime never loads either. ``codeatlas view`` loads only core, installed"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer-takes-generated-copies",
+      "text": "The viewer takes nothing from the Python package in code: types, vocabulary and fixtures are generated copies.",
+      "forbid_from": {
+        "entity": "codeatlas/viewer"
+      },
+      "forbid_to": {
+        "entity": "codeatlas/py"
+      },
+      "kinds": [
+        "depends_on"
+      ],
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/scripts/gen.mjs",
+          "find": "// Regenerates everything the viewer takes from the Python package, so the two",
+          "until": "// fails if anything is stale."
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/hub-knows-no-http",
+      "text": "The hub knows nothing about HTTP: it never reaches the server or an HTTP endpoint.",
+      "forbid_from": {
+        "entity": "codeatlas/py/live/hub"
+      },
+      "forbid_to": {
+        "kind": "interface"
+      },
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/live/hub.py",
+          "find": "back, and streams to subscribers. Nothing here knows about HTTP."
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/hub-below-server",
+      "text": "The hub never depends on the view server or the live routes that serve it.",
+      "forbid_from": {
+        "entity": "codeatlas/py/live/hub"
+      },
+      "forbid_to": {
+        "entity": "codeatlas/py/view-server"
+      },
+      "kinds": [
+        "depends_on"
+      ],
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/live/hub.py",
+          "find": "back, and streams to subscribers. Nothing here knows about HTTP."
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/live/serve.py",
+          "find": "Kept apart from ``viewer.py`` so the viewer only gains a few lines, and so the"
+        }
+      ]
+    }
   ]
 }

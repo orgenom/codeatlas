@@ -65,7 +65,8 @@
         }
        ]
       }
-     ]
+     ],
+     "caption": "For each product they look at: its page, recommendations and ads beside it, and maybe into the cart."
     },
     {
      "kind": "flow",
@@ -138,7 +139,8 @@
         }
        ]
       }
-     ]
+     ],
+     "caption": "A good charge is stored by accounting and screened for fraud, side by side. A declined card is an error page."
     }
    ]
   },
@@ -206,7 +208,8 @@
         }
        ]
       }
-     ]
+     ],
+     "caption": "For each tool the model calls, the shop API does what a browser would ask: look up, add to cart or check out."
     },
     {
      "kind": "moment",
@@ -283,7 +286,8 @@
         }
        ]
       }
-     ]
+     ],
+     "caption": "Simulated shoppers keep the shop busy while every service sends its telemetry to the backends."
     },
     {
      "kind": "moment",
@@ -311,7 +315,8 @@
         }
        ]
       }
-     ]
+     ],
+     "caption": "A fault is switched on, by hand or on a schedule."
     },
     {
      "kind": "choice",
@@ -339,7 +344,8 @@
        "when": "another flag",
        "beats": []
       }
-     ]
+     ],
+     "caption": "What breaks depends on the flag: checkouts fail, or the cart store runs out of memory."
     },
     {
      "kind": "moment",

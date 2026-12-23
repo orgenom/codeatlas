@@ -677,7 +677,7 @@
       {
        "source": "shop",
        "path": "src/otel-collector/otelcol-config.yml",
-       "find": "receivers: [docker_stats, http_check/frontend-proxy, host_metrics, nginx, otlp, redis, postgresql, prometheus/ad, span_metrics]"
+       "find": "receivers: [docker_stats, http_check/frontend-proxy, host_metrics, nginx, otlp, redis, postgresql, prometheus/ad, prometheus/flagd, span_metrics]"
       }
      ]
     },

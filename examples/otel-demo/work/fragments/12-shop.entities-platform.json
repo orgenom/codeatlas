@@ -26,7 +26,10 @@
    "kind": "cluster",
    "name": "Build, run and CI",
    "summary": "How the stack is started, tested and released.",
-   "parent": "shop"
+   "parent": "shop",
+   "tags": [
+    "edge:tools"
+   ]
   },
   {
    "id": "shop/flags/flagd",
@@ -46,7 +49,10 @@
      "until": "\"file:./etc/flagd/demo.flagd.json\""
     }
    ],
-   "origin": "external"
+   "origin": "external",
+   "tags": [
+    "role:config"
+   ]
   },
   {
    "id": "shop/flags/flag-file",
@@ -62,7 +68,13 @@
      "source": "shop",
      "path": "src/flagd"
     }
-   ]
+   ],
+   "tags": [
+    "role:config"
+   ],
+   "attrs": {
+    "engine": "json file"
+   }
   },
   {
    "id": "shop/flags/flagd-ui",
@@ -80,6 +92,9 @@
      "source": "shop",
      "path": "src/flagd-ui"
     }
+   ],
+   "tags": [
+    "role:ui"
    ]
   },
   {
@@ -105,7 +120,14 @@
      "source": "shop",
      "path": "src/flagd-ui/assets"
     }
-   ]
+   ],
+   "tags": [
+    "role:ui"
+   ],
+   "attrs": {
+    "trigger": "person",
+    "protocol": "http"
+   }
   },
   {
    "id": "shop/flags/flagd-ui/storage",
@@ -153,6 +175,9 @@
      "source": "shop",
      "path": "src/flagd-ui/.*"
     }
+   ],
+   "tags": [
+    "role:storage"
    ]
   },
   {
@@ -169,7 +194,13 @@
      "source": "shop",
      "path": "src/flagd-ui/lib/flagd_ui/scheduler.ex"
     }
-   ]
+   ],
+   "tags": [
+    "role:scheduler"
+   ],
+   "attrs": {
+    "trigger": "timer"
+   }
   },
   {
    "id": "shop/flags/flagd-ui/tests",
@@ -188,7 +219,8 @@
     }
    ],
    "tags": [
-    "tests"
+    "tests",
+    "role:tests"
    ]
   },
   {
@@ -206,6 +238,9 @@
      "source": "shop",
      "path": "src/chatbot"
     }
+   ],
+   "tags": [
+    "role:ui"
    ]
   },
   {
@@ -224,6 +259,9 @@
      "source": "shop",
      "path": "src/agent"
     }
+   ],
+   "tags": [
+    "role:agent"
    ]
   },
   {
@@ -241,6 +279,9 @@
      "source": "shop",
      "path": "src/mcp"
     }
+   ],
+   "tags": [
+    "role:tools"
    ]
   },
   {
@@ -258,6 +299,9 @@
      "source": "shop",
      "path": "src/shared"
     }
+   ],
+   "tags": [
+    "role:tools"
    ]
   },
   {
@@ -269,7 +313,10 @@
    "tech": [
     "openai api"
    ],
-   "origin": "external"
+   "origin": "external",
+   "tags": [
+    "role:model"
+   ]
   },
   {
    "id": "shop/telemetry/collector",
@@ -289,7 +336,10 @@
    ],
    "layout": {
     "importance": 1
-   }
+   },
+   "tags": [
+    "role:telemetry"
+   ]
   },
   {
    "id": "shop/telemetry/collector/otlp",
@@ -306,7 +356,14 @@
      "path": "src/otel-collector/otelcol-config.yml",
      "find": "endpoint: ${env:OTEL_COLLECTOR_HOST}:${env:OTEL_COLLECTOR_PORT_GRPC}"
     }
-   ]
+   ],
+   "tags": [
+    "role:telemetry"
+   ],
+   "attrs": {
+    "trigger": "event",
+    "protocol": "grpc"
+   }
   },
   {
    "id": "shop/telemetry/jaeger",
@@ -322,7 +379,13 @@
      "source": "shop",
      "path": "src/jaeger"
     }
-   ]
+   ],
+   "tags": [
+    "role:storage"
+   ],
+   "attrs": {
+    "engine": "jaeger"
+   }
   },
   {
    "id": "shop/telemetry/prometheus",
@@ -338,7 +401,14 @@
      "source": "shop",
      "path": "src/prometheus"
     }
-   ]
+   ],
+   "tags": [
+    "role:storage"
+   ],
+   "attrs": {
+    "engine": "prometheus",
+    "family": "analytics"
+   }
   },
   {
    "id": "shop/telemetry/opensearch",
@@ -354,7 +424,14 @@
      "source": "shop",
      "path": "src/opensearch"
     }
-   ]
+   ],
+   "tags": [
+    "role:search"
+   ],
+   "attrs": {
+    "engine": "opensearch",
+    "family": "search"
+   }
   },
   {
    "id": "shop/telemetry/grafana",
@@ -370,6 +447,9 @@
      "source": "shop",
      "path": "src/grafana"
     }
+   ],
+   "tags": [
+    "role:ui"
    ]
   },
   {
@@ -387,6 +467,9 @@
      "source": "shop",
      "path": "src/opamp-server"
     }
+   ],
+   "tags": [
+    "role:telemetry"
    ]
   },
   {
@@ -404,6 +487,9 @@
      "source": "shop",
      "path": "telemetry-schema"
     }
+   ],
+   "tags": [
+    "role:schema"
    ]
   },
   {
@@ -422,6 +508,9 @@
      "source": "shop",
      "path": "src/telemetry-docs"
     }
+   ],
+   "tags": [
+    "role:tooling"
    ]
   },
   {
@@ -438,7 +527,13 @@
      "source": "shop",
      "path": "Makefile"
     }
-   ]
+   ],
+   "tags": [
+    "role:tooling"
+   ],
+   "attrs": {
+    "trigger": "person"
+   }
   },
   {
    "id": "shop/build/compose",
@@ -476,7 +571,8 @@
     }
    ],
    "tags": [
-    "tooling"
+    "tooling",
+    "role:tooling"
    ]
   },
   {
@@ -494,13 +590,16 @@
      "path": ".env",
      "find": "IMAGE_NAME=ghcr.io/open-telemetry/demo"
     }
+   ],
+   "tags": [
+    "role:tooling"
    ]
   },
   {
    "id": "shop/build/ci",
    "kind": "package",
    "name": "GitHub workflows",
-   "summary": "Nineteen workflows: checks, image builds, trace-based tests, releases and repository hygiene.",
+   "summary": "Eighteen workflows: checks, image builds, trace-based tests, releases and repository hygiene.",
    "parent": "shop/build",
    "tech": [
     "github actions"
@@ -512,8 +611,12 @@
     }
    ],
    "tags": [
-    "ci"
-   ]
+    "ci",
+    "role:tooling"
+   ],
+   "attrs": {
+    "trigger": "pipeline"
+   }
   },
   {
    "id": "shop/build/tools",
@@ -573,7 +676,8 @@
     }
    ],
    "tags": [
-    "tooling"
+    "tooling",
+    "role:tooling"
    ]
   },
   {
@@ -593,7 +697,8 @@
     }
    ],
    "tags": [
-    "tests"
+    "tests",
+    "role:tests"
    ]
   }
  ]

@@ -1,5 +1,17 @@
 {
+  "meta": {
+    "title": "CodeAtlas",
+    "description": "CodeAtlas turns a codebase into a 3D map you can explore: its parts, what uses what, and how things happen step by step. This is the map of CodeAtlas itself."
+  },
   "entities": [
-    {"id": "codeatlas", "kind": "repository", "name": "CodeAtlas", "tech": ["python", "typescript"]}
+    {
+      "id": "codeatlas",
+      "kind": "repository",
+      "name": "CodeAtlas",
+      "tech": [
+        "python",
+        "typescript"
+      ]
+    }
   ]
 }
