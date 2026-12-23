@@ -98,7 +98,7 @@ Used as `source` on entities and `evidence` on notes, relationships and flow ste
 | `layout` | `arrangement` (`grid`, `ring`, `row`, `layers`, `free`) for its children, `archetype` (`flow`, `block`, `bands`, `strip`, `grid`, written by `assemble`), `order`, `rows`, `importance` (0 to 1), `near`. |
 | `child_atlas` | `{ "href": "other.atlas.json" }`, a complete atlas loaded when the entity is opened. |
 | `lifecycle` | The states something this entity keeps moves through. See Lifecycle. |
-| `runtime` | Names it goes by when running, so live data can find it: `service`, `routes`, `loggers`, `functions`, `spans` (globs), `attributes`, and for an outside service `hosts` (globs over `server.address`). See [live.md](live.md#runtime-hints-in-the-atlas). |
+| `runtime` | Names it goes by when running, so live data can find it: `service`, `routes`, `loggers`, `functions`, `spans` (globs), `attributes`, and for an outside service `hosts` (globs over `server.address`). See [live.md](live-reference.md#runtime-hints-in-the-atlas). |
 | `owners` | `team`, `share`, `origin`: who looks after it. Written by `codeatlas assemble` and `codeatlas team apply`, never by hand. |
 | `links` | `kind`, `url`, `label`: docs, design files, runbooks, dashboards. |
 | `stage` | `experimental`, `production` or `deprecated`. Sensitivity is tags: `secret`, `payment`, `pii`, `public-api`, `user-text`, `telemetry`. |
@@ -139,6 +139,7 @@ Write each relationship once, at the most precise level known. A viewer draws it
 
 A step has `at` (the entity it happens in), optionally `via` (the id of the relationship it arrives by, which must touch `at` or something containing it), a `caption` of up to 120 characters, and optionally `condition`, `notes` and `evidence`.
 A step after the first may say `why` the journey comes here next, in up to 120 characters; playback shows it while it travels to the step, before the caption.
+A step may say what it is for: `asks`, the thing wanted from this place ("the product list"), and `gives`, what comes back or is left done ("every product"), each a noun phrase of up to 40 characters. A story told as scenes shows them as a question and an answer at the part; a step with neither only passes the work along and is played thin and fast.
 A step may also say what moves, `carries` (a noun phrase of up to 40 characters), and the state it leaves something in, `state: { "to": <state id>, "of": <entity id> }`. `of` defaults to the step's own entity or the nearest ancestor with a lifecycle.
 
 Steps are a straight line. Write a branch as a second flow that says where it leaves the first:

@@ -11,6 +11,7 @@ import type { World } from "../atlas/world";
 import { CHASSIS } from "../circuit/chassis";
 import { guardBand, layoutSmall } from "../circuit/footprint";
 import { SMALL } from "../circuit/small";
+import { boardKey } from "../view/board";
 import { runLayout } from "../layout/engine";
 import { type Dress, type Footprints, heldPlans, measureOpen, themeId } from "../layout/held";
 import { line } from "../layout/line";
@@ -46,7 +47,7 @@ const aspects = new WeakMap<World, { key: string; aspect: number }>();
 export function footprints(world: World, dress: Dress): Footprints | null {
   if (FACTORY.plan === "line") return null;
   // The flow plan lays boards out with the circuit's small-map placer, and miniatures wear the active theme's colours.
-  const key = `${world.entities.size}|${world.revision}|${railRule()}|${themeId(world.theme)}|${factoryKey()}|${JSON.stringify(SMALL)}|${JSON.stringify(CHASSIS)}`;
+  const key = `${world.entities.size}|${world.revision}|${railRule()}|${themeId(world.theme)}|${factoryKey()}|${JSON.stringify(SMALL)}|${JSON.stringify(CHASSIS)}|${boardKey()}`;
   // The flow plan is guarded like the circuit: a hall that comes out a thin strip is laid out again squarer.
   const flowPlan = FACTORY.plan === "flow";
   const cached = aspects.get(world);

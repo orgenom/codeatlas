@@ -16,6 +16,7 @@
 import { entryLook, heroStyleParams, roleLook } from "../circuit/role";
 import { TWIN } from "./roles";
 import type { EntityNode, World } from "../atlas/world";
+import { withStandOut } from "../view/standout";
 import { isBoard, linksOut, zoneMount } from "../circuit/skin";
 import { titleLine } from "../circuit/marking";
 import { lensMini, packMini } from "../shapes/mini";
@@ -106,7 +107,7 @@ function openLook(look: EntityLook, entity: EntityNode, world: World): Look {
   };
 }
 
-export const factorySkin: Skin = {
+const dressed: Skin = {
   entity(look, entity, world): EntityLook {
     const expanded = openLook(look, entity, world);
 
@@ -245,3 +246,5 @@ export const factorySkin: Skin = {
     return { shape, requested: look.requested, params: { ...look.params, ...extra, was: look.shape, arrows: FACTORY.arrows, ends: "own" } };
   },
 };
+
+export const factorySkin: Skin = withStandOut(dressed, { colour: areaColor, inside: insideOf, board: isBoard });

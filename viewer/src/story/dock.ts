@@ -23,7 +23,7 @@ import type { Api } from "../ui/api";
 import { add, clear, h } from "../ui/dom";
 import { reference } from "../ui/panel";
 import { facets } from "../view/facets";
-import { levels, nearestVisible, openLevel } from "../view/visible";
+import { levels, nearestVisible, openLevel, openToLevel } from "../view/visible";
 import {
   avenues,
   blueprint,
@@ -61,6 +61,8 @@ import { MOTION } from "./motion";
 import { reasonOf, readingSeconds, type Reason } from "./reason";
 import { conditionAhead, conditionOf, conditionRun, waysOf, type Way } from "./branches";
 import { drawAsk, drawFork } from "./fork";
+import { sceneSeconds, scenesOf } from "./scenes";
+import { mountStage } from "./stage";
 import "./story.css";
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -73,6 +75,8 @@ const MIN_COLUMN = 16;
 const DETAIL_KEY = "codeatlas.stories.detail";
 /** Where "the board is folded away" is remembered. */
 const FOLD_KEY = "codeatlas.stories.folded";
+/** Where the reader's choice between scenes and stepping through is remembered ("scenes" or "stops"). */
+const PLAY_KEY = "codeatlas.stories.play";
 const LANE_COLORS = ["accent-2", "accent-1", "accent-3", "accent-4", "accent-6", "accent-5"];
 /** How strongly the chapter before this one is still drawn on the map: barely, so it does not clutter. */
 const TRAIL_OPACITY = 0.15;
@@ -92,6 +96,8 @@ const minutes = (seconds: number) => `about ${Math.max(1, Math.round(seconds / 6
 /** Where the reader is in the open story, for a page that draws the story itself (story/host.ts). */
 export interface Reading {
   story: { id: string; name: string; summary: string | null; actor: string | null };
+  /** How the story is told: as a few animated `scenes` (then `chapters` are the scenes), or stop by stop. */
+  told: "scenes" | "stops";
   /** The chapters in order. `pass` names a later pass of a loop ("per product · pass 2 of 3"); `stops` is how many key stops it has, a page's measure of its length. */
   chapters: { label: string; kind: Part["kind"]; pass: string | null; stops: number }[];
   /** The chapter being read, or -1 on the overview, before anything has happened. */
@@ -129,7 +135,11 @@ export interface StoryDock {
   /** Ride one chapter, counted from 0; -1 is the whole route. */
   chapter(index: number): void;
   /** For tests and screenshots. */
-  debug(): { story: Story | null; cursor: number; stops: Stop[]; board: Blueprint | null; part: number; opened: boolean; detail: boolean };
+  debug(): { story: Story | null; cursor: number; stops: Stop[]; board: Blueprint | null; part: number; opened: boolean; detail: boolean; scenic: boolean; stage: ReturnType<ReturnType<typeof mountStage>["debug"]> };
+  /** Tell stories as scenes, or step through them stop by stop. The open story starts again in the way picked. */
+  tell(how: "scenes" | "stops"): void;
+  /** For tests, screenshots and tuners: stand at a time in a scene. */
+  seekScene(index: number, t: number): void;
   /** For a tuner page: stand on a stop by hand (-1 is the overview), or ride one chapter as Next does. */
   rehearse(how: { go: number } | { ride: number; at?: number }): void;
   /** The map changed under the story (a level folded or opened): frame where the story is again, at the new level. */
@@ -206,6 +216,17 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
   } catch {
     // No storage: the board starts open.
   }
+  /**
+   * The open story is told as scenes (story/stage.ts), not walked stop by stop. Stories and single flows are, when
+   * MOTION.play says so; guides never are.
+   */
+  let scenic = false;
+  try {
+    const saved = localStorage.getItem(PLAY_KEY);
+    if (saved === "scenes" || saved === "stops") MOTION.play = saved;
+  } catch {
+    // No storage: the pick stands.
+  }
   let query = "";
   /** Where the reader came from, when they followed an avenue out of a story. */
   const trail: { story: Story; route: Route; cursor: number }[] = [];
@@ -253,6 +274,15 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
   overlay.append(title);
   overlay.hidden = true;
   root.prepend(overlay);
+  // Scenes are drawn over the map by the stage; the dock shows its bar and its card.
+  const stage = mountStage(root, api, {
+    changed: () => render(),
+    // The first Play opens the map to its deepest level, where the story's places are, as a ride's start does.
+    starting: () => {
+      if (openLevel(world, store.state.open) < levels(world)) write({ open: openToLevel(world, levels(world)) });
+    },
+  });
+  const scenesFor = (s: Story): boolean => MOTION.play === "scenes" && !s.guide && flowsIn(s).length > 0;
   // Where the story asks which way to go: a card over the map (story/fork.ts).
   const fork = h("div", { class: "story-fork surface" });
   fork.hidden = true;
@@ -286,7 +316,7 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     root.style.setProperty("--story-dock", `${Math.round(inset)}px`);
     api.inset?.(inset);
   };
-  const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => (report(), story && !panel.hidden && !folded && renderBoard()));
+  const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => (report(), story && !scenic && !panel.hidden && !folded && renderBoard()));
   watch?.observe(panel);
 
   const stop = (): Stop | null => stops[cursor] ?? null;
@@ -794,7 +824,8 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     render();
   }
 
-  function openStory(next: Story, at = -1, keepTrail = false): void {
+  /** `stepped` opens it stop by stop whatever the knob says: a flow started or stepped from elsewhere is at a step. */
+  function openStory(next: Story, at = -1, keepTrail = false, stepped = false): void {
     if (!keepTrail) trail.length = 0;
     halt();
     lend(false);
@@ -808,6 +839,16 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     if (panelBefore == null) panelBefore = store.state.panel;
     lend(true);
     startOverlay();
+    scenic = !stepped && scenesFor(next);
+    if (scenic) {
+      cursor = -1;
+      setReason(null);
+      write({ flow: null, selection: null, playing: false, panel: false });
+      api.storyRoutes?.([]);
+      stage.open(next, route, personOf());
+      return render();
+    }
+    stage.close();
     // A lone flow's overview is its trigger, where the scene lights the whole route.
     go(story.lone && at < 0 ? 0 : at);
   }
@@ -826,11 +867,12 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
   /** Follow a flow from wherever the reader is: within this story if it is here, else out and (later) back. */
   function follow(flowId: string, step = 0): void {
     const inStory = story && [...walk(story.beats)].find((b) => b.kind === "flow" && b.flow.id === flowId);
-    if (inStory) return goTo(inStory.path, step);
+    if (inStory && !scenic) return goTo(inStory.path, step);
     const flow = world.flows.find((f) => f.id === flowId);
     if (!flow) return;
     if (story) trail.push({ story, route, cursor });
-    openStory(loneStory(flow), step, true);
+    // Started from the map, the bar or a link, it is at a step: walked stop by stop, so the step can be shared and restored.
+    openStory(loneStory(flow), step, true, true);
   }
 
   function back(): void {
@@ -872,6 +914,7 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
 
   const unsubscribe = store.subscribe((state, changed) => {
     if (syncing || !changed.has("flow")) return;
+    if (scenic && !state.flow) return;
     const here = stop();
     if (!state.flow) {
       if (here?.beat.kind === "flow") {
@@ -896,6 +939,14 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
   const onKey = (event: KeyboardEvent) => {
     const target = event.target as HTMLElement;
     if (!story || panel.hidden || /^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName) || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (scenic) {
+      if (event.key === "ArrowRight") stage.next();
+      else if (event.key === "ArrowLeft") stage.prev();
+      else return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
     if (event.key === "ArrowRight") next();
     else if (event.key === "ArrowLeft") prev();
     else if (event.key === "ArrowDown") setOpened(true);
@@ -907,7 +958,7 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
   };
   window.addEventListener("keydown", onKey, true);
   // Space plays and pauses on a tap, so Space held while scrolling can slide the board (see spaceTap).
-  const dropSpace = onSpaceTap({ active: () => !!story && !panel.hidden, run: () => togglePlay() });
+  const dropSpace = onSpaceTap({ active: () => !!story && !panel.hidden, run: () => (scenic ? stage.toggle() : togglePlay()) });
   // Esc closes the dock, story and all, the way its tab opened it (escape.ts: after menus and trays).
   const dropEscape = onEscape({ name: "stories", layer: "dock", el: panel, isOpen: () => !panel.hidden, close: () => dock.close() });
 
@@ -938,7 +989,7 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
    */
   function paintRoutes(): void {
     if (!api.storyRoutes) return;
-    if (!story || !board || panel.hidden) return api.storyRoutes([]);
+    if (!story || !board || panel.hidden || scenic) return api.storyRoutes([]);
     if (overview()) {
       // Drawn in chapter by chapter when the knobs ask (MOTION.overview "draw"), once per opening.
       const draw = MOTION.overview === "draw";
@@ -1015,7 +1066,8 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
       lastFrame = frame;
       paintRoutes();
     }
-    overlay.hidden = !story || panel.hidden;
+    // Scenes draw themselves over the map (story/stage.ts): no spotlight, name card or stations.
+    overlay.hidden = !story || panel.hidden || scenic;
     if (overlay.hidden) return;
     for (const s of stations) {
       const at = api.screenOf?.(s.id);
@@ -1106,6 +1158,21 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
       return notify();
     }
     panel.classList.toggle("is-opened", opened);
+    panel.classList.toggle("is-scenic", scenic && Boolean(story));
+    if (story && scenic) {
+      root.classList.toggle("story-playing", stage.reading()?.playing ?? false);
+      renderScenicHead();
+      clear(body);
+      stage.drawBar(body);
+      clear(foot);
+      foot.hidden = false;
+      stage.drawCard(foot);
+      clear(name);
+      for (const s of stations) s.el.remove();
+      stations = [];
+      fork.hidden = true;
+      return notify();
+    }
     renderHead();
     clear(body);
     if (story) renderBoard();
@@ -1150,6 +1217,9 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
           `${pace.speed}×`,
         ),
       story &&
+        !story.guide &&
+        h("button", { class: "ghost tell", title: "Tell this as a few animated scenes instead of stop by stop", onclick: () => dock.tell("scenes") }, "Scenes"),
+      story &&
         h(
           "button",
           { class: "ghost detail", title: "Show how each step arrives, what it carries and where the code is (D). One line otherwise.", "aria-pressed": String(detail), onclick: () => setDetail(!detail) },
@@ -1188,6 +1258,44 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     );
   }
 
+  /** The title row of a story told as scenes: the same places as a walked story's, driving the stage. */
+  function renderScenicHead(): void {
+    clear(head);
+    if (!story) return;
+    const reading = stage.reading();
+    const count = reading?.scenes.length ?? 0;
+    const at = reading?.scene ?? -1;
+    add(
+      head,
+      h("button", { class: "ghost", title: "All stories and flows", "aria-label": "All stories and flows", onclick: () => closeStory() }, "☰"),
+      trail.length > 0 && h("button", { class: "chip crumb", title: "Back to where you left this story", onclick: back }, `← ${clip(trail[trail.length - 1]!.story.name, 28)}`),
+      h("strong", { class: "stories-title", title: story.summary ?? undefined }, story.name),
+      story.actor && h("span", { class: "chip", title: "Who lives through this" }, story.actor),
+      h("span", { class: "spacer" }),
+      h("span", { class: "stories-progress", title: "Which scene you are on" }, at < 0 ? `${count} ${count === 1 ? "scene" : "scenes"}` : `Scene ${at + 1} / ${count}`),
+      h(
+        "button",
+        {
+          class: "ghost speed",
+          title: `Playback speed. Now ${pace.speed}×. Click to change.`,
+          "aria-label": "Playback speed",
+          onclick: () => {
+            pace.speed = SPEEDS[(SPEEDS.indexOf(pace.speed as (typeof SPEEDS)[number]) + 1) % SPEEDS.length]!;
+            render();
+          },
+        },
+        `${pace.speed}×`,
+      ),
+      h("button", { class: "ghost tell", title: "Step through every stop of every flow instead, one at a time", onclick: () => dock.tell("stops") }, "Step through"),
+      h("button", { class: "ghost", title: "Back to before the first scene", "aria-label": "Back to the start", disabled: at < 0, onclick: () => stage.go(-1) }, "⏮"),
+      h("button", { class: "ghost step", title: "This scene again, or the scene before (Left arrow)", "aria-label": "Previous", disabled: at < 0, onclick: () => stage.prev() }, "‹"),
+      at >= 0 && h("button", { class: "play", title: "Play or pause this scene (Space)", "aria-pressed": String(reading?.playing ?? false), onclick: () => stage.toggle() }, reading?.playing ? "⏸ Pause" : reading?.ended ? "↻ Replay" : "▶ Play"),
+      h("button", { class: `ghost step${reading?.ended && at < count - 1 ? " is-waiting" : ""}`, title: "The next scene (Right arrow)", "aria-label": "Next", disabled: at >= count - 1, onclick: () => stage.next() }, "›"),
+      h("button", { class: "ghost", title: folded ? "Show the scenes" : "Fold the scenes away, keep the sentence, so the map has room", "aria-label": folded ? "Show the scenes" : "Fold the scenes away", "aria-pressed": String(folded), onclick: () => setFolded(!folded) }, folded ? "▴" : "▾"),
+      h("button", { class: "ghost", title: "Close", "aria-label": "Close", onclick: () => dock.close() }, "×"),
+    );
+  }
+
   /** Chapters and minutes for a story card, worked out once. */
   const shapes = new Map<string, { chapters: number; seconds: number }>();
   function shapeOf(s: Story): { chapters: number; seconds: number } {
@@ -1200,12 +1308,15 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     return shape;
   }
   function storyCard(s: Story, extra = ""): HTMLElement {
-    const shape = shapeOf(s);
+    const scenes = scenesFor(s) ? scenesOf(world, s, emptyRoute()) : null;
+    const shape = scenes ? { chapters: scenes.length, seconds: sceneSeconds(scenes) } : shapeOf(s);
+    const unit = scenes ? (shape.chapters === 1 ? "scene" : "scenes") : "chapters";
+    const length = scenes ? `about ${Math.max(5, Math.round(shape.seconds / pace.speed / 5) * 5)} s` : minutes(shape.seconds / pace.speed);
     return h(
       "button",
       { class: `story-card${extra}`, title: s.summary ?? undefined, onclick: () => openStory(s) },
       h("strong", {}, s.name),
-      h("span", { class: "muted" }, [s.guide ? (s.guide === "recipe" ? "Recipe" : "Tour") : null, `${shape.chapters} chapters`, minutes(shape.seconds / pace.speed)].filter(Boolean).join(" · ")),
+      h("span", { class: "muted" }, [s.guide ? (s.guide === "recipe" ? "Recipe" : "Tour") : null, `${shape.chapters} ${unit}`, length].filter(Boolean).join(" · ")),
       s.summary && h("span", { class: "story-card-summary" }, clip(s.summary, 120)),
     );
   }
@@ -1297,7 +1408,7 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
             h("div", { class: "story-cards" }, row.stories.map((s) => storyCard(s))),
           ),
         ),
-        !stories.length && h("p", { class: "muted" }, "This atlas has no stories yet, only single flows. Each one opens the same way."),
+        !stories.length && h("p", { class: "muted" }, world.flows.length ? "This atlas has no stories yet, only single flows. Each one opens the same way." : "This map has no stories or flows. They say how the code behaves, and an agent writes them: ask one to map this repository with CodeAtlas."),
         byItself.length > 0 &&
           h(
             "div",
@@ -1618,6 +1729,8 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     trail.length = 0;
     setReason(null);
     stopOverlay();
+    stage.close();
+    scenic = false;
     write({ flow: null, playing: false, ...(panelBefore != null ? { panel: panelBefore } : {}) });
     panelBefore = null;
     render();
@@ -1641,6 +1754,7 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     destroy() {
       halt();
       stopOverlay();
+      stage.destroy();
       watch?.disconnect();
       api.inset?.(0);
       window.removeEventListener("keydown", onKey, true);
@@ -1657,11 +1771,30 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     },
     reading() {
       if (!story || !board) return null;
+      const told = scenic ? stage.reading() : null;
+      if (told) {
+        // A page that draws the story itself (story/host.ts) reads scenes as its chapters.
+        return {
+          story: { id: story.id, name: story.name, summary: story.summary, actor: story.actor },
+          told: "scenes",
+          chapters: told.scenes.map((s) => ({ label: s.title, kind: "flow" as const, pass: null, stops: Math.max(1, s.needs) })),
+          chapter: told.scene,
+          stop: 0,
+          stops: told.scene < 0 ? 0 : Math.max(1, told.scenes[told.scene]?.needs ?? 1),
+          caption: told.scene < 0 ? (story.summary ?? story.name) : told.sentence,
+          reason: null,
+          fork: null,
+          ask: null,
+          playing: told.playing,
+          seconds: told.seconds,
+        };
+      }
       const p = overview() ? -1 : partIndex();
       const now = board.parts[p];
       const at = stop();
       return {
         story: { id: story.id, name: story.name, summary: story.summary, actor: story.actor },
+        told: "stops",
         chapters: board.parts.map((part) => ({ label: part.label, kind: part.kind, pass: part.pass ? `${part.pass.label} · pass ${part.pass.pass} of ${part.pass.of}` : null, stops: part.keys.length })),
         chapter: p,
         stop: now ? Math.max(0, now.keys.indexOf(cursor)) : 0,
@@ -1686,22 +1819,39 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
       return () => listeners.delete(listener);
     },
     play() {
+      if (scenic) return stage.play();
       if (!playing) togglePlay();
     },
     pause() {
+      if (scenic) return stage.pause();
       if (playing) togglePlay();
     },
     step(direction) {
+      if (scenic) return direction > 0 ? stage.next() : stage.prev();
       if (direction > 0) next();
       else prev();
     },
     chapter(index) {
+      if (scenic) return stage.go(index);
       halt();
       ride(index);
       render();
     },
-    debug: () => ({ story, cursor, stops, board, part: partIndex(), opened, detail }),
+    debug: () => ({ story, cursor, stops, board, part: partIndex(), opened, detail, scenic, stage: stage.debug() }),
+    tell(how) {
+      MOTION.play = how;
+      try {
+        localStorage.setItem(PLAY_KEY, how);
+      } catch {
+        // Not remembered.
+      }
+      shapes.clear();
+      if (story) openStory(story, -1, true);
+      else render();
+    },
+    seekScene: (index, t) => stage.seek(index, t),
     reframe: () => {
+      if (scenic) return stage.reframe();
       // The uncovering at a story's start is itself the map changing: it frames the first chapter as it goes.
       if (!uncovering) reframe();
     },

@@ -10,7 +10,7 @@ import { describer, type Action } from "./describe";
 import { bar as barHooks, barTrays, claimed, findAnswers } from "./answers";
 import { settings } from "./settings";
 import { OUTLINE_ROW, outlineRows, outlineWindow, type OutlineRow } from "./outlineRows";
-import { emptyLine, facet, facetNames, format, populated, type Legend } from "../view/facets";
+import { emptyLine, facet, facetNames, format, type Legend } from "../view/facets";
 import { filterSentence, unknownKeys } from "../view/filter";
 import { layers } from "../view/layers";
 import { levels, openLevel } from "../view/visible";
@@ -22,13 +22,18 @@ import { channelGlyphs, familyOf, isTileValue, noticesOf, splitLabel, TILES } fr
 import { cameras } from "../scene/cameras";
 import { onEscape } from "./escape";
 import { depthControl } from "./depth";
-import { layoutSwitch } from "./layoutSwitch";
+import { fillLayouts, layoutSwitch } from "./layoutSwitch";
 import { cornerOnPage, isEmbedded } from "./embed";
 import { EMBED, applyEmbedLook, narrowFrame } from "./embedLook";
 import { FIRST, applyFirstView, countsLine, headerLine } from "../view/firstView";
+import { offeredPresets } from "./presets";
+import { kindWords, storyOf, tokenTitle, tokenWords } from "./words";
+import { strategies } from "../layout/types";
 import { applyUiLook } from "./uiLook";
 import { FIT } from "../scene/framing";
-import { renderShapeKey, shapeKeyEntries } from "./key";
+import { DETAILS_KEY, isDetailsKey } from "../keys";
+import type { Frame } from "../view/compose";
+import { linkKeyEntries, plainPartsNote, renderShapeKey, shapeKeyEntries } from "./key";
 import { emphasisOf } from "../view/compose";
 
 export interface Chrome {
@@ -106,7 +111,7 @@ export function createChrome(host: HTMLElement): Chrome {
   const welcome = h("div", { class: "welcome" });
   const menu = h("div", { class: "menu surface", role: "menu" });
   // The way into the details panel while something is picked and the panel is shut: a tab on the edge it slides out from.
-  const detailsTab = h("button", { class: "details-tab surface", title: "Details (D)" }, "‹ Details");
+  const detailsTab = h("button", { class: "details-tab surface", title: `Details (${DETAILS_KEY.label})` }, "‹ Details");
   // An embedded map has no bar, so its depth control stands in a corner of the frame (ui/embed.ts).
   const embedDepth = h("div", { class: "embed-depth surface", role: "toolbar", "aria-label": "Depth" });
   // The corner controls stand over the map's top edge, so Fit frames the map below them (FIT.covers "all").
@@ -156,6 +161,8 @@ export function createChrome(host: HTMLElement): Chrome {
   window.addEventListener("keydown", (event) => {
     if (event.key === "Escape" || card.hidden || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
     if (/^(INPUT|SELECT|TEXTAREA)$/.test((event.target as HTMLElement).tagName)) return;
+    // Enter belongs to a focused button first (keys.ts).
+    if (event.key === DETAILS_KEY.key && !isDetailsKey(event)) return;
     const run = cardKeys.get(event.key.toUpperCase());
     if (!run) return;
     event.preventDefault();
@@ -355,7 +362,7 @@ export function createChrome(host: HTMLElement): Chrome {
     const hits = (label: string) => words.length > 0 && words.every((w) => label.toLowerCase().includes(w));
     const parts = matches.map((id) => {
       const entity = api.world.entities.get(id)!;
-      return { section: "Parts", label: entity.raw.name, detail: `${entity.raw.kind} · ${api.world.ancestors(id).reverse().map((a) => api.world.entities.get(a)!.raw.name).join(" / ")}`, run: () => fly(api, id) };
+      return { section: "Parts", label: entity.raw.name, detail: `${kindWords(entity.raw.kind)} · ${api.world.ancestors(id).reverse().map((a) => api.world.entities.get(a)!.raw.name).join(" / ")}`, run: () => fly(api, id) };
     });
     const flows = api.world.flows.filter((f) => hits(f.raw.name)).slice(0, 5).map((f) => ({ section: "Flows and stories", label: `▶ ${f.raw.name}`, detail: f.raw.trigger ?? undefined, run: () => (closeTray(), findInput.blur(), api.startFlow(f.id)) }));
     const selected = api.store.state.selection?.type === "entity" ? api.store.state.selection.id : null;
@@ -564,8 +571,8 @@ export function createChrome(host: HTMLElement): Chrome {
       h("button", { class: "ghost nav", title: "Back to the previous view (Alt+Left)", "aria-label": "Back", disabled: !go.back, onclick: () => api.back() }, "‹"),
       h("button", { class: "ghost nav", title: "Forward (Alt+Right)", "aria-label": "Forward", disabled: !go.forward, onclick: () => api.forward() }, "›"),
       ...tokens.map((t, i) =>
-        h("span", { class: "find-token", title: filterSentence(t, (id) => api.world.entities.get(id)?.raw.name ?? id) }, t,
-          h("button", { class: "ghost small", "aria-label": `Remove ${t}`, onclick: () => { tokens = tokens.filter((_, j) => j !== i); api.store.set({ filter: typed(), selection: null, trace: null }); } }, "×"),
+        h("span", { class: "find-token", title: tokenTitle(t, (id) => api.world.entities.get(id)?.raw.name ?? id) }, tokenWords(t),
+          h("button", { class: "ghost small", "aria-label": `Remove ${tokenWords(t)}`, onclick: () => { tokens = tokens.filter((_, j) => j !== i); api.store.set({ filter: typed(), selection: null, trace: null }); } }, "×"),
         ),
       ),
     );
@@ -576,6 +583,7 @@ export function createChrome(host: HTMLElement): Chrome {
       depthControl(api, (FIRST.phone && narrowFrame()) || depthFolded ? "stepper" : undefined),
       sep(),
       label("Look"),
+      layoutControl(api),
       trayButton(api, "look", () => fillLook(api), [h("i", { class: "swatch", "aria-hidden": "true" }), colour ? `Colour: ${colour}` : "Colour"], {
         title: "What colour, height and base stand for, with the legend",
       }),
@@ -617,8 +625,8 @@ export function createChrome(host: HTMLElement): Chrome {
       trayButton(api, "help", renderHelp, ["?"], { title: "What the mouse and keys do (?)", "aria-label": "Controls", class: "ghost icon" }),
       // Only errors and warnings reach the bar; notes for the atlas's author are in Settings › This map (pick 19B).
       errors + warnings > 0 &&
-        trayButton(api, "problems", () => renderProblems(api.problems.filter((p) => p.severity !== "info")), [errors ? `${errors} error${errors === 1 ? "" : "s"}` : `${warnings} warning${warnings === 1 ? "" : "s"}`], {
-          title: "What the validator found that needs fixing",
+        trayButton(api, "problems", () => renderProblems(api.problems.filter((p) => p.severity !== "info")), [errors ? `Map file: ${errors} to fix` : `Map file: ${warnings} to check`], {
+          title: "For whoever made this map: where its file is wrong or no longer matches the code. The map can still be read.",
           class: `ghost badge${errors ? " bad" : ""}`,
         }),
     );
@@ -632,9 +640,14 @@ export function createChrome(host: HTMLElement): Chrome {
   // so Colour, Viewpoint or Stories could only be reached by scrolling it sideways. Now, while it is too wide,
   // the depth switch becomes − and +, then the group labels go, then the quietest buttons fold, the last
   // first, into a "More" tray at the end. Nothing is lost: every folded button is a row there.
+  /** Which layout draws the map: it changes the picture more than anything else here, so it says its name in the bar. */
+  function layoutControl(api: Api): HTMLElement | null {
+    if (strategies.entries().length < 2) return null;
+    return trayButton(api, "layout", () => fillLayouts(api, tray, closeTray), [`Layout: ${strategies.get(api.store.state.strategy)?.label ?? api.store.state.strategy}`], { title: "Which layout draws the map" });
+  }
   let depthFolded = false;
   let fitting = false;
-  const FOLD_ORDER = ["Timeline", "Map", "Matrix", "Outline", "Stories", "Show", "Viewpoint", "Colour"];
+  const FOLD_ORDER = ["Timeline", "Map", "Matrix", "Outline", "Stories", "Show", "Layout", "Viewpoint", "Colour"];
   function fitBar(api: Api): void {
     if (fitting || embedded) return;
     const over = () => bar.scrollWidth > bar.clientWidth + 1;
@@ -647,7 +660,8 @@ export function createChrome(host: HTMLElement): Chrome {
       } finally {
         fitting = false;
       }
-      return;
+      // Still too wide with the short depth switch: go on to the next step.
+      return fitBar(api);
     }
     for (const label of bar.querySelectorAll<HTMLElement>(":scope > .bar-group-label")) label.hidden = true;
     const buttons = [...bar.querySelectorAll<HTMLButtonElement>(":scope > button")];
@@ -772,9 +786,9 @@ export function createChrome(host: HTMLElement): Chrome {
     const frame = api.frame();
     clear(chips);
     // A small embed whose page tells the story may say the story's filter shortly, or not at all (EMBED.chip).
-    const storyOnly = /^story(\d+)>=1$/.exec(state.filter.trim());
+    const storyOnly = storyOf(state.filter);
     const small = embedded && narrowFrame();
-    const said = small && EMBED.chip === "short" && storyOnly ? `Story ${storyOnly[1]} only` : null;
+    const said = small && EMBED.chip === "short" && storyOnly ? `Story ${storyOnly} only` : null;
     const quietFilter = small && EMBED.chip === "off" && storyOnly && document.documentElement.classList.contains("stories-on-page");
     add(chips,
       state.filter && !quietFilter &&
@@ -782,7 +796,7 @@ export function createChrome(host: HTMLElement): Chrome {
           "span",
           // A story's own filter fades while the story plays on a page that tells it (ui/style.css).
           { class: storyOnly ? "chip surface in-force-chip is-story-only" : "chip surface in-force-chip" },
-          h("span", { class: "in-force-words", title: state.filter }, said ?? filterSentence(state.filter, (id) => api.world.entities.get(id)?.raw.name ?? id)),
+          h("span", { class: "in-force-words", title: storyOnly ? undefined : state.filter }, said ?? filterSentence(state.filter, (id) => api.world.entities.get(id)?.raw.name ?? id)),
           frame?.matched != null && !said && h("span", { class: "hint" }, ` · ${frame.matched.toLocaleString("en")}`),
           h("button", { class: "ghost small", title: "Clear the filter", "aria-label": "Clear the filter", onclick: () => api.store.set({ filter: "" }) }, "×"),
         ),
@@ -802,34 +816,13 @@ export function createChrome(host: HTMLElement): Chrome {
 
   // -- the Colour tray (the Show tray is in ui/show.ts) --------------------------------------------------
 
-  // Lenses (UI study round 13, pick 10D): one click colours the map by a question, the first facet the atlas has
-  // for it. The three lists fold under "Choose each channel"; the legend stays docked while a lens is on.
-  const LENSES: [string, string, string[]][] = [
-    ["Kind", "What each part is", ["kind"]],
-    ["Hotspots", "Where change piles up", ["hotspot", "churn", "fan_in"]],
-    ["Ownership", "Who looks after it", ["owner", "authors"]],
-    ["Age", "How long since it changed", ["age", "last_changed", "last_commit"]],
-    ["Live load", "Requests a minute, from live data", ["live_rate"]],
-    ["Health", "Errors and risks", ["live_errors", "risks", "findings"]],
-  ];
-
   let channelsOpen = false;
   let legendKeyOpen = false;
 
-  /** Each preset with the first of its facets the map has values for; one whose facets exist but are empty says so. */
-  function lensesOf(api: Api): { label: string; hint: string; facet: string; empty?: string }[] {
-    const names = new Set(facetNames(api.world));
-    return LENSES.flatMap(([label, hint, wants]) => {
-      const there = wants.filter((n) => names.has(n) && facet(api.world, n));
-      const name = there.find((n) => populated(api.world, n));
-      if (name) return [{ label, hint, facet: name }];
-      return there.length ? [{ label, hint, facet: there[0]!, empty: emptyLine(api.world, there[0]!) }] : [];
-    });
-  }
-
   function fillLook(api: Api): void {
     const { colorBy } = api.store.state;
-    const lenses = lensesOf(api);
+    const lenses = offeredPresets(api.world);
+    const note = lenses.find((l) => l.facet === colorBy)?.note;
     const picked = lenses.some((l) => l.facet === colorBy);
     const channels = h("details", { class: "channels" },
       h("summary", {}, "Choose each channel", h("span", { class: "hint" }, " · colour, height, base")),
@@ -849,19 +842,26 @@ export function createChrome(host: HTMLElement): Chrome {
         lenses.map((l) =>
           l.empty
             ? h("button", { class: "lens is-empty", "aria-disabled": "true", title: l.empty, onclick: () => api.notify(l.empty!) }, l.label)
-            : h("button", { class: "lens", "aria-pressed": String(colorBy === l.facet), title: l.hint, onclick: () => api.store.set({ colorBy: colorBy === l.facet ? "atlas" : l.facet }) }, l.label),
+            : h("button", { class: "lens", "aria-pressed": String(colorBy === l.facet), title: l.note ? `${l.hint}. ${l.note}` : l.hint, onclick: () => api.store.set({ colorBy: colorBy === l.facet ? "atlas" : l.facet }) }, l.label),
         ),
       ),
+      note && h("p", { class: "hint" }, note),
       channels,
       emptyLegend(api) ?? renderLegend(api, api.frame()?.encoding.legend ?? null) ?? h("p", { class: "hint" }, "Pick a colour to get a legend. Each of its entries is a filter."),
       api.frame() &&
         h(
           "details",
           { class: "shape-key" },
-          h("summary", {}, "Shape key · what the parts mean"),
-          renderShapeKey(shapeKeyEntries(api.frame()!, api.store.state.strategy, true, emphasisOf(api.world, api.store.state)?.named)),
+          h("summary", {}, "Shape key · what the parts and lines mean"),
+          shapeKey(api, api.frame()!),
         ),
     );
+  }
+
+  /** What the shapes, heights, greys and lines on screen mean. */
+  function shapeKey(api: Api, frame: Frame): HTMLElement {
+    const { world, store } = api;
+    return renderShapeKey(shapeKeyEntries(frame, store.state.strategy, true, emphasisOf(world, store.state)?.named), linkKeyEntries(frame, world.theme.dark), plainPartsNote(frame));
   }
 
   /** While a colour is on, its legend stays bottom left, clear of the bar: click an entry to keep only those. */
@@ -889,7 +889,7 @@ export function createChrome(host: HTMLElement): Chrome {
       ),
       legend,
       source && h("p", { class: "hint legend-source" }, source),
-      legendKeyOpen && api.frame() && h("div", { class: "legend-dock-key" }, renderShapeKey(shapeKeyEntries(api.frame()!, api.store.state.strategy, true, emphasisOf(api.world, api.store.state)?.named))),
+      legendKeyOpen && api.frame() && h("div", { class: "legend-dock-key" }, shapeKey(api, api.frame()!)),
     );
   }
 
@@ -923,6 +923,8 @@ export function createChrome(host: HTMLElement): Chrome {
     const { filter } = api.store.state;
     const toggle = (term: string) => api.store.set({ filter: filter === term ? "" : term, selection: null, trace: null });
     if (legend.kind === "category") {
+      // Team names keep their own spelling; kinds are words.
+      const says = (value: string) => (legend.facet === "kind" ? kindWords(value) : value);
       return h(
         "div",
         { class: "legend" },
@@ -931,9 +933,9 @@ export function createChrome(host: HTMLElement): Chrome {
           const other = entry.value === "other";
           return h(
             "button",
-            { class: "legend-entry", disabled: other, "aria-pressed": String(filter === term), title: other ? "Everything else" : `Show only ${entry.value}`, onclick: () => toggle(term) },
+            { class: "legend-entry", disabled: other, "aria-pressed": String(filter === term), title: other ? "Everything else" : `Show only ${says(entry.value)}`, onclick: () => toggle(term) },
             h("i", { style: `background:${entry.color}` }),
-            h("span", {}, entry.value),
+            h("span", {}, says(entry.value)),
             h("span", { class: "legend-count" }, String(entry.count)),
           );
         }),
@@ -958,7 +960,7 @@ export function createChrome(host: HTMLElement): Chrome {
 
   // Grouped (UI study round 13, pick 20B): Look, Speed, This map, then Move and anything a plugin adds.
   const SETTING_GROUPS: [string, string[]][] = [
-    ["Look", ["layout", "theme", "edges"]],
+    ["Look", ["theme", "edges"]],
     ["Speed", ["motion", "quality", "stats"]],
     ["Move", ["camera"]],
   ];
@@ -1023,7 +1025,7 @@ export function createChrome(host: HTMLElement): Chrome {
   const KEYS: [string, string][] = [
     ["Hover", "Outline what a click would act on and say what the click does. The pointer is a hand only where something new happens"],
     ["Click", "Select it and show a card: what it is and what its colour, height and base stand for. Click it again to put the card away; a click on bare map only puts things away"],
-    ["d", "Open or close the details of what is selected (or the Details tab on the right edge, or Details on the card)"],
+    ["Enter", "Open or close the details of what is selected (or the Details tab on the right edge, or Details on the card)"],
     ["Double-click", "Open what has a seam: a closed container opens and the camera flies in, a part comes apart with its lid off. A part with nothing inside says so on its card"],
     ["Right-click", "Trace, isolate, centre, copy a link, play a flow"],
     ["o, m, n", "Outline, matrix, overview map: on and off"],
@@ -1045,7 +1047,7 @@ export function createChrome(host: HTMLElement): Chrome {
   ];
   /** The keys grouped by task (pick 18B/C): what is near the pointer, reading, finding, moving. */
   const KEY_GROUPS: [string, string[]][] = [
-    ["Look", ["Hover", "Click", "Double-click", "Right-click", "Hold i", "x", "[ and ]"]],
+    ["Look", ["Hover", "Click", "Enter", "Double-click", "Right-click", "Hold i", "x", "[ and ]"]],
     ["Read", ["Stories", "o, m, n", ", and ."]],
     ["Find", ["/ or Ctrl K", "Esc", "Alt ← and →"]],
     ["Move", ["Drag", "Right-drag", "Scroll", "W A S D, Q E", "Home", "f", "Shift-drag"]],
@@ -1066,7 +1068,7 @@ export function createChrome(host: HTMLElement): Chrome {
 
   function renderProblems(problems: Problem[]): void {
     add(tray, 
-      h("h3", {}, "What the validator found"),
+      h("h3", {}, "What to check in the map file"),
       h(
         "ul",
         { class: "problems" },
@@ -1179,7 +1181,7 @@ export function createChrome(host: HTMLElement): Chrome {
             ? h("button", { class: "twist", "aria-label": open ? "Close" : "Open", onclick: () => void api.toggleOpen(id) }, open ? "▾" : "▸")
             : h("span", { class: "twist" }),
           h("button", { class: "outline-name", title: entity.raw.summary ?? undefined, onclick: () => api.reveal(id) }, entity.raw.name),
-          h("span", { class: "outline-kind" }, entity.raw.kind),
+          h("span", { class: "outline-kind" }, kindWords(entity.raw.kind)),
         ),
       );
     }
@@ -1237,7 +1239,7 @@ export function createChrome(host: HTMLElement): Chrome {
       // It stays at the panel's edge while the panel is out, so the same tab puts it away (pick 10B).
       detailsTab.hidden = !selection;
       detailsTab.textContent = open ? "Hide ›" : "‹ Details";
-      detailsTab.title = open ? "Hide the details (D)" : "Details (D)";
+      detailsTab.title = open ? `Hide the details (${DETAILS_KEY.label})` : `Details (${DETAILS_KEY.label})`;
       detailsTab.onclick = () => {
         api.store.set({ panel: !api.store.state.panel });
         panelFrom = null;
@@ -1266,14 +1268,14 @@ export function createChrome(host: HTMLElement): Chrome {
       // Details first along the foot, filled, every button with its key.
       const family = familyOf(ref, content);
       card.style.setProperty("--family", family.colour);
-      const keyChip = (k?: string) => (k ? h("kbd", { class: "card-key" }, k) : null);
+      const keyChip = (k?: string) => (k ? h("kbd", { class: "card-key" }, k === DETAILS_KEY.key ? DETAILS_KEY.cap : k) : null);
       const plain = (label: string) => label.replace(/\s*›$/, "");
       // Details: the card's own way in when it has one (a note opens at itself), else the panel for what is picked.
       const own = content.buttons?.find((b) => b.details);
       const details = own
-        ? { label: "Details", key: "D", hint: own.hint ?? "Details (D)", run: own.run }
+        ? { label: "Details", key: DETAILS_KEY.key, hint: own.hint ?? `Details (${DETAILS_KEY.label})`, run: own.run }
         : api.store.state.selection && !api.store.state.panel
-          ? { label: "Details", key: "D", hint: "Details (D)", run: () => api.store.set({ panel: true }) }
+          ? { label: "Details", key: DETAILS_KEY.key, hint: `Details (${DETAILS_KEY.label})`, run: () => api.store.set({ panel: true }) }
           : null;
       const buttons = [...(details ? [{ ...details, primary: true }] : []), ...(content.buttons ?? []).filter((b) => !b.details).map((b) => ({ ...b, label: plain(b.label), primary: false }))];
       for (const b of buttons) if (b.key) cardKeys.set(b.key.toUpperCase(), press(b.run));

@@ -89,7 +89,9 @@
 .role-short { grid-template-columns: repeat(2, minmax(180px, 1fr)); max-width: 440px; }
 .role-skip { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; max-width: 440px; }
 .role-skip .primary { background: var(--ui-accent); color: var(--ui-accent-ink); border: 0; border-radius: calc(6px * var(--ui-round)); padding: 7px 14px; font: inherit; font-weight: 600; cursor: pointer; }
-/* The first visit's offer to pick a role (lens.ts offerRoles): one line by the bar, after the reader's first move. */
+/* The first visit's offer to pick a role (lens.ts offerRoles): one line by the bar, after the reader's first move.
+   It gives way to whatever else opens in its corner (a tray, Details, the timeline, Stories, Live) and comes back after. */
+.chrome:has(> :is(.tray, .panel, .time-strip, .stories, .strip, .live-tray):not([hidden])) .role-offer { display: none; }
 .role-offer { position: absolute; right: 12px; bottom: calc(var(--bar-h) + 10px); display: inline-flex; align-items: center; gap: 2px; padding: 2px 4px 2px 6px; border-radius: calc(14px * var(--ui-round)); font-size: var(--ui-text-xs); max-width: calc(100% - 24px); }
 .role-offer .role-offer-pick { font-size: var(--ui-text-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .role-more { margin-top: 8px; border-top: 1px solid var(--ui-border); padding-top: 6px; }

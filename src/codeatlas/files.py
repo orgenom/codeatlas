@@ -16,7 +16,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from .paths import covers, glob_to_regex, normalise
+from .paths import first_match
 
 #: Never part of a source, with or without git. ``.codeatlas`` holds the map's own files (the
 #: team file, proposals, a work folder): facts about the code, not code to map.
@@ -46,6 +46,7 @@ STANDARD_IGNORE = [
     "**/*.ttf", "**/*.otf", "**/*.woff", "**/*.woff2", "**/*.eot",
     "**/.markdownlint*", "**/.yamllint*", "**/.yamlignore", "**/.licenserc*", "**/.editorconfig",
     "**/.prettierrc*", "**/.prettierignore", "**/.eslintignore", "**/robots.txt",
+    "**/node_modules/**", "**/bower_components/**",
 ]  # fmt: skip
 
 #: Files that declare a unit: what it is called, what it needs, how it builds. An ignore glob
@@ -104,18 +105,7 @@ def matching(patterns: Iterable[str], path: str) -> str | None:
 
     A glob with no ``/`` is a name, matched at any depth. A leading ``/`` pins it to the root.
     """
-    parts = path.split("/")
-    for raw in patterns:
-        pattern = normalise(raw)
-        if raw.startswith("/"):
-            if covers(pattern, path):
-                return raw
-        elif "/" not in pattern and not pattern.startswith("**"):
-            if any(glob_to_regex(pattern).fullmatch(part) for part in parts):
-                return raw
-        elif covers(pattern, path):
-            return raw
-    return None
+    return first_match(tuple(patterns), path)
 
 
 def _walk(root: Path, patterns: list[str], dropped: list[Dropped] | None = None) -> list[str]:
@@ -211,8 +201,13 @@ def _apply(
     """
     counts: dict[tuple[str, str], int] = {}
     kept: list[str] = []
+    first: dict[str, str] = {}
+    for name, glob in rules:
+        first.setdefault(glob, name)
+    globs = tuple(first)
     for path in files:
-        hit = next(((name, glob) for name, glob in rules if matching([glob], path)), None)
+        glob = first_match(globs, path)
+        hit = (first[glob], glob) if glob is not None else None
         if hit and spared is not None and is_manifest(path):
             spared.append(Dropped(path, hit[1], 1))
             kept.append(path)

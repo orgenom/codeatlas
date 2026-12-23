@@ -229,6 +229,26 @@ export function emptyLine(world: World, name: string): string {
   return f?.empty ?? `No ${(f?.label ?? name).toLowerCase()} recorded in this map.`;
 }
 
+/** From this share of the parts up, one value has the map to itself and colouring by it says nothing. */
+export const DOMINANT_SHARE = 0.9;
+
+/** The value nearly every part shares, where a category has one (one team looking after 88 of 89 parts), else null. */
+export function dominant(world: World, name: string): { value: string; count: number; total: number } | null {
+  const f = facet(world, name);
+  if (!f || f.kind !== "category") return null;
+  const counts = new Map<string, number>();
+  // A part with no value is drawn grey, which sets it apart from the rest as well as a second colour would.
+  const total = world.entities.size;
+  for (const e of world.entities.values()) {
+    const v = f.value(e, world);
+    if (v != null && v !== "") counts.set(String(v), (counts.get(String(v)) ?? 0) + 1);
+  }
+  // A handful of parts of one kind is a small map, not a lopsided one.
+  if (total < 10 || !counts.size) return null;
+  const [value, count] = [...counts].sort((a, b) => b[1] - a[1])[0]!;
+  return count / total >= DOMINANT_SHARE ? { value, count, total } : null;
+}
+
 // -- from a facet to a look -------------------------------------------------------------
 
 /** `empty`: nothing has a value (or every number is 0), so the colour says nothing and the legend says so. */
@@ -375,9 +395,9 @@ export function encode(world: World, choice: EncodingChoice): Encoding {
     for (const e of entities) {
       const params = { ...e.look.params };
       const c = colorOf(e);
-      // `lens` tells a part its colour is a lens's, so a dark moulded body shows more of it (circuit/kit.ts).
+      // `lens` tells a part its colour is a lens's, so a dark moulded body shows more of it (circuit/kit.ts); `sized` that its height is.
       if (c && "color" in params) (params.color = c), (params.lens = 1);
-      if (heightOf && typeof params.height === "number") params.height = heightOf(e);
+      if (heightOf && typeof params.height === "number") (params.height = heightOf(e)), (params.sized = 1);
       if (baseOf && typeof params.width === "number" && typeof params.depth === "number") {
         params.width = params.depth = baseOf(e);
       }

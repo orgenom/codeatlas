@@ -99,6 +99,8 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | `owner` | Team | category |  | The team that looks after most of it, from CODEOWNERS and the team file. A container no one is named for takes the team with the largest share of what is inside it. |
 | `stage` | Stage | category |  | Experimental, production or deprecated, as the team file or the code says. |
 | `sensitivity` | Sensitive data | category |  | The most sensitive data it or anything inside it handles: secrets, payments, personal data... |
+| `data_use` | Data use | category |  | Whether it is a store, or reads from or writes to one, itself or through anything inside it. |
+| `surface` | UI and assets | category |  | Where screens, asset sets and generated files live, itself or inside it. |
 
 ## Panel sections
 
@@ -134,7 +136,6 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 
 | Name | Label | View state | Default | Choices |
 |---|---|---|---|---|
-| `layout` | Layout | `strategy` | `circuit` | `factory`, `circuit` |
 | `camera` | Camera | `camera` | `map` | `map`, `free`, `orbit` |
 | `theme` | Theme | `theme` | `dark` | `dark`, `light` |
 | `labels` | Name pins | `labels` | `few` | `off`, `few`, `more` |

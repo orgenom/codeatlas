@@ -20,7 +20,9 @@ import { FIT_PICKED, FIT_TODAY } from "../scene/framing";
 import { PICKED as LOOK_PICKED, TODAY as LOOK_TODAY } from "../scene/look";
 import { PICKED as MOTION_PICKED, TODAY as MOTION_TODAY } from "../story/motion";
 import { PACE_PICKED } from "../story/pace";
+import { SCENES_PICKED } from "../story/scenes";
 import { PICKED as EMBED_PICKED, TODAY as EMBED_TODAY } from "../ui/embedLook";
+import { PICKED as BOARD_PICKED, TODAY as BOARD_TODAY } from "../view/board";
 import { DOORS } from "../view/doors";
 import { PICKED as FIRST_PICKED, TODAY as FIRST_TODAY } from "../view/firstView";
 import { LANDMARK } from "../view/landmarks";
@@ -146,6 +148,39 @@ const FAMILY_PART_ROWS: [string, string, string][] = [
 // -- the table ---------------------------------------------------------------------------------------------------
 
 export const KNOB_SETS: KnobSet[] = [
+  {
+    name: "board",
+    label: "The board: full and clear",
+    about: "Where parts stand, how big they are, which stand out, and what wires, closed parts and an opened part's card say.",
+    file: "viewer/src/view/board.ts",
+    constName: "PICKED",
+    layouts: ["circuit", "factory"],
+    apply: "build",
+    probe: "frame",
+    picked: copy(BOARD_PICKED),
+    today: copy(BOARD_TODAY),
+    rows: [
+      pick("place", "Where parts stand", "Columns pack areas and parts so they fill the board: ways in on the left, services in the middle, data and outside on the right. The production line keeps a wide empty channel between columns. The factory keeps its line.", "flow:Production line", "columns:Columns"),
+      amount("partGap", "Room between parts", "In columns: the space between two parts. Less makes parts larger on screen, more makes wires easier to follow.", 0.05, 0.8, 0.05),
+      amount("regionGap", "Room between areas", "In columns: the space between two areas, where most wires run.", 0.05, 1.2, 0.05),
+      amount("head", "Room for an area's name", "In columns: how deep the strip at an area's back edge is, where its name is printed.", 0.2, 0.8, 0.02),
+      amount("grow", "How big parts are", "Every part this many times its own size.", 0.7, 2, 0.1),
+      amount("special", "Special parts", "How much bigger again an agent, a model, a gateway, a queue, a plugin or sign-in is.", 1, 3, 0.1),
+      amount("important", "Stores and ways in", "How much bigger again a store, a way in or a guarded part is.", 1, 2.5, 0.05),
+      pick("plain", "Ordinary code", "In its own colour, or in grey so colour is left for the parts that matter.", "own:Own colour", "grey:Grey"),
+      flag("heightByLines", "Height is size", "Ordinary code stands as tall as it has lines of code, from a thin wafer up."),
+      pick("wires", "What wires say", "Plain copper, or what each link does by its colour and line pattern: calls, reads, writes, sends out, checks, is built on.", "copper:Copper", "kinds:Colour and pattern"),
+      amount("arrow", "Arrowheads", "How big the arrowhead at the end of a circuit's wire is.", 0.5, 4, 0.1),
+      pick("lid", "Closed areas on the circuit", "What shows under the glass lid: grey blocks, or a small model in the shape of each thing inside.", "blocks:Blocks", "models:Small models"),
+      pick("first", "The first level", "What a closed board shows, on a map of one repository: blocks, or each area in its colour with its name and how much it holds.", "blocks:Blocks", "areas:Coloured areas"),
+      pick("roof", "Closed halls in the factory", "A saw-tooth roof over the hall's model, or flat glass to see it through.", "shed:Saw-tooth roof", "glass:Glass roof"),
+      pick("card", "An opened part's files", "A chip for each file as big as its lines, or a list with the longest first and generated files folded into one line.", "chips:A chip each", "list:A list"),
+      amount("cardPrint", "Print on an opened part", "How much larger the words on an opened part's card are.", 0.8, 2, 0.05),
+      flag("cardFacing", "Camera faces the card", "Opening a part up brings the camera close to its card and square to it, so its print can be read."),
+      pick("dim", "Selecting a part", "What darkens when a part is selected: the parts it has nothing to do with, or the board under them too.", "parts:Other parts", "board:The board too"),
+      pick("ground", "The board's colour", "Each repository's own colour, or one dark graphite so areas and parts are the colour on the screen.", "mask:By repository", "graphite:Graphite"),
+    ],
+  },
   {
     name: "circuit-variety",
     label: "Circuit: variety",
@@ -499,6 +534,7 @@ export const KNOB_SETS: KnobSet[] = [
     picked: copy(MOTION_PICKED),
     today: copy(MOTION_TODAY),
     rows: [
+      pick("play", "How a story is told", "Chapter by chapter, landing on each stop; or as a handful of animated scenes, one per beat of the story.", "stops:Stop by stop", "scenes:Scenes"),
       pick("camera", "Camera between stops", "Pull out and ride in at every hop; one wide shot then glide along; hold one shot; or follow the marker.", "today:Pull out each hop", "glide:Glide", "still:Hold still", "follow:Follow"),
       pick("mover", "What travels", "A white ball and a comet, the comet alone, or the ball alone.", "today:Ball and comet", "comet:Comet", "ball:Ball"),
       pick("route", "The route", "Each hop draws in on its own; the chapter's route only; or the whole route ahead, dashed where it is going.", "today:Each hop", "one:Chapter only", "ahead:Route ahead"),
@@ -535,6 +571,32 @@ export const KNOB_SETS: KnobSet[] = [
       amount("ask", "Countdown", "Seconds before a step that does not always happen goes on by itself.", 1, 15, 0.5),
       amount("overview", "Overview", "Seconds each chapter's route takes to draw in on the overview, before Start.", 0, 2, 0.05),
       amount("uncover", "Uncover", "Seconds the map takes, on Play from the overview, to open from its repositories to the deepest level while the camera flies in to the first chapter. 0 goes straight to the first chapter.", 0, 8, 0.1),
+    ],
+  },
+  {
+    name: "story-scenes",
+    label: "Story scenes",
+    about: "How a story told as scenes is timed, in seconds at speed 1, and what happens when a scene ends.",
+    file: "viewer/src/story/scenes.ts",
+    constName: "SCENES_PICKED",
+    layouts: null,
+    apply: "none",
+    probe: "never",
+    shows: "while a story plays as scenes",
+    picked: copy(SCENES_PICKED),
+    today: copy(SCENES_PICKED),
+    rows: [
+      amount("hop", "A hop", "Seconds a request takes from one part of the code to another.", 0.2, 2, 0.05),
+      amount("quick", "Quick hops", "How much quicker a hop inside one part, or through a step that only passes work along, is: a share of a hop.", 0.1, 1, 0.01),
+      amount("back", "Coming back", "How long a call takes to come back, as a share of the hop out.", 0.1, 1, 0.05),
+      amount("ask", "Question held", "Seconds a question waits at its part before the part answers.", 0, 3, 0.1),
+      amount("hold", "Answer held", "Seconds an answer is held before the story moves on.", 0.2, 4, 0.1),
+      amount("moment", "A moment", "Seconds for something the person says or does.", 0.5, 5, 0.1),
+      amount("echo", "Loop echoes", "How fast a loop's later passes play, as a share of the first pass's time.", 0.05, 1, 0.05),
+      amount("stagger", "Side by side", "Seconds after the track before it that a side-by-side track starts.", 0, 3, 0.1),
+      amount("lead", "Before", "Seconds before a scene's first movement.", 0, 2, 0.05),
+      amount("tail", "After", "Seconds after a scene's last movement.", 0, 2, 0.05),
+      pick("advance", "When a scene ends", "Wait for Next, or go on to the next scene by itself.", "wait:Wait for Next", "auto:Go on"),
     ],
   },
   {

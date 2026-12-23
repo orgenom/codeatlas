@@ -244,7 +244,7 @@ export function factoryDress(x: XCard): Dress {
       const details: DataRef = { type: "entity", id, part: "details" };
       const detailsAt: Vec3 = [tabAt[0] - tab / 2 - SIZES.tabGap - SIZES.details / 2, tabAt[1], tabAt[2]];
       push({ kind: "box", key: key("details"), ref: details, center: detailsAt, size: [SIZES.details, 0.06, 0.42], color: mixHex(token("accent-1"), STEEL_DARK, 0.5), opacity: 1 });
-      push({ kind: "print", key: key("details:name"), ref: details, at: [detailsAt[0], detailsAt[1] + 0.033, detailsAt[2]], text: "DETAILS · D", height: 0.15, width: SIZES.details - 0.1, color: ink, opacity: 0.97, align: "center", mono: true, bold: true });
+      push({ kind: "print", key: key("details:name"), ref: details, at: [detailsAt[0], detailsAt[1] + 0.033, detailsAt[2]], text: "DETAILS · ENTER", height: 0.15, width: SIZES.details - 0.1, color: ink, opacity: 0.97, align: "center", mono: true, bold: true });
     },
 
     file(card, floor, i, r) {

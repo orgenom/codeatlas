@@ -48,6 +48,8 @@ def text_budgets(ctx: Context) -> Iterator[Diagnostic]:
                 step.caption, opts.caption_budget, f"/flows/{i}/steps/{j}/caption", "Caption"
             )
             yield from _over(step.why, opts.caption_budget, f"/flows/{i}/steps/{j}/why", "Why")
+            yield from _over(step.asks, opts.name_budget, f"/flows/{i}/steps/{j}/asks", "Asks")
+            yield from _over(step.gives, opts.name_budget, f"/flows/{i}/steps/{j}/gives", "Gives")
     for i, story in enumerate(ctx.atlas.stories):
         yield from _over(story.name, opts.name_budget * 2, f"/stories/{i}/name", "Story name")
         yield from _over(story.summary, opts.summary_budget, f"/stories/{i}/summary", "Summary")
@@ -94,6 +96,14 @@ def thin_stories(ctx: Context) -> Iterator[Diagnostic]:
 
 @check("lint")
 def thin_entities(ctx: Context) -> Iterator[Diagnostic]:
+    silent = len(ctx.atlas.entities) > 1 and not any(e.notes for e in ctx.atlas.entities)
+    if silent:  # one fact about the atlas, not one per entity
+        yield warning(
+            "W403",
+            "/entities",
+            f"None of the {len(ctx.atlas.entities)} entities has notes.",
+            "Add at least a `why` note to each. The atlas should explain, not only list.",
+        )
     for i, entity in enumerate(ctx.atlas.entities):
         pointer = f"/entities/{i}"
         if not entity.summary:
@@ -103,7 +113,7 @@ def thin_entities(ctx: Context) -> Iterator[Diagnostic]:
                 f"Entity '{entity.id}' has no summary.",
                 "Say what it is in one sentence.",
             )
-        if not entity.notes:
+        if not entity.notes and not silent:
             yield warning(
                 "W403",
                 pointer,
@@ -181,9 +191,21 @@ def readability(ctx: Context) -> Iterator[Diagnostic]:
 @check("lint")
 def entry_points_have_flows(ctx: Context) -> Iterator[Diagnostic]:
     in_flow = {step.at for flow in ctx.atlas.flows for step in flow.steps}
-    for i, entity in enumerate(ctx.atlas.entities):
-        is_entry = entity.kind == "interface" or "entry-point" in entity.tags
-        if is_entry and entity.id not in in_flow:
+    entries = [
+        (i, entity)
+        for i, entity in enumerate(ctx.atlas.entities)
+        if entity.kind == "interface" or "entry-point" in entity.tags
+    ]
+    if len(entries) > 1 and not ctx.atlas.flows:
+        yield warning(
+            "W409",
+            "/flows",
+            f"The atlas has {len(entries)} entry points and no flows.",
+            "Write a flow from each, so the behaviour can be stepped through.",
+        )
+        return
+    for i, entity in entries:
+        if entity.id not in in_flow:
             yield warning(
                 "W409",
                 f"/entities/{i}",

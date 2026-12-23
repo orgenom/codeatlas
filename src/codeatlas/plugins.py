@@ -19,6 +19,7 @@ MODULES = (
     "codeatlas.validate.registry",
     "codeatlas.explore.gates",
     "codeatlas.explore.propose.rules",
+    "codeatlas.explore.propose.words",
     "codeatlas.explore.ecosystems",
     "codeatlas.explore.surveytext",
     "codeatlas.explore.lazy.interface",

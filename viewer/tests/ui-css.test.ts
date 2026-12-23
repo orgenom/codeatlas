@@ -38,3 +38,22 @@ describe("app chrome CSS after minifying", () => {
     expect(raw.filter((n) => n < 12)).toEqual([]);
   });
 });
+
+describe("app chrome CSS as written", () => {
+  const read = (file: string) => readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8");
+
+  it("dresses every text box, so none shows the browser's own", () => {
+    expect(read("ui/style.css")).toMatch(/:where\([^{]*input[^{]*\)\s*\{[^}]*border:[^}]*\}/);
+  });
+
+  it("puts the viewpoint hint away while a tray, a panel or a strip is open", () => {
+    const rule = /([^{}]*)\{\s*display:\s*none;?\s*\}/g;
+    const hides = [...read("team/team.css").matchAll(rule)].map((m) => m[1]!).find((s) => s.includes(".role-offer") && s.includes(":has("));
+    for (const over of [".tray", ".panel", ".time-strip", ".stories"]) expect(hides).toContain(over);
+  });
+
+  it("keeps a matrix name on one line", () => {
+    const css = read("structures/structures.css");
+    for (const name of ["matrix-row", "matrix-col"]) expect(css).toMatch(new RegExp(`\\.${name}[^{}]*\\{[^}]*white-space:\\s*nowrap`));
+  });
+});

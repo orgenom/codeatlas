@@ -29,7 +29,7 @@ function sourceFiles(dir: string): string[] {
 
 /** Registries a plugin is not meant to reach, and why. Everything else must be on the API. */
 const NOT_FOR_PLUGINS: Record<string, string> = {
-  "proposals/registry.ts:proposals": "Candidate core shapes for the gallery's proposals view only, kept out of the runtime on purpose (docs/STEP4-SPIKE.md).",
+  "proposals/registry.ts:proposals": "Candidate core shapes for the gallery's proposals view only, kept out of the runtime on purpose (docs/notes/shape-generation.md).",
 };
 
 describe("the plugin API", () => {

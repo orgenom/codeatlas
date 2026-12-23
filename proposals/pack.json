@@ -1,5 +1,5 @@
 {
   "name": "proposals",
   "version": "0.1",
-  "description": "Staging area for candidate replacements of core shapes. Never loaded by default: judge candidates in gallery.html?proposals, then promote. See docs/STEP4-SPIKE.md."
+  "description": "Staging area for candidate replacements of core shapes. Never loaded by default: judge candidates in gallery.html?proposals, then promote. See docs/notes/shape-generation.md."
 }

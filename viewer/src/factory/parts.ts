@@ -124,7 +124,8 @@ export const shed: NodeShape = {
     const floor = -h / 2;
     const color = str(p, "color", "#888888");
     const opacity = num(p, "opacity", 1);
-    const flat = str(p, "roof", "shed") === "roof";
+    const glazed = str(p, "says", "") === "glass"; // A flat glass roof, so what is inside shows in its own colours.
+    const flat = glazed || str(p, "roof", "shed") === "roof";
     const out = group(glowOf(p));
     const slab = 0.04;
     const wall = mixHex("#c9ced6", color, 0.3);
@@ -162,6 +163,10 @@ export const shed: NodeShape = {
       // A flat roof the eye can see through, a parapet, and one rooftop unit per child, as big as its share.
       const roof: Box[] = [...ring(w, d, 0.05, h - eave, floor + eave + (h - eave) / 2), [w, 0.02, fascia, 0, h / 2 - 0.01, d / 2 - fascia / 2]];
       out.add(mesh(boxes(roof), plain(p, ctx, mixHex(wall, "#1a1e24", 0.1))));
+      if (glazed) {
+        out.add(at(mesh(new THREE.BoxGeometry(w - 0.06, 0.03, d - 0.06), ctx.finish("solid", mixHex(color, "#ffffff", 0.5), opacity * 0.12)), 0, h / 2 - 0.02, 0));
+        return out;
+      }
       const units = items.filter((i) => i.h > 0).slice(0, 24);
       const rooftop: Box[] = units.map((i) => {
         const s = Math.max(0.06, Math.min(0.4, Math.sqrt(i.w * i.d) * 0.3));

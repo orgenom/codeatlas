@@ -5,7 +5,7 @@
 //
 // Keys in `state.hide`, each one kind of drawn thing:
 //   edge:<kind>     links of one relationship kind (calls, imports, ...)
-//   edge:inferred   links nothing in the evidence backs (drawn dashed)
+//   edge:inferred   links nothing in the evidence backs (drawn faint, or dashed)
 //   mark:<kind>     small marks of one kind (pip, crate, gate, port, ...)
 //   layer:<name>    an always-on layer ("+story-figures", "+xray", ...)
 //   starts          the green start markers

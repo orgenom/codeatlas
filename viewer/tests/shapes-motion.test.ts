@@ -75,11 +75,11 @@ describe("semantic concepts resolver (Phase F)", () => {
   });
 
   it("maps relationship kinds and dominant bundle kinds cleanly", () => {
-    expect(linkTreatment("reads")).toEqual({ accent: "#38bdf8" });
-    expect(linkTreatment("writes")).toEqual({ accent: "#f59e0b" });
-    expect(linkTreatment("notifies")).toEqual({ accent: "#a78bfa", dashed: true, tote: true });
-    expect(linkTreatment("verifies")).toEqual({ accent: "#4fd18b", dashed: true });
-    expect(linkTreatment("generates")).toEqual({ accent: "#e3b341", dashed: true });
+    expect(linkTreatment("reads")).toEqual({ accent: "#3fd0ff" });
+    expect(linkTreatment("writes")).toEqual({ accent: "#ff5d8f" });
+    expect(linkTreatment("notifies")).toEqual({ accent: "#b58cff", dashed: true, tote: true });
+    expect(linkTreatment("verifies")).toEqual({ accent: "#54d98c", dashed: true });
+    expect(linkTreatment("generates")).toEqual({ accent: "#54d98c", dashed: true });
     expect(dominantRelKind([])).toBeUndefined();
     expect(
       dominantRelKind([

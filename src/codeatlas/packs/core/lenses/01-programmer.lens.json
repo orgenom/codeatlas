@@ -3,6 +3,7 @@
   "name": "Build",
   "summary": "Where does code go, and what depends on it? For programmers, contributors and leads.",
   "labels": "code",
+  "colour": "fan_in",
   "show": [
     "homes"
   ],

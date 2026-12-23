@@ -18,9 +18,10 @@ import { dropped, overlayName, type AtlasFile, type Host, type OverlayFile } fro
 import "./xray";
 import { applyLens, lensesOf, mountTeam } from "./team";
 import "./layout/strategies";
-import { clearPins, emptySidecar, LAYOUTS_VERSION, pinCount, pinsFor, readSidecar, savedLayout, setPin, type Sidecar } from "./layout/sidecar";
+import { clearPins, emptySidecar, pinCount, pinsFor, readSidecar, savedLayout, setPin, viewToSave, isLink, type Sidecar } from "./layout/sidecar";
 import { getChosenAspect, strategies } from "./layout/types";
 import { SMALL } from "./circuit/small";
+import { BOARD } from "./view/board";
 import { cameras } from "./scene/cameras";
 import { isPhone } from "./scene/graphics";
 import { SceneView, type Pick as Ref } from "./scene/SceneView";
@@ -55,6 +56,7 @@ import { isEmbedded } from "./ui/embed";
 import { depthBudget, FIRST, openingLayout } from "./view/firstView";
 import { lookByHand, useLayoutLook } from "./scene/look";
 import { later, notLater } from "./ui/later";
+import { isDetailsKey } from "./keys";
 import { DEFAULT_FIT } from "./scene/framing";
 import { frameSignature } from "./view/signature";
 
@@ -185,6 +187,11 @@ export class App {
     // An embed opens in circuit unless its address or a saved pick names a layout (view/firstView.ts).
     const opening = openingLayout({ atlas: atlas.layout?.strategy, saved: savedLayout(this.sidecar.view), asked: new URLSearchParams(location.search).get("layout"), embedded: isEmbedded(), has: (name) => strategies.has(name) });
     if (opening) preferences.strategy = opening;
+    // What the address asks for holds for this visit; it is not the reader's choice, so it is never saved as one.
+    this.lent.clear();
+    const address = new URLSearchParams(location.search);
+    if (opening && opening === address.get("layout")) this.lent.add("strategy");
+    this.linked = isLink(location.search, location.hash);
     if (typeof saved.theme === "string" && themes.has(saved.theme)) preferences.theme = saved.theme;
     if (saved.labels === "off" || saved.labels === "few" || saved.labels === "more") preferences.labels = saved.labels;
     if (saved.edges === "all" || saved.edges === "focus") preferences.edges = saved.edges;
@@ -199,9 +206,13 @@ export class App {
     if (Array.isArray(hide)) preferences.hide = new Set(hide.filter((k): k is string => typeof k === "string"));
     if (typeof saved.stats === "boolean") preferences.stats = saved.stats;
     // `?stats=1`: the frame rate readout from the start, for checking a phone that has no developer tools at hand.
-    if (new URLSearchParams(location.search).get("stats") === "1") preferences.stats = true;
+    if (address.get("stats") === "1") {
+      preferences.stats = true;
+      this.lent.add("stats");
+    }
 
     const state = initialState(preferences);
+    this.keptView = JSON.stringify(this.viewNow(state));
     loading.tone(themes.getOr(state.theme, "dark").dark !== false);
     const count = (n: number, one: string) => `${n.toLocaleString("en")} ${one}${n === 1 ? "" : "s"}`;
     const size = `${count(atlas.entities.length, "part")}, ${count(atlas.relationships?.length ?? 0, "link")}`;
@@ -502,8 +513,10 @@ export class App {
     if (world.docs[0]?.atlas.layout?.aspect != null || this.files.length !== 1) return;
     const aspect = getChosenAspect(world);
     if (aspect == null || aspect === SMALL.aspect || aspect === this.sidecar.aspect) return;
+    // Opening a link writes nothing: the shape is worked out again from the atlas the next time it is opened plainly.
+    if (this.linked) return;
     this.sidecar.aspect = aspect;
-    this.saveSidecar();
+    this.writeSidecar();
   }
 
   /** Hand the scene a frame at once: what every press does. */
@@ -576,9 +589,13 @@ export class App {
         const hi = [0, 1, 2].map((i) => Math.max(...parts.map((p) => p.center[i]! + p.size[i]! / 2)));
         // Something flat (a die on its tray) needs less room around it than a stack of floors.
         const flat = hi[1]! - lo[1]! < 0.4 * Math.max(hi[0]! - lo[0]!, hi[2]! - lo[2]!);
-        scene.frameBox([0, 1, 2].map((i) => (lo[i]! + hi[i]!) / 2) as [number, number, number], [0, 1, 2].map((i) => hi[i]! - lo[i]!) as [number, number, number], flat ? 1.15 : 1.6);
+        const [middle, size] = [[0, 1, 2].map((i) => (lo[i]! + hi[i]!) / 2), [0, 1, 2].map((i) => hi[i]! - lo[i]!)] as [[number, number, number], [number, number, number]];
+        if (BOARD.cardFacing && flat) scene.frameFacing(middle, size);
+        else scene.frameBox(middle, size, flat ? 1.15 : 1.6);
       }
     }
+    // A part put back gives back the view it was opened from, unless something else is taking the camera somewhere.
+    if (changed?.has("xray") && !state.xray && !(["strategy", "isolate", "trace", "flow", "open"] as const).some((k) => changed.has(k))) scene.turnBack();
     if (changed?.has("flow") && state.flow && this.frame) {
       // Follow the flow: frame the step and where it came from, or the whole route on the trigger.
       const marker = this.frame.marker;
@@ -590,7 +607,8 @@ export class App {
     if (has("playing", "flow")) this.schedulePlay();
     if (changed) {
       history.replaceState(null, "", `#${encodeView(state, { open: this.initialOpen })}`);
-      if (PREFERENCES.some((k) => changed.has(k)) || changed.has("hide")) this.saveSidecar();
+      for (const k of PREFERENCES) if (changed.has(k)) this.lent.delete(k);
+      if (PREFERENCES.some((k) => changed.has(k)) || changed.has("hide")) if (JSON.stringify(this.viewNow(state)) !== this.keptView) this.saveSidecar();
     }
   }
 
@@ -609,11 +627,28 @@ export class App {
 
   /** Set by a tuner page (`debug().holdSaves()`): what it tries on the frame is never written beside the atlas. */
   private savesHeld = false;
+  /** View settings the address set for this visit, until the reader changes them by hand (layout/sidecar.ts `viewToSave`). */
+  private readonly lent = new Set<string>();
+  /** The page was opened from a link with a layout or a place of its own (layout/sidecar.ts `isLink`). */
+  private linked = false;
 
+  /** The settings as last saved, or as the map opened: a redraw that changed none of them has nothing to keep. */
+  private keptView = "";
+
+  /** Keep what the reader changed: their settings, with the positions they dragged. */
   private saveSidecar(): void {
     if (this.savesHeld) return;
-    const state = this.store!.state;
-    this.sidecar.view = { ...Object.fromEntries(PREFERENCES.map((k) => [k, state[k]])), hide: [...state.hide], cameras: CAMERAS_VERSION, layouts: LAYOUTS_VERSION };
+    this.sidecar.view = this.viewNow(this.store!.state);
+    this.keptView = JSON.stringify(this.sidecar.view);
+    this.writeSidecar();
+  }
+
+  private viewNow(state: ViewState): Record<string, unknown> {
+    return { ...viewToSave(PREFERENCES, state, this.lent, this.sidecar.view), hide: [...state.hide], cameras: CAMERAS_VERSION };
+  }
+
+  private writeSidecar(): void {
+    if (this.savesHeld) return;
     window.clearTimeout(this.saveTimer);
     this.saveTimer = window.setTimeout(() => {
       this.host.saveSidecar(this.files[0]!, this.sidecar).catch((error) => this.chrome.toast(String(error)));
@@ -899,13 +934,14 @@ export class App {
         const cap = store.state.tierCap;
         store.set({ open, ...(cap != null && tier > cap ? { tierCap: null } : {}) });
       },
-      explodeTo: (level) => {
+      explodeTo: (level, options) => {
         const open = openToLevel(world, level);
         // A selection that is now inside a closed container moves out to that container.
         const selection = store.state.selection;
         const closed = selection?.type === "entity" ? world.ancestors(selection.id).reverse().find((a) => !open.has(a)) : undefined;
         store.set({ open, tierCap: null, ...(closed ? { selection: { type: "entity", id: closed } } : {}) });
         store.flush();
+        if (options?.still) return;
         // In a story the camera stays on the story: the dock frames where it is again, at the new level, rather
         // than pulling back over the whole map in the middle of it.
         const dock = storyDock();
@@ -1104,8 +1140,8 @@ export class App {
         // X-ray the selected station, or put the X-rayed one back.
         const id = state.xray ?? (state.selection?.type === "entity" ? state.selection.id : null);
         if (id) api.xray(state.xray ? null : id);
-      } else if (event.key === "d" && !event.repeat && state.selection) {
-        // D opens and closes the details of what is picked, the way the tab on the right edge does.
+      } else if (isDetailsKey(event) && state.selection) {
+        // Opens and closes the details of what is picked, the way the tab on the right edge does.
         store.set({ panel: !state.panel });
       } else if (event.key === "Escape") {
         // One layer per press (pick 9B). Menus, cards, trays and docks (Stories, details, outline, matrix,

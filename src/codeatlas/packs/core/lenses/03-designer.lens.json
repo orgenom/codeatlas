@@ -3,6 +3,7 @@
   "name": "Design",
   "summary": "Where do screens and assets live, and where do new ones go? For designers and artists.",
   "labels": "plain",
+  "colour": "surface",
   "show": [
     "homes"
   ],

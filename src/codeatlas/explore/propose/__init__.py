@@ -11,6 +11,7 @@ Zero-LLM heuristics inspect surveys, fragments, and source files to:
 from __future__ import annotations
 
 from . import builtin as builtin  # noqa: F401 -- registers built-in proposers
+from . import words as words  # noqa: F401 -- registers `names` and `words`
 from .builtin import propose_workspace
 from .enrich import enrich_atlas
 from .rules import (
