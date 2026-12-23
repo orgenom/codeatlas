@@ -79,10 +79,12 @@ export interface Api {
   storyRoutes?(routes: StoryRoute[]): void;
   /** Tell the scene about the story stop shown next: a new chapter and its places, or hold the camera still (story/motion.ts). */
   cueStory?(cue: StoryCue | null): void;
-  /** Frame these things to fill the part of the view nothing covers. */
-  frameFill?(ids: string[]): void;
+  /** Frame these things to fill the part of the view nothing covers. `steepest` lets the camera look down up to that many degrees when it fills more. */
+  frameFill?(ids: string[], steepest?: number): void;
   /** Where the flow marker is on screen, while it is shown. */
   markerScreen?(): { x: number; y: number } | null;
+  /** The link drawn between two drawn things, as points in page pixels from `a` to `b`. Null when none is drawn. */
+  linkOnScreen?(a: string, b: string): { x: number; y: number }[] | null;
   /** Where a drawn thing is on screen, in page pixels: the middle of its top and about how wide it looks. */
   screenOf?(id: string): { x: number; y: number; r: number } | null;
 }

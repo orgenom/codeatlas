@@ -190,7 +190,7 @@ A story is told as a handful of **scenes**: one per top-level beat of the story 
 |---|---|
 | A white card at a part, then it flips to green | What the part is asked for ("frontend asks: the product list?") and what it gives back ("product-catalog answers: ✓ every product"): a step's `asks` and `gives`. The question shows from the moment the request sets off. |
 | A green chip left on a part | What it gave, kept there once its card has gone, so a finished scene reads as a still picture. |
-| A bright dot along a thick line | The request, going from one part of the code to another. A dot coming back along a thin line is a call returning. |
+| A bright dot along a thick line | The request, going from one part of the code to another along the wire the map draws between them (a shallow curve where it draws none). A dot coming back along a thin line is a call returning. |
 | A thin, fast line | A step that neither asks nor gives: it only passes the work along. |
 | A quick ring in place | Hops between places inside one part of the code. |
 | A ring closing over a part, a dashed ring opening from one | A write landing in a store, and a read. A dashed line is a hand-off through a queue. |
@@ -199,11 +199,11 @@ A story is told as a handful of **scenes**: one per top-level beat of the story 
 | A dashed red road with a chip ("if the card is declined") | The branch not taken. Click the chip, or the branch in the dock, to play the scene that way. |
 | A light card with the person's words | A moment: what the person says or does. |
 
-The camera takes one still shot of everywhere the scene goes and does not move again. The dock shows the scene's one sentence, the parts it passes through by name (each lights as the story reaches it), a bar with one filling segment per scene, and **All N steps**, which opens the full list and pauses. When a scene ends it waits: **Next scene** (Right) plays the next, Left plays this one again or the one before, Space pauses. The first Start opens the map to its deepest level, where the story's places are.
+The camera takes one still shot of everywhere the scene goes and does not move again; it looks down more steeply than Fit where that fills more of the space above the dock. Cards and chips stand clear of each other and of the map's name pins, with a line back to their part when they have to stand away from it. The dock shows the scene's one sentence, the parts it passes through by name (each lights as the story reaches it), a bar with one filling segment per scene, and **All N steps**, which opens the full list and pauses. When a scene ends it waits: **Next scene** (Right) plays the next, Left plays this one again or the one before, Space pauses. The first Start opens the map to its deepest level, where the story's places are.
 
 **Step through** in the dock's title row walks the same story stop by stop instead, as described below, and **Scenes** there comes back; the choice is remembered. Guides are always walked stop by stop, and so is a flow started from the map, the bar or a link, since that is at a step that can be shared.
 
-Scenes are cut and timed by pure functions in `viewer/src/story/scenes.ts` (`cutScenes`, `compileScene`: a timeline of legs, marks and needs) and drawn by `viewer/src/story/stage.ts`. Two registries there take additions from a pack or a plugin: `MOVES` (how a relationship kind moves: `call`, `read`, `write`, `queue` or `go`) and `BEATS` (how a kind of beat is laid on the timeline). The timing is the `story-scenes` knobs (`SCENES`: a hop, the question and answer holds, how fast a loop echoes, how far apart side-by-side tracks start, and whether a scene waits for Next), and `MOTION.play` (`scenes` or `stops`) is the default way to tell a story.
+Scenes are cut and timed by pure functions in `viewer/src/story/scenes.ts` (`cutScenes`, `compileScene`: a timeline of legs, marks and needs) and drawn by `viewer/src/story/stage.ts`, with the words placed by `viewer/src/story/labels.ts`. Two registries there take additions from a pack or a plugin: `MOVES` (how a relationship kind moves: `call`, `read`, `write`, `queue` or `go`) and `BEATS` (how a kind of beat is laid on the timeline). The timing is the `story-scenes` knobs (`SCENES`: a hop, the question and answer holds, how fast a loop echoes, how far apart side-by-side tracks start, how steeply the shot may look down, and whether a scene waits for Next), and `MOTION.play` (`scenes` or `stops`) is the default way to tell a story.
 
 ### Step through
 
