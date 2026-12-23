@@ -31,6 +31,7 @@
     "kind:interface"
   ],
   "questions": [
+    "What breaks if \u2026 goes down?",
     "Who owns \u2026?",
     "How do I run it?",
     "What uses \u2026?"

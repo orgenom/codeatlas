@@ -352,7 +352,10 @@ def score(home: dict[str, Any], asked: str) -> float:
         have = {_stem(w) for w in words_of(phrase)}
         if not have:
             continue
-        hit = len(want & have) / len(want)
+        both = len(want & have)
+        # How much of the question fits, and a little for how much of the phrase it takes up:
+        # "service" is not quite "list of the telemetry one service emits".
+        hit = both / len(want) * (0.5 + 0.5 * both / len(have))
         if phrase.lower().strip() == asked.lower().strip():
             hit = 1.5
         best = max(best, hit * (1.0 if i == 0 else 0.9))

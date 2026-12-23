@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from itertools import combinations
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from .model import Atlas, MetricDef
 from .model.overlay import OVERLAY_VERSION, Coupling, EntityFacts, FactDef, Overlay, Timeline
@@ -439,3 +439,50 @@ def overlay_path(atlas_file: Path) -> Path:
     name = atlas_file.name
     stem = name[: -len(".atlas.json")] if name.endswith(".atlas.json") else atlas_file.stem
     return atlas_file.with_name(f"{stem}.overlay.json")
+
+
+def in_git(root: Path) -> bool:
+    """True when ``root`` is inside a git work tree that git can read."""
+    try:
+        done = subprocess.run(  # noqa: S603 - fixed program and arguments
+            ["git", "-C", str(root), "rev-parse", "--is-inside-work-tree"],  # noqa: S607
+            capture_output=True, text=True, check=False,
+        )  # fmt: skip
+    except OSError:
+        return False
+    return done.returncode == 0 and done.stdout.strip() == "true"
+
+
+def write_history(
+    atlas: Atlas,
+    atlas_file: Path,
+    roots: dict[str, Path],
+    *,
+    commits: int = 2000,
+    out: str | Path | None = None,
+    **options: Any,
+) -> tuple[Path, Overlay] | None:
+    """Read the git history of every root and write the overlay beside the atlas.
+
+    None, and nothing written, when no root is in a git repository. ``options`` go to
+    :func:`build_overlay`.
+    """
+    from .measure import metrics_path
+
+    logs = {source: read_log(root, commits) for source, root in roots.items() if in_git(root)}
+    if not logs:
+        return None
+    # Today's line counts let the timeline work sizes out backwards.
+    # A metrics overlay beside the atlas is fresher than the atlas.
+    loc: dict[str, float] = {}
+    measured = metrics_path(atlas_file)
+    if measured.is_file():
+        data = json.loads(measured.read_text(encoding="utf-8"))
+        for eid, entry in (data.get("entities") or {}).items():
+            value = (entry.get("metrics") or {}).get("loc")
+            if isinstance(value, int | float):
+                loc[eid] = value
+    overlay = build_overlay(atlas, logs, loc=loc, **options)
+    target = Path(out) if out else overlay_path(atlas_file)
+    target.write_text(render_overlay(overlay), encoding="utf-8")
+    return target, overlay

@@ -34,7 +34,7 @@ Goal: an atlas that passes the checker, with nothing edited by hand in the atlas
 | `team` | A source has no CODEOWNERS, no `.codeatlas/team.toml` and no proposal, or a proposal file does not parse. | Phase 6c is unfinished. Run it, or fix the TOML the message names. |
 | `scaffold` | Never keeps `check` from `DONE`. Lists what the atlas changed from the scaffold: parts dropped, parts moved to another region, flow starts with no flow, landmarks dropped. `WARN` while any change has no note naming the part, `PASS` once each has one. | For each unexplained line, either put the scaffold's choice back or add a `why` note to the repository whose text starts with the id: `"shop/src/payment: no flow starts here; checkout calls it."` |
 | `scenes` | Never open (advisory `WARN`). Lists stories with more than eight scenes, flows with more than eight hops between parts, and flows where no step says what it `asks` and `gives`. | Group or split the story (phase 7b), end the flow where the person has their answer (phase 4), and write `asks` and `gives` on the steps that matter (phase 6b). |
-| `richness` | Never open (advisory `WARN`). Reports missing `role:*` tags, `attrs.trigger`, `attrs.engine`, `attrs.protocol`, step `why`, or out-of-range working regions (`3-7`). | `assemble` already filled what the code shows. Write the rest in a fragment, and see what remains with `{{cli}} score <atlas file>`. |
+| `richness` | The atlas has no notes, no flows or, with three flows or more, no story: phases 4, 5 and 7b are not done. Otherwise advice (`WARN`): reports missing `role:*` tags, `attrs.trigger`, `attrs.engine`, `attrs.protocol`, step `why`, or out-of-range working regions (`3-7`). | `assemble` already filled what the code shows. Write the rest in a fragment, and see what remains with `{{cli}} score <atlas file>`. |
 
 `health` also prints lines starting with `!`. They do not keep the gate open, but read each one:
 
@@ -103,6 +103,7 @@ Tell the person, briefly:
 - what you inferred without evidence and what you left out on purpose;
 - the `team:` lines `assemble` printed: who owns what, and what has no owner;
 - what you proposed in phase 6c, and that `{{cli}} team diff <source folder> --work <work>` shows the team what to copy into `team.toml`;
+- that it answers plain questions, with `{{cli}} ask <atlas file> "What uses X?"`, and that a coding agent can ask it by itself through `{{cli}} mcp` (docs/agents.md in the CodeAtlas repository);
 - how to open it: `{{cli}} view <atlas file> --work <work>`, and that the traffic it shows is simulated until monitoring is connected (docs/live.md).
 
 The work folder holds local paths. It is not meant to be shared or committed.

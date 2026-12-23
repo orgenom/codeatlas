@@ -80,7 +80,7 @@ Fix it by setting `atlas_version` to the version the message names; `codeatlas a
 |---|---|
 | W401 | Text over its budget. |
 | W402 | An entity without a summary. |
-| W403 | An entity without notes. |
+| W403 | An entity without notes, or an atlas where none has any. |
 | W405 | An entity without a source reference. Not reported for an `external_service`, a `cluster`, an `actor` or anything with `origin: external`, which have no code of their own. |
 | W407 | More children than a readable scene holds (12 by default). |
 | W408 | A top-level entity with no children that is connected to nothing. Entities inside a codebase are W420. |

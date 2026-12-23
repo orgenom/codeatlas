@@ -147,12 +147,12 @@ The aspects are in Phase 5: Notes.
 | `{{cli}} assemble <work> -o <file> [--source <id>] [--keep-ids]` | Merges fragments into an atlas. Ids are made from paths (`canonical`, the default set by `init --ids`): write any id you like, it is renamed and every reference to it follows. `--source` builds one codebase alone; `--keep-ids` keeps path-matched ids from an earlier atlas. |
 | `{{cli}} check <file> --work <work>` | Says which gates are open and lists findings. |
 | `{{cli}} repeat <atlas> <atlas> [...]` | How alike atlases of the same code are, part by part, matched by the files they claim and not by id: parts, ids, kinds, roles, nesting, regions, links, flow starts, landmarks. |
-| `{{cli}} score <file>` | Prints the 7-family structural and semantic richness breakdown without needing an expectations file. |
+| `{{cli}} score <file>` | Prints how much the atlas says, family by family, without an expectations file: half structure (roles, triggers, stores, interfaces, regions), half explanation (notes, flows, stories). |
 | `{{cli}} team who <file> <path or id>` | Says which team owns a path or entity, how to reach them, and which line decided it. |
 | `{{cli}} health <file>` | Lists dependency loops, links against the layers, and broken constraints. `check` runs the same as its `health` gate. |
 | `{{cli}} history <file> --work <work>` | Mines `git log` into `<name>.overlay.json` beside the atlas: hotspots, and things that change together. Skips sources not in git. |
 | `{{cli}} team scan <work>` | Lists what phase 6c starts from: home candidates, words, decision records, tours, asset sets, recipe candidates, unowned entities, hints. |
 | `{{cli}} team diff <source folder> --work <work>` | Shows what your proposals add to `team.toml`. |
-| `{{cli}} ask <file> "<question>"` | Answers a role's question from the atlas; use it to check what a newcomer would get. |
+| `{{cli}} ask <file> "<question>"` | Answers a plain question from the atlas (what uses X, how does X work, what breaks if X goes down). Ask it two or three a newcomer would, to see what the atlas still leaves out. |
 | `{{cli}} homes check <file>` | Lists files outside an agreed home. |
 | `{{cli}} view <file> --work <work>` | Opens the 3D viewer. |

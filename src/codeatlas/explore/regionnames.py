@@ -25,8 +25,41 @@ from .workspace import Workspace
 FILE = "regions.json"
 #: How much two member sets must share for a name to carry over.
 MIN_OVERLAP = 0.5
-#: A rule-made placeholder name, which never carries over from an earlier atlas.
+#: How ``x-prov.name`` marks a name the scaffold made. Such a name says what is in the region
+#: and never carries over from an earlier atlas.
+RULE_NAMED = "rule:region-name"
+#: The placeholder atlases made before 0.6 carry, which had no such mark.
 PLACEHOLDER = re.compile(r"^Zone \d+\b")
+#: The name of a region of parts that nothing links to.
+NO_LINKS = "No links found"
+#: The longest name a region gets by rule.
+NAME_MAX = 40
+
+
+def provisional_name(members: list[str]) -> str:
+    """A name from the names of a region's parts, the most linked first.
+
+    ``cart``, ``cart and checkout``, ``cart, checkout and 3 more``: it says what is inside
+    until a person says what it is for.
+    """
+    if len(members) < 2:
+        return "".join(members)[:NAME_MAX]
+    first, second, more = members[0], members[1], len(members) - 2
+    name = f"{first}, {second} and {more} more" if more else f"{first} and {second}"
+    return name if len(name) <= NAME_MAX else f"{first[: NAME_MAX - 13]} and {more + 1} more"
+
+
+def name_by_person(region: dict[str, Any], name: str) -> None:
+    """Give a region the name a person chose, and say so."""
+    region["name"] = name
+    prov = region.setdefault("x-prov", {})
+    prov.pop("name", None)
+    prov.setdefault("entity", {"tier": "scaffold"})["source"] = "person:regions"
+
+
+def _made_by_rule(region: dict[str, Any]) -> bool:
+    prov = (region.get("x-prov") or {}).get("name") or {}
+    return prov.get("source") == RULE_NAMED or bool(PLACEHOLDER.match(str(region.get("name"))))
 
 
 def _jaccard(a: set[str], b: set[str]) -> float:
@@ -69,7 +102,7 @@ def _previous_regions(work: Workspace) -> dict[str, dict[str, Any]]:
     out: dict[str, dict[str, Any]] = {}
     for cid, cluster in clusters.items():
         name = str(cluster.get("name") or "")
-        if not name or PLACEHOLDER.match(name):
+        if not name or _made_by_rule(cluster):
             continue
         members = sorted(e["id"] for e in entities if e.get("parent") == cid)
         if members:
@@ -131,4 +164,6 @@ def apply_names(doc: dict[str, Any], work: Workspace) -> dict[str, str]:
             if entity.get("name") != name:
                 changed[rid] = str(entity.get("name"))
                 entity["name"] = name
+            if rid in person:
+                name_by_person(entity, name)
     return changed

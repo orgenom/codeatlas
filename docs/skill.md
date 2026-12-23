@@ -62,6 +62,8 @@ So the notes phase can add to an entity the skeleton phase made, codebases can b
 
 The commands the agent runs are listed in [Commands](commands.md#make-a-map).
 
+`codeatlas map` keeps an ordinary work folder too, in `.codeatlas/map` of the repository it maps, so an agent can carry on from it. Once that folder holds a fragment `map` did not write, `map` opens the atlas in it and changes nothing.
+
 ## What the survey finds
 
 The survey lists files the way git does: tracked files plus untracked ones that are not ignored. Without git it falls back to a list of names. Everything it leaves out is printed under "Left out" with the rule that dropped it, and a source's `include` list brings a path back.
@@ -100,7 +102,7 @@ When reading every file would cost too much, use [lazy exploration](lazy.md).
 | `team` | Every source says how to run it (`W430`), and who looks after it is in `team.toml`, a `CODEOWNERS` file or phase 6c's proposals, each of which reads without error. |
 | `scenes` | Advisory (`WARN`), never open: lists stories with more than eight scenes (one scene per top-level beat that is not a moment), flows with more than eight hops between parts, and flows of three or more steps where no step says what it `asks` and `gives`. Thresholds `max_scenes` and `max_flow_hops`. |
 | `scaffold` | Advisory (`WARN`): lists what the atlas changed from `codeatlas scaffold`'s proposal (parts dropped, parts moved between regions, flow starts with no flow, landmarks dropped) and which of those no note explains. Never open. |
-| `richness` | Advisory (`WARN`): reports missing `role:*` tags, `attrs.trigger`, `attrs.engine`, `attrs.protocol`, step `why`, or working regions outside `3-7`. |
+| `richness` | The atlas has notes, flows and, with three flows or more, a story. The rest is advice (`WARN`): it reports missing `role:*` tags, `attrs.trigger`, `attrs.engine`, `attrs.protocol`, step `why`, or working regions outside `3-7`. |
 
 A gate result may carry `warnings` beside its `todo`: things worth a look that do not block. `check` prints such a gate as `WARN`.
 
