@@ -13,6 +13,8 @@ describe("the page that draws the story", () => {
     expect(commandOf({ target: "codeatlas", type: "open", story: "app/checkout", chapter: "2", play: "yes" })).toEqual({ type: "open", story: "app/checkout" });
     expect(commandOf({ target: "codeatlas", type: "open" })).toBeNull();
     expect(commandOf({ target: "codeatlas", type: "chapter", chapter: -1 })).toEqual({ type: "chapter", chapter: -1 });
+    expect(commandOf({ target: "codeatlas", type: "tell", how: "stops" })).toEqual({ type: "tell", how: "stops" });
+    expect(commandOf({ target: "codeatlas", type: "tell", how: "fast" })).toBeNull();
     expect(commandOf({ target: "codeatlas", type: "chapter", chapter: 1.5 })).toBeNull();
     expect(commandOf({ target: "codeatlas", type: "pause" })).toEqual({ type: "pause" });
     expect(commandOf({ target: "codeatlas", type: "delete" })).toBeNull();

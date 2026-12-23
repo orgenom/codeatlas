@@ -161,6 +161,8 @@ try {
   // At a decision, playback stops and a card over the map asks which way; picking one plays on down it (story/fork.ts).
   const fork = await page.evaluate(() => {
     const d = window.codeatlas.debug().stories();
+    // Asking which way is how a story walked stop by stop meets a decision; told as scenes it draws the other way as a road.
+    d.tell("stops");
     d.open("todo/week-of-todos");
     const at = d.reading().chapters.findIndex((c) => c.kind === "choice");
     d.chapter(at - 1);
@@ -174,6 +176,28 @@ try {
   const picked = await page.evaluate(() => window.codeatlas.debug().stories().reading());
   check("picking a way plays on down it", picked.playing && picked.chapter > fork, JSON.stringify({ chapter: picked.chapter, playing: picked.playing }));
   await page.evaluate(() => window.codeatlas.debug().stories().close());
+
+  // A story is told as a few animated scenes by default (story/scenes.ts, story/stage.ts): one per beat, each waits for Next.
+  const scenes = await page.evaluate(() => {
+    const d = window.codeatlas.debug().stories();
+    d.tell("scenes");
+    d.open("todo/week-of-todos");
+    const before = d.reading();
+    d.play();
+    return { told: before.told, count: before.chapters.length, chapter: before.chapter, playing: d.reading().playing, started: d.reading().chapter };
+  });
+  check("a story opens as a handful of scenes and plays the first", scenes.told === "scenes" && scenes.count >= 2 && scenes.count <= 8 && scenes.chapter === -1 && scenes.playing && scenes.started === 0, JSON.stringify(scenes));
+  await page.waitForFunction(() => window.codeatlas.debug().stories().debug().stage.ended, null, { timeout: 60000 }).catch(() => {});
+  const ended = await page.evaluate(() => ({ ...window.codeatlas.debug().stories().debug().stage, scenes: undefined, pins: document.querySelectorAll(".story-qa-pin.is-on").length, flow: window.codeatlas.debug().store.state.flow }));
+  check("a scene plays to its end, leaves what each part gave on the map, and waits for Next", ended.ended && !ended.playing && ended.index === 0 && ended.pins > 0 && ended.flow === null, JSON.stringify(ended));
+  await page.keyboard.press("ArrowRight");
+  await settle(300);
+  const second = await page.evaluate(() => window.codeatlas.debug().stories().reading());
+  check("Next plays the next scene", second.chapter === 1 && second.playing, JSON.stringify({ chapter: second.chapter, playing: second.playing }));
+  await page.locator(".stories .tell").click();
+  const walked = await page.evaluate(() => window.codeatlas.debug().stories().reading());
+  check("Step through walks the same story stop by stop", walked.told === "stops" && walked.chapters.length > scenes.count, JSON.stringify({ told: walked.told, chapters: walked.chapters.length }));
+  await page.evaluate(() => { const d = window.codeatlas.debug().stories(); d.tell("scenes"); d.close(); });
 
   // Dragging saves to the sidecar file, and the layout honours it after a reload.
   await page.goto(url);
@@ -584,6 +608,8 @@ try {
     const listed = await host.evaluate(() => window.got.find((m) => m.type === "stories").stories.map((s) => s.id));
     check("an embed with stories=page lists its stories to the page", listed.includes("todo/week-of-todos"), JSON.stringify(listed));
     const send = (message) => host.evaluate((m) => document.getElementById("map").contentWindow.postMessage({ target: "codeatlas", ...m }, "*"), message);
+    // The page picks how a story is told; the checks below are of a story walked stop by stop.
+    await send({ type: "tell", how: "stops" });
     await send({ type: "open", story: "todo/week-of-todos", chapter: 1 });
     await host.waitForTimeout(1500);
     const reading = await host.evaluate(() => window.got.filter((m) => m.type === "story").at(-1));

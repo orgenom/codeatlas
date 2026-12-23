@@ -15,6 +15,8 @@
 //     type "open"     `story` (an id), optional `chapter` (from 0) and `play` (true starts it playing)
 //     type "play" | "pause" | "next" | "back" | "close"
 //     type "chapter"  `chapter` (from 0; -1 is the whole route)
+//     type "tell"     `how`: "scenes" (a few animated scenes, the default) or "stops" (chapter by chapter, stop
+//                     by stop). A `Reading` says which in `told`; told as scenes, its chapters are the scenes.
 //     type "pace"     `pace`, seconds for any of the stages in PACE (unknown ones are ignored); it applies
 //                     from the next stop on
 //
@@ -47,6 +49,7 @@ export type Command =
   | { type: "open"; story: string; chapter?: number; play?: boolean }
   | { type: "play" | "pause" | "next" | "back" | "close" }
   | { type: "chapter"; chapter: number }
+  | { type: "tell"; how: "scenes" | "stops" }
   | { type: "depth"; level: number }
   | { type: "layout"; layout: string }
   | { type: "pace"; pace: Record<string, number> };
@@ -63,6 +66,8 @@ export function commandOf(data: unknown): Command | null {
       return { type: "open", story: m.story, ...(whole(m.chapter) ? { chapter: m.chapter as number } : {}), ...(m.play === true ? { play: true } : {}) };
     case "chapter":
       return whole(m.chapter) ? { type: "chapter", chapter: m.chapter as number } : null;
+    case "tell":
+      return m.how === "scenes" || m.how === "stops" ? { type: "tell", how: m.how } : null;
     case "depth":
       return whole(m.level) ? { type: "depth", level: m.level as number } : null;
     case "layout":
@@ -145,7 +150,8 @@ export function mountStoryHost(api: Api, graphics?: Graphics): void {
     } else if (command.type === "pace") {
       setPace(command.pace);
       return;
-    } else if (command.type === "chapter") dock.chapter(command.chapter);
+    } else if (command.type === "tell") dock.tell(command.how);
+    else if (command.type === "chapter") dock.chapter(command.chapter);
     else if (command.type === "play") dock.play();
     else if (command.type === "pause") dock.pause();
     else if (command.type === "next") dock.step(1);
