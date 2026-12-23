@@ -147,7 +147,7 @@ The aspects are in Phase 5: Notes.
 | `{{cli}} assemble <work> -o <file> [--source <id>] [--keep-ids]` | Merges fragments into an atlas. Ids are made from paths (`canonical`, the default set by `init --ids`): write any id you like, it is renamed and every reference to it follows. `--source` builds one codebase alone; `--keep-ids` keeps path-matched ids from an earlier atlas. |
 | `{{cli}} check <file> --work <work>` | Says which gates are open and lists findings. |
 | `{{cli}} repeat <atlas> <atlas> [...]` | How alike atlases of the same code are, part by part, matched by the files they claim and not by id: parts, ids, kinds, roles, nesting, regions, links, flow starts, landmarks. |
-| `{{cli}} score <file>` | Prints the 7-family structural and semantic richness breakdown without needing an expectations file. |
+| `{{cli}} score <file>` | Prints how much the atlas says, family by family, without an expectations file: half structure (roles, triggers, stores, interfaces, regions), half explanation (notes, flows, stories). |
 | `{{cli}} team who <file> <path or id>` | Says which team owns a path or entity, how to reach them, and which line decided it. |
 | `{{cli}} health <file>` | Lists dependency loops, links against the layers, and broken constraints. `check` runs the same as its `health` gate. |
 | `{{cli}} history <file> --work <work>` | Mines `git log` into `<name>.overlay.json` beside the atlas: hotspots, and things that change together. Skips sources not in git. |
