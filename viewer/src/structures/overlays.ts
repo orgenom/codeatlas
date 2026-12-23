@@ -6,6 +6,7 @@
 //   history  arcs overhead between things that keep changing in the same
 //            commits. Solid when the code also links them, dashed when it
 //            does not: a dependency that exists only in people's habits
+import type { World } from "../atlas/world";
 import type { Vec3 } from "../layout/types";
 import { facets } from "../view/facets";
 import { beltFindings, health } from "../view/health";
@@ -101,15 +102,28 @@ facets.register("cycle", {
   value: (e, world) => health(world).cycleSize.get(e.id) ?? 0,
 });
 
+/** How many findings touch each thing or anything inside it, counted once per reading of the map's health. */
+const counted = new WeakMap<object, Map<string, number>>();
+function findingsAt(world: World): Map<string, number> {
+  const now = health(world);
+  let at = counted.get(now);
+  if (!at) {
+    counted.set(now, (at = new Map()));
+    for (const f of now.findings) {
+      // A finding on two parts of one container counts once for the container.
+      for (const id of new Set(f.entities.flatMap((e) => [e, ...world.ancestors(e)]))) at.set(id, (at.get(id) ?? 0) + 1);
+    }
+  }
+  return at;
+}
+
 facets.register("findings", {
   label: "Health findings",
   kind: "number",
   meaning: "Loops, wrong-way links and broken rules that touch this or anything inside it.",
   better: "low",
-  value(e, world) {
-    const inside = new Set([e.id, ...world.descendants(e.id)]);
-    return health(world).findings.filter((f) => f.entities.some((id) => inside.has(id))).length;
-  },
+  empty: "Nothing is wrong here: no dependency loops, wrong-way links or broken rules.",
+  value: (e, world) => findingsAt(world).get(e.id) ?? 0,
 });
 
 facets.register("tests", {

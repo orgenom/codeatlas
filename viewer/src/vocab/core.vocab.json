@@ -1144,6 +1144,7 @@
           "show": [
             "homes"
           ],
+          "colour": "fan_in",
           "links": {
             "bright": [
               "depends_on",
@@ -1175,6 +1176,7 @@
           "show": [
             "homes"
           ],
+          "colour": "surface",
           "links": {
             "bright": [
               "loads",
@@ -1331,7 +1333,7 @@
           "name": "Data",
           "summary": "Which stores are there, and who reads and writes them? For data, analytics and ML.",
           "labels": "code",
-          "filter": "kind:datastore",
+          "colour": "data_use",
           "links": {
             "bright": [
               "reads",

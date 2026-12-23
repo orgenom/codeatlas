@@ -21,7 +21,8 @@ export interface Api {
   /** Open or close a container. Loads its child atlas first when it has one. */
   toggleOpen(id: string): Promise<void>;
   /** Open every container down to a level, close the rest, and frame the result. 0 is the closed system. */
-  explodeTo(level: number): void;
+  /** Open the map to a level. `still`: the camera stays where it is (a viewpoint changes what is open and moves nothing). */
+  explodeTo(level: number, options?: { still?: boolean }): void;
   /** Make an entity visible, select it and bring it into view. */
   reveal(id: string): void;
   startFlow(id: string): void;

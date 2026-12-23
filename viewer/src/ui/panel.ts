@@ -17,6 +17,7 @@ import { Registry } from "../registry";
 import type { Bundle } from "../view/edges";
 import type { Api } from "./api";
 import { h, pathText, safeUrl, scrollBack, scrollOf } from "./dom";
+import { kindWords } from "./words";
 import { later, notLater } from "./later";
 import { ordinal, sparkline } from "./spark";
 import { explainLook } from "./key";
@@ -323,7 +324,7 @@ panelSections.register("header", (target, api) => {
       return h(
         "header",
         { class: "panel-head" },
-        h("div", { class: "eyebrow" }, chip(raw.kind, api.vocab.kind("groups", raw.kind)?.meaning)),
+        h("div", { class: "eyebrow" }, chip(kindWords(raw.kind), api.vocab.kind("groups", raw.kind)?.meaning)),
         h("h2", {}, raw.name),
         raw.summary && h("p", { class: "summary" }, raw.summary),
       );
@@ -616,7 +617,7 @@ panelSections.register("membership", (target, api) => {
     "div",
     { class: "panel-section" },
     groups.length
-      ? titled("Part of", h("div", { class: "chips" }, groups.map((g) => chip(`${g.raw.kind}: ${g.raw.name}`, g.raw.summary ?? undefined, () => api.select({ type: "group", id: g.id })))))
+      ? titled("Part of", h("div", { class: "chips" }, groups.map((g) => chip(`${kindWords(g.raw.kind)}: ${g.raw.name}`, g.raw.summary ?? undefined, () => api.select({ type: "group", id: g.id })))))
       : null,
     flows.length
       ? titled("Appears in", h("div", { class: "rows" }, flows.map((f) => h("button", { class: "row", title: f.raw.trigger, onclick: () => api.startFlow(f.id) }, h("span", { class: "dir" }, "▶"), h("span", { class: "name" }, f.raw.name)))))

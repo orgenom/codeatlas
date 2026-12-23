@@ -5,6 +5,16 @@ The long version of every entry up to 0.5.0, with measurements and causes, is in
 
 ## Unreleased
 
+- **`Enter` opens and closes the details.** It was `D`, which also moved the camera. `W` `A` `S` `D` now only travel.
+- **Opening a link no longer changes your saved view.** `?layout=` counts for that visit; the layout is saved when you pick one yourself.
+- **The layout is in the bar.** Circuit and Factory are under **Layout**, no longer in Settings.
+- **Health colours show what is wrong**: dependency loops, wrong-way links and broken rules, no longer the number of risk notes.
+- **Viewpoints keep the camera still, and each shows its own answer.** Build colours by links in, Design by screens and assets, Data by what reads and writes each store.
+- **Ownership works where one team owns nearly everything.** It shows the number of authors instead, and says so.
+- **The dependency matrix is readable**: names on one line, upright column names, both in place while you scroll, and a key to the colours.
+- **The timeline shows dates under its bars.**
+- **Plainer words on the map.** Kinds and story filters read as words, the warnings badge says what it is about, and Live says "No live data yet" until something arrives.
+- **Tidier trays.** The search box in Stories and the name box for views match the rest, and the viewpoint hint no longer covers an open tray or panel.
 - **Stories play as a handful of animated scenes** instead of a long list of stops. Each scene shows what is asked at a part and what comes back, then waits for Next. **All N steps** opens the full list, and **Step through** walks a story stop by stop as before.
 - **A step can say what it asks and what it gives** (atlas format 0.2, optional). Scenes show the two as a question and an answer, the skill writes them, and `codeatlas check` points out stories and flows that are too long to follow.
 - **Installs in one line** from the README, which now names a version that exists. The docs are shorter: one page of [commands](docs/commands.md), live data in a guide and a reference, and this changelog.
