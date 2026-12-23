@@ -836,8 +836,8 @@ try {
   check("closer in, the map slides the part out from under the details and back", closer.part[1] <= closer.panel && closer.back < 0.05, JSON.stringify(closer));
   await page.evaluate(() => { const d = window.codeatlas.debug(); d.store.set({ outline: true }); d.store.flush(); });
   await settle(300);
-  const under = await page.evaluate(() => [".crumb", ".outline"].map((q) => document.querySelector(q).getBoundingClientRect()).map((r) => [Math.round(r.top), Math.round(r.bottom)]));
-  check("the outline starts under the title and its counts", under[1][0] >= under[0][1], JSON.stringify(under));
+  const outlined = await page.evaluate(() => [".crumb", ".outline"].map((q) => document.querySelector(q).getBoundingClientRect()).map((r) => [Math.round(r.top), Math.round(r.bottom)]));
+  check("the outline starts under the title and its counts", outlined[1][0] >= outlined[0][1], JSON.stringify(outlined));
   await page.evaluate(() => { const d = window.codeatlas.debug(); d.store.set({ outline: false }); d.store.flush(); });
 
   await page.evaluate(() => window.codeatlas.open({ text: '{"atlas_version":"0.1.0","meta":{"title":"x"},"entities":[{"id":"a","kind":"module","nam":"a"}]}', url: null, name: "broken.atlas.json" }));
