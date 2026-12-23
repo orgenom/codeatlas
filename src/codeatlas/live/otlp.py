@@ -3,7 +3,7 @@
 OTLP/HTTP sends ``ExportTraceServiceRequest`` (and the logs and metrics ones)
 to ``/v1/traces``, ``/v1/logs`` and ``/v1/metrics``, as JSON or protobuf. JSON
 needs nothing. Protobuf needs the ``opentelemetry-proto`` package
-(``pip install codeatlas[live-otlp]``); without it a protobuf request is
+(the ``live-otlp`` extra); without it a protobuf request is
 refused with a message saying so, and SDKs can be switched to JSON with
 ``OTEL_EXPORTER_OTLP_PROTOCOL=http/json``.
 """
@@ -19,6 +19,7 @@ import zlib
 from collections.abc import Iterator
 from typing import Any
 
+from .. import WHEEL_URL
 from .events import Event, Frame, level_of
 
 SPAN_KINDS = {0: None, 1: "internal", 2: "server", 3: "client", 4: "producer", 5: "consumer"}
@@ -202,8 +203,8 @@ def _from_protobuf(body: bytes, signal: str) -> dict[str, Any]:
         from opentelemetry.proto.collector.trace.v1 import trace_service_pb2  # pyright: ignore[reportMissingImports]
     except ImportError as exc:
         raise OtlpError(
-            "protobuf OTLP needs the opentelemetry-proto package (pip install "
-            "'codeatlas[live-otlp]'), "
+            "protobuf OTLP needs the opentelemetry-proto package "
+            f"(uv tool install 'codeatlas[live-otlp] @ {WHEEL_URL}'), "
             "or set OTEL_EXPORTER_OTLP_PROTOCOL=http/json"
         ) from exc
     message = {

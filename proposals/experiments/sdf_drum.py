@@ -1,4 +1,4 @@
-"""The SDF route, tried once for the step 4 spike (see docs/STEP4-SPIKE.md).
+"""The SDF route, tried once for the step 4 spike (see docs/notes/shape-generation.md).
 
 A grooved, rounded drum as a signed distance field, meshed on the CPU with
 manifold3d's level set, then decimated, and written as GLB files to compare
