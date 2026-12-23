@@ -134,12 +134,12 @@ def cmd_team(args: argparse.Namespace) -> int:
 
 
 def cmd_ask(args: argparse.Namespace) -> int:
-    from .ask import answer
+    from .ask import LIMIT, answer
 
     question = " ".join(args.question)
     if args.command == "where":
         question = f"where does {question} go"
-    result = answer(_load(args.file), question)
+    result = answer(_load(args.file), question, None if args.all else LIMIT)
     print(json.dumps(result.to_dict(), indent=2) if args.format == "json" else result.text())
     return 0 if result.found else 1
 
@@ -234,6 +234,8 @@ def cmd_publish(args: argparse.Namespace) -> int:
 
 
 def register(sub: Any, ctx: CliContext) -> None:
+    from .ask import LIMIT
+
     roots = ctx.add_roots
 
     tm = sub.add_parser(
@@ -253,12 +255,19 @@ def register(sub: Any, ctx: CliContext) -> None:
     tm.set_defaults(func=cmd_team)
 
     for name, what in (
-        ("ask", "Ask the atlas a plain question: where does X go, who owns X, what uses X..."),
+        (
+            "ask",
+            "Ask the atlas a plain question: what uses X, how does X work, what breaks if X goes "
+            "down, where does a new X go, who owns X...",
+        ),
         ("where", "Where does a new kind of thing go? Answers from the homes."),
     ):
         a = sub.add_parser(name, help=what)
         a.add_argument("file", type=Path)
         a.add_argument("question", nargs="+")
+        a.add_argument(
+            "--all", action="store_true", help=f"Show whole lists, not the first {LIMIT}."
+        )
         a.add_argument("--format", choices=("text", "json"), default="text")
         a.set_defaults(func=cmd_ask)
 

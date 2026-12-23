@@ -32,6 +32,7 @@ MODULES = (
     "codeatlas.team.knowledge",
     "codeatlas.textexport",
     "codeatlas.commands",
+    "codeatlas.mcp.tools",
 )
 
 #: Registries with no entry point group of their own, and why.

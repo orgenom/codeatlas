@@ -17,6 +17,7 @@
 | Command | Does |
 |---|---|
 | `codeatlas ask FILE "What uses checkout?"` | Answers a plain question, and says how sure it is. `--format json` for agents. |
+| `codeatlas mcp FILE` | Lets a coding agent ask the map while it works: what a part does, what a change reaches, how something happens. [Set it up](agents.md). |
 | `codeatlas where FILE icon` | Where a new icon goes. |
 | `codeatlas team who FILE PATH` | Who looks after a file, and which line says so. |
 | `codeatlas health FILE` | Loops, links against the layers and broken rules. `--fail` for CI. |

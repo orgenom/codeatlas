@@ -103,6 +103,7 @@ Tell the person, briefly:
 - what you inferred without evidence and what you left out on purpose;
 - the `team:` lines `assemble` printed: who owns what, and what has no owner;
 - what you proposed in phase 6c, and that `{{cli}} team diff <source folder> --work <work>` shows the team what to copy into `team.toml`;
+- that it answers plain questions, with `{{cli}} ask <atlas file> "What uses X?"`, and that a coding agent can ask it by itself through `{{cli}} mcp` (docs/agents.md in the CodeAtlas repository);
 - how to open it: `{{cli}} view <atlas file> --work <work>`, and that the traffic it shows is simulated until monitoring is connected (docs/live.md).
 
 The work folder holds local paths. It is not meant to be shared or committed.

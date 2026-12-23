@@ -5,6 +5,9 @@ The long version of every entry up to 0.5.0, with measurements and causes, is in
 
 ## Unreleased
 
+- **Coding agents can ask the map**: `codeatlas mcp` tells an agent what a part does, what a change reaches and how something happens, with the files to open. [Set it up](docs/agents.md).
+- **The map answers more questions**, in Find and `codeatlas ask`: how something works, what breaks if it goes down or changes, where to start, what is untested, where sensitive data is. Each line goes to what it names.
+- **"What uses X" counts what is inside X**, so it no longer misses links to a part's files.
 - **A map in seconds, without AI**: `codeatlas map .` draws any repository and opens it. Parts, links and a sentence on each part come from the code itself, and an agent can carry on from there.
 - **Libraries and packages kept in one folder are split into parts**, instead of drawn as a single chip, and regions are named after what is in them.
 - **`codeatlas score` counts what a map explains**: one with no notes, flows or stories scores at most 50%, and `check` no longer passes it.

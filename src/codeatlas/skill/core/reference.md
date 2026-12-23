@@ -153,6 +153,6 @@ The aspects are in Phase 5: Notes.
 | `{{cli}} history <file> --work <work>` | Mines `git log` into `<name>.overlay.json` beside the atlas: hotspots, and things that change together. Skips sources not in git. |
 | `{{cli}} team scan <work>` | Lists what phase 6c starts from: home candidates, words, decision records, tours, asset sets, recipe candidates, unowned entities, hints. |
 | `{{cli}} team diff <source folder> --work <work>` | Shows what your proposals add to `team.toml`. |
-| `{{cli}} ask <file> "<question>"` | Answers a role's question from the atlas; use it to check what a newcomer would get. |
+| `{{cli}} ask <file> "<question>"` | Answers a plain question from the atlas (what uses X, how does X work, what breaks if X goes down). Ask it two or three a newcomer would, to see what the atlas still leaves out. |
 | `{{cli}} homes check <file>` | Lists files outside an agreed home. |
 | `{{cli}} view <file> --work <work>` | Opens the 3D viewer. |
