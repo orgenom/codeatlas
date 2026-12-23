@@ -96,6 +96,9 @@ export interface Board {
   sides: [number, number];
 }
 
+/** A card is dark in every theme, so its print is light in every theme. */
+const INK = "#e8edf6";
+
 type FileFloor = Extract<Floor, { kind: "file" }>;
 type EntityFloor = Extract<Floor, { kind: "entity" }>;
 
@@ -245,7 +248,7 @@ export function liftedCard(ctx: LayerContext, id: string, floors: Floor[], dress
   const entity = world.entities.get(id)!;
   const token = (name: string) => tokens[name] ?? "#888888";
   const calm = mixHex(token("muted"), token("surface"), 0.35);
-  const ink = token("ink");
+  const ink = INK;
   const key = (part: string) => `xray:${id}:${part}`;
   const own: DataRef = { type: "entity", id };
   const extras: FrameExtra[] = [];

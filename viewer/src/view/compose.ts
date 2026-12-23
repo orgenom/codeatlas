@@ -935,6 +935,11 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
       if (node.selected || !node.label) continue;
       if (Math.abs(node.center[0] - tray.center[0]) < tray.size[0] / 2 && Math.abs(node.center[2] - tray.center[2]) < tray.size[2] / 2 && node.center[1] < tray.center[1]) node.label = false;
     }
+    // Nor do the areas it is in: their tags stand at the card's height, and the path at the top of the window names them.
+    for (let up = world.entities.get(state.xray!)?.parent; up; up = world.entities.get(up)?.parent) {
+      const area = enclosures.find((e) => e.id === up);
+      if (area) area.label = false;
+    }
   }
   // A layer that draws the real thing (live calls) asks for the stand-ins to step aside.
   if (layered.mutes.length) {
@@ -952,8 +957,8 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
     if (rail) edge.look = { ...edge.look, params: { ...edge.look.params, rail } };
   }
 
-  // A part is selected: the boards under everything it has nothing to do with go dark too.
-  if (focus && why !== "flow" && why !== "filter") dimBoards(enclosures, solid);
+  // A part is selected: the boards under everything it has nothing to do with step back too.
+  if (focus && why !== "flow" && why !== "filter") dimBoards(enclosures, solid, world.theme.dark);
 
   return applyVisibility(world, state, { routesPending, trunks, extras: layered.extras, marks, encoding, info: state.info, focus: focus ? (why ?? null) : null, matched: matched ?? null, mode: strategy.mode, starts: [...starts.values()], routing: strategy.routing ?? "direct", floor: Boolean(strategy.floor), viewFrom: strategy.viewFrom, nodes, enclosures, edges, marker, visible, placement, layout: laidOut, bundles });
 }

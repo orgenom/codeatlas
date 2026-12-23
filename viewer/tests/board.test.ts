@@ -18,6 +18,7 @@ import { BOARD, PICKED, TODAY } from "../src/view/board";
 import { compose, type Frame, type FrameNode } from "../src/view/compose";
 import { GROUP_OF, LINK_KINDS, linkKindOf } from "../src/view/linkKinds";
 import { heightForLines, isImportant, isPlain, isSpecial } from "../src/view/standout";
+import { themes } from "../src/style/themes";
 import { initialState, type ViewState } from "../src/view/state";
 import { openToLevel } from "../src/view/visible";
 import coreBundle from "../src/vocab/core.vocab.json";
@@ -224,12 +225,25 @@ describe("an opened part's files", () => {
   });
 });
 
+describe("an opened part's card", () => {
+  it("prints light on its dark board in the light theme too, clear of its areas' name tags", () => {
+    const dark = ctx.theme;
+    const world = new World({ ...ctx, theme: themes.getOr("light", "light") });
+    world.addDoc(atlas(OTEL));
+    expect(world.theme).not.toBe(dark);
+    const frame = at(world, 9, { xray: "shop/ai/agent" });
+    const button = frame.extras.find((e) => e.kind === "print" && e.key.endsWith(":details:name"));
+    expect(button?.kind === "print" && button.color).toBe("#e8edf6");
+    expect(frame.enclosures.find((e) => e.id === "shop/ai")!.label).toBe(false);
+  });
+});
+
 describe("selecting a part", () => {
   const floors = (frame: Frame) => new Map(frame.enclosures.map((e) => [e.id, String(e.look.params.color)]));
   /** How much of its brightness a floor keeps. */
   const light = (hex: string) => [1, 3, 5].reduce((sum, i) => sum + parseInt(hex.slice(i, i + 2), 16), 0);
 
-  it("takes the board down, and the area of what is lit the least", () => {
+  it("takes the board back, into the pale in the light theme, and the area of what is lit the least", () => {
     const rest = floors(open(OTEL));
     const selection = { type: "entity", id: "shop/ai/agent" } as const;
     const picked = floors(open(OTEL, 9, { selection }));
@@ -237,6 +251,9 @@ describe("selecting a part", () => {
     expect(left("shop")).toBeLessThan(0.6);
     expect(left("shop/telemetry")).toBeLessThan(0.6);
     expect(left("shop/ai")).toBeGreaterThan(left("shop/telemetry") + 0.1);
+    const pale = new World({ ...ctx, theme: themes.getOr("light", "light") });
+    pale.addDoc(atlas(OTEL));
+    expect(light(floors(at(pale, 9, { selection })).get("shop")!)).toBeGreaterThan(light(floors(at(pale, 9)).get("shop")!));
     BOARD.dim = "parts";
     expect(floors(open(OTEL, 9, { selection })).get("shop/telemetry")).toBe(rest.get("shop/telemetry"));
   });

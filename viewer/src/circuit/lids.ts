@@ -135,7 +135,8 @@ export function lidPrints(o: LidPrintsInput): Print[] | null {
 
   // The closed board: its name along the back edge, and each area's name and count where the area will stand.
   // The name stands beside the board, on the backdrop, so it takes the theme's ink.
-  print("name", o.name, -w / 2 + 0.22, -d / 2 - Math.min(0.9, d * 0.05), Math.min(1.1, d * 0.06), w, { bold: true, names: "title", color: o.world.theme.tokens.ink ?? INK });
+  const title = Math.min(1.1, d * 0.15);
+  print("name", o.name, -w / 2 + 0.22, -d / 2 - title * 0.75, title, w, { bold: true, names: "title", color: o.world.theme.tokens.ink ?? INK });
   const areas = o.inside.filter((i) => i.h <= 0 && i.id && o.world.entities.get(i.id)?.parent === o.id);
   areas.forEach((area, k) => {
     const name = o.nameOf(area.id!);
