@@ -5,6 +5,8 @@ The long version of every entry up to 0.5.0, with measurements and causes, is in
 
 ## Unreleased
 
+- **Stories play as a handful of animated scenes** instead of a long list of stops. Each scene shows what is asked at a part and what comes back, then waits for Next. **All N steps** opens the full list, and **Step through** walks a story stop by stop as before.
+- **A step can say what it asks and what it gives** (atlas format 0.2, optional). Scenes show the two as a question and an answer, the skill writes them, and `codeatlas check` points out stories and flows that are too long to follow.
 - **Installs in one line** from the README, which now names a version that exists. The docs are shorter: one page of [commands](docs/commands.md), live data in a guide and a reference, and this changelog.
 - **Phones draw a lighter map**, so stories play smoothly. `?look=full` or `?look=lite` overrides it.
 - **The "Which way?" card holds still** while you point at its choices, and fits a short frame.

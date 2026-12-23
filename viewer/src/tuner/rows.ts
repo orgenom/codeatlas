@@ -20,6 +20,7 @@ import { FIT_PICKED, FIT_TODAY } from "../scene/framing";
 import { PICKED as LOOK_PICKED, TODAY as LOOK_TODAY } from "../scene/look";
 import { PICKED as MOTION_PICKED, TODAY as MOTION_TODAY } from "../story/motion";
 import { PACE_PICKED } from "../story/pace";
+import { SCENES_PICKED } from "../story/scenes";
 import { PICKED as EMBED_PICKED, TODAY as EMBED_TODAY } from "../ui/embedLook";
 import { DOORS } from "../view/doors";
 import { PICKED as FIRST_PICKED, TODAY as FIRST_TODAY } from "../view/firstView";
@@ -499,6 +500,7 @@ export const KNOB_SETS: KnobSet[] = [
     picked: copy(MOTION_PICKED),
     today: copy(MOTION_TODAY),
     rows: [
+      pick("play", "How a story is told", "Chapter by chapter, landing on each stop; or as a handful of animated scenes, one per beat of the story.", "stops:Stop by stop", "scenes:Scenes"),
       pick("camera", "Camera between stops", "Pull out and ride in at every hop; one wide shot then glide along; hold one shot; or follow the marker.", "today:Pull out each hop", "glide:Glide", "still:Hold still", "follow:Follow"),
       pick("mover", "What travels", "A white ball and a comet, the comet alone, or the ball alone.", "today:Ball and comet", "comet:Comet", "ball:Ball"),
       pick("route", "The route", "Each hop draws in on its own; the chapter's route only; or the whole route ahead, dashed where it is going.", "today:Each hop", "one:Chapter only", "ahead:Route ahead"),
@@ -535,6 +537,32 @@ export const KNOB_SETS: KnobSet[] = [
       amount("ask", "Countdown", "Seconds before a step that does not always happen goes on by itself.", 1, 15, 0.5),
       amount("overview", "Overview", "Seconds each chapter's route takes to draw in on the overview, before Start.", 0, 2, 0.05),
       amount("uncover", "Uncover", "Seconds the map takes, on Play from the overview, to open from its repositories to the deepest level while the camera flies in to the first chapter. 0 goes straight to the first chapter.", 0, 8, 0.1),
+    ],
+  },
+  {
+    name: "story-scenes",
+    label: "Story scenes",
+    about: "How a story told as scenes is timed, in seconds at speed 1, and what happens when a scene ends.",
+    file: "viewer/src/story/scenes.ts",
+    constName: "SCENES_PICKED",
+    layouts: null,
+    apply: "none",
+    probe: "never",
+    shows: "while a story plays as scenes",
+    picked: copy(SCENES_PICKED),
+    today: copy(SCENES_PICKED),
+    rows: [
+      amount("hop", "A hop", "Seconds a request takes from one part of the code to another.", 0.2, 2, 0.05),
+      amount("quick", "Quick hops", "How much quicker a hop inside one part, or through a step that only passes work along, is: a share of a hop.", 0.1, 1, 0.01),
+      amount("back", "Coming back", "How long a call takes to come back, as a share of the hop out.", 0.1, 1, 0.05),
+      amount("ask", "Question held", "Seconds a question waits at its part before the part answers.", 0, 3, 0.1),
+      amount("hold", "Answer held", "Seconds an answer is held before the story moves on.", 0.2, 4, 0.1),
+      amount("moment", "A moment", "Seconds for something the person says or does.", 0.5, 5, 0.1),
+      amount("echo", "Loop echoes", "How fast a loop's later passes play, as a share of the first pass's time.", 0.05, 1, 0.05),
+      amount("stagger", "Side by side", "Seconds after the track before it that a side-by-side track starts.", 0, 3, 0.1),
+      amount("lead", "Before", "Seconds before a scene's first movement.", 0, 2, 0.05),
+      amount("tail", "After", "Seconds after a scene's last movement.", 0, 2, 0.05),
+      pick("advance", "When a scene ends", "Wait for Next, or go on to the next scene by itself.", "wait:Wait for Next", "auto:Go on"),
     ],
   },
   {

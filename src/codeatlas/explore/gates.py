@@ -29,6 +29,12 @@ class Thresholds:
     min_evidence: float = 80.0
     #: How many things to do a gate lists before it says "and N more".
     todo_limit: int = 12
+    #: A story plays as scenes, one per top-level beat that is not a moment. More than this
+    #: many reads as long (advisory).
+    max_scenes: int = 8
+    #: A flow's hops from one part of the code to another. More than this many reads as
+    #: complicated (advisory).
+    max_flow_hops: int = 8
 
 
 @dataclass
@@ -591,6 +597,68 @@ def richness(ctx: GateContext) -> GateResult:
         True,
         summary,
         warnings=_cut(warnings, ctx.thresholds.todo_limit),
+    )
+
+
+def _component(atlas: Atlas, entity_id: str) -> str:
+    """The part of the code a place is in: the first thing under its repository that is
+    not just a grouping. The viewer's story scenes count a hop between two of these."""
+    by_id = {e.id: e for e in atlas.entities}
+    chain: list[str] = []
+    at: str | None = entity_id
+    while at is not None and at in by_id and at not in chain:
+        chain.append(at)
+        at = by_id[at].parent
+    chain.reverse()
+    repo = next((i for i, a in enumerate(chain) if by_id[a].kind == "repository"), -1)
+    for a in chain[repo + 1 :]:
+        if by_id[a].kind not in ("cluster", "system"):
+            return a
+    return entity_id
+
+
+@gate("scenes")
+def scenes(ctx: GateContext) -> GateResult:
+    """Non-blocking: stories short enough to watch, and steps that say what they are for.
+
+    The viewer plays a story as scenes: one per top-level beat, with the moments before it
+    folded in. Each step that has `asks` and `gives` is a question and an answer at its part;
+    a step with neither only passes the work along.
+    """
+    if ctx.atlas is None:
+        return GateResult("scenes", False, "Not checked: the atlas is not valid yet.")
+    atlas = ctx.atlas
+    limits = ctx.thresholds
+    warnings: list[str] = []
+    for story in atlas.stories:
+        count = sum(1 for beat in story.beats if beat.kind != "moment") or 1
+        if count > limits.max_scenes:
+            warnings.append(
+                f"{story.id}: {count} scenes. Aim for {limits.max_scenes} or fewer: put flows "
+                f"that belong together in one `repeat`, `together` or `choice` beat, or split "
+                f"the story."
+            )
+    for flow in atlas.flows:
+        parts = [_component(atlas, step.at) for step in flow.steps]
+        hops = sum(1 for a, b in zip(parts, parts[1:], strict=False) if a != b)
+        if hops > limits.max_flow_hops:
+            warnings.append(
+                f"{flow.id}: {hops} hops between parts. Aim for {limits.max_flow_hops} or "
+                f"fewer: end the flow where the person has their answer and trace the rest "
+                f"as its own flow."
+            )
+        if len(flow.steps) >= 3 and not any(step.asks or step.gives for step in flow.steps):
+            warnings.append(
+                f"{flow.id}: no step says what it `asks` and `gives`, so playback cannot show "
+                f"what each stop is for."
+            )
+    summary = (
+        "Every story fits in a handful of scenes and every flow says what its stops are for."
+        if not warnings
+        else f"{len(warnings)} story or flow reads long or unexplained (advisory)."
+    )
+    return GateResult(
+        "scenes", True, summary, warnings=_cut(warnings, ctx.thresholds.todo_limit)
     )
 
 

@@ -322,6 +322,14 @@ export type Condition = string | null;
  */
 export type Carries = string | null;
 /**
+ * What this place is asked for, as the thing wanted: 'the product list', 'the card charged'. Playback shows it as a question at the part. A step with neither `asks` nor `gives` only passes the work along and is played thin and fast. Budget: 40.
+ */
+export type Asks = string | null;
+/**
+ * What this place gives back or leaves done: 'every product', 'transaction id', 'saved for 60 minutes'. Playback shows it as the answer. Budget: 40.
+ */
+export type Gives = string | null;
+/**
  * The entity whose state changes. Defaults to the entity the step is at.
  */
 export type Of1 = string | null;
@@ -1247,6 +1255,8 @@ export interface Step {
   why?: Why;
   condition?: Condition;
   carries?: Carries;
+  asks?: Asks;
+  gives?: Gives;
   /**
    * The lifecycle state this step leaves something in.
    */
