@@ -226,16 +226,40 @@ class PresentRule:
 Reader = Callable[[str], "str | None"]
 
 
+class _Names(list[str]):
+    """A file list many packs ask about: lowercased once, and grouped by file name."""
+
+    def __init__(self, files: list[str]) -> None:
+        super().__init__(files)
+        self.low = [path.lower() for path in files]
+        self.at: dict[str, list[int]] = {}
+        for i, low in enumerate(self.low):
+            self.at.setdefault(low.rsplit("/", 1)[-1], []).append(i)
+
+
 def _named(files: list[str], globs: list[str]) -> list[str]:
     """The files a list of name globs (path globs, with a ``/``) picks out."""
-    tests = [(_glob(g.lower()), "/" in g) for g in globs]
-    out = []
-    for path in files:
-        low = path.lower()
-        base = low.rsplit("/", 1)[-1]
-        if any(rx.fullmatch(low if whole else base) for rx, whole in tests):
-            out.append(path)
-    return out
+    names = files if isinstance(files, _Names) else _Names(files)
+    hits: set[int] = set()
+    for glob in globs:
+        rx = _glob(glob.lower())
+        if "/" in glob:
+            hits.update(i for i, low in enumerate(names.low) if rx.fullmatch(low))
+        else:
+            hits.update(i for base, at in names.at.items() if rx.fullmatch(base) for i in at)
+    return [names[i] for i in sorted(hits)]
+
+
+#: ``(pattern, text hash, text length)`` to whether it was found. One command lists the same
+#: source several times, and each time every pack looks inside the same manifests.
+_FOUND: dict[tuple[str, int, int], bool] = {}
+
+
+def _says(pattern: str, text: str) -> bool:
+    key = (pattern, hash(text), len(text))
+    if key not in _FOUND:
+        _FOUND[key] = re.search(pattern, text, re.MULTILINE) is not None
+    return _FOUND[key]
 
 
 def scoped(files: SourceFiles, rule: Any) -> list[str]:
@@ -334,7 +358,7 @@ class Ecosystem:
         for rule in self.evidence:
             for path in _named(files, [rule.file]):
                 text = read(path) if read else None
-                if text and re.search(rule.contains, text, re.MULTILINE):
+                if text and _says(rule.contains, text):
                     return True
         return False
 
@@ -595,6 +619,7 @@ def present(files: list[str], read: Reader | None = None) -> list[Ecosystem]:
     """The packs whose ecosystem this file list shows, with the packs they require."""
     packs = ecosystems()
     names: set[str] = set()
+    files = _Names(files)
     read = _cached(read) if read else None
 
     def add(name: str) -> None:
@@ -612,6 +637,7 @@ def present(files: list[str], read: Reader | None = None) -> list[Ecosystem]:
 def pack_ignore(files: list[str], root: Path | None = None) -> list[tuple[str, str]]:
     """``(rule name, glob)`` for what the ecosystems present in ``files`` generate."""
     read = reader(root) if root else None
+    files = _Names(files)
     out: list[tuple[str, str]] = []
     for pack in present(files, read):
         out += [(f"{pack.name} pack", glob) for glob in pack.ignore]

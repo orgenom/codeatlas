@@ -1,6 +1,6 @@
 // Regenerates everything the viewer takes from the Python package, so the two
 // cannot drift: atlas and overlay types, their schema copies, the core
-// vocabulary, the example atlases and the style-cascade fixtures.  `--check`
+// vocabulary, the questions Find answers, the example atlases and the fixtures.  `--check`
 // fails if anything is stale.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -19,6 +19,10 @@ function codeatlas(...args) {
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
   });
+}
+
+function python(script) {
+  return execFileSync("uv", ["run", "--quiet", "python", script], { cwd: repo, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 }
 
 function emit(relative, text) {
@@ -71,6 +75,11 @@ emit(
 );
 
 emit("src/vocab/core.vocab.json", codeatlas("vocab", "export"));
+
+// The questions `codeatlas ask` answers, and what it answers on two examples: tests/ask-parity.test.ts holds
+// the Find box to the same answers.
+emit("src/team/questions.json", readFileSync(resolve(repo, "src/codeatlas/team/questions.json"), "utf8"));
+emit("tests/fixtures/ask.json", python("scripts/ask_fixture.py"));
 
 const examples = ["examples/tiny/tiny.atlas.json", "examples/tiny/mailer.atlas.json"];
 // The tiny example's overlays (made-up history, measured files) ride along, so the static page shows them too.

@@ -1126,6 +1126,7 @@
           ],
           "questions": [
             "Where do I start?",
+            "How does \u2026 work?",
             "How do I run it?",
             "What does \u2026 mean?",
             "Who owns \u2026?"
@@ -1158,6 +1159,8 @@
           ],
           "questions": [
             "Where does \u2026 go?",
+            "How does \u2026 work?",
+            "What breaks if I change \u2026?",
             "What uses \u2026?",
             "How do I add \u2026?",
             "Who owns \u2026?"
@@ -1232,6 +1235,7 @@
           "empty": "Nothing in this map records tests: no verifies links.",
           "questions": [
             "What is untested?",
+            "What breaks if I change \u2026?",
             "What uses \u2026?",
             "How do I run it?",
             "Who owns \u2026?"
@@ -1275,6 +1279,7 @@
             "container"
           ],
           "questions": [
+            "What breaks if \u2026 goes down?",
             "Who owns \u2026?",
             "How do I run it?",
             "What uses \u2026?"
@@ -1355,6 +1360,7 @@
           "empty": "This map has no datastores.",
           "questions": [
             "What uses \u2026?",
+            "What breaks if \u2026 goes down?",
             "Where is \u2026?",
             "Who owns \u2026?"
           ],

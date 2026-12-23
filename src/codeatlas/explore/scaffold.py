@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import json
 import math
+import posixpath
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -51,6 +52,10 @@ from .canonical import (
     canonical_order,
     slug,
 )
+from .parts import Part, Parts, code_files, find_parts, is_test_path, parent_dir
+from .regionnames import NO_LINKS, RULE_NAMED, provisional_name
+from .surveytext import place_of
+from .symbols import symbol_refs
 from .workspace import Workspace
 
 #: The file the scaffold fragment is written to, per source.
@@ -64,7 +69,6 @@ FLOW_TRIGGERS = ("person", "request", "event", "timer")
 BROWSER_ENTRIES = ("pages", "api-routes")
 #: Entry points that start at their part, not at a file: scripts, page and route lists.
 PART_ENTRIES = ("script", "task-pipeline", "cli", *BROWSER_ENTRIES)
-_TEST = re.compile(r"(^|[^a-z])(tests?|specs?|cypress|e2e)([^a-z]|$)")
 _VAR = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)(?:[:-][^}]*)?\}|\$([A-Za-z_][A-Za-z0-9_]*)")
 #: Files whose host names are read as links to other services.
 CONFIG_SUFFIXES = (
@@ -97,18 +101,8 @@ def _not_config(path: str) -> bool:
         or bool(
             re.search(r"(^|/)(fixtures?|cassettes?|vcr_cassettes|testdata|__snapshots__)/", low)
         )
-        or _is_test(low)
+        or is_test_path(low)
     )
-
-
-def _is_test(path: str, name: str = "") -> bool:
-    return any(_TEST.search(bit) for bit in path.lower().split("/")) or bool(
-        _TEST.search(name.lower())
-    )
-
-
-def _parent_dir(path: str) -> str:
-    return path.rsplit("/", 1)[0] if "/" in path else ""
 
 
 @dataclass
@@ -152,60 +146,18 @@ class Scaffold:
 # --------------------------------------------------------------------------- parts
 
 
-def _components(survey: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    """Folder path -> what made it a part (unit row, or None for a plain folder)."""
-    tree = {row["path"]: row for row in survey.get("tree", []) if row.get("files")}
-    units: dict[str, dict[str, Any]] = {}
-    for unit in survey.get("units", []):
-        path = str(unit.get("path") or "").strip("/")
-        if not path or path == ".":
-            continue
-        if (unit.get("detail") or {}).get("absent"):
-            continue  # code a generator would write, not in the checkout
-        units.setdefault(path, unit)
-    # A folder holding two or more build units, or two or more image folders, is a
-    # container: each of its children is a part in its own right.
-    image_dirs = {
-        _parent_dir(str(r.get("path")))
-        for r in survey.get("runtime", [])
-        if r.get("kind") == "image" and r.get("path")
-    }
-    holders: dict[str, int] = {}
-    for path in set(units) | image_dirs:
-        holder = _parent_dir(path)
-        if path:
-            holders[holder] = holders.get(holder, 0) + 1
-    candidates = {h for h, n in holders.items() if n >= 2 and h in tree}
-    # Only the outermost: a folder inside a container is a part, and the units in it its children.
-    containers = {
-        h for h in candidates
-        if not any(h.startswith(c + "/") for c in candidates) and h not in units
-    }  # fmt: skip
-    out: dict[str, dict[str, Any]] = {}
-    for path in sorted(tree):
-        depth = path.count("/")
-        under_container = _parent_dir(path) in containers
-        top = depth == 0 and path not in containers
-        if (top or under_container) and path not in containers:
-            covered_by_unit = any(u.startswith(path + "/") for u in units)
-            if top and covered_by_unit and path not in units:
-                continue  # a top folder that only wraps units: the units are the parts
-            out[path] = {"unit": units.get(path)}
-    for path, unit in units.items():
-        out.setdefault(path, {"unit": unit})
-    return out
-
-
-def _entity_for(source: str, path: str, unit: dict[str, Any] | None) -> dict[str, Any]:
-    name = path.rsplit("/", 1)[-1]
+def _entity_for(source: str, part: Part) -> dict[str, Any]:
+    path, unit = part.path, part.unit
+    name = part.name or path.rsplit("/", 1)[-1]
+    prov = {"tier": "scaffold", "source": f"rule:{part.rule}"}
+    if part.note:
+        prov["note"] = part.note
     entity: dict[str, Any] = {
         "id": f"{source}/{path}",
-        "kind": "package",
+        "kind": "module" if part.is_file else "package",
         "name": name,
-        "source": [{"source": source, "path": path}],
-        "x-prov": {
-            "entity": {"tier": "scaffold", "source": "rule:unit" if unit else "rule:folder"}
-        },
+        "source": [{"source": source, "path": p} for p in part.claims()],
+        "x-prov": {"entity": prov},
     }
     tags: list[str] = []
     if unit:
@@ -217,103 +169,29 @@ def _entity_for(source: str, path: str, unit: dict[str, Any] | None) -> dict[str
             tags.append("role:schema")
         elif unit.get("kind") == "proto-package":
             tags.append("role:schema")
+    if part.generated:
+        entity["origin"] = "generated"
+        tags.append("role:schema")
     lowered = path.lower()
     if lowered.startswith((".github", ".gitlab", ".circleci")) or name in (".github",):
         tags += ["ci", "role:tooling"]
-    elif name.startswith(".") or name in ("internal", "tools", "scripts", "hack"):
+    elif part.place == "vendored":
+        entity["origin"] = "vendored"
+        tags += ["tooling", "role:library"]
+    elif part.place == "tests":
+        tags += ["tests", "role:tests"]
+    elif part.place or name.startswith(".") or name in ("tools", "scripts", "hack"):
         tags += ["tooling", "role:tooling"]
-    elif _is_test(path, str((unit or {}).get("name") or "")):
+    elif is_test_path(path, str((unit or {}).get("name") or "")):
         tags += ["tests", "role:tests"]
     if tags:
         entity["tags"] = sorted(set(tags))
     return entity
 
 
-#: Folder names that hold code a generator wrote (``protoc``, OpenAPI, ORM tools).
-GENERATED_DIRS = {"genproto", "generated", "__generated__", "_generated", "gen", "protos"}
-_GENERATED_FILE = re.compile(
-    r"(\.pb\.(go|cc|h|swift)|_pb2(_grpc)?\.pyi?|_grpc\.pb\.go|\.g\.cs|\.generated\.\w+"
-    r"|_pb\.(js|ts|d\.ts|rb)|Grpc\.cs)$"
-)
 #: Technologies that make a part a user interface when nothing in its name says otherwise.
 UI_TECH = {"react", "react-native", "expo", "vue", "angular", "svelte", "flutter", "nextjs",
            "next.js", "nuxt", "remix", "solid"}  # fmt: skip
-#: A folder inside a part becomes a part of its own at this many code files.
-INNER_MIN_FILES = 3
-#: At most this many inner parts per part, the largest first: no parent gets more than 12.
-INNER_MAX = 10
-
-
-def _code_files(survey: dict[str, Any]) -> list[str]:
-    """The files of the survey that are code (generated code too), sorted."""
-    from .survey import language_of, role_of
-
-    out = []
-    for path in sorted((survey.get("files") or {}).keys()):
-        if language_of(path) and role_of(path) in ("code", "generated"):
-            out.append(path)
-    return out
-
-
-def _is_generated(folder: str, code: list[str]) -> bool:
-    """Whether a folder holds code a generator wrote: by its name or most of its files."""
-    if folder.rsplit("/", 1)[-1].lower() in GENERATED_DIRS:
-        return True
-    inside = [f for f in code if f.startswith(folder + "/")]
-    made = [f for f in inside if _GENERATED_FILE.search(f)]
-    return bool(inside) and len(made) * 2 > len(inside)
-
-
-def _inner_parts(parts: dict[str, dict[str, Any]], code: list[str]) -> dict[str, dict[str, Any]]:
-    """Folders inside each part that are parts of their own, one level down.
-
-    Wrapper folders (``src``, ``src/main/java/...``: no code of their own, one folder
-    holding all of it) are stepped through. Below that, every folder with
-    :data:`INNER_MIN_FILES` code files or more is a part, and so is every folder of
-    generated code, whatever its size. The same rule on every run, so two runs split a
-    service the same way.
-    """
-
-    def children(folder: str) -> tuple[list[str], dict[str, int]]:
-        direct: list[str] = []
-        counts: dict[str, int] = {}
-        for f in code:
-            if not f.startswith(folder + "/"):
-                continue
-            rest = f[len(folder) + 1 :]
-            if "/" in rest:
-                child = f"{folder}/{rest.split('/', 1)[0]}"
-                counts[child] = counts.get(child, 0) + 1
-            else:
-                direct.append(f)
-        return direct, counts
-
-    def step_through(folder: str) -> str:
-        while True:
-            direct, counts = children(folder)
-            if direct or len(counts) != 1:
-                return folder
-            folder = next(iter(counts))
-
-    out: dict[str, dict[str, Any]] = {}
-    for part in sorted(parts):
-        if any(part.startswith(other + "/") for other in parts):
-            continue  # a part inside another: the outer one proposes its folders
-        inner = step_through(part)
-        _, counts = children(inner)
-        picked = []
-        for child, n in counts.items():
-            child_part = step_through(child)
-            if child_part in parts or any(p.startswith(child_part + "/") for p in parts):
-                continue
-            generated = _is_generated(child, code)
-            if n >= INNER_MIN_FILES or generated:
-                picked.append((generated, n, child_part))
-        picked.sort(key=lambda x: (not x[0], -x[1], x[2]))
-        for generated, _, path in picked[:INNER_MAX]:
-            out[path] = {"unit": None, "generated": generated}
-    return out
-
 
 def _set_roles(out: Scaffold, code: list[str], files: list[str], final: bool = False) -> None:
     """One role tag on every part that has none yet (:func:`_role_for`).
@@ -371,7 +249,7 @@ def _role_for(entity: dict[str, Any], code: list[str], files: list[str]) -> str 
     if entity.get("kind") in ("package", "module") and set(entity.get("tech", [])) & UI_TECH:
         return "role:ui"
     if entity.get("kind") in ("package", "module") and paths:
-        if words & {"locust", "loadgen", "k6", "gatling", "jmeter", "loadtest"} or (
+        if words & _LOAD_WORDS or (
             "load" in words and words & {"generator", "gen", "test", "tests"}
         ):
             return "role:tests"
@@ -409,6 +287,13 @@ def _read_env(root: Path) -> dict[str, str]:
     return out
 
 
+def _read(file: Path, most: int = 256_000) -> str:
+    try:
+        return file.read_text(encoding="utf-8", errors="replace")[:most]
+    except OSError:
+        return ""
+
+
 def _expand(value: str, env: dict[str, str], depth: int = 0) -> str:
     if depth > 8:
         return value
@@ -434,15 +319,35 @@ class _Service:
     line: int
     image: str
     end: int = 10**9
+    #: The folder a compose service builds, from the top of the source. ``""``: the top itself.
+    build: str | None = None
+    platform: str = ""
+
+
+#: Words that name a program making load, not the product.
+_LOAD_WORDS = {"locust", "loadgen", "loadgenerator", "k6", "gatling", "jmeter", "loadtest"}
+#: A variable that holds a host even when its value has no port.
+_ADDRESS_VAR = re.compile(r"ADDR|HOST|URL|URI|SERVER|ENDPOINT|BROKER|UPSTREAM|SERVICE|TARGET", re.I)
+#: A name a template fills in later (``{{ .Values.ad.name }}``, ``${NAME}``) names nothing yet.
+_TEMPLATED = re.compile(r"\{\{|\$\{|\$\(")
 
 
 def _services(survey: dict[str, Any]) -> list[_Service]:
-    rows = [r for r in survey.get("runtime", []) if r.get("kind") == "workload" and r.get("name")]
-    out = [
-        _Service(str(r["name"]), str(r.get("path")), int(r.get("line") or 0),
-                 str((r.get("detail") or {}).get("image") or ""))
-        for r in rows
-    ]  # fmt: skip
+    out: list[_Service] = []
+    for row in survey.get("runtime", []):
+        name, detail = str(row.get("name") or ""), row.get("detail") or {}
+        if row.get("kind") != "workload" or not name or _TEMPLATED.search(name):
+            continue
+        if detail.get("role") == "cluster":
+            continue  # what the services run on, not one of them
+        path, build = str(row.get("path")), detail.get("build")
+        if isinstance(build, str) and "$" not in build and "://" not in build:
+            build = posixpath.normpath(posixpath.join(parent_dir(path), build))
+            build = "" if build == "." else build
+        else:
+            build = None
+        out.append(_Service(name, path, int(row.get("line") or 0), str(detail.get("image") or ""),
+                            build=build, platform=str(detail.get("platform") or "")))  # fmt: skip
     out.sort(key=lambda s: (s.path, s.line))
     for here, after in zip(out, out[1:], strict=False):
         if here.path == after.path:
@@ -450,27 +355,49 @@ def _services(survey: dict[str, Any]) -> list[_Service]:
     return out
 
 
+def _own_names(survey: dict[str, Any], root: Path | None) -> set[str]:
+    """What the repository calls itself: its folder and the units at its top level."""
+    names = {str(u.get("name") or "") for u in survey.get("units", [])
+             if str(u.get("path") or "").strip("/") in ("", ".")}  # fmt: skip
+    if root is not None:
+        names.add(root.name)
+    return {slug(n.rsplit("/", 1)[-1]) for n in names if n}
+
+
+def _main_part(parts: Parts, survey: dict[str, Any]) -> str | None:
+    """The part that stands for the repository's own program: the opened one, else the largest."""
+    loc = survey.get("files") or {}
+    tops = [p for p in parts.tops() if not p.place and not is_test_path(p.path)
+            and not p.path.startswith(".")]  # fmt: skip
+    code = [p for p in tops if p.unit or any(f in loc for f in p.files) or not p.is_file]
+
+    def lines(part: Part) -> int:
+        return sum(n for f, n in loc.items() if f in part.files or f.startswith(part.path + "/"))
+
+    best = min(code, key=lambda p: (not p.opened, -lines(p), p.path), default=None)
+    return best.path if best else None
+
+
 def _service_home(
-    service: _Service, env: dict[str, str], parts: dict[str, dict[str, Any]], source: str
+    service: _Service, env: dict[str, str], parts: Parts, survey: dict[str, Any], own: set[str]
 ) -> str | None:
-    """The part a compose service runs, if it has one."""
+    """The part a service runs, if it has one."""
     key = service.name.upper().replace("-", "_")
     by_last: dict[str, list[str]] = {}
     for path in parts:
         by_last.setdefault(path.rsplit("/", 1)[-1].lower(), []).append(path)
-
-    def deepest_holding(path: str) -> str | None:
-        found = [p for p in parts if path == p or path.startswith(p + "/")]
-        return max(found, key=len) if found else None
+    holding = parts.finder()
 
     dockerfile = _expand(env.get(f"{key}_DOCKERFILE", ""), env).lstrip("./")
     if dockerfile:
-        home = deepest_holding(_parent_dir(dockerfile))
+        home = holding(parent_dir(dockerfile))
         if home:
             return home
     named = by_last.get(service.name.lower(), [])
     if len(named) == 1:
         return named[0]
+    if service.build and (home := holding(service.build)):
+        return home
     image = _expand(service.image, env).lower()
     words = set(re.findall(r"[a-z0-9]+", image)) | set(
         re.findall(r"[a-z0-9]+", service.image.lower())
@@ -483,6 +410,13 @@ def _service_home(
             hits = by_last.get(candidate, [])
             if len(hits) == 1:
                 return hits[0]
+    # A service built from the top of the repository, or named after it, runs its own code.
+    name = slug(service.name)
+    at_top = service.build == "" and "Dockerfile" in (survey.get("files") or {})
+    if not is_test_path(service.name) and (
+        at_top or name in own or any(o.endswith(f"-{name}") for o in own)
+    ):
+        return _main_part(parts, survey)
     return None
 
 
@@ -584,32 +518,26 @@ def build_scaffold(work: Workspace, source: str) -> Scaffold:
         raise FileNotFoundError(f"No survey for {source}. Run: codeatlas survey {work.path}")
     root = work.roots.get(source)
     out = Scaffold(source)
-    parts = _components(survey)
-    code = _code_files(survey)
-    all_files = sorted((survey.get("files") or {}).keys())
-    inner = _inner_parts(parts, code)
-    parts.update(inner)
+    code = code_files(survey)
+    parts = find_parts(survey, code)
+    holding = parts.finder()
+    loc: dict[str, int] = survey.get("files") or {}
+    all_files = sorted(loc)
     entities: dict[str, dict[str, Any]] = {}
-    for path, info in sorted(parts.items()):
-        entities[path] = _entity_for(source, path, info["unit"])
-        if info.get("generated"):
-            entity = entities[path]
-            entity["origin"] = "generated"
-            entity["tags"] = sorted({*entity.get("tags", []), "role:schema"})
-            entity["x-prov"]["entity"] = {"tier": "scaffold", "source": "rule:generated-code",
-                                          "note": "code a generator wrote, kept as a part"}
-        elif path in inner:
-            entities[path]["x-prov"]["entity"]["source"] = "rule:inner-folder"
-    # Nesting by folder: the deepest part that holds another is its parent.
-    for path, entity in entities.items():
-        holders = [p for p in entities if p != path and path.startswith(p + "/")]
-        entity["parent"] = f"{source}/{max(holders, key=len)}" if holders else source
+    for path, part in sorted(parts.items()):
+        entity = entities[path] = _entity_for(source, part)
+        above = parts.parent_of(path)
+        entity["parent"] = f"{source}/{above}" if above else source
+        if part.opened:
+            # Its folder also holds the parts made of what was in it: count only the rest.
+            entity["metrics"] = {"loc": sum(n for f, n in loc.items() if holding(f) == path)}
     env = _read_env(root) if root is not None else {}
     services = _services(survey)
+    own = _own_names(survey, root)
     home: dict[str, str] = {}
     extra: list[dict[str, Any]] = []
     for service in services:
-        found = _service_home(service, env, parts, source)
+        found = _service_home(service, env, parts, survey, own)
         if found:
             home.setdefault(service.name, f"{source}/{found}")
             continue
@@ -618,7 +546,7 @@ def build_scaffold(work: Workspace, source: str) -> Scaffold:
         )
         product = next((PRODUCTS[w] for w in sorted(set(words)) if w in PRODUCTS), None)
         kind = product.kind if product and product.kind == "datastore" else "external_service"
-        if _is_test(service.name.lower().replace("tests", "-tests")):
+        if is_test_path(service.name.lower().replace("tests", "-tests")):
             kind = "package"  # a test runner the stack starts: tooling, not outside
         entity = {
             "id": f"{source}/{slug(service.name)}",
@@ -645,6 +573,11 @@ def build_scaffold(work: Workspace, source: str) -> Scaffold:
             home[service.name] = entity["id"]
             extra.append(entity)
     out.entities = [*entities.values(), *extra]
+
+    def holder(path: str) -> str | None:
+        """The id of the part a file belongs to."""
+        found = holding(re.sub(r"^(\./)+", "", path.replace("\\", "/")))
+        return f"{source}/{found}" if found else None
 
     # Links: compose depends_on, address variables in compose and in code, tests.
     links: dict[tuple[str, str], dict[str, Any]] = {}
@@ -702,6 +635,10 @@ def build_scaffold(work: Workspace, source: str) -> Scaffold:
                 file_lines[path] = []
         text = file_lines[path][line - 1] if 0 < line <= len(file_lines[path]) else ""
         found = re.search(re.escape(var) + r"""["']?\s*[=:]\s*["']?([^"'\s#]+)""", text)
+        if not found and re.search(rf"\bname:\s*[\"']?{re.escape(var)}[\"']?\s*$", text):
+            # Kubernetes writes the value on the line below the name.
+            below = file_lines[path][line] if line < len(file_lines[path]) else ""
+            found = re.match(r"""\s*value:\s*["']?([^"'\s#]+)""", below)
         return found.group(1) if found else ""
 
     def service_above(path: str, line: int) -> str | None:
@@ -718,6 +655,8 @@ def build_scaffold(work: Workspace, source: str) -> Scaffold:
     def address_target(var: str, path: str = "", line: int = 0) -> str | None:
         value = env.get(var) or (written_value(var, path, line) if path else "")
         value = _expand(value, env) if value else ""
+        if not re.search(r"[:/]", value) and not _ADDRESS_VAR.search(var):
+            return None  # ``POSTGRES_DB=shop`` names a database, not the service ``shop``
         host = _host(value) if value else ""
         if host in names:
             return home.get(names[host])
@@ -742,8 +681,7 @@ def build_scaffold(work: Workspace, source: str) -> Scaffold:
             src = home.get(under if under in home else owner.name)
             rule = "rule:compose-address"
         else:
-            holders = [p for p in parts if path.startswith(p + "/")]
-            src = f"{source}/{max(holders, key=len)}" if holders else None
+            src = holder(path)
             rule = "rule:code-address"
         if src:
             add(src, target, "calls", rule, path, line)
@@ -756,10 +694,7 @@ def build_scaffold(work: Workspace, source: str) -> Scaffold:
         for rel in code:
             if _not_config(rel):
                 continue
-            src = next(
-                (f"{source}/{p}" for p in sorted(parts, key=len, reverse=True)
-                 if rel.startswith(p + "/")), None,
-            )  # fmt: skip
+            src = holder(rel)
             if src is None:
                 continue
             try:
@@ -775,21 +710,26 @@ def build_scaffold(work: Workspace, source: str) -> Scaffold:
     from .refs import Ref, fold
 
     refs = [Ref.from_row(row) for row in survey.get("references", [])]
+    if root is not None and any(p.rule.startswith("opened") or p.opened for p in parts.values()):
+        # An opened folder is one package cut into files: they use each other's names
+        # without an import, so the names are read too.
+        split_up = [f for f in code if not is_test_path(f) and place_of(f) != "tests"]
+        refs += symbol_refs(split_up, lambda rel: _read(root / rel))
+    aside = {f"{source}/{p.path}": p.place for p in parts.values() if p.place}
     if refs:
         candidates, _ = fold(refs, {"entities": out.entities}, source)
         for cand in candidates:
             if "path" in cand.bases or cand.count >= 2:
+                a, b = aside.get(top(cand.from_)), aside.get(top(cand.to))
+                if (a == "vendored" and b != a) or (b in ("tests", "support") and not a):
+                    continue  # a file of the same name: neither code can know the other
                 first = cand.examples[0] if cand.examples else None
-                add(cand.from_, cand.to, "depends_on", "rule:refs",
+                rule = "rule:refs" if "path" in cand.bases else "rule:names"  # a guess by name
+                add(cand.from_, cand.to, "depends_on", rule,
                     first.from_path if first else "", first.line if first else 0)  # fmt: skip
 
     # Code generated from a contract depends on the contract.
-    def holder(path: str) -> str | None:
-        path = path.replace("\\", "/").lstrip("./")
-        found = [p for p in parts if path == p or path.startswith(p + "/")]
-        return f"{source}/{max(found, key=len)}" if found else None
-
-    files = sorted((survey.get("files") or {}).keys())
+    files = all_files
     for dep in survey.get("dependencies", []):
         if not str(dep.get("kind", "")).startswith("codegen"):
             continue
@@ -842,7 +782,10 @@ def build_scaffold(work: Workspace, source: str) -> Scaffold:
             if not rel.lower().endswith(CONFIG_SUFFIXES) or _not_config(rel):
                 continue
             a = holder(rel)
-            if a is None:
+            runs = [s for s in services if s.path == rel and s.platform == "kubernetes"]
+            if a is not None and parts[a.split("/", 1)[1]].place:
+                a = None  # a deployment folder calls nothing: the workloads it starts do
+            if a is None and not runs:
                 continue
             try:
                 text = (root / rel).read_text(encoding="utf-8", errors="replace")[:64_000]
@@ -853,8 +796,10 @@ def build_scaffold(work: Workspace, source: str) -> Scaffold:
                     continue
                 for match in host_re.finditer(line):
                     b = home.get(names[(match.group(1) or match.group(2)).lower()])
-                    if b:
-                        add(a, b, "calls", "rule:config-host", rel, number)
+                    run = next((s for s in runs if s.line <= number <= s.end), None)
+                    user = home.get(run.name) if run else a
+                    if user and b:
+                        add(user, b, "calls", "rule:config-host", rel, number)
     _data_entities(out, survey, root, source, holder, add, env, names, home, file_lines,
                    service_above, written_value, code)  # fmt: skip
     for entity in out.entities:
@@ -887,15 +832,14 @@ def build_scaffold(work: Workspace, source: str) -> Scaffold:
     for start in out.starts:
         start["at"] = renamed.get(start["at"], start["at"])
     # The person's names for the regions (``codeatlas regions``), kept across runs.
-    from .regionnames import names_for
+    from .regionnames import name_by_person, names_for
 
     person = names_for(work, out.regions)
     for region in out.entities:
         if region.get("kind") == "cluster" and region["id"] in out.regions:
             name = person.get(region["id"])
             if name:
-                region["name"] = name
-                region["x-prov"]["entity"]["source"] = "person:regions"
+                name_by_person(region, name)
     return out
 
 
@@ -1142,17 +1086,22 @@ def _regions(out: Scaffold, source: str) -> None:
             groups[next(iter(used))].append(store)
             edge_of.pop(store)
     regions: list[dict[str, Any]] = []
+    linked: dict[str, int] = {}
+    for rel in out.relationships:
+        for end in {rel["from"], rel["to"]}:
+            linked[end] = linked.get(end, 0) + 1
     for i, group in enumerate(groups, start=1):
         rid = f"{source}/zone-{i}"
-        lead = sorted(
-            group,
-            key=lambda m: (-sum(1 for r in out.relationships if m in (r["from"], r["to"])), m),
-        )[0]
+        leads = sorted(group, key=lambda m: (-linked.get(m, 0), m))
+        name = (
+            NO_LINKS if len(group) > 1 and not any(linked.get(m) for m in group)
+            else provisional_name([str(by_id[m]["name"]) for m in leads])
+        )  # fmt: skip
         regions.append({
-            "id": rid, "kind": "cluster", "name": f"Zone {i} (around {by_id[lead]['name']})",
-            "parent": source,
+            "id": rid, "kind": "cluster", "name": name, "parent": source,
             "x-prov": {"entity": {"tier": "scaffold", "source": "rule:regions",
-                                  "note": "grouped by links; the person names it"}},
+                                  "note": "grouped by links; the person names it"},
+                       "name": {"tier": "scaffold", "source": RULE_NAMED}},
         })  # fmt: skip
         out.regions[rid] = sorted(group)
         for member in group:

@@ -115,7 +115,10 @@ def placed(path: str) -> tuple[str, str]:
     A guess from folder and file names, used to order and label rows, never to drop them.
     """
     parts = path.split("/")
-    for depth, part in enumerate(parts[:-1]):
+    # Below src/main/java the folders are package names (org/springframework/samples/...).
+    package = next((n + 2 for n in range(len(parts) - 1) if parts[n : n + 2] == ["src", "main"]),
+                   len(parts))  # fmt: skip
+    for depth, part in enumerate(parts[:-1][:package]):
         for place, names in _PLACES:
             if part.lower() in names:
                 return place, "/".join(parts[: depth + 1]) + "/"

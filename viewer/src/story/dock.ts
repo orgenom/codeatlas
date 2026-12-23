@@ -1414,7 +1414,7 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
             h("div", { class: "story-cards" }, row.stories.map((s) => storyCard(s))),
           ),
         ),
-        !stories.length && h("p", { class: "muted" }, "This atlas has no stories yet, only single flows. Each one opens the same way."),
+        !stories.length && h("p", { class: "muted" }, world.flows.length ? "This atlas has no stories yet, only single flows. Each one opens the same way." : "This map has no stories or flows. They say how the code behaves, and an agent writes them: ask one to map this repository with CodeAtlas."),
         byItself.length > 0 &&
           h(
             "div",

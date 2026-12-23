@@ -384,3 +384,20 @@ def metrics_path(atlas_file: Path) -> Path:
     name = atlas_file.name
     stem = name[: -len(".atlas.json")] if name.endswith(".atlas.json") else atlas_file.stem
     return atlas_file.with_name(f"{stem}.metrics.overlay.json")
+
+
+def write_metrics(
+    atlas: Atlas,
+    atlas_file: Path,
+    roots: dict[str, Path],
+    *,
+    out: str | Path | None = None,
+    now: datetime | None = None,
+) -> tuple[Path, Overlay]:
+    """Measure every root's files and write the overlay beside the atlas."""
+    from .history import render_overlay
+
+    overlay = build_metrics(atlas, measure_sources(atlas, roots), now=now)
+    target = Path(out) if out else metrics_path(atlas_file)
+    target.write_text(render_overlay(overlay), encoding="utf-8")
+    return target, overlay
