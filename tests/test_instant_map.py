@@ -355,6 +355,18 @@ def test_kubernetes_addresses_link_the_workloads_not_the_deployment_folder(tmp_p
     assert not any("k8s" in end for link in links for end in link)
 
 
+def test_a_link_guessed_by_name_says_so(tmp_path: Path) -> None:
+    uses = "".join(f"\t_ = openStore({i})\n" for i in range(60))
+    root = _write(tmp_path / "kv", {
+        "go.mod": "module example.com/kv\n",
+        "server.go": f"package kv\n\nfunc serve() {{\n{uses}}}\n",
+        "store.go": "package kv\n\nfunc openStore(n int) int {\n" + "\tn++\n" * 60 + "}\n",
+    })  # fmt: skip
+    link = next(r for r in build_map(root).doc["relationships"] if r["to"].endswith("store"))
+    assert link["from"].endswith("server")
+    assert link["x-prov"]["relationship"]["source"] == "rule:names"
+
+
 def test_a_plain_word_in_a_variable_is_not_a_host(tmp_path: Path) -> None:
     root = _write(tmp_path / "clinic", {
         "docker-compose.yml": "services:\n  app:\n    build: .\n    environment:\n"

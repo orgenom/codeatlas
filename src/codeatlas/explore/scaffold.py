@@ -724,7 +724,8 @@ def build_scaffold(work: Workspace, source: str) -> Scaffold:
                 if (a == "vendored" and b != a) or (b in ("tests", "support") and not a):
                     continue  # a file of the same name: neither code can know the other
                 first = cand.examples[0] if cand.examples else None
-                add(cand.from_, cand.to, "depends_on", "rule:refs",
+                rule = "rule:refs" if "path" in cand.bases else "rule:names"  # a guess by name
+                add(cand.from_, cand.to, "depends_on", rule,
                     first.from_path if first else "", first.line if first else 0)  # fmt: skip
 
     # Code generated from a contract depends on the contract.
