@@ -159,7 +159,7 @@ STATUS_WORDS = {
 }
 
 
-def _team_lines(doc: dict[str, Any], owners: list[dict[str, Any]]) -> list[str]:
+def team_lines(doc: dict[str, Any], owners: list[dict[str, Any]]) -> list[str]:
     teams = {t["id"]: t for t in doc.get("teams", [])}
     out = []
     for o in owners:
@@ -197,7 +197,7 @@ class Asked:
 
     def owners(self, entity: str | None) -> list[str]:
         e = self.graph.entities.get(entity or "", {})
-        return _team_lines(self.doc, e.get("owners", []))
+        return team_lines(self.doc, e.get("owners", []))
 
     def path(self, entity: str) -> str | None:
         return self.graph.path(entity)
@@ -234,7 +234,7 @@ def answer(doc: dict[str, Any], question: str, limit: int | None = LIMIT) -> Ans
 
 def _tie_line(graph: Graph, tie: Tie, subject: str) -> Line:
     """ "service gateways in frontend (calls main.go; gRPC)"."""
-    how = ", ".join(tie.kinds)
+    how = ", ".join(tie.kinds).replace("_", " ")
     if tie.inner:
         inner = [graph.name(i) for i in tie.inner]
         how += f" {', '.join(inner[:3])}" + (f" and {len(inner) - 3} more" if inner[3:] else "")
@@ -295,7 +295,7 @@ def _home(q: Asked, found: list[tuple[float, dict[str, Any]]]) -> Answer:
     home = found[0][1]
     entity = home.get("entity")
     owner = [{"team": home["owner"]}] if home.get("owner") else []
-    ask = _team_lines(q.doc, owner) if owner else q.owners(entity)
+    ask = team_lines(q.doc, owner) if owner else q.owners(entity)
     then = []
     if home.get("recipe"):
         guide = next((g for g in q.doc.get("guides", []) if g["id"] == home["recipe"]), None)
@@ -375,7 +375,7 @@ def _who(q: Asked) -> Answer:
     where = f"{rule['file']}:{rule['line']}" if rule.get("line") else rule.get("file")
     checked = f"decided by {where}" if where else None
     return Answer(q.text, "who", True, found.id or q.subject, result.entity, checked=checked,
-                  ask=_team_lines(q.doc, result.teams), more=q.also(found))  # fmt: skip
+                  ask=team_lines(q.doc, result.teams), more=q.also(found))  # fmt: skip
 
 
 # -- links ---------------------------------------------------------------------------------
@@ -487,7 +487,7 @@ def describe(graph: Graph, ident: str, limit: int | None = LIMIT) -> Answer:
     e = graph.entities[ident]
     out = Answer(graph.label(ident), "part", True, ident, ident, graph.path(ident))
     out.then = [e["summary"]] if e.get("summary") else []
-    out.ask = _team_lines(graph.doc, e.get("owners", []))
+    out.ask = team_lines(graph.doc, e.get("owners", []))
     about = [e["kind"], *e.get("tech", [])]
     out.more = [", ".join(about)]
     if holders := graph.ancestors(ident):

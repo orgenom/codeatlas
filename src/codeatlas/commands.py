@@ -89,6 +89,7 @@ def _builtin_groups() -> None:
         ("map", "codeatlas.explore.instant:register"),
         ("core", "codeatlas.cli:register_core"),
         ("team", "codeatlas.team.cli:register"),
+        ("changes", "codeatlas.changes.cli:register"),
         ("export", "codeatlas.cli:register_export"),
         ("explore", "codeatlas.explore.cli:register"),
         ("live", "codeatlas.live.cli:register"),

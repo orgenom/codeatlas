@@ -184,7 +184,7 @@ function also(q: Asked, m: Match): string[] {
 
 /** "service gateways in frontend (calls main.go; gRPC)". */
 function tieLine(q: Asked, tie: Tie, subject: string): Line {
-  let how = tie.kinds.join(", ");
+  let how = tie.kinds.join(", ").replaceAll("_", " ");
   if (tie.inner.length) {
     const inner = tie.inner.map((i) => q.graph.name(i));
     how += ` ${inner.slice(0, 3).join(", ")}${inner.length > 3 ? ` and ${inner.length - 3} more` : ""}`;

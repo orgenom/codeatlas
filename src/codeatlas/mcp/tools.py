@@ -22,6 +22,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Literal
 
+from ..changes import ChangeError
 from ..registry import Registry
 from ..team import ask
 from ..team.ask import Answer, Line
@@ -143,6 +144,25 @@ def impact(
     if missing:
         out.more.append(f"not on the map: {', '.join(missing)}")
     return _say(atlas, out)
+
+
+@TOOLS.register("atlas_changes")
+def changes(atlas: AtlasFile, what: str = "", full: bool = False) -> str:
+    """What a branch touches on the map, and what that reaches: the parts it changed, their callers
+    to check, tests to run, flows to try and rules to keep. Call this before you say a change is
+    done, or to review one. With no arguments: this branch since it left the default one, with
+    what is not committed. what can be another branch, a tag or commit to start from, a..b, "work"
+    for only what is not committed, or "map" for what changed since the map was made. full lists
+    everything rather than the first dozen of each."""
+    made = atlas.changes
+    try:
+        if not what:
+            offers = made.offers()
+            what = offers[0].spec if offers else "branch"
+        # The tools only read, and a pull request would have to be downloaded.
+        return _say(atlas, made.of(what, fetch=False, limit=_limit(full)).answer)
+    except ChangeError as exc:
+        return str(exc)
 
 
 @TOOLS.register("atlas_flow")

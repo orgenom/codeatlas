@@ -61,12 +61,31 @@ export interface Chrome {
   /** Put the panel away if a card opened it. */
   closeCardPanel(api: Api): void;
   toast(message: string): void;
+  /** Draw the bar again: a tray has something to offer that it had not. */
+  redrawBar(): void;
   openSearch(api: Api): void;
   /** Show what the mouse and keys do. */
   openHelp(): void;
   /** Turn the compass needle: degrees the camera is turned from straight on, clockwise seen from above. */
   heading(degrees: number): void;
   welcome(options: WelcomeOptions | null): void;
+}
+
+/**
+ * A tray is filled again whenever the map changes, also under someone typing in it. Gives back the way to put
+ * their words and the cursor into the new box, or null when nobody is typing.
+ */
+function typingIn(tray: HTMLElement): (() => void) | null {
+  const box = document.activeElement;
+  if (!(box instanceof HTMLInputElement) || box.type !== "text" || !tray.contains(box)) return null;
+  const { value, selectionStart, selectionEnd, ariaLabel } = box;
+  return () => {
+    const again = [...tray.querySelectorAll<HTMLInputElement>('input[type="text"]')].find((b) => b.ariaLabel === ariaLabel);
+    if (!again) return;
+    again.value = value;
+    again.focus({ preventScroll: true });
+    again.setSelectionRange(selectionStart, selectionEnd);
+  };
 }
 
 export interface WelcomeOptions {
@@ -269,9 +288,11 @@ export function createChrome(host: HTMLElement): Chrome {
   const refillTray = () => {
     if (!trayKind || !trayFill) return;
     const scroll = scrollOf(tray);
+    const typing = typingIn(tray);
     clear(tray);
     trayFill();
     scrollBack(tray, scroll);
+    typing?.();
     placeTray();
   };
   const placeTray = () => {
@@ -647,7 +668,7 @@ export function createChrome(host: HTMLElement): Chrome {
   }
   let depthFolded = false;
   let fitting = false;
-  const FOLD_ORDER = ["Timeline", "Map", "Matrix", "Outline", "Stories", "Show", "Layout", "Viewpoint", "Colour"];
+  const FOLD_ORDER = ["Timeline", "Map", "Matrix", "Outline", "Changes", "Stories", "Show", "Layout", "Viewpoint", "Colour"];
   function fitBar(api: Api): void {
     if (fitting || embedded) return;
     const over = () => bar.scrollWidth > bar.clientWidth + 1;
@@ -1397,6 +1418,9 @@ export function createChrome(host: HTMLElement): Chrome {
       menu.style.top = `${Math.max(8, Math.min(y - bounds.top, bounds.height - menu.offsetHeight - 8))}px`;
       // Focus goes in, so the arrow keys walk the items and Enter runs one.
       menu.querySelector<HTMLElement>(".menu-item")?.focus({ preventScroll: true });
+    },
+    redrawBar() {
+      if (lastApi) renderBar(lastApi);
     },
     toast(message) {
       toast.textContent = message;

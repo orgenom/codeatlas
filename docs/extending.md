@@ -20,6 +20,8 @@ Everything CodeAtlas looks up by name is a registry, on both sides, and each can
 | `codeatlas.team.sections` | tables read from `team.toml` (`@section`) | [team.md](team.md) |
 | `codeatlas.lazy.digesters`, `.signals`, `.runners`, `.facts` | the lazy pipeline's file digests, ranking signals, model runners and build-system facts | [lazy.md](lazy.md) |
 | `codeatlas.commands` | subcommands of `codeatlas`: `register(sub, ctx)` | [A command](#a-command) |
+| `codeatlas.comparisons` | comparisons `codeatlas changes` and the viewer offer: `fn(checkout) -> Span or None` (in `changes/compare.py`) | |
+| `codeatlas.change_formats` | `codeatlas changes --format`: `fn(changes, graph) -> str` (in `changes/render.py`) | |
 | `codeatlas.mcp_tools` | tools a coding agent can call: `fn(atlas, ...) -> str` | [A tool for coding agents](#a-tool-for-coding-agents) |
 
 An entry point names a module that registers its parts with the decorator as it is imported (`mine = "my_package.checks"`), or, for a registry of named things, the thing itself under the entry point's name (`plantuml = "my_package:plantuml"` in `codeatlas.exporters`). A plugin that fails to load is reported by `codeatlas plugins` and exits it with 1.

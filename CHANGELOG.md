@@ -5,6 +5,8 @@ The long version of every entry up to 0.5.0, with measurements and causes, is in
 
 ## Unreleased
 
+- **See what a branch or a pull request touches, on the map.** **Changes** in the viewer, or `codeatlas changes FILE --pr 43`, colours the parts it changes and the parts that use or test them, and lists the files. [How](docs/changes.md).
+- **The viewer says when the code has moved on** since the map was made, by how many commits, and shows where.
 - **Coding agents can ask the map**: `codeatlas mcp` tells an agent what a part does, what a change reaches and how something happens, with the files to open. [Set it up](docs/agents.md).
 - **The map answers more questions**, in Find and `codeatlas ask`: how something works, what breaks if it goes down or changes, where to start, what is untested, where sensitive data is. Each line goes to what it names.
 - **"What uses X" counts what is inside X**, so it no longer misses links to a part's files.

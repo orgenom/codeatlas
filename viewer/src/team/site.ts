@@ -12,11 +12,12 @@ export function mountSite(root: HTMLElement, api: Api): void {
   if (site.title) document.title = `${site.title} · CodeAtlas`;
   const stale = staleSources(site);
   if (!stale.length) return;
+  const by = (site.sources ?? []).filter((s) => s.behind && s.says).map((s) => (stale.length > 1 ? `${s.id}: ${s.says}` : s.says));
   const when = site.published_at ? new Date(site.published_at) : null;
   const notice = h(
     "div",
     { class: "site-notice surface", role: "status" },
-    h("span", {}, `This map was made before the latest changes to ${stale.join(", ")}. Some things may have moved.`),
+    h("span", {}, `This map was made before the latest changes to ${stale.join(", ")}. ${by.length ? `${by.join("; ")}.` : "Some things may have moved."}`),
     when && !Number.isNaN(when.getTime()) && h("span", { class: "muted" }, ` Published ${when.toLocaleDateString()}.`),
     h("button", { class: "ghost small", "aria-label": "Dismiss", onclick: () => notice.remove() }, "×"),
   );

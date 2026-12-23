@@ -213,6 +213,7 @@ def cmd_publish(args: argparse.Namespace) -> int:
             force=args.force,
             title=args.title,
             one_file=args.one_file,
+            changes=args.changes,
         ),
         CONTEXT.registry(args),
     )
@@ -295,6 +296,12 @@ def register(sub: Any, ctx: CliContext) -> None:
         "--one-file",
         action="store_true",
         help="Write one HTML file holding the viewer and the atlas, to send or put on a drive.",
+    )
+    pu.add_argument(
+        "--changes",
+        metavar="WHAT",
+        help="Open on what a branch or a pull request changed: branch (this one), another "
+        "branch, or #43. See codeatlas changes.",
     )
     roots(pu)
     pu.add_argument("--viewer-dir", help="A built viewer folder (holding index.html).")

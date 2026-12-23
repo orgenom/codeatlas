@@ -47,6 +47,7 @@ To send the map to someone, `codeatlas publish my.atlas.json --one-file` writes 
 |---|---|
 | Find your way around the map | [The viewer](docs/viewer.md) |
 | Look up a command | [Commands](docs/commands.md) |
+| See what a branch or a pull request touches | [Maps for changes](docs/changes.md) |
 | Let a coding agent ask the map while it works | [Coding agents](docs/agents.md) |
 | Map a codebase, or several into one map | [The exploration skill](docs/skill.md), and [huge codebases](docs/lazy.md) |
 | Show real traffic, errors and logs on the map | [Live data](docs/live.md) |
