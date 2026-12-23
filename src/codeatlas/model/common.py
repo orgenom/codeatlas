@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections import Counter
+from contextvars import ContextVar
 from typing import Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
@@ -19,6 +21,11 @@ VocabName = Annotated[
 NonEmptyStr = Annotated[str, StringConstraints(min_length=1)]
 
 
+#: Set while reading a file from a later patch of the format (see :mod:`.formats`): unknown
+#: fields are counted here and left out, instead of being an error.
+LEFT_OUT: ContextVar[Counter[str] | None] = ContextVar("left_out", default=None)
+
+
 def _allow_x_keys(schema: dict[str, Any]) -> None:
     """Describe the ``x-`` extension rule in the exported JSON Schema."""
     schema["additionalProperties"] = False
@@ -29,6 +36,8 @@ class AtlasModel(BaseModel):
     """Base for every atlas object.
 
     Objects are closed, so a misspelt field is an error and not silently ignored.
+    Only a file from a later patch of the format may hold fields this release does
+    not know: they are left out and counted (:mod:`codeatlas.model.formats`).
     The one open door is any key that starts with ``x-``, which third parties may
     add anywhere and which readers must ignore.
     """
@@ -42,7 +51,12 @@ class AtlasModel(BaseModel):
     @model_validator(mode="after")
     def _only_x_extras(self) -> AtlasModel:
         unknown = sorted(k for k in (self.model_extra or {}) if not k.startswith("x-"))
-        if unknown:
+        later = LEFT_OUT.get()
+        if unknown and later is not None and self.model_extra is not None:
+            for name in unknown:
+                del self.model_extra[name]
+                later[f"{type(self).__name__}.{name}"] += 1
+        elif unknown:
             raise ValueError(
                 f"unknown field(s): {', '.join(unknown)}. Extension fields must start with 'x-'."
             )

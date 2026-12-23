@@ -1,6 +1,6 @@
 {
   "$schema": "https://codeatlas.dev/schema/atlas/v0.2/atlas.schema.json",
-  "atlas_version": "0.2.0",
+  "atlas_version": "0.2.1",
   "meta": {
     "title": "OpenTelemetry Demo",
     "generated_at": "2026-12-13T04:43:44Z",

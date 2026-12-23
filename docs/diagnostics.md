@@ -16,12 +16,14 @@ Exit code is 0 when there are no errors, 1 when there are, and 2 with `--strict`
 | E101 | The `atlas_version` is not one this validator reads. This release reads 0.1.x and 0.2.x. |
 | W102 | The atlas declares an older format than the features it uses, for example `0.1.0` with stories. |
 | W103 | A deprecated field is set. It is accepted and ignored: `layout.explode.by` since 0.2.0. |
+| W104 | The file is from a later patch of the format, and holds a field or a word this release does not know. It was left out, or drawn plainly, and everything else is shown. Update CodeAtlas to see it. |
 | I101 | Information only, nothing to do: the atlas uses features newer than 0.1.0 and its `atlas_version` is new enough for them. Names the oldest format that has them all, and which features those are. |
 
 ### Format versions
 
 Every format release only added to the one before, so a 0.2 validator reads 0.1.x files unchanged.
-The validator works out the oldest format that has everything an atlas uses (stories, constraints, lifecycles, flow forks and rejoins, step `carries` and `state`, the kinds `actor`, `table`, `verifies` and `notifies`, the tags `minor-entry` and `standalone`, `teams` and `owner_rules`, entity `owners`, `links` on sources, entities and groups, source `commands` and `needs`, entity `runtime` hints, a constraint's `except`, `evidence` and `notes`, and `better`, `kind`, `source` and `formula` on a metric definition all came in 0.2.0).
+A file from a later patch (0.2.9 read by a release that knows 0.2.1) opens too, without what is new in it (W104). A later minor does not open (E101). [The rule](atlas-format.md#versioning) says which change gets which number.
+The validator works out the oldest format that has everything an atlas uses (stories, constraints, lifecycles, flow forks and rejoins, step `carries` and `state`, the kinds `actor`, `table`, `verifies` and `notifies`, the tags `minor-entry` and `standalone`, `teams` and `owner_rules`, entity `owners`, `links` on sources, entities and groups, source `commands` and `needs`, entity `runtime` hints, a constraint's `except`, `evidence` and `notes`, and `better`, `kind`, `source` and `formula` on a metric definition all came in 0.2.0, and step `asks` and `gives` in 0.2.1).
 When the atlas declares that version or a later one it says so as I101.
 When it declares an older one it is W102 instead, which names each newer feature and where it is first used.
 

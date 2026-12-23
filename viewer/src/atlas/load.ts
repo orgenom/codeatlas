@@ -6,6 +6,7 @@
 // slightly broken atlas still renders and says what was wrong with it.
 import Ajv2020 from "ajv/dist/2020";
 import schema from "./atlas.schema.json";
+import { isLaterPatch, leaveOutUnknown, leftOutProblem, parseVersion, type Schema, type Version } from "./formats";
 import type { Atlas } from "./types";
 
 export interface Problem {
@@ -21,10 +22,9 @@ export interface Loaded {
   problems: Problem[];
 }
 
-export const SUPPORTED_MAJOR = 0;
-/** The newest minor this viewer reads. Each 0.x minor so far only added to the one before. */
-export const SUPPORTED_MINOR = 2;
-/** The oldest minor this viewer still reads. */
+/** The format this viewer is built for, from the schema itself. */
+export const ATLAS_FORMAT = parseVersion(schema.version) as Version;
+/** The oldest minor this viewer still reads. Each 0.x minor so far only added to the one before. */
 export const OLDEST_MINOR = 1;
 
 let compiled: ReturnType<Ajv2020["compile"]> | null = null;
@@ -38,21 +38,16 @@ function validator() {
 }
 
 function versionProblem(version: unknown): Problem | null {
-  const match = typeof version === "string" ? /^(\d+)\.(\d+)\./.exec(version) : null;
-  if (!match) return null; // The schema check reports a malformed version.
-  const [major, minor] = [Number(match[1]), Number(match[2])];
-  const ok =
-    major === SUPPORTED_MAJOR &&
-    (major > 0 ? minor <= SUPPORTED_MINOR : minor >= OLDEST_MINOR && minor <= SUPPORTED_MINOR);
-  const range = `${SUPPORTED_MAJOR}.${OLDEST_MINOR}.x to ${SUPPORTED_MAJOR}.${SUPPORTED_MINOR}.x`;
-  return ok
-    ? null
-    : {
-        severity: "error",
-        code: "E101",
-        pointer: "/atlas_version",
-        message: `This viewer reads atlas formats ${range}, but the file is ${version}.`,
-      };
+  const theirs = parseVersion(version);
+  if (!theirs) return null; // The schema check reports a malformed version.
+  const [major, minor] = ATLAS_FORMAT;
+  if (theirs[0] === major && theirs[1] <= minor && (major > 0 || theirs[1] >= OLDEST_MINOR)) return null;
+  return {
+    severity: "error",
+    code: "E101",
+    pointer: "/atlas_version",
+    message: `This viewer reads atlas formats ${major}.${OLDEST_MINOR}.x to ${major}.${minor}.x, but the file is ${String(version)}. Update CodeAtlas, or make the map again with this release.`,
+  };
 }
 
 /** Drop or repair dangling references in place, reporting each one. */
@@ -121,8 +116,17 @@ function repair(atlas: Atlas, problems: Problem[]): void {
 /** Check and repair a parsed JSON value. The input is not modified. */
 export function loadAtlas(value: unknown): Loaded {
   const problems: Problem[] = [];
+  const declared = (value as Partial<Atlas> | null)?.atlas_version;
+  // A format this viewer cannot read is the one thing worth saying: what else does not fit follows from it.
+  const refused = versionProblem(declared);
+  if (refused) return { atlas: null, problems: [refused] };
+  const atlas = structuredClone(value) as Atlas;
+  if (isLaterPatch(parseVersion(declared), ATLAS_FORMAT)) {
+    const news = leftOutProblem(leaveOutUnknown(atlas, schema as unknown as Schema), "/atlas_version", declared, schema.version);
+    if (news) problems.push(news);
+  }
   const validate = validator();
-  if (!validate(value)) {
+  if (!validate(atlas)) {
     for (const error of validate.errors ?? []) {
       const extra =
         error.keyword === "additionalProperties"
@@ -137,9 +141,6 @@ export function loadAtlas(value: unknown): Loaded {
     }
     return { atlas: null, problems: problems.slice(0, 50) };
   }
-  const version = versionProblem((value as Atlas).atlas_version);
-  if (version) return { atlas: null, problems: [version] };
-  const atlas = structuredClone(value) as Atlas;
   repair(atlas, problems);
   return { atlas, problems };
 }
