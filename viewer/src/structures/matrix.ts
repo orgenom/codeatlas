@@ -152,13 +152,26 @@ export function short(count: number): string {
   return `${(count / 1e6).toFixed(1)}M`;
 }
 
+/** What each colour in the grid stands for, only for the colours this grid shows. `tone` is the swatch's class. */
+export function matrixKey(matrix: Matrix): { tone: string; text: string }[] {
+  const shown = new Set(matrix.cells.flat().flatMap((cell) => (cell ? [cell.bad ?? "plain"] : [])));
+  const out: { tone: string; text: string }[] = [];
+  if (shown.has("plain")) out.push({ tone: "full", text: "uses it, by this many links" });
+  // Loops and broken rules share the theme's bad colour, so they share a line.
+  const bad = [shown.has("cycle") && "part of a dependency loop", shown.has("broken_constraint") && "breaks a written rule"].filter(Boolean);
+  if (bad.length) out.push({ tone: "full bad-cycle", text: bad.join(", or ") });
+  if (shown.has("against_grain")) out.push({ tone: "full bad-against_grain", text: "runs against the layers" });
+  return out;
+}
+
 export function mountMatrix(root: HTMLElement, api: Api): () => void {
   const grid = h("div", { class: "matrix-grid" });
   const note = h("p", { class: "hint" });
+  const key = h("div", { class: "matrix-key hint" });
   const close = h("button", { class: "ghost small", title: "Hide the matrix", onclick: () => toggle(false) }, "✕");
   // Docked on the left beside the map, not over it, and linked to it: hovering a row lights the row and its
   // column here, and on the map the part, what it uses (amber) and what uses it (teal). (UI study round 13, pick 17C.)
-  const el = h("section", { class: "matrix surface", "aria-label": "Dependency matrix", "data-cover": "left" }, h("header", {}, h("h3", {}, "Row depends on column"), close), grid, note);
+  const el = h("section", { class: "matrix surface", "aria-label": "Dependency matrix", "data-cover": "left" }, h("header", {}, h("h3", {}, "Row depends on column"), close), key, grid, note);
   el.hidden = true;
   root.append(el);
   let current: Matrix | null = null;
@@ -221,11 +234,12 @@ export function mountMatrix(root: HTMLElement, api: Api): () => void {
     title.textContent = `Row depends on column · folders of ${scope == null ? "the map" : name(scope)}`;
     grid.replaceChildren();
     grid.classList.add("folders");
+    key.replaceChildren(h("span", {}, h("i", { class: "matrix-cell full" }), "uses it, and by how many links: the stronger the colour, the more"));
     grid.style.gridTemplateColumns = `fit-content(160px) repeat(${matrix.ids.length}, 30px)`;
-    grid.append(h("span", {}));
-    matrix.ids.forEach((id, i) => grid.append(h("button", { class: `matrix-col${id === picked?.id ? " on" : ""}`, title: name(id), onclick: () => api.reveal(id) }, String(i + 1))));
+    grid.append(h("span", { class: "matrix-corner" }));
+    matrix.ids.forEach((id, i) => grid.append(h("button", { class: `matrix-col${id === picked?.id ? " on" : ""}`, title: name(id), onclick: () => api.reveal(id) }, h("span", {}, name(id)))));
     matrix.ids.forEach((id, row) => {
-      grid.append(h("button", { class: `matrix-row${id === picked?.id ? " on" : ""}`, title: `${name(id)}: pick it to see the grid of what is inside`, onclick: () => api.reveal(id) }, h("span", { class: "n" }, String(row + 1)), name(id)));
+      grid.append(h("button", { class: `matrix-row${id === picked?.id ? " on" : ""}`, title: `${name(id)}: pick it to see the grid of what is inside`, onclick: () => api.reveal(id) }, name(id)));
       matrix.counts[row]!.forEach((count, col) => {
         if (row === col) return void grid.append(h("span", { class: "matrix-cell self" }));
         if (!count) return void grid.append(h("span", { class: "matrix-cell" }));
@@ -291,15 +305,16 @@ export function mountMatrix(root: HTMLElement, api: Api): () => void {
     heads.clear();
     cells.clear();
     grid.replaceChildren();
-    grid.style.gridTemplateColumns = `minmax(60px, 140px) repeat(${matrix.ids.length}, 16px)`;
-    grid.append(h("span", {}));
+    key.replaceChildren(...matrixKey(matrix).map(({ tone, text }) => h("span", {}, h("i", { class: `matrix-cell ${tone}` }), text)));
+    grid.style.gridTemplateColumns = `max-content repeat(${matrix.ids.length}, 15px)`;
+    grid.append(h("span", { class: "matrix-corner" }));
     const head = (id: string, el: HTMLElement): HTMLElement => {
       heads.set(id, [...(heads.get(id) ?? []), el]);
       return el;
     };
-    matrix.ids.forEach((id, i) => grid.append(head(id, h("button", { class: "matrix-col", title: name(id), "data-c": String(i), onclick: () => api.reveal(id) }, String(i + 1)))));
+    matrix.ids.forEach((id, i) => grid.append(head(id, h("button", { class: "matrix-col", title: name(id), "data-c": String(i), onclick: () => api.reveal(id) }, h("span", {}, name(id))))));
     matrix.ids.forEach((id, row) => {
-      grid.append(head(id, h("button", { class: "matrix-row", title: name(id), "data-r": String(row), onclick: () => api.reveal(id) }, h("span", { class: "n" }, String(row + 1)), name(id))));
+      grid.append(head(id, h("button", { class: "matrix-row", title: name(id), "data-r": String(row), onclick: () => api.reveal(id) }, name(id))));
       matrix.cells[row]!.forEach((cell, col) => {
         const at = { "data-r": String(row), "data-c": String(col) };
         if (row === col) return void grid.append(h("span", { class: "matrix-cell self", ...at }));

@@ -20,7 +20,7 @@ import { add, h } from "../ui/dom";
 import { isEmbedded } from "../ui/embed";
 import { panelFirst } from "../ui/panel";
 import { emphasisHooks, sceneNames, type Emphasis } from "../view/compose";
-import { emptyLine, facet, populated } from "../view/facets";
+import { dominant, emptyLine, facet, populated } from "../view/facets";
 import { matchFilter } from "../view/filter";
 import { layers } from "../view/layers";
 import type { ViewState } from "../view/state";
@@ -114,6 +114,8 @@ export function applyLens(api: Api, id: string | null, options: { remember?: boo
   for (const name of lens.hide ?? []) if (show.delete(name)) turned.off.add(name);
   const channel = (name: string | null | undefined, fallback: string) => {
     if (!name || !facet(world, name)) return fallback;
+    // One team looking after nearly everything would paint the map one colour: the map's own colours say more.
+    if (dominant(world, name)) return fallback;
     if (populated(world, name)) return name;
     api.notify(emptyLine(world, name));
     return fallback;
@@ -130,7 +132,8 @@ export function applyLens(api: Api, id: string | null, options: { remember?: boo
     ...depth(lens.depth),
   });
   api.store.flush();
-  if (lens.depth != null) api.explodeTo(lens.depth);
+  // The camera stays: a viewpoint promises that nothing moves, and its own tray is still over the map here.
+  if (lens.depth != null) api.explodeTo(lens.depth, { still: true });
   if (lens.start && world.entities.has(lens.start)) api.reveal(lens.start);
 }
 

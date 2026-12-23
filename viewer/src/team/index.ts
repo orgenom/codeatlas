@@ -4,6 +4,7 @@
 //   homes       where things go: a layer and a panel section (homes.ts)
 //   words       the team's terms in the panel and as plain labels (terms.ts)
 //   decisions   why it is built this way: a layer and a panel section (decisions.ts)
+//   viewpoints  what Data and Design colour by (viewpointFacets.ts)
 //   stage       and sensitivity, as facets and filter keys (facet.ts)
 //   assets      unused files on asset shelves (assets.ts)
 //   ask         questions typed into Find, answered (ask.ts, answer.ts)
@@ -11,6 +12,7 @@
 //   site        a published site's freshness (site.ts)
 import type { Api } from "../ui/api";
 import "./facet";
+import "./viewpointFacets";
 import "./panel";
 import "./terms";
 import "./homes";

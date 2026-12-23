@@ -424,9 +424,12 @@ glanceFlags.register("live", (entity, api) => {
   if (n && n.count > 0 && n.errors > (live.shown.error_threshold ?? 0.01)) return { text: `${fmtShare(n.errors)} of calls failing`, section: "live" };
   const issues = (live.shown.issues ?? []).filter((i) => i.entity && (i.entity === entity.id || api.world.isAncestor(entity.id, i.entity)));
   if (issues.length) return { text: issues.length === 1 ? "1 error seen" : `${issues.length} errors seen`, section: "live" };
-  if (!n || (n.count === 0 && n.logs.every((x) => x === 0))) return { text: "Live: nothing placed here yet (see Unplaced in the Live bar)", level: "note" };
+  if (!n || (n.count === 0 && n.logs.every((x) => x === 0))) return arriving(live.shown) ? { text: "No live data for this part", level: "note" } : null;
   return null;
 });
+
+/** Data is arriving for some of the map, so a part with none is worth a word. With nothing arriving anywhere the Live pill says so once. */
+const arriving = (state: { events?: number | null }): boolean => (state.events ?? 0) > 0;
 
 /** One signal: its name, its last 15 minutes and its value now. */
 function signal(label: string, series: (number | null)[], value: string, color?: string): HTMLElement {
@@ -453,7 +456,7 @@ panelSections.register(
     const gauges = gaugeList(api, inside);
     const how = placedBy(id);
     if (!n && !issues && !logs && !gauges) {
-      return titled("Live", h("p", { class: "hint" }, "Nothing live has been placed here yet. If it runs, check the Unplaced list in the Live bar."));
+      return titled("Live", h("p", { class: "hint" }, live.shown.unplaced ? "No live data for this part. If it does run, its events may be among the ones the map could not match: open Live, then Unplaced." : "No live data for this part."));
     }
     const logCount = n ? n.logs[0] + n.logs[1] + n.logs[2] : 0;
     const section = titled(

@@ -5,6 +5,16 @@ They moved together for 0.2.0. The 0.2.0 tools were never published, so the firs
 
 ## Unreleased
 
+- **`Enter` opens and closes the details.** It was `D`, which also moved the camera. `W` `A` `S` `D` now only travel.
+- **Opening a link no longer changes your saved view.** `?layout=` counts for that visit; the layout is saved when you pick one yourself.
+- **The layout is in the bar.** Circuit and Factory are under **Layout**, no longer in Settings.
+- **Health colours show what is wrong**: dependency loops, wrong-way links and broken rules, no longer the number of risk notes.
+- **Viewpoints keep the camera still, and each shows its own answer.** Build colours by links in, Design by screens and assets, Data by what reads and writes each store.
+- **Ownership works where one team owns nearly everything.** It shows the number of authors instead, and says so.
+- **The dependency matrix is readable**: names on one line, upright column names, both in place while you scroll, and a key to the colours.
+- **The timeline shows dates under its bars.**
+- **Plainer words on the map.** Kinds and story filters read as words, the warnings badge says what it is about, and Live says "No live data yet" until something arrives.
+- **Tidier trays.** The search box in Stories and the name box for views match the rest, and the viewpoint hint no longer covers an open tray or panel.
 - **Phones draw a lighter map** (2026-12-16, portfolio: a story was too laggy to watch on an iPhone). On a phone (a touch screen whose short side is under 600 px, `isPhone` in scene/graphics.ts) the scene uses the lite look software drawing already used (no shadow map, contact shading, depth outline or glow; MSAA in place of 1.5x supersampling) and at most 2 device pixels to the CSS pixel (was 3 on an iPhone): together several times fewer pixel operations a frame. `?look=full|lite` overrides it, and `?stats=1` opens with the frame rate readout on, for checking a phone without developer tools. Tests in viewer/tests/graphics.test.ts.
 - **Hovering a way at a decision no longer sets the card jumping** (2026-12-16). The "Which way?" card grew by its preview the moment a way was hovered, and since it stands on its foot, the ways slid up under a still pointer, which then hovered another way, whose preview resized the card again: with ways whose previews differ in length it never settled. Every way's preview is now laid out when the card is drawn, stacked in one place, so the card is as tall as the longest from the start and hovering only changes which one shows; with nothing hovered it says "Point at a way to see where it leads." On the tiny example the card measured 125 px idle and 197 px hovered before, 197 px both now, and the pointer stays on the way it is over (story/fork.ts, story/story.css).
 - **The "Which way?" card fits a short frame** (2026-12-16). Since the card keeps room for its tallest preview, in an embed on a phone or in a narrow window it stood taller than the map and its top, with the question and the first ways, was cut off. In a frame under 420 px tall it now stands at the foot of the map and never passes the top; a longer one scrolls.

@@ -48,8 +48,19 @@ const ready = () => page.waitForFunction(() => window.codeatlas?.debug().frame()
 const settle = (ms = 500) => page.waitForTimeout(ms);
 
 try {
+  // A link that names a layout shows it for that visit and writes nothing beside the atlas.
+  const layoutNow = () => page.evaluate(() => window.codeatlas.debug().store.state.strategy);
   await page.goto(url);
   await ready();
+  const own = await layoutNow();
+  const lent = own === "factory" ? "circuit" : "factory";
+  await page.goto(`${url}?layout=${lent}`);
+  await ready();
+  await settle(1500);
+  check("a ?layout= link opens in that layout and writes no file", (await layoutNow()) === lent && !existsSync(sidecar), JSON.stringify({ lent, now: await layoutNow(), file: existsSync(sidecar) }));
+  await page.goto(url);
+  await ready();
+  check("the next plain visit opens as before", (await layoutNow()) === own, await layoutNow());
   const counts = await page.evaluate(() => {
     const f = window.codeatlas.debug().frame();
     return { nodes: f.nodes.length, edges: f.edges.length, enclosures: f.enclosures.length };
@@ -287,6 +298,23 @@ try {
   now = await pose();
   check("W travels over the board at the same height", differs(was.p, now.p) && Math.abs(was.p[1] - now.p[1]) < 1e-3, JSON.stringify({ was: was.p, now: now.p }));
   await settle(800);
+  // D travels and does nothing else; Enter opens and closes the details.
+  const panelOpen = () => page.evaluate(() => window.codeatlas.debug().store.state.panel);
+  await page.evaluate(() => { const d = window.codeatlas.debug(); d.store.set({ selection: { type: "entity", id: "todo/server" }, panel: false }); d.store.flush(); document.activeElement?.blur(); });
+  await still();
+  was = await pose();
+  await page.keyboard.down("d");
+  await settle(300);
+  await page.keyboard.up("d");
+  await still();
+  now = await pose();
+  check("D travels and leaves the details alone", differs(was.p, now.p) && !(await panelOpen()), JSON.stringify({ was: was.p, now: now.p, panel: await panelOpen() }));
+  await page.keyboard.press("Enter");
+  const opened1 = await panelOpen();
+  await page.keyboard.press("Enter");
+  check("Enter opens the details and closes them", opened1 && !(await panelOpen()));
+  await page.evaluate(() => window.codeatlas.debug().store.set({ selection: null, panel: false }));
+  await settle(800);
   const rest = await pose();
   await settle(400);
   check("the camera stops after a short glide", !differs(rest.p, (await pose()).p));
@@ -475,6 +503,7 @@ try {
   await settle(600);
   await page.locator('[data-tray="look"]').dispatchEvent("click");
   await settle(300);
+  check("the bar says which layout draws the map", /Layout/.test((await page.locator('.bar [data-tray="layout"]').textContent().catch(() => "")) ?? ""));
   check("the Colour tray opens from the bar", await page.locator('.tray[data-kind="look"]').isVisible());
   const entry = page.locator(".legend-entry").first();
   // The tray may sit under the Stories dock, so press the entry without the pointer.
@@ -669,6 +698,15 @@ try {
   await settle(300);
   const roles = await page.locator(".tray .role").count();
   check("the viewpoint tray offers the seven viewpoints and Just looking", roles >= 8, String(roles));
+  await settle(1500);
+  await still();
+  const beforeStart = await pose();
+  await page.locator(".tray .role", { hasText: "Start here" }).first().click();
+  await settle(700);
+  await still();
+  const afterStart = await pose();
+  check("Start here leaves the camera where it is", !differs(beforeStart.p, afterStart.p) && !differs(beforeStart.q, afterStart.q), JSON.stringify([beforeStart.p, afterStart.p]));
+  if (!(await page.locator(".tray .role").first().isVisible())) await page.locator('.bar [data-tray="role"]').click();
   await page.locator(".tray .role", { hasText: "Design" }).first().click();
   await settle(700);
   const role = await page.evaluate(() => {

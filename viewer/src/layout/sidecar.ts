@@ -57,6 +57,33 @@ export function savedLayout(view: Record<string, unknown> | undefined): string |
   return strategy;
 }
 
+/**
+ * The view settings to write beside the atlas. `lent` holds what the address set for this visit (`?layout=`, `?stats=1`):
+ * a link shows the map its own way and must not change how the next visit opens, so a lent setting is written as the
+ * file had it, or not at all, until the reader changes that setting by hand (the app then takes it off the list).
+ */
+export function viewToSave<K extends string>(
+  keys: readonly K[],
+  state: Record<K, unknown>,
+  lent: ReadonlySet<string>,
+  before: Record<string, unknown> | undefined,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const key of keys) {
+    if (!lent.has(key)) out[key] = state[key];
+    else if (before && key in before) out[key] = before[key];
+  }
+  // A layout kept from the file keeps its mark too: an old "factory" with none was the old default, not a choice.
+  if (!lent.has("strategy")) out.layouts = LAYOUTS_VERSION;
+  else if (before?.layouts !== undefined) out.layouts = before.layouts;
+  return out;
+}
+
+/** Whether an address points somewhere of its own (a layout, a place on the map): a link, which writes nothing by being opened. */
+export function isLink(search: string, hash: string): boolean {
+  return new URLSearchParams(search).has("layout") || hash.replace(/^#/, "").length > 0;
+}
+
 /** Pins for one strategy. Ids the atlas no longer has are ignored by the caller's lookup. */
 export function pinsFor(sidecar: Sidecar, strategy: string): Map<string, Vec3> {
   return new Map(Object.entries(sidecar.positions[strategy] ?? {}));
