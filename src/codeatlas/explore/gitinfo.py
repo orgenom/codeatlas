@@ -38,6 +38,19 @@ def public_url(remote: str) -> str | None:
     return f"https://{host}/{path.removesuffix('/').removesuffix('.git')}"
 
 
+def _git_dirs(root: Path) -> tuple[Path, Path] | None:
+    """A checkout's own git folder, and the one it shares with its other worktrees."""
+    git = root / ".git"
+    try:
+        if git.is_file():  # A worktree or a submodule: the file says where its folder is.
+            git = root / git.read_text(encoding="utf-8").strip().removeprefix("gitdir:").strip()
+        common = git / "commondir"
+        shared = git / common.read_text(encoding="utf-8").strip() if common.is_file() else git
+    except OSError:
+        return None
+    return (git, shared) if git.is_dir() else None
+
+
 def _resolve(git_dir: Path, ref: str) -> str | None:
     loose = git_dir / ref
     if loose.is_file():
@@ -54,19 +67,20 @@ def _resolve(git_dir: Path, ref: str) -> str | None:
 def read_git(root: Path) -> GitInfo:
     """What ``.git`` says about a checkout. Every field is None when it cannot be read."""
     info = GitInfo()
-    git_dir = root / ".git"
-    if not git_dir.is_dir():
+    dirs = _git_dirs(root)
+    if dirs is None:
         return info
+    git_dir, shared = dirs
     try:
         head = (git_dir / "HEAD").read_text(encoding="utf-8").strip()
         if head.startswith("ref:"):
             ref = head.removeprefix("ref:").strip()
             info.branch = ref.removeprefix("refs/heads/")
-            sha = _resolve(git_dir, ref)
+            sha = _resolve(shared, ref)
         else:
             sha = head
         info.revision = sha[:7] if sha else None
-        config = (git_dir / "config").read_text(encoding="utf-8")
+        config = (shared / "config").read_text(encoding="utf-8")
     except OSError:
         return info
     section = re.search(r'\[remote "origin"\]([^\[]*)', config)

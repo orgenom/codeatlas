@@ -30,6 +30,7 @@ Without a file name, `codeatlas mcp` uses the one map it finds in the folder it 
 | `atlas_overview` | What this codebase is: its main parts, its data and its flows. |
 | `atlas_part` | Everything about one part: how and why it works, rules to keep, risks, what uses it, what it uses, its tests. |
 | `atlas_impact` | What a change to these files reaches: callers, flows, tests, rules. With `when="down"`, what stops when they do. |
+| `atlas_changes` | What this branch touches and what that reaches. An agent can call it before it says a change is done. |
 | `atlas_flow` | One flow step by step, such as how an order is placed. |
 | `atlas_ask` | A plain question, the same ones as [`codeatlas ask`](team.md#commands) and Find in the viewer. |
 
@@ -39,6 +40,6 @@ To have the agent use it without being told, add a line to the project's instruc
 
 ## When the code moves on
 
-A map is only as new as its last run. In a checkout of the repository the map was made from, every answer says when the code has changed since. For a source somewhere else, `--root ID=PATH` says where it is. When the map file is written again, the next answer uses it: there is nothing to restart.
+A map is only as new as its last run. In a checkout of the repository the map was made from, every answer says when code on the map has changed since, and how much. A commit that touches nothing on the map does not count. For a source somewhere else, `--root ID=PATH` says where it is. When the map file is written again, the next answer uses it: there is nothing to restart.
 
 [Add a tool of your own](extending.md#a-tool-for-coding-agents).

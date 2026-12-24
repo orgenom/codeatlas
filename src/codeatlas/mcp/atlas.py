@@ -8,7 +8,7 @@ from collections.abc import Iterator, Mapping
 from pathlib import Path
 from typing import Any
 
-from ..explore.gitinfo import read_git
+from ..changes import Changes, find_roots
 from ..team.graph import Graph
 
 #: How deep below the working folder an atlas is looked for, and what is not looked in.
@@ -48,6 +48,7 @@ class AtlasFile:
         self._given = dict(roots or {})
         self._stamp: tuple[int, int] | None = None
         self._graph: Graph | None = None
+        self._changes: Changes | None = None
 
     @property
     def graph(self) -> Graph:
@@ -78,56 +79,24 @@ class AtlasFile:
         return self.doc.get("meta", {}).get("title") or self.path.name.split(".")[0]
 
     def place(self, ident: str) -> str:
-        """Where a part is, for an agent to open: its path, else its id.
+        """Where a part is, for an agent to open."""
+        return self.graph.place(ident)
 
-        With several sources the path says which one it is in.
-        """
-        path = self.graph.path(ident)
-        if not path:
-            return ident
-        if len(self.doc.get("sources", [])) < 2:
-            return path
-        at: str | None = ident
-        while at:
-            entity = self.graph.entities[at]
-            if refs := entity.get("source"):
-                return f"{refs[0]['source']}:{path}"
-            at = next(iter(self.graph.children.get(at, [])), None)
-        return path
-
-    def roots(self) -> dict[str, Path]:
-        """Where each source is checked out: as given, else the repository around the atlas or
-        the working folder, when it is the same one."""
-        roots = dict(self._given)
-        around = {r for start in (Path.cwd(), self.path.resolve().parent) if (r := _repo(start))}
-        for source in self.doc.get("sources", []):
-            url = _plain(source.get("url"))
-            if source["id"] not in roots and url:
-                here = next((r for r in sorted(around) if _plain(read_git(r).url) == url), None)
-                if here:
-                    roots[source["id"]] = here
-        return roots
+    @property
+    def changes(self) -> Changes:
+        """What the code on this machine says next to the map."""
+        graph = self.graph
+        if self._changes is None or self._changes.doc is not graph.doc:
+            roots = find_roots(graph.doc, self.path, self._given)
+            self._changes = Changes(graph.doc, roots, self.path, graph)
+        return self._changes
 
     def behind(self) -> str | None:
-        """A line for the reader when the code has moved on since the atlas was made."""
-        from ..publish import freshness
-
-        old = [
-            f"{s['id']} was mapped at {s['atlas'][:7]} and is at {s['code']} now"
-            for s in freshness(self.doc, self.roots())
-            if s.get("behind")
-        ]
+        """A line for the reader when the code on the map has changed since it was made."""
+        old = [f"{f.source}, {f.words()}" for f in self.changes.fresh() if f.behind]
         if not old:
             return None
         return (
-            f"The code has changed since this map: {'; '.join(old)}. "
+            f"The code has changed since this map was made: {'; '.join(old)}. "
             "Where they differ, the code is right."
         )
-
-
-def _repo(start: Path) -> Path | None:
-    return next((p for p in (start, *start.parents) if (p / ".git").exists()), None)
-
-
-def _plain(url: str | None) -> str | None:
-    return url.lower().removesuffix("/").removesuffix(".git") if url else None

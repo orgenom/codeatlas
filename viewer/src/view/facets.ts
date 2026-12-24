@@ -31,6 +31,11 @@ export interface Facet {
   palette?: string[];
   /** Optional one-line provenance caption shown under the docked legend. */
   sourceLine?: (world: World) => string | null;
+  /**
+   * A closed container shows the value of what is inside it. Open, those parts show it themselves, so the
+   * ground under them takes the quiet colour instead of the same one again.
+   */
+  quietGround?: boolean;
   value(entity: EntityNode, world: World): number | string | null;
 }
 
@@ -270,6 +275,8 @@ export interface Encoding {
   key: string;
   /** Looks that differ from the atlas's own. Empty when every channel is left as authored. */
   looks: Map<string, EntityLook>;
+  /** Looks of containers while they are open, for a facet with `quietGround`. */
+  grounds: Map<string, EntityLook>;
   legend: Legend | null;
   /** What each visible channel of an entity says, for the hover card. */
   channels(id: string): Channel[];
@@ -391,6 +398,7 @@ export function encode(world: World, choice: EncodingChoice): Encoding {
   const baseOf = scaled(base, BASE);
 
   const looks = new Map<string, EntityLook>();
+  const grounds = new Map<string, EntityLook>();
   if (color || heightOf || baseOf) {
     for (const e of entities) {
       const params = { ...e.look.params };
@@ -402,6 +410,7 @@ export function encode(world: World, choice: EncodingChoice): Encoding {
         params.width = params.depth = baseOf(e);
       }
       looks.set(e.id, { ...e.look, params });
+      if (color?.quietGround && e.children.length) grounds.set(e.id, { ...e.look, params: { ...params, color: token("muted") } });
     }
   }
 
@@ -431,6 +440,7 @@ export function encode(world: World, choice: EncodingChoice): Encoding {
     layoutKey: `${choice.sizeBy}|${choice.baseBy}`,
     key,
     looks,
+    grounds,
     legend,
     channels(id) {
       const entity = world.entities.get(id);

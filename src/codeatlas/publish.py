@@ -10,6 +10,7 @@ What goes in:
 * the atlas, the child atlases it links to, its overlay (``<name>.overlay.json``) and
   its saved layout (``<name>.layout.json``) as the starting arrangement;
 * ``vocab.json``: core and every extra pack, so pack kinds and lenses work offline;
+* ``changes.json``, when asked for one: a branch or a pull request to show on the map;
 * ``site.json``: where the atlas is, when it was published, and for each source the
   revision the atlas describes against the revision of the code it was published
   from, so the viewer can say when the map is behind.
@@ -37,7 +38,7 @@ from pathlib import Path
 from typing import Any
 
 from . import WHEEL_URL
-from .explore.gitinfo import read_git
+from .changes import ChangeError, Changes, find_roots
 from .export import vocab_bundle
 from .validate import Options, validate_file
 from .viewer import find_viewer_dir, sidecar_path
@@ -55,6 +56,8 @@ class PublishOptions:
     force: bool = False
     title: str | None = None
     now: datetime | None = None
+    #: A comparison to show on the map as it opens (see :mod:`codeatlas.changes.compare`).
+    changes: str | None = None
     #: Write one self-contained HTML file at ``out`` instead of a folder.
     one_file: bool = False
 
@@ -95,19 +98,21 @@ def _children(atlas: Path, doc: dict[str, Any], seen: set[Path]) -> list[Path]:
     return out
 
 
-def freshness(doc: dict[str, Any], roots: dict[str, Path]) -> list[dict[str, Any]]:
-    """For each source: the revision the atlas describes, and the code's revision now."""
+def freshness(
+    doc: dict[str, Any], roots: dict[str, Path], atlas: Path | None = None
+) -> list[dict[str, Any]]:
+    """For each source: the revision the atlas describes, the code's now, and whether anything
+    on the map changed in between (``says`` is that in words)."""
+    known = {f.source: f for f in Changes(doc, roots, atlas).fresh()}
     out = []
     for source in doc.get("sources", []):
         item: dict[str, Any] = {"id": source["id"], "atlas": source.get("revision")}
-        root = roots.get(source["id"])
-        if root is not None:
-            now = read_git(root).revision
-            item["code"] = now
-            atlas = (source.get("revision") or "")[:7]
-            item["behind"] = bool(
-                now and atlas and not now.startswith(atlas) and not atlas.startswith(now)
-            )
+        if source["id"] in roots:
+            fresh = known.get(source["id"])
+            item["code"] = fresh.code if fresh else None
+            item["behind"] = fresh is not None and fresh.behind
+            if fresh and fresh.behind:
+                item["says"] = fresh.words()
         out.append(item)
     return out
 
@@ -144,6 +149,14 @@ def site_files(
         if path.is_file():
             extras[kind] = f"atlas/{path.name}"
             files[extras[kind]] = path
+    if options.changes:
+        roots = find_roots(doc, atlas, options.roots)
+        try:
+            made = Changes(doc, roots, atlas).of(options.changes)
+        except ChangeError as exc:
+            raise SystemExit(str(exc)) from exc
+        extras["changes"] = "changes.json"
+        files["changes.json"] = json.dumps(made.to_dict()) + "\n"
     files["vocab.json"] = json.dumps(vocab_bundle(registry)) + "\n"
     site = {
         "site_version": SITE_VERSION,
@@ -153,7 +166,7 @@ def site_files(
         **extras,
         "published_at": (options.now or datetime.now(UTC)).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "generated_at": (doc.get("meta") or {}).get("generated_at"),
-        "sources": freshness(doc, options.roots),
+        "sources": freshness(doc, options.roots, atlas),
     }
     files["site.json"] = json.dumps(site, indent=2) + "\n"
     return files

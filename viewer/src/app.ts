@@ -17,6 +17,8 @@ import { World } from "./atlas/world";
 import { dropped, overlayName, type AtlasFile, type Host, type OverlayFile } from "./host";
 import "./xray";
 import { applyLens, lensesOf, mountTeam } from "./team";
+// After the team's own, so panel sections and layers keep their order.
+import { mountChanges } from "./changes";
 import "./layout/strategies";
 import { clearPins, emptySidecar, pinCount, pinsFor, readSidecar, savedLayout, setPin, viewToSave, isLink, type Sidecar } from "./layout/sidecar";
 import { getChosenAspect, strategies } from "./layout/types";
@@ -346,6 +348,8 @@ export class App {
     mountStructures(this.chrome.root, this.api);
     // Team knowledge: a published site's freshness, and the reader's role (from the link, the last visit, or asked once).
     mountTeam(this.chrome.root, this.api, { role: fromLink.role ?? null, steered: Object.keys(fromLink).some((k) => k !== "role") });
+    // What a branch or a pull request changed, and whether the code has moved on since the map was made.
+    mountChanges(this.chrome.root, this.api, { redraw: () => this.chrome.redrawBar(), refit: () => this.scene?.refit() });
     // Live data, from `codeatlas view --live` or a snapshot beside the atlas. Its numbers change without the view changing.
     void mountLive(this.chrome.root, this.api, this.scene, file, () => this.onChange(new Set(["live" as keyof ViewState])));
     // The first Fit ran with the first frame, before the title, the mini-map and the corner controls were laid out:

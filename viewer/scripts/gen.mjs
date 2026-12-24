@@ -80,6 +80,8 @@ emit("src/vocab/core.vocab.json", codeatlas("vocab", "export"));
 // the Find box to the same answers.
 emit("src/team/questions.json", readFileSync(resolve(repo, "src/codeatlas/team/questions.json"), "utf8"));
 emit("tests/fixtures/ask.json", python("scripts/ask_fixture.py"));
+// What `codeatlas changes` says of a made-up change, for the tests of changes on the map.
+emit("tests/fixtures/changes.json", python("scripts/changes_fixture.py"));
 
 const examples = ["examples/tiny/tiny.atlas.json", "examples/tiny/mailer.atlas.json"];
 // The tiny example's overlays (made-up history, measured files) ride along, so the static page shows them too.

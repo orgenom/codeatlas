@@ -101,6 +101,7 @@ What each part stands for on the map is in [Layouts](layouts.md), and how the vi
 | `sensitivity` | Sensitive data | category |  | The most sensitive data it or anything inside it handles: secrets, payments, personal data... |
 | `data_use` | Data use | category |  | Whether it is a store, or reads from or writes to one, itself or through anything inside it. |
 | `surface` | UI and assets | category |  | Where screens, asset sets and generated files live, itself or inside it. |
+| `change` | Changes | category |  | What a branch or a pull request changed, and the parts that use or test it. |
 
 ## Panel sections
 
@@ -109,26 +110,27 @@ What each part stands for on the map is in [Layouts](layouts.md), and how the vi
 | Order | Name |
 |---|---|
 | 1 | `header` |
-| 2 | `team` |
-| 3 | `team-links` |
-| 4 | `run-it` |
-| 5 | `homes` |
-| 6 | `decisions` |
-| 7 | `means` |
-| 8 | `live` |
-| 9 | `step` |
-| 10 | `gauges` |
-| 11 | `notes` |
-| 12 | `links` |
-| 13 | `where` |
-| 14 | `relationships` |
-| 15 | `membership` |
-| 16 | `glance` |
-| 17 | `lifecycle` |
-| 18 | `health` |
-| 19 | `ways-on` |
-| 20 | `code` |
-| 21 | `files` |
+| 2 | `change` |
+| 3 | `team` |
+| 4 | `team-links` |
+| 5 | `run-it` |
+| 6 | `homes` |
+| 7 | `decisions` |
+| 8 | `means` |
+| 9 | `live` |
+| 10 | `step` |
+| 11 | `gauges` |
+| 12 | `notes` |
+| 13 | `links` |
+| 14 | `where` |
+| 15 | `relationships` |
+| 16 | `membership` |
+| 17 | `glance` |
+| 18 | `lifecycle` |
+| 19 | `health` |
+| 20 | `ways-on` |
+| 21 | `code` |
+| 22 | `files` |
 
 ## Settings
 
@@ -176,6 +178,7 @@ What each part stands for on the map is in [Layouts](layouts.md), and how the vi
 | Name | Title |
 |---|---|
 | `role` | Viewpoint: ask the map one question, such as what runs or where sensitive data is |
+| `changes` | Changes: what a branch or a pull request changed on this map, and what that reaches |
 
 ## Shapes
 

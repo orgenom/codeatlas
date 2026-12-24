@@ -112,6 +112,7 @@ The map opens with these off. Turn them on in **Show** or the bar. A switch appe
 | Matrix | A grid of what depends on what. A filled cell means the row depends on the column, and the number counts the links. |
 | Timeline | The map as it was at a date in its git history, or live data over the last 15 minutes. |
 | Boundaries | What runs together: processes, containers and networks. |
+| Changes, in the bar | The parts a branch or a pull request touches, and what uses or tests them. See [Maps for changes](changes.md). |
 | Where things go, Decisions | The place each new kind of file belongs, and a flag on what a decision shaped. See [Team knowledge](team.md). |
 
 Some marks are always there: a halo over a part that keeps a lifecycle, with one segment per state, and a lever where a flow can go more than one way. Click either for its details.

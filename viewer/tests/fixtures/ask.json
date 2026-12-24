@@ -286,7 +286,7 @@
       "title": "Used by",
       "lines": [
        {
-        "text": "service.py (depends_on)",
+        "text": "service.py (depends on)",
         "entity": "todo/server/service"
        }
       ]
@@ -311,7 +311,7 @@
       "title": "Used by, for store.py",
       "lines": [
        {
-        "text": "service.py (depends_on)",
+        "text": "service.py (depends on)",
         "entity": "todo/server/service"
        }
       ]
@@ -531,7 +531,7 @@
       "title": "Look at first",
       "lines": [
        {
-        "text": "service.py (depends_on)",
+        "text": "service.py (depends on)",
         "entity": "todo/server/service"
        }
       ]
@@ -1369,7 +1369,7 @@
       "title": "Used by",
       "lines": [
        {
-        "text": "main.go (depends_on)",
+        "text": "main.go (depends on)",
         "entity": "shop/services/checkout/main"
        }
       ]

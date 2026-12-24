@@ -840,6 +840,49 @@ try {
   check("the outline starts under the title and its counts", outlined[1][0] >= outlined[0][1], JSON.stringify(outlined));
   await page.evaluate(() => { const d = window.codeatlas.debug(); d.store.set({ outline: false }); d.store.flush(); });
 
+  // The code moved on since the map was made (made up: the tiny example has no git history of its own).
+  const change = JSON.parse(readFileSync(resolve(repo, "viewer/tests/fixtures/changes.json"), "utf8"));
+  await page.route("**/api/changes*", (route) =>
+    route.fulfill({
+      json: route.request().url().includes("of=")
+        ? change
+        : { offers: [{ spec: "map", title: "Since the map was made", summary: change.answer.then[0] }], fresh: [{ source: "tinytodo", code: "abc1234", state: "behind", words: "2 commits: 3 files in 3 parts changed" }], found: ["tinytodo"] },
+    }),
+  );
+  await page.goto("about:blank");
+  await page.goto(url);
+  await ready();
+  await settle(800);
+  const colourBefore = await page.evaluate(() => window.codeatlas.debug().store.state.colorBy);
+  check("the viewer says when the code has moved on", /moved on.*2 commits/.test((await page.locator(".fresh-notice").textContent()) ?? ""));
+  await page.locator(".fresh-notice button", { hasText: "Show where" }).click();
+  await settle(800);
+  const listed = await page.evaluate(() => ({
+    colour: window.codeatlas.debug().store.state.colorBy,
+    legend: window.codeatlas.debug().frame().encoding.legend.entries.map((e) => e.value),
+    parts: document.querySelectorAll(".changes .change-part").length,
+    notice: Boolean(document.querySelector(".fresh-notice")),
+  }));
+  check("a change colours the map and is listed beside it", listed.colour === "change" && listed.parts === 3 && !listed.notice && listed.legend.join() === "Changed,Affected", JSON.stringify(listed));
+  await page.locator(".changes .change-part .answer-line").first().click();
+  await settle(600);
+  const reached = await page.evaluate(() => ({ at: window.codeatlas.debug().store.state.selection?.id, said: document.querySelector(".panel")?.textContent.includes("In this change") }));
+  check("a line of the change goes to its part, whose details list the files", reached.at === change.parts[0].id && reached.said, JSON.stringify(reached));
+  await page.locator(".changes header button").click();
+  await settle(400);
+  check("closing the change gives the colours back", (await page.evaluate(() => window.codeatlas.debug().store.state.colorBy)) === colourBefore && (await page.locator(".changes").isHidden()));
+
+  // The map changes under someone typing in a tray (live data, routes that arrive late): their words stay.
+  await page.locator('[data-tray="changes"]').dispatchEvent("click");
+  await page.locator(".changes-ask input").focus();
+  await page.keyboard.type("#4");
+  await page.evaluate(() => { const { store } = window.codeatlas.debug(); store.set({ filter: "kind:module" }); store.flush(); });
+  await page.keyboard.type("3");
+  check("what is typed in a tray survives a change of the map", (await page.locator(".changes-ask input").inputValue()) === "#43", await page.locator(".changes-ask input").inputValue());
+  await page.locator(".changes-offers button").first().click();
+  await settle(600);
+  check("the Changes tray shows what it offers and closes", (await page.locator(".changes h3").textContent()) === change.title && (await page.locator(".tray").isHidden()));
+
   await page.evaluate(() => window.codeatlas.open({ text: '{"atlas_version":"0.1.0","meta":{"title":"x"},"entities":[{"id":"a","kind":"module","nam":"a"}]}', url: null, name: "broken.atlas.json" }));
   await settle();
   check("an invalid atlas shows its problems", (await page.locator(".welcome .problems li").count()) > 0);

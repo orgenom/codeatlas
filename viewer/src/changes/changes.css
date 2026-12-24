@@ -1,0 +1,61 @@
+/* A change listed beside the map: the left side, where the matrix stands. */
+.changes {
+  --change-new: var(--good);
+  --change-gone: var(--bad);
+  --change-changed: var(--warn);
+  --change-affected: var(--accent-1);
+  position: absolute;
+  left: 12px;
+  top: 64px;
+  max-height: calc(100vh - 64px - var(--bar-h, 60px) - 24px);
+  box-sizing: border-box;
+  width: 320px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  z-index: 3;
+}
+.changes[hidden], .stories-open .changes { display: none; }
+.has-outline .changes { left: 304px; }
+.changes-keyed .legend-dock { display: none; }
+.has-changes .legend-dock { left: 344px; }
+.changes header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.changes h3 { margin: 2px 0 0; font-size: var(--ui-text-md); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.changes-body { overflow: auto; display: flex; flex-direction: column; gap: 8px; margin: 4px -4px 0 0; padding-right: 4px; font-size: var(--ui-text-sm); }
+.changes-body p { margin: 0; }
+.changes-key { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.changes-key span { display: inline-flex; align-items: center; gap: 5px; }
+.change-dot { flex: none; width: 9px; height: 9px; border-radius: calc(2px * var(--ui-round)); background: var(--mark); }
+.changes .change-head { display: flex; align-items: center; gap: 6px; }
+.changes .change-head .answer-line { flex: 1; margin: 0; }
+.changes .change-part { padding: 2px 0 4px; }
+.changes .change-part + .change-part { border-top: 1px solid color-mix(in srgb, var(--ui-border) 60%, transparent); }
+.changes .change-part :is(details, .change-only) { padding-left: 21px; }
+.changes .change-only .change-file { color: var(--ui-muted); }
+.changes .change-part summary { cursor: pointer; font-size: var(--ui-text-xs); color: var(--ui-muted); }
+.change-lines { flex: none; margin-left: auto; font-size: var(--ui-text-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.change-lines i { font-style: normal; }
+.change-lines .is-more { color: var(--good); }
+.change-lines .is-less { color: var(--bad); }
+.change-files { margin: 0; padding: 0; list-style: none; }
+.change-file { all: unset; box-sizing: border-box; display: flex; align-items: baseline; gap: 6px; width: 100%; padding: 1px 4px; border-radius: calc(4px * var(--ui-round)); font: var(--ui-text-xs)/1.5 var(--ui-mono); }
+button.change-file { cursor: pointer; }
+button.change-file:hover { background: color-mix(in srgb, var(--ui-accent) 16%, transparent); }
+button.change-file:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: -1px; }
+/* The end of a path says which file it is, so the start gives way. */
+.change-path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; }
+
+/* The Changes tray. */
+.changes-offers { display: flex; flex-direction: column; gap: 6px; min-width: 300px; max-width: 420px; }
+.changes-offers button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 7px 9px; white-space: normal; }
+.changes-offers button .muted { font-size: var(--ui-text-xs); line-height: 1.35; }
+.changes-offers button[aria-pressed="true"] { border-color: var(--ui-accent); }
+.changes-offers button[aria-busy="true"], .changes-ask input[aria-busy="true"] { opacity: 0.55; cursor: progress; }
+.changes-ask { display: flex; gap: 6px; margin-top: 8px; }
+.changes-ask input { flex: 1; min-width: 0; }
+.fresh-notice button { flex: none; white-space: nowrap; }
+
+/* A narrow window: a sheet over the lower part of the map, so the map stays in view. */
+@media (max-width: 720px) {
+  .changes, .has-outline .changes { left: 8px; right: 8px; width: auto; top: auto; bottom: calc(var(--bar-h, 60px) + 16px); max-height: 38vh; }
+}

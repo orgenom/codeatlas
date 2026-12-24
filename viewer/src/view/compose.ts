@@ -504,7 +504,7 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
     let look = dressed.get(id);
     if (look) return look;
     const entity = world.entities.get(id)!;
-    look = encoding.looks.get(id) ?? entity.look;
+    look = (visible.get(id)?.expanded ? encoding.grounds.get(id) : undefined) ?? encoding.looks.get(id) ?? entity.look;
     if (skin?.entity) {
       // The same look in gives the same look out, as one object, so the scene can tell at a glance nothing changed.
       const kept = worn.entity.get(id);
