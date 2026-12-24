@@ -52,6 +52,10 @@ export interface FrameNode {
   role?: Related;
   /** Its place among the first view's names (view/landmarks.ts), lower first: a small screen shows only the first few. */
   order?: number;
+  /** May have its name once the reader is close to it and its print does not read (scene/legible.ts `nearNames`). */
+  near?: boolean;
+  /** What stands inside, as a closed container shows it: named close in like any part. */
+  within?: { id: string; name: string; center: Vec3; size: Vec3 }[];
   /** What it draws as from afar: its family's own part (view/families.ts). Absent: itself at every distance. */
   far?: Look;
 }
@@ -78,6 +82,8 @@ export interface FrameEnclosure {
   terrace?: number;
   /** Its place among the first view's names, lower first (see FrameNode.order). */
   order?: number;
+  /** See FrameNode.near. */
+  near?: boolean;
 }
 
 export interface FrameEdge {
@@ -940,6 +946,18 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
       const area = enclosures.find((e) => e.id === up);
       if (area) area.label = false;
     }
+  }
+  // Closer in than Fit, what is wide enough to wonder about has its name: the scene decides which, by where the camera is.
+  if (FIRST.near > 0 && state.labels !== "off" && !state.info && !state.flow && !state.xray) {
+    for (const n of nodes) {
+      if (n.glass || hidden?.(n.id)) continue;
+      if (n.look.params.label !== "never") n.near = true;
+      const items = n.more ? skin?.inside?.(n.look, world.entities.get(n.id)!, world) : null;
+      if (!items?.length) continue;
+      const [x, y, z] = n.center;
+      n.within = items.flatMap((i) => (i.id && world.entities.has(i.id) && !hidden?.(i.id) ? [{ id: i.id, name: sceneName(world, i.id, state), center: [x + i.x, y + n.size[1] / 2, z + i.z] as Vec3, size: [i.w, i.h, i.d] as Vec3 }] : []));
+    }
+    for (const e of enclosures) if (e.type === "entity" && !e.glass && e.look.params.label !== "never" && !hidden?.(e.id)) e.near = true;
   }
   // A layer that draws the real thing (live calls) asks for the stand-ins to step aside.
   if (layered.mutes.length) {

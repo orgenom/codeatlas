@@ -45,7 +45,8 @@ To send the map to someone, `codeatlas publish my.atlas.json --one-file` writes 
 
 | To | Read |
 |---|---|
-| Find your way around the map | [The viewer](docs/viewer.md) |
+| Find your way around the map | [The viewer](docs/viewer.md), and [what each shape stands for](docs/layouts.md) |
+| Put a map on a web page | [Embed a map](docs/embed.md) |
 | Look up a command | [Commands](docs/commands.md) |
 | See what a branch or a pull request touches | [Maps for changes](docs/changes.md) |
 | Let a coding agent ask the map while it works | [Coding agents](docs/agents.md) |
@@ -53,7 +54,7 @@ To send the map to someone, `codeatlas publish my.atlas.json --one-file` writes 
 | Show real traffic, errors and logs on the map | [Live data](docs/live.md) |
 | Add owners, where things go, and publish for a team | [Team knowledge](docs/team.md) |
 | Read or write an atlas file | [Atlas format](docs/atlas-format.md), [vocabulary](docs/vocabulary.md), [error codes](docs/diagnostics.md) |
-| Add a language, a shape, a layout or a live source | [Extending](docs/extending.md) |
+| Add a language, a shape, a layout or a live source | [Extending](docs/extending.md), and [viewer internals](docs/viewer-internals.md) |
 | See what changed | [Changelog](CHANGELOG.md) |
 
 [The OpenTelemetry Demo](examples/otel-demo/README.md), 15 services in 11 languages, is mapped in full as a real-world example.

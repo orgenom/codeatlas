@@ -362,6 +362,9 @@ const dressed: Skin = {
     if (walls == null) return look;
     return { shape: "shield", requested: look.requested, params: { ...look.params, walls } };
   },
+
+  // A closed board prints its areas' names itself (circuit/lids.ts); the model under a lid has none.
+  inside: (look, entity, world) => (look.params.mini && look.params.says !== "areas" ? interiorOf(world, entity.id) : []),
 };
 
 export const circuitSkin: Skin = withStandOut(dressed, {

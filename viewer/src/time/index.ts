@@ -122,7 +122,7 @@ export function momentAt(span: Span, x: number): number | null {
 }
 
 export function mountTime(root: HTMLElement, api: Api): () => void {
-  const strip = h("div", { class: "time-strip surface", role: "group", "aria-label": "Time" });
+  const strip = h("div", { class: "time-strip surface", role: "group", "aria-label": "Time", "data-cover": "bottom" });
   strip.hidden = true;
   root.append(strip);
   let playing = 0;

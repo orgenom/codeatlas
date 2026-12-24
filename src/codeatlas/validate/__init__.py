@@ -13,7 +13,9 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from .. import ATLAS_VERSION
 from ..model import Atlas
+from ..model.formats import is_later_patch
 from ..vocab import Registry, load_registry
 from .context import Context, Options
 from .overlay import is_overlay, validate_overlay_file
@@ -53,15 +55,14 @@ def _structure(data: Any) -> tuple[Atlas | None, list[Diagnostic]]:
     found: list[Diagnostic] = []
     version = data.get("atlas_version")
     if isinstance(version, str) and version.count(".") == 2 and not readable(version):
-        found.append(
-            error(
-                "E101",
-                "/atlas_version",
-                f"This validator reads atlas versions {_minors()}, "
-                f"but the file is version {version}.",
-                "Use a matching codeatlas release, or migrate the file.",
-            )
+        # The one thing worth saying: whatever else does not fit follows from it.
+        unreadable = error(
+            "E101",
+            "/atlas_version",
+            f"This validator reads atlas versions {_minors()}, but the file is version {version}.",
+            "Update CodeAtlas, or make the map again with this release.",
         )
+        return None, [unreadable]
     try:
         return Atlas.model_validate(data), found
     except ValidationError as exc:
@@ -127,12 +128,34 @@ def validate(
     ctx = Context(atlas=atlas, registry=registry or load_registry(), options=options or Options())
     for pass_name in PASSES:
         for fn in checks_for(pass_name):
-            report.extend(list(fn(ctx)))
+            report.extend(_news(atlas, list(fn(ctx))))
         if not report.ok:
             return report
     if ctx.options.follow and ctx.options.base_dir is not None:
         report.extend(_follow(ctx))
     return report
+
+
+#: Words the vocabulary does not have: a kind, tag or aspect, a shape, a shape's param.
+_UNKNOWN_WORD = {"E301", "E302", "E303"}
+
+
+def _news(atlas: Atlas, found: list[Diagnostic]) -> list[Diagnostic]:
+    """In a file from a later patch of the format, a word this release lacks is not a mistake."""
+    if not is_later_patch(atlas.atlas_version, ATLAS_VERSION):
+        return found
+    return [
+        warning(
+            "W104",
+            d.path,
+            f"{d.message} The file is format {atlas.atlas_version}, newer than this release, "
+            f"which may be why.",
+            "Update CodeAtlas to see it as it was meant.",
+        )
+        if d.code in _UNKNOWN_WORD
+        else d
+        for d in found
+    ]
 
 
 def _follow(ctx: Context) -> list[Diagnostic]:

@@ -69,7 +69,7 @@
      "forbid_from": {"entity": "codeatlas/viewer"}, "forbid_to": {"entity": "codeatlas/py"},
      "kinds": ["depends_on"],
      "evidence": [{"source": "codeatlas", "path": "viewer/scripts/gen.mjs", "find": "// Regenerates everything the viewer takes from the Python package, so the two", "until": "// fails if anything is stale."},
-                  {"source": "codeatlas", "path": "docs/viewer.md", "find": "The vocabulary, the atlas types and the style-cascade fixtures are generated from the Python package by `npm run gen`, and tests on both sides fail if they drift."}]},
+                  {"source": "codeatlas", "path": "docs/viewer-internals.md", "find": "The vocabulary, the atlas types and the style-cascade fixtures are generated from the Python package by `npm run gen`, and tests on both sides fail if they drift."}]},
     {"id": "codeatlas/hub-knows-no-http",
      "text": "The hub knows nothing about HTTP: it never reaches the server or an HTTP endpoint.",
      "forbid_from": {"entity": "codeatlas/py/live/hub"}, "forbid_to": {"kind": "interface"},

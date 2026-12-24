@@ -50,6 +50,18 @@ export function fitLine(text: string, width: number, height: number, measure: (t
   return { text: shown, width: Math.min(width, measure(shown) * height) };
 }
 
+/** The corners of a line of print `width` by `height`. It reads along +x by default, or along -z (bottom to top) when turned. Its top is away from the reader. */
+export function printQuad(print: Pick<Print, "at" | "align" | "turned">, width: number, height: number): [number, number, number][] {
+  const [ax, ay, az] = print.at;
+  const left = print.align === "center" ? -width / 2 : print.align === "right" ? -width : 0;
+  const corner = (u: number, v: number): [number, number, number] => {
+    const along = left + u * width;
+    const across = (v - 0.5) * height;
+    return print.turned ? [ax + across, ay, az - along] : [ax + along, ay, az + across];
+  };
+  return [corner(0, 0), corner(1, 0), corner(1, 1), corner(0, 1)];
+}
+
 export class PrintLayer {
   readonly object = new THREE.Group();
   private mesh: THREE.Mesh | null = null;
@@ -86,6 +98,11 @@ export class PrintLayer {
     if (!fitted.text.endsWith("…") || fitted.text === print.text) return true;
     const name = print.text.split(" · ")[0]!;
     return fitted.text.slice(0, -1).length >= name.length;
+  }
+
+  /** Where a print's four corners stand, drawn at `height`: what a name pin keeps clear of. */
+  cornersOf(print: Print, height: number): [number, number, number][] {
+    return printQuad(print, fitLine(print.text, print.width, height, (text) => this.measure(text, print)).width, height);
   }
 
   update(prints: Print[]): void {
@@ -136,15 +153,7 @@ export class PrintLayer {
       const slot = slots.get(`${fontOf(f.print)}|${f.text}`);
       if (!slot) continue;
       const { print } = f;
-      const [ax, ay, az] = print.at;
-      const left = print.align === "center" ? -f.width / 2 : print.align === "right" ? -f.width : 0;
-      // The line reads along +x by default, or along -z (bottom to top) when turned. Its top is away from the reader.
-      const corner = (u: number, v: number): [number, number, number] => {
-        const along = left + u * f.width;
-        const across = (v - 0.5) * print.height;
-        return print.turned ? [ax + across, ay, az - along] : [ax + along, ay, az + across];
-      };
-      const corners = [corner(0, 0), corner(1, 0), corner(1, 1), corner(0, 1)];
+      const corners = printQuad(print, f.width, print.height);
       corners.forEach((c, k) => position.set(c, i * 12 + k * 3));
       const [u0, u1] = [slot.x / ATLAS_WIDTH, (slot.x + slot.w) / ATLAS_WIDTH];
       const [v0, v1] = [1 - slot.y / height, 1 - (slot.y + ROW) / height];

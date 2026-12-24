@@ -58,13 +58,13 @@
         }
       ],
       "parent": "root",
-      "attrs": {
-        "trigger": "cronjob"
-      },
       "tags": [
         "entry-point",
         "role:gateway"
-      ]
+      ],
+      "attrs": {
+        "trigger": "cronjob"
+      }
     },
     {
       "id": "b",
