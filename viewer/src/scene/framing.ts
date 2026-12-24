@@ -45,7 +45,16 @@ export interface Covers {
    * of one only when the map would otherwise run under it, so a wide strip of a board is not shrunk for a
    * corner it never reaches (scene/SceneView.ts `fitView`).
    */
-  corners?: { left: number; top: number; right: number; bottom: number }[];
+  corners?: CornerBox[];
+}
+
+export interface CornerBox {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+  /** Gone again in a moment (an open tray): Fit keeps clear of it, but no part is moved out of its way. */
+  passing?: boolean;
 }
 
 type Side = "top" | "right" | "bottom" | "left";

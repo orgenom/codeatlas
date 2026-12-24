@@ -46,6 +46,7 @@ The vocabulary, the atlas types and the style-cascade fixtures are generated fro
 - **Opening moves nothing.** A small map is laid out once with everything open, and each container keeps that outline. It costs a larger closed map, and the reader keeps their place.
 - **No print too small to read.** Print under 12 px where the camera rests is not drawn. This is decided once the camera stops, so a still map draws nothing.
 - **A layout draws the shape the style rules chose, not the kind**, so an atlas that draws something differently on purpose keeps its meaning.
+- **A panel never hides what the reader picked.** At Fit the map is fitted again into the free space, an opened part is framed again, and closer in the map slides just far enough. It slides back when the panel goes, unless the reader has moved. Any element with `data-cover="top|right|bottom|left"` counts as a panel, a plugin's own included. Flows and stories frame their own steps.
 - **An overlay closes with Esc.** Join in through `viewer.onEscape` (`src/ui/escape.ts`).
 
 ## Knobs
@@ -57,9 +58,10 @@ Choices about looks are fields of plain objects, registered with `knobs.register
 | The first view: names, landmarks, how much opens | `view/firstView.ts` (`FIRST`), `view/landmarks.ts` |
 | How full the board is, what stands out, what wires say | `view/board.ts` (`BOARD`), `view/standout.ts`, `view/linkKinds.ts` |
 | Fit, and how each camera moves | `scene/framing.ts` (`FIT`), `scene/cameras.ts` (`MAP_STYLE`) |
-| Where names go when they would overlap | `scene/pinSlots.ts` (`SLOTS`) |
+| How the map makes room for a panel | `scene/keepClear.ts` |
+| Which parts are named close in, and where names go when they would overlap | `scene/legible.ts` (`nearNames`), `view/firstView.ts` (`FIRST.near`), `scene/pinSlots.ts` (`SLOTS`) |
 | Where a link ends when its container is open | `view/doors.ts` (`DOORS`) |
-| Cards, and the pictures on them | `ui/cardLook.ts` (`cardFamilies`, `channelGlyphs`) |
+| Cards, the pictures on them, and where they stand | `ui/cardLook.ts` (`cardFamilies`, `channelGlyphs`), `ui/cardPlace.ts` |
 | What each thing says and does on click | `ui/describe.ts` |
 | Circuit boards | `circuit/small.ts` (`SMALL`), `circuit/chassis.ts` (`CHASSIS`), `circuit/cut.ts` (`CUT`), `circuit/variety.ts` (`VARIETY`) |
 | Which part a module's role draws | `circuit/role.ts`, `factory/roles.ts` |
@@ -74,7 +76,7 @@ Every option that changes how a map looks also needs a row in `src/tuner/rows.ts
 
 ## Where things stand
 
-**Small circuit maps** (under 2,000 parts) are packed in columns (`layout/columns.ts`): people and ways in on the left, what is outside on the right, and spare room shared out so that areas touch. Each area offers several outlines, and the map takes the set that is drawn largest.
+**Small circuit maps** (under 2,000 parts) are packed in columns (`layout/columns.ts`): people and ways in on the left, what is outside on the right, and spare room shared out so that areas touch. Each area offers several outlines, and the map takes the set that is drawn largest. On a phone held upright the board is planned twice as deep as it is wide (`FIRST.upright`). That is decided when the map opens and never saved, and a map with dragged parts keeps its shared board.
 
 Parts that have outgrown that plan, and every map with `BOARD.place = "flow"`, are placed by signal flow instead (`circuit/small.ts`): columns by how far along the work they are, broken into rows that all read left to right. A line that folds back like a snake would make many links run backwards.
 

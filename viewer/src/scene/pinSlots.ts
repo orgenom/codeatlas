@@ -11,12 +11,14 @@ export interface Slot {
   y: number;
 }
 
-/** Centred above, leaning right, leaning left, one line higher. Add a slot here to give names another place to go. */
+/** Centred above, leaning right, leaning left, then the same three one line higher. Add a slot here to give names another place to go. */
 export const SLOTS: Slot[] = [
   { x: -0.5, y: -1 },
-  { x: 0, y: -1 },
-  { x: -1, y: -1 },
+  { x: -0.12, y: -1 },
+  { x: -0.88, y: -1 },
   { x: -0.5, y: -2.15 },
+  { x: -0.12, y: -2.15 },
+  { x: -0.88, y: -2.15 },
 ];
 
 /** Room kept clear between two names, in pixels. */
@@ -37,11 +39,19 @@ export interface Name {
   was: number;
 }
 
-interface Rect {
+export interface Rect {
   left: number;
   top: number;
   right: number;
   bottom: number;
+}
+
+/** What names keep clear of besides each other. */
+export interface Taken {
+  /** The part of the view a name can be read in: inside the window, clear of bars and panels. */
+  within?: Rect;
+  /** Whether something else is written where a name would stand: print on the board. */
+  over?: (rect: Rect) => boolean;
 }
 
 const rectOf = (n: Name, s: Slot): Rect => {
@@ -58,8 +68,11 @@ const clash = (a: Rect, b: Rect) =>
  * names choose first. A name takes the centre when it is free, otherwise the
  * slot it had last time, otherwise the first free one, so it does not hop
  * about while the camera moves.
+ *
+ * A name of rank 0 is one the reader asked for (the selection): it keeps clear of what is `taken` when it can, and
+ * shows all the same when it cannot. Any other gives way.
  */
-export function seat(names: Name[], slots: Slot[] = SLOTS): number[] {
+export function seat(names: Name[], slots: Slot[] = SLOTS, taken: Taken = {}): number[] {
   const order = names.map((_, i) => i).sort((a, b) => names[a]!.rank - names[b]!.rank || a - b);
   // Placed names are kept in a coarse grid, so a name is only tested against
   // those near it however many names are on show.
@@ -74,8 +87,15 @@ export function seat(names: Name[], slots: Slot[] = SLOTS): number[] {
   for (const i of order) {
     const n = names[i]!;
     const tries = [0, ...(n.was > 0 && n.was < slots.length ? [n.was] : []), ...slots.map((_, s) => s)];
-    for (const s of new Set(tries)) {
+    const free = (rect: Rect) => {
+      const w = taken.within;
+      return (!w || (rect.left >= w.left && rect.right <= w.right && rect.top >= w.top && rect.bottom <= w.bottom)) && !taken.over?.(rect);
+    };
+    const places = [...new Set(tries)];
+    // Tried in order for a place that is free of everything; the reader's own pick then settles for free of other names.
+    for (const [s, strict] of [...places.map((s) => [s, true] as const), ...(n.rank === 0 ? places.map((s) => [s, false] as const) : [])]) {
       const rect = rectOf(n, slots[s]!);
+      if (strict && !free(rect)) continue;
       if (cells(rect, (key) => grid.get(key)?.some((k) => clash(rect, k)) ?? false)) continue;
       out[i] = s;
       cells(rect, (key) => {

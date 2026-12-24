@@ -37,9 +37,14 @@ export interface Pin {
   order?: number;
   /** Which of SLOTS the pin sits in, and where on the page its anchor last was. */
   slot: number;
+  /** The slot its stalk was last drawn for. */
+  leaned: number;
   x: number;
   y: number;
 }
+
+/** How far above its anchor a name's foot stands, in pixels (`.pin` in ui/style.css): the length of its stalk. */
+export const PIN_LIFT = 14;
 
 const point = new THREE.Vector3();
 
@@ -49,7 +54,7 @@ export class PinLayer {
   constructor(private readonly dom: HTMLElement) {}
 
   make(at: THREE.Vector3, className: string, onClick: () => void, onOpen: () => void, dx = 0, dy = 0): Pin {
-    return { at, dx, dy, dz: 0, className, onClick, onOpen, element: null, shown: false, selected: false, title: "", badge: "", tab: "", onTab: null, slot: 0, x: 0, y: 0 };
+    return { at, dx, dy, dz: 0, className, onClick, onOpen, element: null, shown: false, selected: false, title: "", badge: "", tab: "", onTab: null, slot: 0, leaned: 0, x: 0, y: 0 };
   }
 
   /** Show or hide a pin and set what it says. */
@@ -140,6 +145,12 @@ export class PinLayer {
 
   private put(pin: Pin): void {
     const slot = SLOTS[pin.slot] ?? SLOTS[0]!;
+    if (pin.leaned !== pin.slot) {
+      // The stalk always comes down on the anchor, wherever the name went.
+      pin.leaned = pin.slot;
+      pin.element!.style.setProperty("--stalk-x", `${-slot.x * 100}%`);
+      pin.element!.style.setProperty("--stalk-lines", String(-1 - slot.y));
+    }
     pin.element!.style.transform = `translate(${slot.x * 100}%,${slot.y * 100}%) translate(${pin.x.toFixed(1)}px,${pin.y.toFixed(1)}px)`;
   }
 

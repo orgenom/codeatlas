@@ -172,18 +172,20 @@ export function mountMinimap(root: HTMLElement, api: Api): () => void {
       drawnTheme = theme;
     }
     const camera = api.camera();
-    const pose = camera ? [...camera.position, ...camera.target].map((v) => Math.round(v * 10)) : [];
+    // With a panel out, the middle of what shows is not the middle of the window.
+    const at = camera ? (camera.at ?? camera.target) : null;
+    const pose = camera ? [...camera.position, ...at!].map((v) => Math.round(v * 10)) : [];
     if (!redraw && pose.length === drawnCamera.length && pose.every((v, i) => v === drawnCamera[i])) return;
     drawnCamera = pose;
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(floor, 0, 0);
-    if (camera) {
+    if (camera && at) {
       // Where the camera looks (ring) and where it stands (line back toward it).
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
-      const tx = (camera.target[0] - fit.minX) * fit.k + fit.offX;
-      const tz = (camera.target[2] - fit.minZ) * fit.k + fit.offZ;
+      const tx = (at[0] - fit.minX) * fit.k + fit.offX;
+      const tz = (at[2] - fit.minZ) * fit.k + fit.offZ;
       const dx = camera.position[0] - camera.target[0];
       const dz = camera.position[2] - camera.target[2];
       const reach = Math.hypot(dx, dz) || 1;

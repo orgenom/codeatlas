@@ -81,6 +81,30 @@ export function wholeNames<P extends { lineOf?: string }>(all: readonly P[], rea
   return of.size ? reads.filter((p) => !p.lineOf || shown.get(p.lineOf) === of.get(p.lineOf)) : reads;
 }
 
+/** Something that may be named close in: how wide it shows, and where its middle is on the page. */
+export interface NearThing {
+  id: string;
+  px: number;
+  x: number;
+  y: number;
+  /** An open container: it needs three times the width, since what stands in it wants names too. */
+  holds: boolean;
+}
+
+/** How much closer than Fit the camera has to be before parts are named for being near. */
+export const NEARER = 1.25;
+
+/**
+ * What is named for being near, best first: everything in `free` at least `floor` pixels wide, the widest first.
+ * `closer` is how many times closer than Fit the camera is; at Fit only the first view's names show.
+ */
+export function nearNames(things: Iterable<NearThing>, floor: number, closer: number, free: { left: number; top: number; right: number; bottom: number }): string[] {
+  if (!(floor > 0) || closer < NEARER) return [];
+  const out: NearThing[] = [];
+  for (const t of things) if (t.px >= (t.holds ? floor * 3 : floor) && t.x > free.left && t.x < free.right && t.y > free.top && t.y < free.bottom) out.push(t);
+  return out.sort((a, b) => b.px - a.px || (a.id < b.id ? -1 : 1)).map((t) => t.id);
+}
+
 /**
  * The region each thing on screen belongs to: its top area, the first container down from the top
  * that has siblings (as zone colours are chosen). Two ends in different regions make a link "between".

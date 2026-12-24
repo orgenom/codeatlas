@@ -31,7 +31,7 @@ Without the server, `viewer/dist` is a plain static site. Host it anywhere, then
 
 ## Read the map
 
-The first view keeps text to a minimum: the title and counts at the top left, the names of the main areas, and up to eight landmarks (ways in, stores, outside services and the most connected parts). Come closer, or hover, for more names.
+The first view keeps text to a minimum: the title and counts at the top left, the names of the main areas, and up to eight landmarks (ways in, stores, outside services and the most connected parts). Come closer, or hover, for more names. Parts inside a closed area are named too, and a click on such a name opens the area.
 
 A small person stands wherever something begins. Click one to choose a story or flow that starts there.
 
@@ -44,6 +44,8 @@ A note marked "inferred" has no cited source. A see-through belt or faint wire i
 
 The bar along the bottom holds everything else, left to right: Back, Forward and Find; Depth; Layout, Colour, Show and Viewpoint; Stories, Outline, Matrix, Map and Timeline; Fit, Settings and help. When a filter or trace narrows the map, a chip above the bar says so, with × to clear it.
 
+When a panel opens, the map moves clear of it, so what you picked stays in sight. It moves back when the panel closes, unless you have moved the map yourself.
+
 The address bar always holds the current view, so you can share any view as a link.
 
 ## Controls
@@ -54,7 +56,7 @@ The address bar always holds the current view, so you can share any view as a li
 | Right-drag | Turns the camera around the middle of the view. Alt-drag does the same on a trackpad. |
 | Scroll | Zooms. On a trackpad, two fingers zoom, and holding Space slides instead. |
 | `W` `A` `S` `D`, `Q` `E` | Travel over the map, and turn. Shift goes faster. |
-| `f` | Fits the whole map on the screen. |
+| `f` | Fits the whole map into the space the panels leave free. |
 | `Home`, or the compass | Turns back to straight on. |
 | Double-click | Opens a container and flies in, or opens a part into its files. |
 | Right-click | A menu for the thing under the pointer: open, X-ray, trace, isolate, play a flow, copy a link. |

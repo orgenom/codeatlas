@@ -46,8 +46,8 @@ export interface Api {
   back(): void;
   forward(): void;
   canGo(): { back: boolean; forward: boolean };
-  /** Where the camera is and what it looks at, or null before the scene is up. */
-  camera(): { position: [number, number, number]; target: [number, number, number] } | null;
+  /** Where the camera is and what it looks at, or null before the scene is up. `at` is the middle of what the panels leave in view. */
+  camera(): { position: [number, number, number]; target: [number, number, number]; at?: [number, number, number] } | null;
   /** Slide the camera so it looks at a point on the floor, keeping its angle and distance. */
   lookAt(x: number, z: number): void;
   /**

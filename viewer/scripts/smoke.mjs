@@ -801,6 +801,45 @@ try {
   });
   check("Esc that closes the panel puts the Details tab back on the edge", !tabAfterEsc.panel && tabAfterEsc.gap === 0 && /Details/.test(tabAfterEsc.text), JSON.stringify(tabAfterEsc));
 
+  // What is being read stays clear of the panels: at Fit the whole map is fitted beside the panel, closer in it slides.
+  const kept = async (zoom) => {
+    await page.evaluate(() => { const d = window.codeatlas.debug(); d.store.set({ selection: null, panel: false, outline: false }); d.store.flush(); d.scene.fit(false); });
+    await settle(500);
+    const id = await page.evaluate(() => window.codeatlas.debug().frame().nodes.reduce((a, b) => (b.center[0] > a.center[0] ? b : a)).id);
+    if (zoom) {
+      await page.evaluate(([id, zoom]) => {
+        // Closer, with the part at the right edge of the window.
+        const s = window.codeatlas.debug().scene;
+        const { position: p, target: t } = s.pose();
+        const c = s.boxOf(id).position;
+        const at = [c.x - 9 / zoom, 0, c.z];
+        s.setPose({ position: p.map((v, i) => at[i] + (v - t[i]) / zoom), target: at });
+      }, [id, zoom]);
+      await settle(900);
+    }
+    const before = await page.evaluate(() => window.codeatlas.debug().scene.pose());
+    await page.evaluate((id) => { const d = window.codeatlas.debug(); d.store.set({ selection: { type: "entity", id }, panel: true }); d.store.flush(); }, id);
+    await settle(1300);
+    const seen = await page.evaluate((id) => {
+      const part = window.codeatlas.debug().scene.partOnPage(id);
+      const panel = document.querySelector(".panel").getBoundingClientRect();
+      return { part: [part.left, part.right].map(Math.round), panel: Math.round(panel.left) };
+    }, id);
+    await page.evaluate(() => { const d = window.codeatlas.debug(); d.store.set({ selection: null, panel: false }); d.store.flush(); });
+    await settle(1300);
+    const after = await page.evaluate(() => window.codeatlas.debug().scene.pose());
+    return { ...seen, back: Math.max(...before.position.map((v, i) => Math.abs(v - after.position[i]))) };
+  };
+  const atFit = await kept(0);
+  check("the details never cover the picked part at Fit, and the map goes back", atFit.part[1] <= atFit.panel && atFit.back < 0.05, JSON.stringify(atFit));
+  const closer = await kept(2);
+  check("closer in, the map slides the part out from under the details and back", closer.part[1] <= closer.panel && closer.back < 0.05, JSON.stringify(closer));
+  await page.evaluate(() => { const d = window.codeatlas.debug(); d.store.set({ outline: true }); d.store.flush(); });
+  await settle(300);
+  const outlined = await page.evaluate(() => [".crumb", ".outline"].map((q) => document.querySelector(q).getBoundingClientRect()).map((r) => [Math.round(r.top), Math.round(r.bottom)]));
+  check("the outline starts under the title and its counts", outlined[1][0] >= outlined[0][1], JSON.stringify(outlined));
+  await page.evaluate(() => { const d = window.codeatlas.debug(); d.store.set({ outline: false }); d.store.flush(); });
+
   await page.evaluate(() => window.codeatlas.open({ text: '{"atlas_version":"0.1.0","meta":{"title":"x"},"entities":[{"id":"a","kind":"module","nam":"a"}]}', url: null, name: "broken.atlas.json" }));
   await settle();
   check("an invalid atlas shows its problems", (await page.locator(".welcome .problems li").count()) > 0);
