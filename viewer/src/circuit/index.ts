@@ -9,7 +9,7 @@
 // Everything it needs is in this folder and is added through the same
 // registries a plugin uses: a layout strategy, a skin, a router, an
 // arrangement and the shapes. Nothing else in the viewer knows it exists.
-// docs/viewer.md has the full mapping and the reasons for it.
+// docs/layouts.md has the mapping, docs/viewer-internals.md the reasons.
 import { strategies, type Fitting } from "../layout/types";
 import { shapes } from "../shapes/types";
 import { skins } from "../style/skins";
