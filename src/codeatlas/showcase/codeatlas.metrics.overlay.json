@@ -2,7 +2,7 @@
   "overlay_version": "0.1.0",
   "kind": "code",
   "atlas": "CodeAtlas",
-  "generated_at": "2026-12-24T02:53:02+00:00",
+  "generated_at": "2026-12-24T02:58:12+00:00",
   "metric_defs": {
     "files": {
       "label": "Files",
@@ -81,15 +81,15 @@
   "entities": {
     "codeatlas": {
       "metrics": {
-        "files": 1445,
-        "loc": 360451,
+        "files": 1446,
+        "loc": 363448,
         "complexity": 35787,
         "todos": 30,
         "symbols": 8086,
         "public": 4908,
         "test_files": 197,
-        "test_share": 0.107,
-        "density": 9.93
+        "test_share": 0.106,
+        "density": 9.85
       },
       "files": [
         {
@@ -426,8 +426,8 @@
     },
     "codeatlas/examples": {
       "metrics": {
-        "files": 159,
-        "loc": 73845,
+        "files": 160,
+        "loc": 74076,
         "complexity": 169,
         "todos": 4,
         "symbols": 83,
@@ -1419,8 +1419,8 @@
     },
     "codeatlas/examples/showcase": {
       "metrics": {
-        "files": 22,
-        "loc": 11900,
+        "files": 23,
+        "loc": 12131,
         "complexity": 0,
         "todos": 0,
         "symbols": 0,
@@ -1432,7 +1432,7 @@
         {
           "path": "examples/showcase/team/codeatlas.proposed.toml",
           "source": "codeatlas",
-          "loc": 64
+          "loc": 71
         },
         {
           "path": "examples/showcase/work/00-sources.json",
@@ -1510,6 +1510,11 @@
           "loc": 314
         },
         {
+          "path": "examples/showcase/work/35-codeatlas.changes.json",
+          "source": "codeatlas",
+          "loc": 219
+        },
+        {
           "path": "examples/showcase/work/40-codeatlas.notes.json",
           "source": "codeatlas",
           "loc": 3205
@@ -1517,7 +1522,7 @@
         {
           "path": "examples/showcase/work/50-codeatlas.groups.json",
           "source": "codeatlas",
-          "loc": 277
+          "loc": 282
         },
         {
           "path": "examples/showcase/work/60-codeatlas.behaviour.json",
@@ -2140,20 +2145,46 @@
     "codeatlas/py": {
       "metrics": {
         "files": 740,
-        "loc": 157024,
+        "loc": 159786,
         "complexity": 18606,
         "todos": 16,
         "symbols": 3383,
         "public": 2162,
         "test_share": 0.0,
-        "density": 11.85
+        "density": 11.64
       },
       "files": [
         {
           "path": "src/codeatlas/__init__.py",
           "source": "codeatlas",
           "loc": 11
-        },
+        }
+      ]
+    },
+    "codeatlas/py/analysis": {
+      "metrics": {
+        "files": 11,
+        "loc": 2113,
+        "complexity": 782,
+        "todos": 12,
+        "symbols": 143,
+        "public": 102,
+        "test_share": 0.0,
+        "density": 37.01
+      }
+    },
+    "codeatlas/py/changes": {
+      "metrics": {
+        "files": 7,
+        "loc": 845,
+        "complexity": 307,
+        "todos": 0,
+        "symbols": 80,
+        "public": 54,
+        "test_share": 0.0,
+        "density": 36.33
+      },
+      "files": [
         {
           "path": "src/codeatlas/changes/__init__.py",
           "source": "codeatlas",
@@ -2746,18 +2777,6 @@
         }
       ]
     },
-    "codeatlas/py/analysis": {
-      "metrics": {
-        "files": 4,
-        "loc": 1268,
-        "complexity": 475,
-        "todos": 12,
-        "symbols": 63,
-        "public": 48,
-        "test_share": 0.0,
-        "density": 37.46
-      }
-    },
     "codeatlas/py/cli": {
       "metrics": {
         "files": 2,
@@ -3159,13 +3178,13 @@
     "codeatlas/py/demo": {
       "metrics": {
         "files": 4,
-        "loc": 92953,
+        "loc": 95715,
         "complexity": 43,
         "todos": 4,
         "symbols": 8,
         "public": 7,
         "test_share": 0.0,
-        "density": 0.05
+        "density": 0.04
       },
       "files": [
         {
@@ -3234,18 +3253,18 @@
         {
           "path": "src/codeatlas/showcase/codeatlas.atlas.json",
           "source": "codeatlas",
-          "loc": 29229
+          "loc": 30092
         },
         {
           "path": "src/codeatlas/showcase/codeatlas.metrics.overlay.json",
           "source": "codeatlas",
-          "loc": 56530,
+          "loc": 58284,
           "todos": 4
         },
         {
           "path": "src/codeatlas/showcase/codeatlas.overlay.json",
           "source": "codeatlas",
-          "loc": 7056
+          "loc": 7201
         }
       ]
     },
@@ -21437,13 +21456,13 @@
     "codeatlas/py/serving": {
       "metrics": {
         "files": 13,
-        "loc": 94191,
+        "loc": 96953,
         "complexity": 350,
         "todos": 4,
         "symbols": 69,
         "public": 55,
         "test_share": 0.0,
-        "density": 0.37
+        "density": 0.36
       }
     },
     "codeatlas/py/skill": {
@@ -25399,7 +25418,7 @@
     "codeatlas/tests": {
       "metrics": {
         "files": 97,
-        "loc": 25048,
+        "loc": 25052,
         "complexity": 3163,
         "todos": 1,
         "symbols": 1356,
@@ -25937,7 +25956,7 @@
         {
           "path": "tests/test_demo.py",
           "source": "codeatlas",
-          "loc": 138,
+          "loc": 142,
           "complexity": 26,
           "test": true,
           "symbols": [
@@ -26000,35 +26019,35 @@
               "name": "test_demo_works_without_any_source",
               "kind": "function",
               "line": 104,
-              "end": 135,
+              "end": 139,
               "public": true
             },
             {
               "name": "get",
               "kind": "method",
-              "line": 114,
-              "end": 135,
+              "line": 118,
+              "end": 139,
               "public": true
             },
             {
               "name": "test_cli_demo_unpacks_into_the_cache_and_serves",
               "kind": "function",
-              "line": 136,
-              "end": 151,
+              "line": 140,
+              "end": 155,
               "public": true
             },
             {
               "name": "test_cli_demo_falls_back_to_a_temporary_folder",
               "kind": "function",
-              "line": 152,
-              "end": 164,
+              "line": 156,
+              "end": 168,
               "public": true
             },
             {
               "name": "test_work_folder_is_per_user",
               "kind": "function",
-              "line": 165,
-              "end": 169,
+              "line": 169,
+              "end": 173,
               "public": true
             }
           ]
@@ -35392,346 +35411,6 @@
           ]
         },
         {
-          "path": "viewer/src/changes/changes.css",
-          "source": "codeatlas",
-          "loc": 59
-        },
-        {
-          "path": "viewer/src/changes/facet.ts",
-          "source": "codeatlas",
-          "loc": 23,
-          "complexity": 4,
-          "symbols": [
-            {
-              "name": "paint",
-              "kind": "function",
-              "line": 23,
-              "end": 26,
-              "public": true
-            }
-          ]
-        },
-        {
-          "path": "viewer/src/changes/index.ts",
-          "source": "codeatlas",
-          "loc": 64,
-          "complexity": 8,
-          "symbols": [
-            {
-              "name": "Page",
-              "kind": "type",
-              "line": 26,
-              "end": 34,
-              "public": true
-            },
-            {
-              "name": "mountChanges",
-              "kind": "function",
-              "line": 35,
-              "end": 68,
-              "public": true
-            },
-            {
-              "name": "ask",
-              "kind": "function",
-              "line": 46,
-              "end": 52
-            },
-            {
-              "name": "back",
-              "kind": "function",
-              "line": 53,
-              "end": 68
-            }
-          ]
-        },
-        {
-          "path": "viewer/src/changes/model.ts",
-          "source": "codeatlas",
-          "loc": 95,
-          "complexity": 10,
-          "symbols": [
-            {
-              "name": "FileChange",
-              "kind": "type",
-              "line": 6,
-              "end": 15,
-              "public": true
-            },
-            {
-              "name": "PartChange",
-              "kind": "type",
-              "line": 16,
-              "end": 24,
-              "public": true
-            },
-            {
-              "name": "ChangeSet",
-              "kind": "type",
-              "line": 25,
-              "end": 40,
-              "public": true
-            },
-            {
-              "name": "Fresh",
-              "kind": "type",
-              "line": 41,
-              "end": 57,
-              "public": true
-            },
-            {
-              "name": "Offers",
-              "kind": "type",
-              "line": 48,
-              "end": 57,
-              "public": true
-            },
-            {
-              "name": "ChangeSource",
-              "kind": "type",
-              "line": 58,
-              "end": 74,
-              "public": true
-            },
-            {
-              "name": "Mark",
-              "kind": "type",
-              "line": 75,
-              "end": 81,
-              "public": true
-            },
-            {
-              "name": "changesOn",
-              "kind": "function",
-              "line": 82,
-              "end": 84,
-              "public": true
-            },
-            {
-              "name": "markOf",
-              "kind": "function",
-              "line": 85,
-              "end": 87,
-              "public": true
-            },
-            {
-              "name": "setChanges",
-              "kind": "function",
-              "line": 88,
-              "end": 95,
-              "public": true
-            },
-            {
-              "name": "marksOf",
-              "kind": "function",
-              "line": 96,
-              "end": 108,
-              "public": true
-            },
-            {
-              "name": "around",
-              "kind": "function",
-              "line": 98,
-              "end": 108
-            }
-          ]
-        },
-        {
-          "path": "viewer/src/changes/notice.ts",
-          "source": "codeatlas",
-          "loc": 36,
-          "complexity": 6,
-          "symbols": [
-            {
-              "name": "moved",
-              "kind": "function",
-              "line": 9,
-              "end": 11,
-              "public": true
-            },
-            {
-              "name": "newsOf",
-              "kind": "function",
-              "line": 12,
-              "end": 40,
-              "public": true
-            },
-            {
-              "name": "drawNotice",
-              "kind": "function",
-              "line": 15,
-              "end": 40,
-              "public": true
-            },
-            {
-              "name": "name",
-              "kind": "function",
-              "line": 22,
-              "end": 22
-            },
-            {
-              "name": "away",
-              "kind": "function",
-              "line": 23,
-              "end": 40
-            }
-          ]
-        },
-        {
-          "path": "viewer/src/changes/offers.ts",
-          "source": "codeatlas",
-          "loc": 13,
-          "complexity": 4,
-          "symbols": [
-            {
-              "name": "offersOf",
-              "kind": "function",
-              "line": 8,
-              "end": 11,
-              "public": true
-            },
-            {
-              "name": "askOffers",
-              "kind": "function",
-              "line": 12,
-              "end": 16,
-              "public": true
-            }
-          ]
-        },
-        {
-          "path": "viewer/src/changes/panel.ts",
-          "source": "codeatlas",
-          "loc": 124,
-          "complexity": 30,
-          "symbols": [
-            {
-              "name": "lines",
-              "kind": "function",
-              "line": 25,
-              "end": 29
-            },
-            {
-              "name": "dot",
-              "kind": "function",
-              "line": 30,
-              "end": 33
-            },
-            {
-              "name": "fileRow",
-              "kind": "function",
-              "line": 34,
-              "end": 134
-            },
-            {
-              "name": "open",
-              "kind": "function",
-              "line": 38,
-              "end": 40
-            },
-            {
-              "name": "partRow",
-              "kind": "function",
-              "line": 41,
-              "end": 60
-            },
-            {
-              "name": "mountPanel",
-              "kind": "function",
-              "line": 61,
-              "end": 134,
-              "public": true
-            },
-            {
-              "name": "side",
-              "kind": "function",
-              "line": 77,
-              "end": 104
-            },
-            {
-              "name": "render",
-              "kind": "function",
-              "line": 80,
-              "end": 104
-            },
-            {
-              "name": "list",
-              "kind": "function",
-              "line": 88,
-              "end": 104
-            },
-            {
-              "name": "keyed",
-              "kind": "function",
-              "line": 105,
-              "end": 134
-            }
-          ]
-        },
-        {
-          "path": "viewer/src/changes/show.ts",
-          "source": "codeatlas",
-          "loc": 53,
-          "complexity": 8,
-          "symbols": [
-            {
-              "name": "onChanges",
-              "kind": "function",
-              "line": 12,
-              "end": 43,
-              "public": true
-            },
-            {
-              "name": "showChanges",
-              "kind": "function",
-              "line": 16,
-              "end": 23,
-              "public": true
-            },
-            {
-              "name": "hideChanges",
-              "kind": "function",
-              "line": 24,
-              "end": 32,
-              "public": true
-            },
-            {
-              "name": "redraw",
-              "kind": "function",
-              "line": 33,
-              "end": 43
-            },
-            {
-              "name": "findChanges",
-              "kind": "function",
-              "line": 44,
-              "end": 55,
-              "public": true
-            },
-            {
-              "name": "openChanges",
-              "kind": "function",
-              "line": 56,
-              "end": 60,
-              "public": true
-            }
-          ]
-        },
-        {
-          "path": "viewer/src/changes/tray.ts",
-          "source": "codeatlas",
-          "loc": 53,
-          "complexity": 12,
-          "symbols": [
-            {
-              "name": "show",
-              "kind": "function",
-              "line": 15,
-              "end": 54
-            }
-          ]
-        },
-        {
           "path": "viewer/vite.one.config.ts",
           "source": "codeatlas",
           "loc": 72,
@@ -37668,6 +37347,360 @@
         "density": 8.65
       }
     },
+    "codeatlas/viewer/changes": {
+      "metrics": {
+        "files": 9,
+        "loc": 520,
+        "complexity": 82,
+        "todos": 0,
+        "symbols": 41,
+        "public": 25,
+        "test_share": 0.0,
+        "density": 15.77
+      },
+      "files": [
+        {
+          "path": "viewer/src/changes/changes.css",
+          "source": "codeatlas",
+          "loc": 59
+        },
+        {
+          "path": "viewer/src/changes/facet.ts",
+          "source": "codeatlas",
+          "loc": 23,
+          "complexity": 4,
+          "symbols": [
+            {
+              "name": "paint",
+              "kind": "function",
+              "line": 23,
+              "end": 26,
+              "public": true
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/changes/index.ts",
+          "source": "codeatlas",
+          "loc": 64,
+          "complexity": 8,
+          "symbols": [
+            {
+              "name": "Page",
+              "kind": "type",
+              "line": 26,
+              "end": 34,
+              "public": true
+            },
+            {
+              "name": "mountChanges",
+              "kind": "function",
+              "line": 35,
+              "end": 68,
+              "public": true
+            },
+            {
+              "name": "ask",
+              "kind": "function",
+              "line": 46,
+              "end": 52
+            },
+            {
+              "name": "back",
+              "kind": "function",
+              "line": 53,
+              "end": 68
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/changes/model.ts",
+          "source": "codeatlas",
+          "loc": 95,
+          "complexity": 10,
+          "symbols": [
+            {
+              "name": "FileChange",
+              "kind": "type",
+              "line": 6,
+              "end": 15,
+              "public": true
+            },
+            {
+              "name": "PartChange",
+              "kind": "type",
+              "line": 16,
+              "end": 24,
+              "public": true
+            },
+            {
+              "name": "ChangeSet",
+              "kind": "type",
+              "line": 25,
+              "end": 40,
+              "public": true
+            },
+            {
+              "name": "Fresh",
+              "kind": "type",
+              "line": 41,
+              "end": 57,
+              "public": true
+            },
+            {
+              "name": "Offers",
+              "kind": "type",
+              "line": 48,
+              "end": 57,
+              "public": true
+            },
+            {
+              "name": "ChangeSource",
+              "kind": "type",
+              "line": 58,
+              "end": 74,
+              "public": true
+            },
+            {
+              "name": "Mark",
+              "kind": "type",
+              "line": 75,
+              "end": 81,
+              "public": true
+            },
+            {
+              "name": "changesOn",
+              "kind": "function",
+              "line": 82,
+              "end": 84,
+              "public": true
+            },
+            {
+              "name": "markOf",
+              "kind": "function",
+              "line": 85,
+              "end": 87,
+              "public": true
+            },
+            {
+              "name": "setChanges",
+              "kind": "function",
+              "line": 88,
+              "end": 95,
+              "public": true
+            },
+            {
+              "name": "marksOf",
+              "kind": "function",
+              "line": 96,
+              "end": 108,
+              "public": true
+            },
+            {
+              "name": "around",
+              "kind": "function",
+              "line": 98,
+              "end": 108
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/changes/notice.ts",
+          "source": "codeatlas",
+          "loc": 36,
+          "complexity": 6,
+          "symbols": [
+            {
+              "name": "moved",
+              "kind": "function",
+              "line": 9,
+              "end": 11,
+              "public": true
+            },
+            {
+              "name": "newsOf",
+              "kind": "function",
+              "line": 12,
+              "end": 40,
+              "public": true
+            },
+            {
+              "name": "drawNotice",
+              "kind": "function",
+              "line": 15,
+              "end": 40,
+              "public": true
+            },
+            {
+              "name": "name",
+              "kind": "function",
+              "line": 22,
+              "end": 22
+            },
+            {
+              "name": "away",
+              "kind": "function",
+              "line": 23,
+              "end": 40
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/changes/offers.ts",
+          "source": "codeatlas",
+          "loc": 13,
+          "complexity": 4,
+          "symbols": [
+            {
+              "name": "offersOf",
+              "kind": "function",
+              "line": 8,
+              "end": 11,
+              "public": true
+            },
+            {
+              "name": "askOffers",
+              "kind": "function",
+              "line": 12,
+              "end": 16,
+              "public": true
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/changes/panel.ts",
+          "source": "codeatlas",
+          "loc": 124,
+          "complexity": 30,
+          "symbols": [
+            {
+              "name": "lines",
+              "kind": "function",
+              "line": 25,
+              "end": 29
+            },
+            {
+              "name": "dot",
+              "kind": "function",
+              "line": 30,
+              "end": 33
+            },
+            {
+              "name": "fileRow",
+              "kind": "function",
+              "line": 34,
+              "end": 134
+            },
+            {
+              "name": "open",
+              "kind": "function",
+              "line": 38,
+              "end": 40
+            },
+            {
+              "name": "partRow",
+              "kind": "function",
+              "line": 41,
+              "end": 60
+            },
+            {
+              "name": "mountPanel",
+              "kind": "function",
+              "line": 61,
+              "end": 134,
+              "public": true
+            },
+            {
+              "name": "side",
+              "kind": "function",
+              "line": 77,
+              "end": 104
+            },
+            {
+              "name": "render",
+              "kind": "function",
+              "line": 80,
+              "end": 104
+            },
+            {
+              "name": "list",
+              "kind": "function",
+              "line": 88,
+              "end": 104
+            },
+            {
+              "name": "keyed",
+              "kind": "function",
+              "line": 105,
+              "end": 134
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/changes/show.ts",
+          "source": "codeatlas",
+          "loc": 53,
+          "complexity": 8,
+          "symbols": [
+            {
+              "name": "onChanges",
+              "kind": "function",
+              "line": 12,
+              "end": 43,
+              "public": true
+            },
+            {
+              "name": "showChanges",
+              "kind": "function",
+              "line": 16,
+              "end": 23,
+              "public": true
+            },
+            {
+              "name": "hideChanges",
+              "kind": "function",
+              "line": 24,
+              "end": 32,
+              "public": true
+            },
+            {
+              "name": "redraw",
+              "kind": "function",
+              "line": 33,
+              "end": 43
+            },
+            {
+              "name": "findChanges",
+              "kind": "function",
+              "line": 44,
+              "end": 55,
+              "public": true
+            },
+            {
+              "name": "openChanges",
+              "kind": "function",
+              "line": 56,
+              "end": 60,
+              "public": true
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/changes/tray.ts",
+          "source": "codeatlas",
+          "loc": 53,
+          "complexity": 12,
+          "symbols": [
+            {
+              "name": "show",
+              "kind": "function",
+              "line": 15,
+              "end": 54
+            }
+          ]
+        }
+      ]
+    },
     "codeatlas/viewer/examples": {
       "metrics": {
         "files": 4,
@@ -37705,14 +37738,14 @@
     },
     "codeatlas/viewer/features": {
       "metrics": {
-        "files": 61,
-        "loc": 15236,
-        "complexity": 3191,
+        "files": 70,
+        "loc": 15756,
+        "complexity": 3273,
         "todos": 5,
-        "symbols": 742,
-        "public": 314,
+        "symbols": 783,
+        "public": 339,
         "test_share": 0.0,
-        "density": 20.94
+        "density": 20.77
       }
     },
     "codeatlas/viewer/gallery": {
@@ -58279,6 +58312,6 @@
     }
   },
   "files": {
-    "codeatlas": 1448
+    "codeatlas": 1449
   }
 }
