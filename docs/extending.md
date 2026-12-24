@@ -94,7 +94,7 @@ Use codes outside the built-in ranges (for example `E9xx` and `W9xx`), and keep 
 
 ## The viewer
 
-Everything the viewer looks up by name is a registry: shapes, surfaces, animations, scales, layout strategies, link routers, camera schemes, themes, skins, layers, facets, describers, clocks (the time strip), look feeds, detail-panel sections and settings.
+Everything the viewer looks up by name is a registry: shapes, part designs, surfaces, animations, scales, layout strategies, link routers, camera schemes, themes, skins, layers, facets, describers, clocks (the time strip), look feeds, detail-panel sections and settings.
 A plugin is one JavaScript module that adds entries. It is named when the viewer is launched, never by an atlas, because atlases are treated as untrusted data.
 Each registry on the plugin API is the same object the core registers its own parts into, so a plugin adds a part exactly the way the core does, and can also replace one. A test (`viewer/tests/plugin.test.ts`) fails if a registry is added to the viewer without being put on the plugin API, unless the test lists it, with the reason, as not for plugins. Only one is: the gallery's shape proposals, which are kept out of the runtime on purpose.
 
@@ -131,6 +131,32 @@ export function register(viewer) {
 - Look at it in the gallery (`/gallery.html`), which lists plugin shapes too.
 
 A built-in shape is the same thing: one file in `viewer/src/shapes/core/` plus one line in its `index.ts`. A test fails if a shape in the core pack has no builder.
+
+### A part's design
+
+An agent, a model, a chat bot, a queue, a gateway, a plugin host and a sign-in part are each drawn in a design, on every layout. So is an ordinary part seen from afar: a `chip`, `memory`, `header`, `jack` or `rail` on the circuit, a `machine`, `racks`, `gatehouse` or `main` in the factory. Register another under the same name to change it:
+
+```js
+viewer.designs.register("queue", {
+  accent: "#a78bfa",                       // the part's light colour: k.glow()
+  draw(k) {
+    k.pad();                               // the plate it stands on
+    for (const x of [-0.4, 0, 0.4]) k.box(k.body, 0.3, 0.25, 0.6, x, 0.08, 0, true);
+    k.ball(k.glow(), 0.05, 0.6, 0.1, 0);
+  },
+});
+```
+
+`k` holds the part's size (`w`, `h`, `d`), the layout's own materials (`body`, `dark`, `base`, `metal`, `metal2`, `ink`) and a few primitives that stand on the part's floor. What sticks out of the part's room is scaled in, so a design never moves the map. `long: true` turns a design to lie along the part's longer side.
+
+Designs compared in a design round are not all shipped: the ones nobody picked are taken out. They are kept in the code's history, at [the commit before they were removed](https://github.com/orgenom/codeatlas/tree/3777223067af473431621a78d0fffa273367a76183dcd4c5f4ac7effa1f87ba3/viewer/src/shapes) (`heroStyles.ts`, `familyStyles.ts`). To use one, copy its function into a plugin.
+
+An opened part is drawn the same way in pieces. `viewer.xray.factory` and `viewer.xray.circuit` are the two dresses. Spread one, replace a piece, and register it for the layout:
+
+```js
+const dress = { ...viewer.xray.factory, tie: (card, board) => { /* what holds the card over the part */ } };
+viewer.xrayStyles.register("factory", (ctx, id, floors) => viewer.xray.liftedCard(ctx, id, floors, dress));
+```
 
 ### A layout
 
@@ -302,9 +328,9 @@ A section is called each time the details panel shows something, and returns an 
 
 ### API versions
 
-`viewer.apiVersion` is 2. Version 1 had shapes, surfaces, animations, scales, layouts, routers, cameras, themes, panel sections and settings. Version 2 added skins, layers (and `mount`), facets, describers, clocks, look feeds (`lookFeeds`), Find answers (`findAnswers`), bar trays (`barTrays`), `extendCard` and `viewer.view` (`facet`, `format`, `health`, `nearestVisible`, `describer`: the questions the core's own layers ask). Nothing was taken away, so a version 1 plugin runs unchanged.
+`viewer.apiVersion` is 2. Version 1 had shapes, surfaces, animations, scales, layouts, routers, cameras, themes, panel sections and settings. Version 2 added part designs (`designs`), the pieces of an opened part (`xray`), skins, layers (and `mount`), facets, describers, clocks, look feeds (`lookFeeds`), Find answers (`findAnswers`), bar trays (`barTrays`), `extendCard` and `viewer.view` (`facet`, `format`, `health`, `nearestVisible`, `describer`: the questions the core's own layers ask). Nothing was taken away, so a version 1 plugin runs unchanged.
 A plugin may export the version it was written for, `export const apiVersion = 2`. A viewer older than that refuses it with a message that names the version, instead of failing partway through `register`.
-For a plugin written in TypeScript, `viewer/src/plugin.ts` also exports the types of everything a plugin hands over: `DataRef`, `Describer`, `Card`, `Action`, `Api`, `Layer`, `LayerContext`, `LayerOutput`, `FrameExtra`, `FrameMark`, `Facet`, `Skin`, `LookFeed`, `PanelSection`, `Setting`, `Theme` and the world's nodes.
+For a plugin written in TypeScript, `viewer/src/plugin.ts` also exports the types of everything a plugin hands over: `PartDesign`, `Kit`, `Dress`, `DataRef`, `Describer`, `Card`, `Action`, `Api`, `Layer`, `LayerContext`, `LayerOutput`, `FrameExtra`, `FrameMark`, `Facet`, `Skin`, `LookFeed`, `PanelSection`, `Setting`, `Theme` and the world's nodes.
 
 ### The rest
 

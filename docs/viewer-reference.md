@@ -52,7 +52,7 @@ What each part stands for on the map is in [Layouts](layouts.md), and how the vi
 | `rise` | Time | off | yes | While a flow is open, draw its steps as rungs rising above the stations, lowest first. |
 | `live` | Live | off | yes | Traffic, errors, logs and levels from the running system, placed on what they came from. |
 | `realtime` | Real time | off | no, beside it | The Time view rises by when each step really happens, from recent traces, instead of by order. |
-| `+lifecycle` | Lifecycles | always | yes | A ring of lamps on anything that has states. |
+| `+lifecycle` | Lifecycles | always | yes | A row of lamps behind anything that has states. |
 | `+switches` | Forks | always | yes | A post where one flow parts from another. |
 | `health` | Health | off | yes | Colour the links that form a dependency loop, run the wrong way between layers, or break a written rule. |
 | `history` | History | off | yes | Arcs between things that keep changing in the same commits, for what is selected (or for everything, from the Show tray). Dashed means nothing in the code links them; faint dashes are tests, tooling or generated files, which are expected to. |
@@ -193,7 +193,6 @@ What each part stands for on the map is in [Layouts](layouts.md), and how the vi
 | `gate` | node | core | A way in: an API surface, a pipe, a CLI. One arch per lane. |
 | `tablet` | node | core | A written agreement or a produced file: a stack of ruled sheets. |
 | `hub` | node | core | A coordinator that many things route through: a turntable, one rail per connection. |
-| `hall` | node | no, drawn by a skin |  |
 | `beacon` | node | core | An entry point, or a thing that runs on its own schedule: a lighthouse whose beam sweeps once per run. |
 | `figure` | node | core | Someone who uses the system: a cut-out person that faces the camera. Stands where work comes in. |
 | `shelf` | node | core | One table of stored records: a tray ruled into columns. |
@@ -208,25 +207,17 @@ What each part stands for on the map is in [Layouts](layouts.md), and how the vi
 | `shed` | node | no, drawn by a skin |  |
 | `tanks` | node | no, drawn by a skin |  |
 | `racks` | node | no, drawn by a skin |  |
-| `dock` | node | no, drawn by a skin |  |
 | `truck` | node | no, drawn by a skin |  |
 | `cabinet` | node | no, drawn by a skin |  |
-| `clock` | node | no, drawn by a skin |  |
-| `crate` | node | no, drawn by a skin |  |
 | `main` | node | no, drawn by a skin |  |
 | `gatehouse` | node | no, drawn by a skin |  |
-| `container` | node | no, drawn by a skin |  |
-| `notices` | node | no, drawn by a skin |  |
-| `arm` | node | no, drawn by a skin |  |
 | `bin` | node | no, drawn by a skin |  |
-| `totes` | node | no, drawn by a skin |  |
 | `worker` | node | no, drawn by a skin |  |
 | `sorter` | node | no, drawn by a skin |  |
 | `yard` | enclosure | no, drawn by a skin |  |
 | `building` | enclosure | no, drawn by a skin |  |
 | `bay` | enclosure | no, drawn by a skin |  |
 | `roller` | connector | no, drawn by a skin |  |
-| `overhead` | connector | no, drawn by a skin |  |
 | `frole-pogo` | node | no, drawn by a skin |  |
 | `frole-jtag` | node | no, drawn by a skin |  |
 | `frole-dip` | node | no, drawn by a skin |  |
@@ -281,15 +272,10 @@ What each part stands for on the map is in [Layouts](layouts.md), and how the vi
 | `role-relay` | node | no, drawn by a skin |  |
 | `role-bargraph` | node | no, drawn by a skin |  |
 | `role-socketed` | node | no, drawn by a skin |  |
-| `role-sealed` | node | no, drawn by a skin |  |
-| `role-shieldcan` | node | no, drawn by a skin |  |
 | `role-heatsink` | node | no, drawn by a skin |  |
 | `role-ghost` | node | no, drawn by a skin |  |
-| `role-polished` | node | no, drawn by a skin |  |
 | `role-trigger` | node | no, drawn by a skin |  |
 | `role-secure` | node | no, drawn by a skin |  |
-| `role-potted` | node | no, drawn by a skin |  |
-| `role-tainted` | node | no, drawn by a skin |  |
 | `role-core` | node | no, drawn by a skin |  |
 | `role-library` | node | no, drawn by a skin |  |
 | `role-driver` | node | no, drawn by a skin |  |
