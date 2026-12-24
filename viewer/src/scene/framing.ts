@@ -24,7 +24,7 @@ export interface Covers {
   /**
    * Boxes standing in a corner (the mini-map), in pixels from the view's top left. Fit keeps the map clear
    * of one only when the map would otherwise run under it, so a wide strip of a board is not shrunk for a
-   * corner it never reaches (scene/SceneView.ts `fitView`).
+   * corner it never reaches (scene/trips.ts `fitView`).
    */
   corners?: CornerBox[];
 }

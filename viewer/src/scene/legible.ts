@@ -1,5 +1,5 @@
 // What the view can show legibly: plain arithmetic the scene runs when the camera comes to rest
-// (scene/SceneView.ts `legible`), kept free of the renderer so it can be tested.
+// (scene/names.ts `prints`), kept free of the renderer so it can be tested.
 //
 // Print lies on the board, so how big it looks depends on where the camera is. Three rules use that:
 //   - print that would show smaller than the floor is left out, and comes back as you zoom in;

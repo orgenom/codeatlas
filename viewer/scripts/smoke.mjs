@@ -281,20 +281,20 @@ try {
       last = next;
     }
   };
-  const under = (x, y) => page.evaluate(([x, y]) => window.codeatlas.debug().scene.pointUnder(x, y)?.toArray() ?? null, [x, y]);
+  const under = (x, y) => page.evaluate(([x, y]) => window.codeatlas.debug().scene.pointing.pointUnder(x, y)?.toArray() ?? null, [x, y]);
   const near = (a, b, d) => a && b && Math.hypot(a[0] - b[0], a[2] - b[2]) < d;
   const box = await page.locator("canvas").first().boundingBox();
   const mid = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   check("the map camera is the default", (await page.evaluate(() => window.codeatlas.debug().store.state.camera)) === "map");
   let was = await pose();
-  const middleSpot = await page.evaluate(() => window.codeatlas.debug().scene.pose().target);
+  const middleSpot = await page.evaluate(() => window.codeatlas.debug().scene.trips.pose().target);
   await page.mouse.move(mid.x, mid.y);
   await page.mouse.down({ button: "right" });
   await page.mouse.move(mid.x + 80, mid.y + 30, { steps: 5 });
   await page.mouse.up({ button: "right" });
   await settle(900); // the turn glides a little after the hand lets go
   let now = await pose();
-  const turnedSpot = await page.evaluate(() => window.codeatlas.debug().scene.pose().target);
+  const turnedSpot = await page.evaluate(() => window.codeatlas.debug().scene.trips.pose().target);
   check("right-drag turns the camera around the middle", differs(was.q, now.q) && differs(was.p, now.p) && near(middleSpot, turnedSpot, 1), JSON.stringify(now));
   was = now;
   const grabbed = await under(mid.x, mid.y);
@@ -344,11 +344,11 @@ try {
   check("the camera stops after a short glide", !differs(rest.p, (await pose()).p));
   for (let i = 0; i < 30; i++) await page.mouse.wheel(0, -300);
   await settle(1200);
-  const floor = await page.evaluate(() => window.codeatlas.debug().scene.floorHeight());
+  const floor = await page.evaluate(() => window.codeatlas.debug().scene.parts.floorHeight());
   check("zooming in never goes under the board", (await pose()).p[1] > floor, JSON.stringify({ y: (await pose()).p[1], floor }));
   await page.keyboard.press("Home");
   await settle(1200);
-  const heading = await page.evaluate(() => window.codeatlas.debug().scene.heading());
+  const heading = await page.evaluate(() => window.codeatlas.debug().scene.trips.heading());
   check("Home turns back to straight on", Math.abs(heading) < 1, String(heading));
   await page.evaluate(() => window.codeatlas.debug().api.fit());
   await settle(1500);
@@ -422,7 +422,7 @@ try {
     const out = {};
     for (let y = rect.top + 60; y < rect.bottom - 20; y += 6) {
       for (let x = rect.left + 20; x < rect.right - 20; x += 6) {
-        const ref = scene.pick({ clientX: x, clientY: y });
+        const ref = scene.pointing.pick({ clientX: x, clientY: y });
         if (!ref) continue;
         const kind = `${ref.type}${ref.part ? "." + ref.part : ""}`;
         // A person's click offers their stories, so stand in for "a station" with something else.
@@ -803,7 +803,7 @@ try {
 
   // What is being read stays clear of the panels: at Fit the whole map is fitted beside the panel, closer in it slides.
   const kept = async (zoom) => {
-    await page.evaluate(() => { const d = window.codeatlas.debug(); d.store.set({ selection: null, panel: false, outline: false }); d.store.flush(); d.scene.fit(false); });
+    await page.evaluate(() => { const d = window.codeatlas.debug(); d.store.set({ selection: null, panel: false, outline: false }); d.store.flush(); d.scene.trips.fit(false); });
     await settle(500);
     const id = await page.evaluate(() => window.codeatlas.debug().frame().nodes.reduce((a, b) => (b.center[0] > a.center[0] ? b : a)).id);
     if (zoom) {
@@ -817,17 +817,17 @@ try {
       }, [id, zoom]);
       await settle(900);
     }
-    const before = await page.evaluate(() => window.codeatlas.debug().scene.pose());
+    const before = await page.evaluate(() => window.codeatlas.debug().scene.trips.pose());
     await page.evaluate((id) => { const d = window.codeatlas.debug(); d.store.set({ selection: { type: "entity", id }, panel: true }); d.store.flush(); }, id);
     await settle(1300);
     const seen = await page.evaluate((id) => {
-      const part = window.codeatlas.debug().scene.partOnPage(id);
+      const part = window.codeatlas.debug().scene.page.partOnPage(id);
       const panel = document.querySelector(".panel").getBoundingClientRect();
       return { part: [part.left, part.right].map(Math.round), panel: Math.round(panel.left) };
     }, id);
     await page.evaluate(() => { const d = window.codeatlas.debug(); d.store.set({ selection: null, panel: false }); d.store.flush(); });
     await settle(1300);
-    const after = await page.evaluate(() => window.codeatlas.debug().scene.pose());
+    const after = await page.evaluate(() => window.codeatlas.debug().scene.trips.pose());
     return { ...seen, back: Math.max(...before.position.map((v, i) => Math.abs(v - after.position[i]))) };
   };
   const atFit = await kept(0);

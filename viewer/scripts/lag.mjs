@@ -267,7 +267,7 @@ const ctx = {
       d.store.set(patch);
       d.store.flush();
       d.scene.controls.setView(d.scene.camera.position.clone().fromArray(base.pose.position), d.scene.controls.target.clone().fromArray(base.pose.target));
-      d.scene.cameraMove = null;
+      d.scene.trips.cameraMove = null;
       d.scene.invalidate();
     });
     await page.mouse.move(ctx.size.width / 2, 8);
@@ -280,7 +280,7 @@ const ctx = {
       const d = window.codeatlas.debug();
       const state = {};
       for (const [k, v] of Object.entries(d.store.state)) state[k] = v instanceof Set ? new Set(v) : v === null ? null : structuredClone(v);
-      window.__lagBase = { state, pose: d.scene.pose() };
+      window.__lagBase = { state, pose: d.scene.trips.pose() };
     });
   },
   /**
@@ -301,7 +301,7 @@ const ctx = {
           const y = box.top + (box.height * j) / rows;
           const top = document.elementFromPoint(x, y);
           if (top !== canvas && !top?.closest(".labels")) continue;
-          const pick = d.scene.pick({ clientX: x, clientY: y });
+          const pick = d.scene.pointing.pick({ clientX: x, clientY: y });
           const type = pick ? (pick.type === "entity" && pick.part && pick.part !== "body" ? `entity:${pick.part}` : pick.type) : "empty";
           (found[type] ??= []).push({ x: Math.round(x), y: Math.round(y), id: pick?.id ?? pick?.key ?? null });
         }

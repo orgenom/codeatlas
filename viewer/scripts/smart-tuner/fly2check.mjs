@@ -9,7 +9,7 @@ const errs=[]; p.on("pageerror",e=>errs.push(e.message));
 await p.goto(process.argv[2] || "http://127.0.0.1:8770/"); await p.waitForSelector(".group");
 await p.keyboard.press("2"); await p.waitForTimeout(400);
 const ready = () => p.waitForFunction(()=>{try{const d=document.getElementById("flyFrame").contentWindow.codeatlas?.debug(); return Boolean(d?.frame()) && d.settled()}catch{return false}},null,{timeout:90000});
-const st = () => p.evaluate(()=>{const f=document.getElementById("flyFrame"); let d=null; try{d=f.contentWindow.codeatlas.debug()}catch{}; return {flyShown:!document.getElementById("fly").hidden, src:f.getAttribute("src").slice(0,60), marks:JSON.stringify(d?.knobs("part-marks")), pose:d? d.scene.pose().position.map(v=>v.toFixed(2)).join(","):null, what:document.getElementById("flyWhat").textContent.slice(0,70)}});
+const st = () => p.evaluate(()=>{const f=document.getElementById("flyFrame"); let d=null; try{d=f.contentWindow.codeatlas.debug()}catch{}; return {flyShown:!document.getElementById("fly").hidden, src:f.getAttribute("src").slice(0,60), marks:JSON.stringify(d?.knobs("part-marks")), pose:d? d.scene.trips.pose().position.map(v=>v.toFixed(2)).join(","):null, what:document.getElementById("flyWhat").textContent.slice(0,70)}});
 await p.keyboard.press("f"); await ready(); await p.waitForTimeout(3000);
 console.log("open   ", JSON.stringify(await st()));
 await p.keyboard.press("ArrowRight"); await p.waitForTimeout(2500);

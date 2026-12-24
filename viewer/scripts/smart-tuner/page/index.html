@@ -445,7 +445,7 @@ function flyTo() {
       else if (row.apply === "build") { d.retune(false); d.scene.restyle(); }
       else if (row.apply === "look") d.restyle();
       else if (row.apply === "light") d.retune(true);
-      if (row.set === "fit") d.scene.fit(true); // a Fit setting shows itself by moving the camera
+      if (row.set === "fit") d.scene.trips.fit(true); // a Fit setting shows itself by moving the camera
       $("flyWhat").textContent = `Live: ${row.label}: ${optLabel(row, S.opt)} · ${sitOf(sit).label}. Drag to turn, scroll to zoom. Every other setting at the shipped picks.`;
       return renderBar();
     } catch {}
@@ -483,13 +483,13 @@ async function fly() {
   live.d = d;
   try {
     d.holdSaves();
-    if (s.level) { d.openTo(s.level); await wait(800); d.scene.fit(true); await wait(900); }
+    if (s.level) { d.openTo(s.level); await wait(800); d.scene.trips.fit(true); await wait(900); }
     // Let the opening camera move finish first, or it carries on over the framing.
     for (let k = 0; k < 50 && !d.settled(); k++) await wait(100);
     await wait(300);
     if (s.focus) {
       const ids = d.frame().nodes.filter((n) => (s.focus.ids ? s.focus.ids.some((w) => n.id === w || n.id.startsWith(w + "/")) : s.focus.shapes.includes(n.look?.shape))).map((n) => n.id).slice(0, s.focus.count ?? 99);
-      if (ids.length) d.scene.frameThings(ids, s.focus.room ?? 1.4);
+      if (ids.length) d.scene.trips.frameThings(ids, s.focus.room ?? 1.4);
     }
     if (s.rowFocus && row.focus) {
       const shapes = row.focus[s.layout] ?? [];

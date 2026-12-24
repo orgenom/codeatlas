@@ -75,7 +75,7 @@ try {
     const d = window.codeatlas.debug();
     d.store.set({ theme: "dark", labels: "few" });
     d.scene.viewFrom = [0, 1, 0.02];
-    d.scene.fit(false);
+    d.scene.trips.fit(false);
   });
   await shot("09-floor-plan", 2200);
   await page.goto(`http://127.0.0.1:${port}/gallery.html`);
