@@ -3,16 +3,16 @@
 import { afterEach, describe, expect, it } from "vitest";
 import "../src/circuit";
 import "../src/factory";
-import "../src/layout/strategies";
 import "../src/team";
 import type { Atlas } from "../src/atlas/types";
 import { loadAtlas } from "../src/atlas/load";
 import { World } from "../src/atlas/world";
 import { CHASSIS } from "../src/circuit/chassis";
+import { layoutSmall } from "../src/circuit/footprint";
 import { SMALL, SMALL_DEFAULT } from "../src/circuit/small";
+import { strategies } from "../src/layout/types";
 import { lensesOf, unanswered } from "../src/team/lens";
 import type { Api } from "../src/ui/api";
-import { BOARD, PICKED as BOARD_PICKED, TODAY as BOARD_TODAY } from "../src/view/board";
 import { compose } from "../src/view/compose";
 import { frameSignature } from "../src/view/signature";
 import { initialState } from "../src/view/state";
@@ -21,6 +21,9 @@ import { Vocab } from "../src/vocab/vocab";
 import { atlas, ctx, tinyWorld } from "./helpers";
 
 const CHASSIS_SIDE = CHASSIS.side;
+
+// A map whose parts have outgrown the columns is placed by circuit/small.ts and circuit/chassis.ts: here, every map.
+strategies.register("outgrown", { ...strategies.get("circuit")!, layout: (input) => layoutSmall(input) });
 
 /** The OpenTelemetry demo, with the container archetypes `codeatlas assemble` gives it today (the shipped copy predates them). */
 function otel(archetypes = false): Atlas {
@@ -67,16 +70,14 @@ function changes(doc: Atlas, strategy: string, set: () => void): boolean {
 afterEach(() => {
   Object.assign(SMALL, SMALL_DEFAULT);
   CHASSIS.side = CHASSIS_SIDE;
-  Object.assign(BOARD, BOARD_PICKED);
 });
 
 describe("settings that only some maps reach", () => {
   it("chassis.side moves boards on a map of several repositories", () => {
-    Object.assign(BOARD, BOARD_TODAY); // The placers of circuit/small.ts and circuit/chassis.ts, which columns stand in for.
     const doc = system();
-    expect(changes(doc, "circuit", () => (CHASSIS.side = 0))).toBe(true);
+    expect(changes(doc, "factory", () => (CHASSIS.side = 0))).toBe(true);
     // One repository has no chassis: nothing to move.
-    expect(changes(otel(), "circuit", () => (CHASSIS.side = 0))).toBe(false);
+    expect(changes(otel(), "factory", () => (CHASSIS.side = 0))).toBe(false);
   });
 
   it("bandGuard reshapes the factory's OpenTelemetry floor", () => {
@@ -84,10 +85,9 @@ describe("settings that only some maps reach", () => {
   });
 
   it("blockAtRoots reaches a repository that assemble calls a tangle", () => {
-    BOARD.place = "flow";
-    expect(changes(otel(true), "circuit", () => (SMALL.blockAtRoots = !SMALL_DEFAULT.blockAtRoots))).toBe(true);
+    expect(changes(otel(true), "outgrown", () => (SMALL.blockAtRoots = !SMALL_DEFAULT.blockAtRoots))).toBe(true);
     // Without the archetype there is nothing for it to allow.
-    expect(changes(otel(false), "circuit", () => (SMALL.blockAtRoots = !SMALL_DEFAULT.blockAtRoots))).toBe(false);
+    expect(changes(otel(false), "outgrown", () => (SMALL.blockAtRoots = !SMALL_DEFAULT.blockAtRoots))).toBe(false);
   });
 
   it("ui.unavailable has a viewpoint to grey on the shipped maps", () => {

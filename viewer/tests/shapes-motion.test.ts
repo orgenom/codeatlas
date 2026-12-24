@@ -5,14 +5,12 @@ import "../src/circuit";
 import "../src/factory";
 import { World } from "../src/atlas/world";
 import type { Atlas, Entity, Relationship } from "../src/atlas/types";
-import { FACTORY, PICKED as FACTORY_PICKED } from "../src/factory/knobs";
 import { TWIN } from "../src/factory/roles";
 import { buildContext, shapes, type NodeShape } from "../src/shapes";
 import { compose } from "../src/view/compose";
 import {
   dominantRelKind,
   HERO,
-  HERO_PICKED,
   heroConcept,
   heroesOf,
   interfaceSubtype,
@@ -24,10 +22,10 @@ import { initialState } from "../src/view/state";
 import { openToLevel } from "../src/view/visible";
 import { atlas, ctx as baseCtx } from "./helpers";
 
+const HERO_MAX = HERO.max;
 afterEach(() => {
-  Object.assign(HERO, HERO_PICKED);
+  HERO.max = HERO_MAX;
   Object.assign(CUE, CUE_PICKED);
-  Object.assign(FACTORY, FACTORY_PICKED);
 });
 
 const makeWorld = (entities: Entity[], relationships: Relationship[] = []) => {
@@ -93,7 +91,7 @@ describe("semantic concepts resolver (Phase F)", () => {
     ).toBe("reads");
   });
 
-  it("detects all 7 wave-1 hero concepts and enforces HERO.mode and HERO.max", () => {
+  it("detects all 7 wave-1 hero concepts and draws at most HERO.max of them", () => {
     const world = makeWorld(
       [
         { id: "sys", kind: "system", name: "sys" },
@@ -120,14 +118,9 @@ describe("semantic concepts resolver (Phase F)", () => {
     expect(heroConcept(world.entities.get("p")!)).toBe("plugin");
     expect(heroConcept(world.entities.get("u")!)).toBe("auth");
 
-    HERO.mode = "off";
+    HERO.max = 0;
     expect(heroesOf(world).size).toBe(0);
 
-    HERO.mode = "all";
-    HERO.max = 4;
-    expect(heroesOf(world).size).toBe(4);
-
-    HERO.mode = "landmarks";
     HERO.max = 6;
     const picked = heroesOf(world);
     expect(picked.size).toBeGreaterThan(0);
@@ -156,29 +149,14 @@ describe("Wave 1 hero shapes, factory twins, machine families, and skin composit
     }
   });
 
-  it("renders all 3 agent styles and distinct factory machine package families", () => {
-    const countMeshes = (obj: THREE.Object3D): number => {
+  it("draws a different factory machine for each package family", () => {
+    const vertices = (obj: THREE.Object3D): number => {
       let n = 0;
-      obj.traverse((c) => {
-        if ((c as THREE.Mesh).isMesh) {
-          const g = (c as THREE.Mesh).geometry;
-          n += g.attributes.position ? g.attributes.position.count : 1;
-        }
-      });
+      obj.traverse((c) => void ((c as THREE.Mesh).isMesh && (n += (c as THREE.Mesh).geometry.attributes.position?.count ?? 1)));
       return n;
     };
-    const agent = shapes.get("role-agent") as NodeShape;
-    const beamVerts = countMeshes(agent.build({ ...params, agentStyle: "beam" }, build));
-    const visorVerts = countMeshes(agent.build({ ...params, agentStyle: "visor" }, build));
-    const towerVerts = countMeshes(agent.build({ ...params, agentStyle: "tower" }, build));
-    expect(towerVerts).not.toBe(beamVerts);
-    expect(visorVerts).toBeGreaterThan(0);
-
     const machine = shapes.get("machine") as NodeShape;
-    const vertsByFamily = ["sop", "gull", "qfn", "bga"].map((family) =>
-      countMeshes(machine.build({ ...params, family }, build)),
-    );
-    expect(new Set(vertsByFamily).size).toBeGreaterThanOrEqual(3);
+    expect(new Set(["sop", "gull", "bga"].map((family) => vertices(machine.build({ ...params, family }, build)))).size).toBe(3);
   });
 
   it("wires hero concepts, subtypes, and relKinds through circuit and factory skins", () => {

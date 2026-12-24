@@ -13,10 +13,10 @@
 //
 // API versions. Version 1 had the shape, surface, animation, scale, layout,
 // router, camera, theme, panel-section and setting registries. Version 2 adds
-// skins, layers, facets, describers, clocks, look feeds, Find answers and bar
-// trays, `extendCard` and the
-// `view` helpers, and lets a layer draw beside the scene (`mount`). Nothing was removed, so a
-// version 1 plugin works unchanged. A plugin may export `apiVersion`, the
+// skins, layers, facets, describers, clocks, look feeds, Find answers, bar trays,
+// part designs, the pieces of an opened part (`xray`), `extendCard` and the `view`
+// helpers, and lets a layer draw beside the scene (`mount`). Nothing was removed,
+// so a version 1 plugin works unchanged. A plugin may export `apiVersion`, the
 // version it was written for; a viewer older than that refuses it by name
 // instead of failing halfway through `register`.
 import * as THREE from "three";
@@ -27,6 +27,7 @@ import { line } from "./layout/line";
 import { routers } from "./layout/routing";
 import { cameras } from "./scene/cameras";
 import { animations, shapes, surfaces } from "./shapes";
+import { designs } from "./shapes/designs";
 import * as kit from "./shapes/kit";
 import { bowed, buildPath, straight } from "./shapes/connectorKit";
 import { flag, num, str } from "./shapes/types";
@@ -41,6 +42,9 @@ import { onEscape } from "./ui/escape";
 import { cardFamilies, channelGlyphs } from "./ui/cardLook";
 import { glanceFlags, glanceTiles } from "./ui/glance";
 import { panelActions, panelPlaces, panelSections } from "./ui/panel";
+import { BREAKOUT } from "./circuit/decap";
+import { factoryDress } from "./factory/xray";
+import { liftedCard } from "./xray/card";
 import { xrayStyles } from "./xray/styles";
 import { h } from "./ui/dom";
 import { settings } from "./ui/settings";
@@ -60,6 +64,12 @@ export const viewer = {
   shapes,
   surfaces,
   animations,
+  /**
+   * Version 2. How a special part (an agent, a model, a queue...) and a part seen from afar (a chip,
+   * a machine, racks...) are drawn, by part name. Replace one and every layout draws it your way, in
+   * its own materials: `designs.register("agent", { accent: "#ff7ac6", draw(k) { k.pad(); ... } })`.
+   */
+  designs,
   scales,
   strategies,
   /** How links are routed through a layout. A strategy names one in `routing`. */
@@ -81,10 +91,15 @@ export const viewer = {
   glanceFlags,
   /** Other ways to draw a thing pulled apart (X-ray), by layout name. The circuit takes a chip's lid off. */
   xrayStyles,
+  /**
+   * Version 2. What an opened part is made of, piece by piece, on each layout, and what draws the card from them:
+   * `xrayStyles.register("factory", (ctx, id, floors) => xray.liftedCard(ctx, id, floors, { ...xray.factory, tie }))`.
+   */
+  xray: { liftedCard, circuit: BREAKOUT, factory: factoryDress },
   settings,
   /** Version 2. A layout's own way of drawing things: maps each look to one in its idiom. A strategy names one in `skin`. */
   skins,
-  /** Version 2. A layout's tunable looks, by layout name (the factory's are in factory/knobs.ts). Change one, then call the debug `retune()` to redraw. */
+  /** Version 2. What a layout and the app can be tuned by, by name (the factory's are in factory/knobs.ts). Change one, then call the debug `retune()` to redraw. */
   knobs,
   /** Version 2. Things drawn over the map (or beside it) that the reader switches on in the Show tray (Overlays). */
   layers,
@@ -131,6 +146,8 @@ export const viewer = {
 export type Viewer = typeof viewer;
 
 // Types for a plugin written in TypeScript. They describe plain data: a JavaScript plugin needs none of them.
+export type { PartDesign, Kit } from "./shapes/designs";
+export type { Dress } from "./xray/card";
 export type { DataRef, CoreRefType, CoreRefPart } from "./scene/dataref";
 export type { Action, Card, Describer } from "./ui/describe";
 export type { BarTray, FindAnswer } from "./ui/answers";

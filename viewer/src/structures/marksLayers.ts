@@ -1,7 +1,7 @@
 // Two always-on layers that put behaviour onto the stations themselves:
 //
-//   lamp    one lifecycle state: a segment of a halo floating over the roof
-//           of the entity that owns the lifecycle. The lit lamp is the state the open flow has
+//   lamp    one lifecycle state: a lamp in a row on the board behind
+//           the entity that owns the lifecycle. The lit lamp is the state the open flow has
 //           left it in, or the state it starts in when no flow is open.
 //   switch  a decision: a step after which another flow takes a different
 //           turn. A points lever on the station where the paths part, one
@@ -13,7 +13,7 @@ import type { DataRef } from "../scene/dataref";
 import type { FrameMark } from "../view/marks";
 import { nearestVisible } from "../view/visible";
 import { branchesOf } from "./rise";
-import { LAMP, lampPlace, leverPieces, PART_MARK } from "../view/partMarks";
+import { LAMP, lampPlace, leverPieces } from "../view/partMarks";
 
 export interface State {
   id: string;
@@ -106,19 +106,18 @@ function lamps(ctx: LayerContext): { marks: FrameMark[]; extras: FrameExtra[] } 
       });
       continue;
     }
-    // Placed by the part-marks knob (today: a halo floating over the roof, cut into one segment per state,
-    // starting at the front and running clockwise seen from above, in the order the states are written).
-    // The current state's segment is lit and bigger.
+    // A row on the board behind the part (view/partMarks.ts), in the order the states are written. The current
+    // state's lamp is lit and taller.
     const n = cycle.states.length;
     cycle.states.forEach((s, index) => {
       const { color, tall } = lampLook(s, now, tokens);
-      const place = lampPlace(PART_MARK.lamps, box.size, n, index, tall);
+      const place = lampPlace(box.size, n, index, tall);
       marks.push({
         ref: { type: "entity", id, part: "lamp", index },
         kind: "lamp",
         color,
         size: place.size,
-        turn: place.turn,
+        turn: [0, 0, 0],
         on: { node: id, offset: place.offset },
         reach: 70,
         glass: box.glass,
@@ -142,8 +141,7 @@ function switches(ctx: LayerContext): FrameMark[] {
       if (!seat || !box?.station) continue;
       const slot = perSeat.get(seat) ?? 0;
       perSeat.set(seat, slot + 1);
-      // A railway points lever (today at the back corner of the roof; where and how tall is the part-marks
-      // knob's): a base with one notch per way on, and a lever leaning toward the way the playing flow took.
+      // A railway points lever at the back corner of the roof (view/partMarks.ts): a base with one notch per way on, and a lever leaning toward the way the playing flow took.
       // With no flow playing (or one that does not pass here) it stands upright.
       const ways = [flow.id, ...branches.filter((b) => b.after === after).map((b) => b.flow.id)];
       const taken = state.flow ? ways.indexOf(state.flow.id) : -1;
@@ -157,7 +155,7 @@ function switches(ctx: LayerContext): FrameMark[] {
         stick: warn,
         knob: mixHex(warn, "#ffffff", 0.3),
       };
-      for (const piece of leverPieces(PART_MARK.levers, box.size, slot, ways.length, angle, lean)) {
+      for (const piece of leverPieces(box.size, slot, ways.length, angle, lean)) {
         const color = piece.part === "notch" ? (piece.way === taken ? warn : (tokens.ink ?? "#ffffff")) : colors[piece.part];
         marks.push({ ...common, color, size: piece.size, ...(piece.form ? { form: piece.form } : {}), ...(piece.turn ? { turn: piece.turn } : {}), on: { node: seat, offset: piece.offset } });
       }
@@ -168,7 +166,7 @@ function switches(ctx: LayerContext): FrameMark[] {
 
 layers.register("+lifecycle", {
   label: "Lifecycles",
-  meaning: "A ring of lamps on anything that has states.",
+  meaning: "A row of lamps behind anything that has states.",
   available: (world) => world.keep("lifecycles", () => [...world.entities.values()].some((e) => lifecycleOf(e))),
   compose: lamps,
 });

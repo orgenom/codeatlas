@@ -24,30 +24,27 @@ import { MARK } from "./marking";
 import "./seam";
 import "./router";
 import { CIRCUIT_PALETTE, finishedChip, ROLE_PARTS } from "./roles";
-import { withDesigns } from "../shapes/familyStyles";
+import { withFar } from "../shapes/designs";
 import { circuitSkin } from "./skin";
 import { SMALL } from "./small";
 import { knobs } from "../knobs";
 import { scaleParts } from "../shapes/scaled";
-import { HERO } from "../view/concepts";
-import { CUE } from "../view/cues";
-import { VARIETY } from "./variety";
 import { FEEDBACK, trace, TRACE } from "./trace";
 
 shapes
-  .register("chip", withDesigns("chip", finishedChip, CIRCUIT_PALETTE))
+  .register("chip", withFar("chip", finishedChip, CIRCUIT_PALETTE))
   .register("smd", smd)
-  .register("memory", withDesigns("memory", memory, CIRCUIT_PALETTE))
-  .register("header", withDesigns("header", header, CIRCUIT_PALETTE))
-  .register("jack", withDesigns("jack", jack, CIRCUIT_PALETTE))
+  .register("memory", withFar("memory", memory, CIRCUIT_PALETTE))
+  .register("header", withFar("header", header, CIRCUIT_PALETTE))
+  .register("jack", withFar("jack", jack, CIRCUIT_PALETTE))
   .register("rom", rom)
   .register("module", module)
   .register("crystal", crystal)
   .register("led", led)
-  .register("standee", withDesigns("standee", standee, CIRCUIT_PALETTE))
+  .register("standee", withFar("standee", standee, CIRCUIT_PALETTE))
   .register("package", lid)
   .register("glasslid", glasslid)
-  .register("rail", withDesigns("rail", rail, CIRCUIT_PALETTE))
+  .register("rail", withFar("rail", rail, CIRCUIT_PALETTE))
   .register("cell", cell)
   .register("board", board)
   .register("zone", zone)
@@ -63,12 +60,8 @@ for (const [name, part] of Object.entries(ROLE_PARTS)) shapes.register(`role-${n
 scaleParts(["chip", "smd", "memory", "header", "jack", "rom", "crystal", "led", "standee", "rail", ...Object.keys(ROLE_PARTS).map((name) => `role-${name}`)]);
 
 skins.register("circuit", circuitSkin);
-// How one map of the circuit differs from the next (circuit/variety.ts) and how a small board is laid out
-// (circuit/small.ts): the tuner page drives both through the knobs registry.
-knobs.register("circuit-variety", VARIETY as unknown as Record<string, unknown>);
+// How a small board is laid out (circuit/small.ts).
 knobs.register("circuit-small", SMALL as unknown as Record<string, unknown>);
-knobs.register("heroes", HERO as unknown as Record<string, unknown>);
-knobs.register("cues", CUE as unknown as Record<string, unknown>);
 // The numbers behind the board's shape and print, so the tuner page can try them on a real map. Each is read
 // where it is used, so a change shows on the next retune (`retune()`, or `restyle()` for what a builder reads).
 knobs.register("circuit-chassis", CHASSIS);

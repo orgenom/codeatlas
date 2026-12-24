@@ -20,11 +20,10 @@ import { findTrunks, type FrameTrunk } from "./trunks";
 import { feed } from "./feeds";
 import type { ViewState } from "./state";
 import { computeVisible, nearestVisible, type Visible } from "./visible";
-import { FAMILY, farLook } from "./families";
+import { farLook } from "./families";
 import { dimBoards } from "./dimBoard";
 import { FIRST } from "./firstView";
 import { rankLandmarks, roleOf, type LandmarkFacts } from "./landmarks";
-import { UI } from "../ui/uiLook";
 import { railUsers, smallRails } from "./rails";
 import { applyVisibility, hiddenEntities, type Inventory } from "./visibility";
 
@@ -135,8 +134,6 @@ export interface FlowMarker {
   at: string;
   /** True when `at` stands in for something inside it that is not shown. */
   inside: boolean;
-  /** The marker's caption in the scene: the step's number, and the real place it happens when that is inside `at` and so not on show. */
-  label?: string;
 }
 
 export interface Frame {
@@ -336,8 +333,7 @@ function focusOf(
       }
       return {
         focus,
-        // No number on the marker: the dock says where in the story this is, once. Only a place hidden inside `at` is named.
-        marker: { flow: flow.id, step: Math.min(flow.steps.length, state.flow!.step), edge: edge?.key ?? null, reversed: edge ? edge.a === at : false, at, inside: at !== step.at, label: at !== step.at ? (world.entities.get(step.at)?.raw.name ?? step.at) : undefined },
+        marker: { flow: flow.id, step: Math.min(flow.steps.length, state.flow!.step), edge: edge?.key ?? null, reversed: edge ? edge.a === at : false, at, inside: at !== step.at },
         why: "flow",
       };
     }
@@ -695,7 +691,7 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
       }
     }
     const look = lookOf(v.id);
-    const far = FAMILY.twoLevel ? farLook(world, v.id, look, strategy.skin) : null;
+    const far = farLook(world, v.id, look, strategy.skin);
     nodes.push({
       id: v.id,
       name: sceneName(world, entity.id, state),
@@ -749,8 +745,8 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
       .forEach((x) => (x.n.label = true));
     // Open containers are landmarks: the shallowest ones are named so the reader can orient.
     // One that prints its own title keeps a pin for when the print is too small to read (the scene decides).
-    // With the header on, a region named like the atlas is named there already (view/firstView.ts).
-    const title = FIRST.header !== "title" ? String((world.root?.atlas.meta as { title?: string } | undefined)?.title ?? "").toLowerCase() : "";
+    // A region named like the atlas is named in the header already (view/firstView.ts).
+    const title = String((world.root?.atlas.meta as { title?: string } | undefined)?.title ?? "").toLowerCase();
     const containers = enclosures.filter((e) => e.type === "entity" && e.look.params.label !== "never" && !(title && e.name.toLowerCase() === title && !e.selected));
     const depthOf = (id: string) => visible.get(id)?.depth ?? 0;
     containers
@@ -787,12 +783,7 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
     const inFocus = focus?.edges.has(bundle.key) ?? false;
     if (state.edges === "focus" && !inFocus) continue;
     const stress = focus ? null : (emphasis?.link(bundle.kind) ?? null);
-    // UI knob `dim` (ui/uiLook.ts). `hide` drops what a viewpoint dims, which breaks the channel budget's
-    // "same link pattern"; it is on the tuner to compare, not suggested.
-    if (stress === "dim" && UI.dim === "hide") continue;
-    const dimGlass = stress === "dim" && UI.dim === "glass";
-    // `rest`: under a viewpoint that stresses something, every link it does not stress is quieter too.
-    const dimFaint = (stress === "dim" && UI.dim !== "off" && UI.dim !== "glass") || (UI.dim === "rest" && emphasis != null && !focus && stress !== "bright");
+    // What a viewpoint does not ask about is drawn as glass, as a filter's are: the pattern of links never changes.
     edges.push({
       key: bundle.key,
       a: bundle.a,
@@ -800,8 +791,8 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
       look: skin?.edge ? edgeLook(bundle) : bundle.look,
       directed: bundle.directed,
       bundle: bundleScale(bundle.rels.length),
-      glass: (Boolean(focus) && !inFocus) || dimGlass,
-      faint: !focus && stress !== "bright" && (bundle.look.shape === "line" || dimFaint),
+      glass: (Boolean(focus) && !inFocus) || stress === "dim",
+      faint: !focus && stress !== "bright" && bundle.look.shape === "line",
       selected: selectedEdge === bundle.key,
       inferred: inferred(world, bundle),
       ...(linkRole.has(bundle.key) ? { role: linkRole.get(bundle.key) } : {}),
@@ -902,11 +893,10 @@ export function compose(world: World, state: ViewState, options: ComposeOptions)
     const at = playing.steps[0] && nearestVisible(world, visible, playing.steps[0].at);
     for (const start of starts.values()) start.primary = start.id === at;
   } else {
-    // By the flows that begin there (today), or by how important the atlas says the place is, then its flows: on a kernel-scale
-    // map most starts are inferred (no flows), and flow counts picked arbitrary files.
-    const byImportance = FIRST.starts === "important";
+    // By how important the atlas says the place is, then the flows that begin there: on a kernel-scale map most
+    // starts are inferred (no flows), and flow counts alone picked arbitrary files.
     [...starts.values()]
-      .sort((a, b) => (byImportance ? importance(b.id) - importance(a.id) : 0) || b.flows.length - a.flows.length || (byImportance ? (a.id < b.id ? -1 : a.id > b.id ? 1 : 0) : 0))
+      .sort((a, b) => importance(b.id) - importance(a.id) || b.flows.length - a.flows.length || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
       .slice(0, PRIMARY_STARTS)
       .forEach((start) => (start.primary = true));
   }

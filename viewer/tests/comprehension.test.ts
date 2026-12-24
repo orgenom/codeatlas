@@ -8,7 +8,7 @@ import "../src/layout/strategies";
 import type { Atlas } from "../src/atlas/types";
 import { World } from "../src/atlas/world";
 import { SMALL } from "../src/circuit/small";
-import { FAMILY, FAMILY_PICKED, HOLDERS } from "../src/view/families";
+import { HOLDERS } from "../src/view/families";
 import { evaluateComprehension, silhouetteIoU } from "../src/view/metrics";
 import { atlas, ctx } from "./helpers";
 
@@ -88,10 +88,7 @@ describe("headless comprehension metrics (Phase I)", () => {
 });
 
 describe("outside services on the right, people on the left", () => {
-  afterEach(() => {
-    SMALL.sides = true;
-    Object.assign(BOARD, BOARD_PICKED);
-  });
+  afterEach(() => void (SMALL.sides = true));
 
   it.each(PUBLIC_ATLASES)("%s puts every outside service right of the middle, and people and most ways in left of it", (relPath) => {
     const world = new World(ctx);
@@ -108,28 +105,20 @@ describe("outside services on the right, people on the left", () => {
 
   it("fails on the OpenTelemetry demo without the lean, so the check above can fail", () => {
     SMALL.sides = false;
-    BOARD.place = "flow"; // The columns put what is outside last by its mount, lean or no lean.
     const world = new World(ctx);
     world.addDoc(atlas("examples/otel-demo/otel-demo.atlas.json"));
-    expect(evaluateComprehension(world, "circuit").grammar.externalRightShare).toBeLessThan(1);
+    // On the factory: the circuit's columns put what is outside last by its mount, lean or no lean.
+    expect(evaluateComprehension(world, "factory").grammar.externalRightShare).toBeLessThan(1);
   });
 });
 
 describe("six families at Fit (M13)", () => {
-  afterEach(() => void (Object.assign(FAMILY, FAMILY_PICKED), Object.assign(BOARD, BOARD_PICKED)));
+  afterEach(() => void Object.assign(BOARD, BOARD_PICKED));
   const otel = () => {
     const world = new World(ctx);
     world.addDoc(atlas("examples/otel-demo/otel-demo.atlas.json"));
     return world;
   };
-
-  it("counts the shapes the scene draws, so drawing every variant at Fit fails the budget", () => {
-    FAMILY.twoLevel = false;
-    for (const strategy of ["circuit", "factory"] as const) {
-      const parts = [...evaluateComprehension(otel(), strategy).fitShapes.keys()].filter((shape) => !HOLDERS.has(shape));
-      expect(parts.length, `${strategy}: ${parts.join(", ")}`).toBeGreaterThan(6);
-    }
-  });
 
   it("draws one part per family at Fit, and special parts as themselves", () => {
     const special = [...evaluateComprehension(otel(), "circuit").fitShapes.keys()].filter(isSpecial);
@@ -144,24 +133,17 @@ describe("six families at Fit (M13)", () => {
 
 describe("when a part shows what it is for", () => {
   it("needs the camera well inside Fit and the part big enough to read", async () => {
-    const { showsVariant, FAMILY_PICKED: picked } = await import("../src/view/families");
+    const { showsVariant, FAMILY: picked } = await import("../src/view/families");
     // At Fit, however big: the family.
     expect(showsVariant(100, 100, 400, picked)).toBe(false);
     // Zoomed in past Fit but the part is a speck: still the family.
     expect(showsVariant(50, 100, 10, picked)).toBe(false);
     // Zoomed in and big enough: itself.
     expect(showsVariant(50, 100, 60, picked)).toBe(true);
-    // Two levels off: itself everywhere.
-    expect(showsVariant(100, 100, 1, { ...picked, twoLevel: false })).toBe(true);
-  });
-
-  it("is judged on the view, not each part, so tilting never flips a part", async () => {
-    const { FAMILY_PICKED: picked } = await import("../src/view/families");
-    expect(picked.levelBy).toBe("view");
   });
 
   it("holds a part drawn as itself until it is clearly past the line, so zooming at the line never flickers", async () => {
-    const { showsVariant, LEVEL_HOLD, FAMILY_PICKED: picked } = await import("../src/view/families");
+    const { showsVariant, LEVEL_HOLD, FAMILY: picked } = await import("../src/view/families");
     // Just outside the zoom line: a stand-in stays a stand-in, a part drawn as itself stays itself.
     const edge = (100 / picked.zoomIn) * (1 + (LEVEL_HOLD - 1) / 2);
     expect(showsVariant(edge, 100, 400, picked, false)).toBe(false);
@@ -171,18 +153,5 @@ describe("when a part shows what it is for", () => {
     // The same for size on screen.
     expect(showsVariant(10, 100, picked.nearPx * 0.97, picked, false)).toBe(false);
     expect(showsVariant(10, 100, picked.nearPx * 0.97, picked, true)).toBe(true);
-  });
-});
-
-describe("when a link shows what kind it is", () => {
-  it("with patternsNear, is plain at Fit and patterned once the camera is well inside it", async () => {
-    const { showsPattern, FAMILY_PICKED, FAMILY_TODAY: today } = await import("../src/view/families");
-    const near = { ...FAMILY_PICKED, patternsNear: true };
-    expect(showsPattern(100, 100, near)).toBe(false);
-    expect(showsPattern(50, 100, near)).toBe(true);
-    // Picked on the smart tuner (2026-12-16): patterns at every distance.
-    expect(showsPattern(100, 100, FAMILY_PICKED)).toBe(true);
-    // Before the round: patterns at every distance.
-    expect(showsPattern(100, 100, today)).toBe(true);
   });
 });

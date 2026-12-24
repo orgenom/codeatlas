@@ -744,13 +744,7 @@ export interface StopTimes {
   hop: number;
 }
 
-/**
- * Stops paced by the wire's length (story motion `beat` "today"): each key stop is a wide shot, the ride and a
- * moment to see it land (about 4.6 s, measured), then the chapter is read.
- */
-export const BY_WIRE: StopTimes = { single: 4.5, first: 7.3, hop: 4.6 };
-
 /** Seconds a story takes to play by chapter at speed 1, roughly. */
-export function playSeconds(board: Blueprint, times: StopTimes = BY_WIRE): number {
+export function playSeconds(board: Blueprint, times: StopTimes): number {
   return board.parts.reduce((sum, part) => sum + (part.keys.length === 1 ? times.single : times.first + times.hop * (part.keys.length - 1)), 0);
 }

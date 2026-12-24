@@ -134,7 +134,7 @@ export function linkWidth(shape: string, width: number, bundle: number): number 
     const lane = 0.045 * width;
     return (lanes(bundle) - 1) * lane * 2.6 + lane;
   }
-  if (shape === "roller" || shape === "overhead") return 0.12 * width * bundle;
+  if (shape === "roller") return 0.12 * width * bundle;
   return null;
 }
 
@@ -148,9 +148,8 @@ export interface LinkRule {
   /** Pixels one scene unit covers at the link, at the Fit view and at the current view. */
   fitPxPerUnit: number;
   nowPxPerUnit: number;
-  /** Knobs: the floor for links between regions at Fit (px, 0 off), and whether sub-pixel links inside one area are left out. */
+  /** The floor for links between regions at Fit, in pixels. 0: none. */
   trace: number;
-  hairlines: "drawn" | "hidden";
 }
 
 /**
@@ -167,6 +166,6 @@ export function linkRule(rule: LinkRule): { scale: number; dim: number } {
     // In steps of a quarter, so links of about the same width share one drawn shape.
     return rule.bundled ? { scale: Math.ceil((rule.trace / fitPx) * 4) / 4, dim: 1 } : { scale: 1, dim: 0.6 };
   }
-  if (rule.hairlines === "hidden" && rule.width * rule.nowPxPerUnit < 1) return { scale: 0, dim: 1 };
+  if (rule.width * rule.nowPxPerUnit < 1) return { scale: 0, dim: 1 };
   return { scale: 1, dim: 1 };
 }

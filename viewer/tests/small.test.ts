@@ -4,6 +4,7 @@ import "../src/circuit";
 import { pcb } from "../src/circuit/arrange";
 import { traffic } from "../src/circuit/chassis";
 import { flow, PLACERS, SMALL, SMALL_DEFAULT, spread } from "../src/circuit/small";
+import { FACTORY } from "../src/factory/knobs";
 import "../src/layout/strategies";
 import { unpackMini } from "../src/shapes/mini";
 import type { ArrangeContext, Item } from "../src/layout/types";
@@ -11,9 +12,7 @@ import { compose } from "../src/view/compose";
 import { railsOf } from "../src/view/rails";
 import { initialState } from "../src/view/state";
 import { openToLevel } from "../src/view/visible";
-import { tinyWorld, factoryAsBefore } from "./helpers";
-
-factoryAsBefore();
+import { tinyWorld } from "./helpers";
 
 const item = (id: string, mount?: string, size: [number, number, number] = [1, 0.4, 1]): Item => ({ id, size, importance: 0.5, mount });
 const ctx = (flows: [string, string][], links: [string, string][] = [], bias: [string, number][] = []): ArrangeContext => ({
@@ -319,7 +318,10 @@ describe("small maps as a whole", () => {
     const leaves = [...world.entities.values()].filter((e) => !e.children.length);
     const hub = leaves[0]!;
     for (const user of leaves.slice(1, 10)) world.relationships.push({ ...world.relationships[0]!, from: user.id, to: hub.id });
+    const mains = FACTORY.mains;
+    FACTORY.mains = 0;
     compose(world, initialState({ open: openToLevel(world, 9), strategy: "factory" }), { seed: 7, pinned: new Map() });
+    FACTORY.mains = mains;
     expect(railsOf(world).size).toBe(0);
     compose(world, initialState({ open: openToLevel(world, 9), strategy: "circuit" }), { seed: 7, pinned: new Map() });
     expect(railsOf(world).has(hub.id)).toBe(true);

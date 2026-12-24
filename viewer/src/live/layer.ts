@@ -214,8 +214,7 @@ function tank(id: string, box: { center: Vec3; size: Vec3; station: boolean }, l
 //             `monitored` and `fill`
 //   rate      calls a second arriving (port lights, ribbon glow, a public dot,
 //             story rings, lit lines and chips)
-//   runs      runs a second starting here (`pulse_rate`: a lighthouse's beam, an LED, the factory's
-//             clock lamp and pick-and-place arm)
+//   runs      runs a second starting here (`pulse_rate`: a lighthouse's beam, an LED)
 //   dispatch  calls a second through a coordinator (`speed`: a turntable, a crystal's beat, the
 //             factory's sorter trays)
 //   lanes     per lane of a way in (`activity`: a header's wires)
@@ -228,7 +227,7 @@ function tank(id: string, box: { center: Vec3; size: Vec3; station: boolean }, l
 export const OWN_GAUGE = {
   level: new Set(["drum", "memory"]),
   rate: new Set(["orb", "gate", "jack", "header", "smd", "standee", "rom", "module"]),
-  runs: new Set(["beacon", "led", "clock", "arm"]),
+  runs: new Set(["beacon", "led"]),
   dispatch: new Set(["hub", "crystal", "sorter"]),
   lanes: new Set(["header"]),
   ports: new Set(["jack"]),

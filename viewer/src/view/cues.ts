@@ -4,26 +4,13 @@ import { knobs } from "../knobs";
 
 export type CueKind = "hover" | "select" | "boot";
 
-export const CUE_SUGGESTED = {
-  /** Enable brief one-shot feedback cues on hover, selection, and reveal completion. */
-  enabled: true,
-  /** Hover nudge length in milliseconds (100 to 250 ms). */
+export const CUE_PICKED = {
+  /** Hover nudge length in milliseconds (100 to 250 ms). 0: none. */
   hoverMs: 180,
-  /** Selection pulse length in milliseconds. */
+  /** Selection pulse length in milliseconds. 0: none. */
   selectMs: 320,
-  /** Play a short left-to-right power-up wave once when the opening reveal ends. */
-  bootWave: true,
 };
-export type CueKnobs = typeof CUE_SUGGESTED;
-
-export const CUE_TODAY: CueKnobs = {
-  enabled: false,
-  hoverMs: 180,
-  selectMs: 320,
-  bootWave: false,
-};
-
-export const CUE_PICKED: CueKnobs = { ...CUE_SUGGESTED };
+export type CueKnobs = typeof CUE_PICKED;
 export const CUE: CueKnobs = { ...CUE_PICKED };
 
 knobs.register("cues", CUE as unknown as Record<string, unknown>);

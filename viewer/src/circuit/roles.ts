@@ -10,12 +10,12 @@ import * as THREE from "three";
 import { at, group, halo } from "../shapes/kit";
 import { num, str, type BuildContext, type NodeShape, type Params } from "../shapes/types";
 import { mixHex } from "../style/themes";
-import { bodyColor, boxes, colored, COPPER, FR4, GOLD, mesh, PACKAGE, plain, TIN, type Box } from "./kit";
+import { bodyColor, boxes, colored, COPPER, GOLD, mesh, PACKAGE, plain, TIN, type Box } from "./kit";
 import { chip, type Face } from "./parts";
 import { printed } from "./print";
-import { heroDesign, styleOf, type Hero, type Palette } from "../shapes/heroStyles";
+import { specialPart, type Palette } from "../shapes/designs";
 
-/** The circuit's materials for the further designs of a special part: a dark package, gold legs, tin. */
+/** The circuit's materials for a design (shapes/designs): a dark package, gold legs, tin. */
 export const CIRCUIT_PALETTE: Palette = {
   base: PACKAGE,
   metal: GOLD,
@@ -24,7 +24,6 @@ export const CIRCUIT_PALETTE: Palette = {
   body: (p, ctx) => colored(p, ctx),
   bodyDark: (p, ctx) => colored(p, ctx, bodyColor(p, 0.42)),
 };
-const designed = (hero: Hero, p: Params, ctx: BuildContext, size: [number, number, number]) => heroDesign(hero, styleOf(hero, p), p, ctx, size, CIRCUIT_PALETTE);
 
 const clampInt = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, Math.round(v)));
 const LEG_H = 0.05;
@@ -96,13 +95,6 @@ function sideLegs(w: number, d: number, y: number, n: number): Box[] {
   return out;
 }
 
-function nameOn(_p: Params, _w: number, _d: number, _y: number, _z = 0, _color = ""): THREE.Object3D {
-  // Names are printed by the marking layer (circuit/marking.ts), so a part does not print its own.
-  return new THREE.Group();
-}
-
-
-
 /**
  * Test pads and probes. A strip of gold test pads with a spring probe standing over each in a clear jig bar:
  * one probe per suite (`n`). With a test report (`level` = share passing, 0 to 1) the probes light green
@@ -146,7 +138,6 @@ export const pogo: NodeShape = {
       const head = mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.05, 14), pass < 0 ? plain(p, ctx, c) : glow(ctx, c, op));
       out.add(at(head, x, barY + 0.145, 0.08));
     });
-    out.add(nameOn(p, w - 0.1, 0.16, floor + 0.06, d / 2 - 0.1));
     const g = halo(new THREE.BoxGeometry(w, h, d), p);
     if (g) out.add(g);
     return out;
@@ -184,7 +175,6 @@ export const jtag: NodeShape = {
     // The pod: a small board in the part's colour with a lamp.
     const podZ = d / 2 - 0.21;
     out.add(at(mesh(new THREE.BoxGeometry(w * 0.95, 0.14, 0.42), colored(p, ctx, mixHex(color, "#0d3b8a", 0.35)), true), 0, floor + 0.07, podZ));
-    out.add(nameOn(p, w * 0.75, 0.16, floor + 0.141, podZ + 0.06));
     const level = num(p, "level", -1);
     const rate = Math.max(0, num(p, "rate", 0));
     const lampColor = level < 0 ? mixHex(color, "#ffffff", 0.3) : good(level, ctx);
@@ -279,7 +269,6 @@ export const oled: NodeShape = {
     out.add(at(mesh(new THREE.BoxGeometry(0.4, 0.012, 0.16), plain(p, ctx, "#c98a2c")), 0, floor + 0.19, d / 2 - 0.12));
     const rate = Math.max(0, num(p, "rate", 0));
     moves(out, { rate, beat: (ph) => setOpacity(screen, op * (0.4 + 0.45 * Math.max(0, 1 - ph * 2.5))) });
-    out.add(nameOn(p, w * 0.6, 0.1, floor + 0.19, d / 2 - 0.05 - 0.0, "#cfd6e2"));
     const g = halo(new THREE.BoxGeometry(w, h, d), p);
     if (g) out.add(g);
     return out;
@@ -328,8 +317,6 @@ export const opto: NodeShape = {
     }
     // Idle, the channels take turns; live, a call lights them in a quick sweep.
     moves(out, { rate, beat: (ph, live) => beams.forEach((b, i) => { const q = live ? ph - i * 0.06 : (ph + i * 0.37) % 1; setOpacity(b, (q >= 0 && q < 0.25 ? 1 : 0.08) * op); }) });
-    out.add(nameOn(p, half * 0.9, Math.min(0.14, d * 0.3), floor + 0.05 + bodyH, 0));
-    out.children[out.children.length - 1]?.position.setX(-(gap / 2 + half / 2));
     const g = halo(new THREE.BoxGeometry(w, h, d), p);
     if (g) out.add(g);
     return out;
@@ -447,7 +434,6 @@ export const bargraph: NodeShape = {
     show(rest);
     // Live data drives the meter (`LiveBeat.level`); when it stops, back to the recorded level, dark when unknown.
     moves(out, { rate: 0, level: (v) => show(v > 0 ? v : rest) });
-    out.add(nameOn(p, w * 0.7, 0.08, floor + 0.241, d / 2 - 0.06, "#8d97a8"));
     return out;
   },
 };
@@ -509,62 +495,6 @@ function padlock(p: Params, ctx: BuildContext, color: string, s: number): THREE.
   return g;
 }
 
-
-
-/**
- * Tamper seal and keep-out: the chip keeps its look; a printed hatched keep-out frame goes round it on
- * the board and a seal sticker sits across its corner, one stripe per sensitivity tag it carries
- * (`sens`: comma list of secret, payment, pii, public-api), in that tag's colour.
- */
-export const sealed: NodeShape = {
-  category: "node",
-  bounds: (p) => {
-    const [w, h, d] = chip.bounds(p);
-    return [w + 0.24, h, d + 0.24];
-  },
-  build(p, ctx) {
-    const { out, w, d, top, floor } = onChip(p, ctx);
-    const tags = str(p, "sens", "secret").split(",").filter((s) => SENS[s]);
-    // Keep-out: hatched frame in the first tag's colour.
-    const c = SENS[tags[0] ?? "secret"]!;
-    const fw = w + 0.4;
-    const fd = d + 0.4;
-    const hatch: Box[] = [];
-    for (let x = -fw / 2; x < fw / 2; x += 0.12) for (const s of [-1, 1]) hatch.push([0.06, 0.004, 0.06, x + 0.03, floor + 0.002, s * (fd / 2 - 0.03)]);
-    for (let z = -fd / 2 + 0.12; z < fd / 2 - 0.1; z += 0.12) for (const s of [-1, 1]) hatch.push([0.06, 0.004, 0.06, s * (fw / 2 - 0.03), floor + 0.002, z + 0.03]);
-    out.add(mesh(boxes(hatch), plain(p, ctx, c)));
-    // Seal sticker across the near right corner: one stripe per tag.
-    const seal = new THREE.Group();
-    tags.forEach((t, i) => seal.add(at(mesh(new THREE.BoxGeometry(0.5, 0.006, 0.07), glow(ctx, SENS[t]!, num(p, "opacity", 1))), 0, 0, (i - (tags.length - 1) / 2) * 0.08)));
-    seal.rotation.y = -Math.PI / 4;
-    out.add(at(seal, w / 2 - 0.2, top + 0.008, d / 2 - 0.2));
-    return out;
-  },
-};
-
-/** Shield can: a tinned can closes over the part, stamped with the tags it carries. */
-export const shieldcan: NodeShape = {
-  category: "node",
-  bounds: (p) => {
-    const [w, h, d] = chip.bounds(p);
-    return [w + 0.1, h + 0.08, d + 0.1];
-  },
-  build(p, ctx) {
-    const [w, h, d] = this.bounds(p);
-    const floor = -h / 2;
-    const tags = str(p, "sens", "secret").split(",").filter((s) => SENS[s]);
-    const out = group();
-    out.add(at(mesh(new THREE.BoxGeometry(w, h - 0.02, d), plain(p, ctx, "#c7ccd6"), true), 0, floor + (h - 0.02) / 2, 0));
-    // Vent holes in a grid on the lid.
-    const holes: Box[] = [];
-    for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) holes.push([0.05, 0.004, 0.05, -w / 2 + 0.2 + i * ((w - 0.4) / 5), h / 2 - 0.018, -d / 2 + 0.2 + j * ((d - 0.4) / 3)]);
-    out.add(mesh(boxes(holes), plain(p, ctx, "#5a606c")));
-    tags.forEach((t, i) => out.add(at(mesh(new THREE.BoxGeometry(w * 0.9, h * 0.6, 0.012), glow(ctx, SENS[t]!, num(p, "opacity", 1))), 0, floor + h * 0.4, d / 2 + 0.006 + i * 0.001).translateY(-i * 0.05)));
-    out.add(at(printed(str(p, "name", ""), w * 0.7, 0.16, "#3b404a", { bold: true }), 0, h / 2 - 0.015, d / 2 - 0.16));
-    return out;
-  },
-};
-
 /**
  * Heatsink: a finned block on the chip. Fins stand taller the hotter the code is (`hot`, 0 to 1, from the
  * history overlay's hotspot score); there is one fin per band of complexity (`n`, 2 to 10).
@@ -625,10 +555,6 @@ export const ghost: NodeShape = {
   },
 };
 
-/**
- * Chip, polished: a bevelled, semi-gloss package with the pin-1 dimple. `date` prints the date code of its
- * last change (from the history overlay) under the name, and a small dot by it ages from bright to dull.
- */
 /** The chip, finished when the skin asks for it (`polish`): what is registered as "chip". */
 export const finishedChip: NodeShape = {
   ...chip,
@@ -636,7 +562,8 @@ export const finishedChip: NodeShape = {
   build: (p, ctx) => (p.polish === true && (p.family == null || p.family === "gull") ? polished.build(p, ctx) : chip.build(p, ctx)),
 };
 
-export const polished: NodeShape = {
+/** Chip, polished: a bevelled, semi-gloss package with the pin-1 dimple. */
+const polished: NodeShape = {
   category: "node",
   bounds: (p) => chip.bounds(p),
   build(p, ctx) {
@@ -663,17 +590,6 @@ export const polished: NodeShape = {
     // Gold corner pads.
     const foot = Math.min(0.12, Math.min(w, d) * 0.16);
     out.add(mesh(boxes([-1, 1].flatMap((sx) => [-1, 1].map((sz): Box => [foot, 0.025, foot, sx * (w / 2 - foot / 2), floor + 0.0125, sz * (d / 2 - foot / 2)]))), plain(p, ctx, GOLD)));
-    const name = str(p, "name", "");
-    const date = str(p, "date", "");
-    const faceW = w - bevel * 2 - stripe - 0.1;
-    const fx = -w / 2 + bevel + stripe + 0.05 + faceW / 2;
-    // The name is printed by the marking layer (circuit/marking.ts), as on any chip.
-    void name;
-    if (date) {
-      out.add(at(printed(date, faceW * 0.5, 0.1, "#9aa3b4", { mono: true }), fx - faceW * 0.15, floor + 0.035 + h + 0.004, 0.12));
-      const age = Math.max(0, Math.min(1, num(p, "age", 0.2)));
-      out.add(at(mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.006, 14), glow(ctx, mixHex("#7dffb0", "#3a404c", age), num(p, "opacity", 1))), fx + faceW * 0.25, floor + 0.035 + h + 0.004, 0.12));
-    }
     const g = halo(new THREE.BoxGeometry(w, h, d), p);
     if (g) out.add(g);
     return out;
@@ -766,63 +682,6 @@ export const secure: NodeShape = {
     const vias: Box[] = [];
     for (let x = -gw / 2; x <= gw / 2; x += 0.18) for (const s of [-1, 1]) vias.push([0.04, 0.006, 0.04, x, floor + 0.004, s * (gd / 2 + 0.05)]);
     out.add(mesh(boxes(vias), plain(p, ctx, TIN)));
-    return out;
-  },
-};
-
-/**
- * Potted: the die sits under a glossy black epoxy blob on a small carrier, as security parts are potted so
- * nobody can probe them. A rim ring per tag in its colour, and a yellow and black "do not open" strip.
- */
-export const potted: NodeShape = {
-  category: "node",
-  bounds: (p) => {
-    const [w, , d] = chip.bounds(p);
-    return [w + 0.1, 0.62, d + 0.1];
-  },
-  build(p, ctx) {
-    const [w, h, d] = this.bounds(p);
-    const floor = -h / 2;
-    const op = num(p, "opacity", 1);
-    const tags = tagsOf(p);
-    const out = group();
-    out.add(mesh(boxes([[w, 0.06, d, 0, floor + 0.03, 0]]), plain(p, ctx, mixHex(FR4, str(p, "color", "#888888"), 0.25)), true));
-    out.add(mesh(boxes(sideLegs(w - 0.3, d - 0.05, floor - 0.0, 6)), plain(p, ctx, TIN)));
-    const R = Math.min(w, d) * 0.44;
-    const blob = new THREE.SphereGeometry(R, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2).scale(w / Math.min(w, d), (h - 0.08) / R, d / Math.min(w, d));
-    const epoxy = new THREE.MeshStandardMaterial({ color: "#07080a", roughness: 0.12, metalness: 0.1, transparent: op < 1, opacity: op });
-    out.add(at(new THREE.Mesh(blob, epoxy), 0, floor + 0.06, 0));
-    tags.forEach((t, k) => {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(R * 1.02 + k * 0.05, 0.022, 6, 40).rotateX(Math.PI / 2).scale(w / Math.min(w, d), 1, d / Math.min(w, d)), glow(ctx, SENS[t]!, op).fill);
-      out.add(at(ring, 0, floor + 0.07, 0));
-    });
-    // Do-not-open strip along the near edge.
-    const strip: Box[] = [];
-    const yel: Box[] = [];
-    for (let i = 0; i < 10; i++) (i % 2 ? strip : yel).push([(w * 0.8) / 10, 0.006, 0.07, -w * 0.4 + (w * 0.8 * (i + 0.5)) / 10, floor + 0.063, d / 2 - 0.06]);
-    out.add(mesh(boxes(yel), plain(p, ctx, "#f2c230")));
-    out.add(mesh(boxes(strip), plain(p, ctx, "#111318")));
-    const name = str(p, "name", "");
-    if (name) out.add(at(printed(name, w * 0.6, 0.16, "#8d96a6", { bold: true }), 0, floor + h - 0.005, 0));
-    return out;
-  },
-};
-
-/**
- * Marked data paths: the part gets a padlock badge and a band in its tags' colours, and every link it
- * has is marked with a dashed stripe in those colours, with a small fuse where the link meets it: you
- * see where its data goes. The page draws the stripes and fuses from `userData.taint`.
- */
-export const tainted: NodeShape = {
-  category: "node",
-  bounds: (p) => chip.bounds(p),
-  build(p, ctx) {
-    const { out, w, d, top } = onChip(p, ctx);
-    const tags = tagsOf(p);
-    const op = num(p, "opacity", 1);
-    tags.forEach((t, k) => out.add(at(mesh(new THREE.BoxGeometry(w + 0.04, 0.05, 0.05), glow(ctx, SENS[t]!, op)), 0, top - 0.12 - k * 0.07, d / 2 + 0.11)));
-    out.add(at(padlock(p, ctx, SENS[tags[0]!]!, 0.18), w / 2 - 0.2, top + 0.008, -d / 2 + 0.2));
-    out.userData.taint = tags.map((t) => SENS[t]!);
     return out;
   },
 };
@@ -977,166 +836,18 @@ export function storageFace(_p: Params): Face {
   return { x0: -0.42, x1: 0.42, z0: -0.1, z1: 0.1, y: 0.016 };
 }
 
-/** BEAM robot on a chip base: capacitor torso, visor head (faces only on AI agent/actors), gold antennae. */
-export const agent: NodeShape = {
-  category: "node",
-  bounds: () => [1.25, 0.92, 1.0],
-  build(p, ctx) {
-    const [w, h, d] = this.bounds(p);
-    const variant = designed("agent", p, ctx, [w, h, d]);
-    if (variant) return variant;
-    const floor = -h / 2;
-    const style = str(p, "agentStyle", "beam");
-    const color = str(p, "color", "#888888");
-    const out = group();
-    // Chip base holding corner pads + torso capacitor + visor head.
-    out.add(at(mesh(new THREE.BoxGeometry(w, 0.14, d), colored(p, ctx, bodyColor(p, 0.42)), true), 0, floor + 0.07, 0));
-    out.add(mesh(boxes([[-w * 0.44, 0.03, d * 0.85, -w * 0.44, floor + 0.015, 0], [w * 0.44, 0.03, d * 0.85, w * 0.44, floor + 0.015, 0]].map((b) => [0.09, b[1]!, 0.09, b[3]!, b[4]!, 0])), plain(p, ctx, GOLD)));
-    if (style === "tower") {
-      out.add(mesh(boxes([[w * 0.34, 0.44, d * 0.42, -w * 0.2, floor + 0.36, 0], [w * 0.34, 0.44, d * 0.42, w * 0.2, floor + 0.36, 0]]), colored(p, ctx), true));
-      out.add(mesh(boxes([[w * 0.72, 0.12, d * 0.48, 0, floor + 0.64, 0]]), plain(p, ctx, "#161b24")));
-      out.add(mesh(boxes([[w * 0.54, 0.06, 0.02, 0, floor + 0.64, d * 0.245]]), glow(ctx, "#38bdf8")));
-    } else {
-      const torsoR = style === "visor" ? 0.24 : 0.2;
-      out.add(at(mesh(new THREE.CylinderGeometry(torsoR, torsoR, 0.34, 14), colored(p, ctx), true), 0, floor + 0.31, 0));
-      const legOffsets: Box[] = style === "beam"
-        ? [[-0.28, floor + 0.2, -0.2], [0.28, floor + 0.2, -0.2], [-0.28, floor + 0.2, 0.2], [0.28, floor + 0.2, 0.2]].map(([lx, ly, lz]) => [0.05, 0.26, 0.05, lx!, ly!, lz!])
-        : [[0, floor + 0.19, 0] as [number, number, number]].map(([lx, ly, lz]) => [0.36, 0.08, 0.36, lx, ly, lz]);
-      out.add(mesh(boxes(legOffsets), plain(p, ctx, GOLD)));
-      out.add(mesh(boxes([[0.46, 0.22, 0.38, 0, floor + 0.59, 0]]), plain(p, ctx, mixHex(color, "#1b2230", 0.7))));
-      // Visor + twin antennae.
-      out.add(mesh(boxes([[0.36, 0.09, 0.03, 0, floor + 0.6, 0.195]]), glow(ctx, "#38bdf8")));
-      out.add(mesh(boxes([[0.025, 0.18, 0.025, -0.14, floor + 0.79, 0], [0.025, 0.18, 0.025, 0.14, floor + 0.79, 0]]), plain(p, ctx, GOLD)));
-    }
-    const g = halo(new THREE.BoxGeometry(w, h, d), p);
-    if (g) out.add(at(g, 0, floor + h / 2, 0));
-    return out;
-  },
-};
-
-/** LLM/model provider: translucent neural-core jar on a gold-rimmed socket base. */
-export const model: NodeShape = {
-  category: "node",
-  bounds: () => [1.1, 0.9, 1.1],
-  build(p, ctx) {
-    const [w, h, d] = this.bounds(p);
-    const variant = designed("model", p, ctx, [w, h, d]);
-    if (variant) return variant;
-    const floor = -h / 2;
-    const out = group();
-    out.add(at(mesh(new THREE.BoxGeometry(w * 0.9, 0.12, d * 0.9), colored(p, ctx, bodyColor(p, 0.4)), true), 0, floor + 0.06, 0));
-    out.add(at(mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.06, 18), plain(p, ctx, GOLD)), 0, floor + 0.15, 0));
-    out.add(at(mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.54, 18), ctx.finish("solid", "#c58cff", 0.35, 0.4), true), 0, floor + 0.45, 0));
-    out.add(at(mesh(new THREE.SphereGeometry(0.18, 14, 10), glow(ctx, "#c58cff", 0.9)), 0, floor + 0.46, 0));
-    const g = halo(new THREE.BoxGeometry(w, h, d), p);
-    if (g) out.add(at(g, 0, floor + h / 2, 0));
-    return out;
-  },
-};
-
-/** Chat bot transceiver: angled dish plates + signal masts on a chip carrier. */
-export const bot: NodeShape = {
-  category: "node",
-  bounds: () => [1.2, 0.75, 0.9],
-  build(p, ctx) {
-    const [w, h, d] = this.bounds(p);
-    const variant = designed("bot", p, ctx, [w, h, d]);
-    if (variant) return variant;
-    const floor = -h / 2;
-    const out = group();
-    out.add(at(mesh(new THREE.BoxGeometry(w, 0.16, d), colored(p, ctx, bodyColor(p, 0.4)), true), 0, floor + 0.08, 0));
-    out.add(mesh(boxes([[w * 0.65, 0.24, d * 0.55, 0, floor + 0.28, 0]]), colored(p, ctx), true));
-    out.add(mesh(boxes([[0.03, 0.32, 0.03, -0.28, floor + 0.52, -0.1], [0.03, 0.26, 0.03, 0.28, floor + 0.49, -0.1]]), plain(p, ctx, TIN)));
-    out.add(mesh(boxes([[0.1, 0.06, 0.1, -0.28, floor + 0.68, -0.1]]), glow(ctx, "#4fd18b")));
-    const g = halo(new THREE.BoxGeometry(w, h, d), p);
-    if (g) out.add(at(g, 0, floor + h / 2, 0));
-    return out;
-  },
-};
-
-/** Queue/event bus: multi-slot FIFO buffer rack on a copper carrier. */
-export const queue: NodeShape = {
-  category: "node",
-  bounds: () => [1.5, 0.48, 0.95],
-  build(p, ctx) {
-    const [w, h, d] = this.bounds(p);
-    const variant = designed("queue", p, ctx, [w, h, d]);
-    if (variant) return variant;
-    const floor = -h / 2;
-    const out = group();
-    out.add(at(mesh(new THREE.BoxGeometry(w, 0.1, d), colored(p, ctx, bodyColor(p, 0.45)), true), 0, floor + 0.05, 0));
-    const slots: Box[] = [];
-    for (let i = 0; i < 4; i++) slots.push([0.22, 0.22, d * 0.66, -w * 0.33 + i * w * 0.22, floor + 0.21, 0]);
-    out.add(mesh(boxes(slots), colored(p, ctx), true));
-    out.add(mesh(boxes([[w * 0.88, 0.025, 0.04, 0, floor + 0.33, -d * 0.36], [w * 0.88, 0.025, 0.04, 0, floor + 0.33, d * 0.36]]), plain(p, ctx, COPPER)));
-    const g = halo(new THREE.BoxGeometry(w, h, d), p);
-    if (g) out.add(at(g, 0, floor + h / 2, 0));
-    return out;
-  },
-};
-
-/** Gateway/proxy: shielded bridge across inlet/outlet bus bars. */
-export const gateway: NodeShape = {
-  category: "node",
-  bounds: () => [1.4, 0.56, 1.0],
-  build(p, ctx) {
-    const [w, h, d] = this.bounds(p);
-    const variant = designed("gateway", p, ctx, [w, h, d]);
-    if (variant) return variant;
-    const floor = -h / 2;
-    const out = group();
-    out.add(at(mesh(new THREE.BoxGeometry(w, 0.1, d), plain(p, ctx, PACKAGE), true), 0, floor + 0.05, 0));
-    out.add(mesh(boxes([[w * 0.72, 0.28, d * 0.42, 0, floor + 0.24, 0]]), colored(p, ctx), true));
-    out.add(mesh(boxes([[0.08, 0.34, d * 0.78, -w * 0.4, floor + 0.27, 0], [0.08, 0.34, d * 0.78, w * 0.4, floor + 0.27, 0]]), plain(p, ctx, TIN)));
-    const g = halo(new THREE.BoxGeometry(w, h, d), p);
-    if (g) out.add(at(g, 0, floor + h / 2, 0));
-    return out;
-  },
-};
-
-/** Plugin host / extension: keyed cartridge bay with gold edge fingers. */
-export const plugin: NodeShape = {
-  category: "node",
-  bounds: () => [1.35, 0.5, 0.9],
-  build(p, ctx) {
-    const [w, h, d] = this.bounds(p);
-    const variant = designed("plugin", p, ctx, [w, h, d]);
-    if (variant) return variant;
-    const floor = -h / 2;
-    const out = group();
-    out.add(at(mesh(new THREE.BoxGeometry(w, 0.12, d), plain(p, ctx, PACKAGE), true), 0, floor + 0.06, 0));
-    out.add(mesh(boxes([[w * 0.68, 0.26, d * 0.62, 0, floor + 0.25, -0.04]]), colored(p, ctx), true));
-    const fingers: Box[] = [];
-    for (let i = 0; i < 4; i++) fingers.push([0.1, 0.02, 0.1, -0.3 + i * 0.2, floor + 0.13, d * 0.38]);
-    out.add(mesh(boxes(fingers), plain(p, ctx, GOLD)));
-    const g = halo(new THREE.BoxGeometry(w, h, d), p);
-    if (g) out.add(at(g, 0, floor + h / 2, 0));
-    return out;
-  },
-};
-
-/** Auth/identity: shielded key isolator with stepped wafer contacts. */
-export const auth: NodeShape = {
-  category: "node",
-  bounds: () => [1.25, 0.52, 0.9],
-  build(p, ctx) {
-    const [w, h, d] = this.bounds(p);
-    const variant = designed("auth", p, ctx, [w, h, d]);
-    if (variant) return variant;
-    const floor = -h / 2;
-    const out = group();
-    out.add(at(mesh(new THREE.BoxGeometry(w, 0.12, d), plain(p, ctx, FR4), true), 0, floor + 0.06, 0));
-    out.add(mesh(boxes([[w * 0.72, 0.24, d * 0.68, 0, floor + 0.24, 0]]), colored(p, ctx, bodyColor(p, 0.3)), true));
-    out.add(mesh(boxes([[0.28, 0.08, 0.16, 0, floor + 0.4, 0]]), plain(p, ctx, GOLD)));
-    const g = halo(new THREE.BoxGeometry(w, h, d), p);
-    if (g) out.add(at(g, 0, floor + h / 2, 0));
-    return out;
-  },
-};
-
-/** Every part by role, registered by circuit/index.ts. */
+/**
+ * Every part by role, registered by circuit/index.ts. The special parts draw in the designs registered under their
+ * names (shapes/designs); the rest are above.
+ */
 export const ROLE_PARTS: Record<string, NodeShape> = {
-  pogo, jtag, dip, oled, opto, passives, relay, bargraph, socketed, sealed, shieldcan, heatsink, ghost, polished, trigger, secure, potted, tainted,
+  pogo, jtag, dip, oled, opto, passives, relay, bargraph, socketed, heatsink, ghost, trigger, secure,
   core, library, driver, storage,
-  agent, model, bot, queue, gateway, plugin, auth,
+  agent: specialPart("agent", [1.25, 0.92, 1.0], CIRCUIT_PALETTE),
+  model: specialPart("model", [1.1, 0.9, 1.1], CIRCUIT_PALETTE),
+  bot: specialPart("bot", [1.2, 0.75, 0.9], CIRCUIT_PALETTE),
+  queue: specialPart("queue", [1.5, 0.48, 0.95], CIRCUIT_PALETTE),
+  gateway: specialPart("gateway", [1.4, 0.56, 1.0], CIRCUIT_PALETTE),
+  plugin: specialPart("plugin", [1.35, 0.5, 0.9], CIRCUIT_PALETTE),
+  auth: specialPart("auth", [1.25, 0.52, 0.9], CIRCUIT_PALETTE),
 };

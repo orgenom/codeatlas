@@ -1,10 +1,6 @@
-// How the factory opens a part (round 18): the shared lifted card in factory
-// dress. Every option of every knob draws, the card keeps what can be clicked
-// (a put-back tab, a key, a row per link, rims), and `card: "stack"` draws the
-// stock stack of floors as before.
-import { afterEach, describe, expect, it } from "vitest";
-import { XCARD, XCARD_PICKED, XCARD_SUGGESTED, XCARD_TODAY, type XCard } from "../src/factory/xray";
-import { knobs } from "../src/knobs";
+// How the factory opens a part: the shared lifted card in factory dress (factory/xray.ts). The card keeps what can be
+// clicked (a put-back tab, a key, a row per link, rims) on every kind of part.
+import { describe, expect, it } from "vitest";
 import "../src/layout/strategies";
 import { compose } from "../src/view/compose";
 import { initialState } from "../src/view/state";
@@ -12,9 +8,6 @@ import { openToLevel } from "../src/view/visible";
 import "../src/xray";
 import type { Overlay } from "../src/atlas/world";
 import { readJson, tinyWorld } from "./helpers";
-
-const SAVED = { ...XCARD };
-afterEach(() => void Object.assign(XCARD, SAVED));
 
 /** The tiny atlas with its measured files. */
 const measured = () => {
@@ -24,8 +17,7 @@ const measured = () => {
 };
 
 /** Open `id` as api.xray does (it and what is inside it close) and return the card's pieces. */
-function opened(id: string, set: Partial<XCard>) {
-  Object.assign(XCARD, set);
+function opened(id: string) {
   const world = measured();
   const open = new Set(openToLevel(world, 9));
   for (const x of [id, ...world.descendants(id)]) open.delete(x);
@@ -43,52 +35,24 @@ const PARTS = {
   cited: leaves.find((e) => !world.files.get(e.id)?.length && (e.raw.source?.length ?? 0) > 0)?.id,
 };
 
-const OPTIONS: { [K in keyof XCard]: XCard[K][] } = {
-  card: ["floor", "blueprint", "deck"],
-  tie: ["pole", "scissor", "hose", "chains"],
-  files: ["station", "pallet", "zone"],
-  symbols: ["valves", "list"],
-  links: ["belt", "pipe", "arrow"],
-  route: ["lanes", "rail", "conveyor", "none"],
-  notes: ["stack", "sign", "beacon"],
-  name: ["stencil", "plate"],
-  children: ["part", "crate"],
-  plain: ["board", "words"],
-};
-
 describe("the factory's opened part", () => {
-  it("is reachable through the knobs registry, opens with the picks, and keeps the old stack of floors as today", () => {
-    expect(knobs.get("factory-xray")).toBe(XCARD);
-    expect(SAVED).toEqual(XCARD_PICKED);
-    expect(XCARD_PICKED).toMatchObject({ card: "deck", tie: "scissor", files: "station", symbols: "list", links: "belt", route: "conveyor", notes: "beacon", name: "plate", children: "part", plain: "board" });
-    expect(XCARD_TODAY.card).toBe("stack");
-    const { extras } = opened(PARTS.files, XCARD_TODAY);
-    expect(extras.some((e) => e.key.endsWith(":tray"))).toBe(false);
-    expect(extras.some((e) => e.ref.type === "file")).toBe(true);
-  });
-
-  for (const [row, values] of Object.entries(OPTIONS) as [keyof XCard, string[]][]) {
-    it(`draws every ${row} option on every kind of part, with unique keys and real sizes`, () => {
-      for (const value of values) {
-        for (const [kind, id] of Object.entries(PARTS)) {
-          if (!id) continue;
-          const { extras } = opened(id, { ...XCARD_SUGGESTED, [row]: value });
-          const where = `${row}=${value} on ${kind}`;
-          expect(extras.length, where).toBeGreaterThan(10);
-          const keys = extras.map((e) => e.key);
-          expect(new Set(keys).size, where).toBe(keys.length);
-          for (const e of extras) {
-            if (e.kind === "box") expect(e.size.every((v) => v > 0 && Number.isFinite(v)), `${where} ${e.key}`).toBe(true);
-            if (e.kind === "tube") expect(e.points.flat().every(Number.isFinite), `${where} ${e.key}`).toBe(true);
-          }
-        }
+  it("draws every kind of part with unique keys and real sizes", () => {
+    for (const [kind, id] of Object.entries(PARTS)) {
+      if (!id) continue;
+      const { extras } = opened(id);
+      expect(extras.length, kind).toBeGreaterThan(10);
+      const keys = extras.map((e) => e.key);
+      expect(new Set(keys).size, kind).toBe(keys.length);
+      for (const e of extras) {
+        if (e.kind === "box") expect(e.size.every((v) => v > 0 && Number.isFinite(v)), `${kind} ${e.key}`).toBe(true);
+        if (e.kind === "tube") expect(e.points.flat().every(Number.isFinite), `${kind} ${e.key}`).toBe(true);
       }
-    });
-  }
+    }
+  });
 
   it("keeps the circuit card's ways in and out: the tab, the key, a row per link, rims round notes", () => {
     const id = PARTS.files;
-    const { frame, extras } = opened(id, XCARD_SUGGESTED);
+    const { frame, extras } = opened(id);
     expect(extras.find((e) => e.key === `xray:${id}:close`)?.ref).toEqual({ type: "entity", id, part: "close" });
     expect(extras.find((e) => e.key === `xray:${id}:details`)?.ref).toEqual({ type: "entity", id, part: "details" });
     const key = extras.find((e) => e.key === `xray:${id}:key`);
@@ -101,11 +65,11 @@ describe("the factory's opened part", () => {
     }
   });
 
-  it("answers with the same files as the stack, and stands above the part", () => {
+  it("shows every measured file, and stands above the part", () => {
     const id = PARTS.files;
-    const files = (list: ReturnType<typeof opened>["extras"]) => [...new Set(list.filter((e) => e.kind === "box" && e.ref.type === "file").map((e) => e.ref.index))].sort();
-    const card = opened(id, XCARD_SUGGESTED);
-    expect(files(card.extras)).toEqual(files(opened(id, XCARD_TODAY).extras));
+    const card = opened(id);
+    const shown = new Set(card.extras.filter((e) => e.kind === "box" && e.ref.type === "file").map((e) => e.ref.index));
+    expect(shown.size).toBe(card.world.files.get(id)!.length);
     const tray = card.extras.find((e) => e.key === `xray:${id}:tray`)!;
     const part = card.frame.nodes.find((n) => n.id === id)!;
     expect(tray.kind === "box" && tray.center[1]).toBeGreaterThan(part.center[1] + part.size[1] / 2);
@@ -115,7 +79,7 @@ describe("the factory's opened part", () => {
     // A part nobody measured gets a notice board under what the atlas says. Prints write no depth, so words
     // a hair under the board's face were torn or hidden on real GPUs (Opinonion's student model, from afar).
     const id = PARTS.cited ?? leaves.find((e) => !world.files.get(e.id)?.length)!.id;
-    const { extras } = opened(id, { ...XCARD_PICKED, plain: "board" });
+    const { extras } = opened(id);
     const board = extras.filter((e) => e.kind === "box" && /:board(:edge:\d+)?$/.test(e.key));
     expect(board.length).toBe(5);
     const top = Math.max(...board.map((e) => (e.kind === "box" ? e.center[1] + e.size[1] / 2 : 0)));
@@ -131,13 +95,8 @@ describe("the factory's opened part", () => {
     for (const e of signs) if (e.kind === "box") expect(e.center[1] - e.size[1] / 2, e.key).toBeGreaterThanOrEqual(top - 1e-6);
   });
 
-  it("shows a container's children as their map parts, or as crates", () => {
+  it("shows a container's children as their map parts", () => {
     const id = PARTS.container;
-    const kids = world.entities.get(id)!.children;
-    const asParts = opened(id, { ...XCARD_SUGGESTED, children: "part" }).extras;
-    expect(asParts.filter((e) => e.kind === "part").length).toBe(kids.length);
-    const asCrates = opened(id, { ...XCARD_SUGGESTED, children: "crate" }).extras;
-    expect(asCrates.filter((e) => e.kind === "part").length).toBe(0);
-    for (const kid of kids) expect(asCrates.some((e) => e.ref.type === "entity" && e.ref.id === kid), kid).toBe(true);
+    expect(opened(id).extras.filter((e) => e.kind === "part").length).toBe(world.entities.get(id)!.children.length);
   });
 });

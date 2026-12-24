@@ -15,25 +15,6 @@ import { knobs } from "../knobs";
 
 export type V3 = [number, number, number];
 
-/** How Fit chooses its viewing direction and how tight it frames. */
-export interface FitStyle {
-  /**
-   * Which way the camera faces, seen from above:
-   *   layout  the layout's own direction (its `viewFrom`)
-   *   square  straight on, so the edges of a board run across the screen
-   *   long    straight on from the side that puts the box's long side across the screen
-   */
-  turn: "layout" | "square" | "long";
-  /** Degrees above the floor, or null for the layout's own. 90 looks straight down. */
-  tilt: number | null;
-  /** Share of the free part of the screen left empty round the scene, on each side. */
-  margin: number;
-  /** Leave the screen edges that panels and bars cover out of the frame. */
-  avoidCovers: boolean;
-  /** Which page elements Fit keeps clear of: `bars` (top/bottom) or `all` (also corners and open tray). */
-  covers?: "bars" | "all";
-}
-
 /** Pixels of the view covered on each side by bars and panels. */
 export interface Covers {
   top: number;
@@ -126,20 +107,18 @@ export function hullHitsRect(points: { x: number; y: number }[], rect: { left: n
 
 export const NO_COVERS: Covers = { top: 0, right: 0, bottom: 0, left: 0 };
 
-export const FIT_TILTS = { today: 50, steep: 65 };
 /**
- * Fit's knobs (round 22), a tuner row each; the scene reads them on every Fit. `tilt` is degrees above
- * the floor: 50 is today's and stays the pick until the owner has seen `FIT_TILTS.steep` (65), which
- * fills more of a desktop screen and shrinks the far edge less. `covers`: which page elements Fit keeps
- * the map clear of: the `bars` (today: title, bottom bar, panels) or `all` (also the mini-map, an
- * embed's corner controls and an open tray). The board is never turned to fit the screen: a map that
- * turns per screen is not remembered.
+ * Fit's knobs, a tuner row each; the scene reads them on every Fit. Fit faces the way the layout does and never
+ * turns the board to fill the screen: a map that turns per screen is not remembered.
  */
-export const FIT_TODAY = { turn: "long" as FitStyle["turn"], tilt: 50, margin: 0.07, avoidCovers: true, covers: "bars" as "bars" | "all" };
-export const FIT_PICKED: typeof FIT_TODAY = { turn: "layout", tilt: FIT_TILTS.today, margin: 0.03, avoidCovers: true, covers: "all" };
+export const FIT_PICKED = {
+  /** Degrees above the floor, 90 straight down. 65 fills more of a desktop screen and shrinks the far edge less. */
+  tilt: 50,
+  /** Share of the free part of the screen left empty round the scene, on each side. */
+  margin: 0.03,
+};
 /** The knobs Fit reads: the picks, until a tuner changes them in place. */
-export const FIT: typeof FIT_TODAY = { ...FIT_PICKED };
-export const DEFAULT_FIT: FitStyle = FIT;
+export const FIT: typeof FIT_PICKED = { ...FIT_PICKED };
 knobs.register("fit", FIT as unknown as Record<string, unknown>);
 
 /** Steepest tilt the camera rigs accept (they stop just short of straight down). */
@@ -150,17 +129,16 @@ const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const along = (a: V3, b: V3, k: number): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 
 /**
- * The unit vector from what is looked at towards the camera, for a style and a
- * box. `viewFrom` is the layout's own direction.
+ * The unit vector from what is looked at towards the camera: the layout's own direction (`viewFrom`), lifted to
+ * `tilt` degrees above the floor, or left at the layout's own height with null.
  */
-export function fitDirection(style: FitStyle, viewFrom: V3, lo: V3, hi: V3): V3 {
+export function fitDirection(viewFrom: V3, tilt: number | null): V3 {
   const len = Math.hypot(...viewFrom) || 1;
   const own = viewFrom.map((v) => v / len) as V3;
   const ownTilt = (Math.asin(Math.max(-1, Math.min(1, own[1]))) * 180) / Math.PI;
-  const ownYaw = Math.atan2(own[0], own[2]);
-  const yaw = style.turn === "layout" ? ownYaw : style.turn === "square" ? 0 : hi[2] - lo[2] > (hi[0] - lo[0]) * 1.05 ? Math.PI / 2 : 0;
-  const tilt = (Math.min(STEEPEST, Math.max(5, style.tilt ?? ownTilt)) * Math.PI) / 180;
-  return [Math.sin(yaw) * Math.cos(tilt), Math.sin(tilt), Math.cos(yaw) * Math.cos(tilt)];
+  const yaw = Math.atan2(own[0], own[2]);
+  const up = (Math.min(STEEPEST, Math.max(5, tilt ?? ownTilt)) * Math.PI) / 180;
+  return [Math.sin(yaw) * Math.cos(up), Math.sin(up), Math.cos(yaw) * Math.cos(up)];
 }
 
 export interface FrameRequest {

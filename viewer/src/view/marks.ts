@@ -2,8 +2,8 @@
 // own content into the scene. Each stands for one piece of data and says so
 // with its ref:
 //
-//   pip    one note, on the thing it explains, coloured by aspect; where it sits is the part-marks
-//          knob's (view/partMarks.ts): today the front edge of the roof
+//   pip    one note, on the thing it explains, coloured by aspect: a pennant on the mast at the
+//          part's back corner (view/partMarks.ts)
 //   crate  one flow that uses a belt: a short train parked on it, facing the way
 //          the flow goes, one car per step of the flow (up to 6), the lead car lit
 //   gate   a step that only happens under a condition, on the belt it arrives
@@ -149,7 +149,7 @@ interface KeptStation {
   size: Vec3;
   notes: unknown;
   /** The part-marks choices the tiles were placed by. */
-  style: string;
+  reach: number;
   glass: boolean;
   marks: FrameMark[];
 }
@@ -181,13 +181,13 @@ export function composeMarks(input: MarkInput): FrameMark[] {
   const kept: Kept = { theme: world.theme, stations: new Map(), belts: new Map() };
   keptByWorld.set(world, kept);
 
-  // Pips: one tile per note, placed by the part-marks knob (today: rows along the front edge of the roof).
-  const style = `${PART_MARK.notes}:${PART_MARK.near}`;
+  // Pips: one tile per note, on the mast at its back corner (view/partMarks.ts).
+  const reach = REACH.pip * PART_MARK.near;
   for (const station of stations) {
     const notes = world.entities.get(station.id)?.raw.notes ?? [];
     if (!notes.length) continue;
     const was = old?.stations.get(station.id);
-    if (was && was.size === station.size && was.notes === notes && was.style === style) {
+    if (was && was.size === station.size && was.notes === notes && was.reach === reach) {
       if (was.glass !== station.glass) {
         was.glass = station.glass;
         for (const mark of was.marks) mark.glass = station.glass;
@@ -198,7 +198,7 @@ export function composeMarks(input: MarkInput): FrameMark[] {
     }
     const from = marks.length;
     const frameInk = mixHex(tokens.muted ?? "#888888", ink, 0.4);
-    for (const place of notePlaces(PART_MARK.notes, notes.map((n) => n.aspect), station.size)) {
+    for (const place of notePlaces(notes.length, station.size)) {
       marks.push({
         ref: { type: "entity", id: station.id, part: "pip", index: place.index },
         // A mast's pole carries the first note's ref (a click reads it) but is not a note tile itself.
@@ -207,11 +207,11 @@ export function composeMarks(input: MarkInput): FrameMark[] {
         size: place.size,
         ...(place.form ? { form: place.form } : {}),
         on: { node: station.id, offset: place.offset },
-        reach: REACH.pip * PART_MARK.near,
+        reach,
         glass: station.glass,
       });
     }
-    kept.stations.set(station.id, { size: station.size, notes, style, glass: station.glass, marks: marks.slice(from) });
+    kept.stations.set(station.id, { size: station.size, notes, reach, glass: station.glass, marks: marks.slice(from) });
   }
 
   const uses = flowsOnBelts(world, input.bundles, input.visible);
@@ -276,9 +276,9 @@ export function composeMarks(input: MarkInput): FrameMark[] {
       const lit = input.flow === use.flow;
       // The flow being read has no train: its step travels as a comet (live/beads.ts), the one thing that moves.
       // On a board the other flows have none either: what moves there is live traffic alone.
-      // A belt may ask for no trains (`goods: "none"`) or one tote per flow (`goods: "tote"`).
+      // A belt may ask for one tote per flow instead of a train (`goods: "tote"`).
       const goods = belt.params?.goods;
-      if (lit || BARE_BELTS.has(belt.shape ?? "") || goods === "none") continue;
+      if (lit || BARE_BELTS.has(belt.shape ?? "")) continue;
       const head = (slot++ + 0.5) / perFlow.size;
       const cars = goods === "tote" ? 1 : Math.max(1, Math.min(MOST_CARS, world.flows.find((f) => f.id === use.flow)?.steps.length ?? 1));
       const body = mixHex(belt.color, ink, 0.45);

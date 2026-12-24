@@ -26,13 +26,11 @@ import { onEscape } from "./escape";
 import { depthControl } from "./depth";
 import { fillLayouts, layoutSwitch } from "./layoutSwitch";
 import { cornerOnPage, isEmbedded } from "./embed";
-import { EMBED, applyEmbedLook, narrowFrame } from "./embedLook";
-import { FIRST, applyFirstView, countsLine, headerLine } from "../view/firstView";
+import { narrowFrame } from "./embedFrame";
+import { applyFirstView, countsLine, headerLine } from "../view/firstView";
 import { offeredPresets } from "./presets";
 import { kindWords, storyOf, tokenTitle, tokenWords } from "./words";
 import { strategies } from "../layout/types";
-import { applyUiLook } from "./uiLook";
-import { FIT } from "../scene/framing";
 import { DETAILS_KEY, isDetailsKey } from "../keys";
 import type { Frame } from "../view/compose";
 import { linkKeyEntries, plainPartsNote, renderShapeKey, shapeKeyEntries } from "./key";
@@ -121,7 +119,7 @@ export function createChrome(host: HTMLElement): Chrome {
   // a trace, a playing flow) shows just above the bar, each with a way out.
   const crumb = h("nav", { class: "crumb", "aria-label": "Where you are", "data-cover": "top" });
   const bar = h("div", { class: "bar surface", role: "toolbar", "aria-label": "Viewer", "data-cover": "bottom" });
-  // An open tray stands over the map's foot, so Fit with one open keeps the map clear of it (FIT.covers "all").
+  // An open tray stands over the map's foot, so Fit with one open keeps the map clear of it.
   const tray = h("div", { class: "tray surface", "data-passing": "" });
   const chips = h("div", { class: "in-force" });
   const strip = h("div", { class: "strip surface" });
@@ -139,14 +137,14 @@ export function createChrome(host: HTMLElement): Chrome {
   const detailsTab = h("button", { class: "details-tab surface", title: `Details (${DETAILS_KEY.label})` }, "‹ Details");
   // An embedded map has no bar, so its depth control stands in a corner of the frame (ui/embed.ts).
   const embedDepth = h("div", { class: "embed-depth surface", role: "toolbar", "aria-label": "Depth" });
-  // The corner controls stand over the map's top edge, so Fit frames the map below them (FIT.covers "all").
+  // The corner controls stand over the map's top edge, so Fit frames the map below them.
   // ...and its layout switch in the other corner (ui/layoutSwitch.ts).
   const embedLayout = h("div", { class: "embed-layout surface", role: "toolbar", "aria-label": "Layout" });
   const embedded = isEmbedded();
   const onPage = cornerOnPage();
   embedDepth.hidden = true;
   embedLayout.hidden = true;
-  // In a small frame both can fold behind one "View" button (EMBED.corner "menu"); otherwise the box is not drawn
+  // In a small frame both fold behind one "View" button (ui/style.css); otherwise the box is not drawn
   // (display: contents) and the two keep their corners.
   const embedViewButton = h("button", { class: "embed-view-button surface", "aria-haspopup": "true", "aria-expanded": "false", title: "How far it is opened, and the layout" }, "View ▾");
   const embedView = h("div", { class: "embed-view" }, embedViewButton, embedDepth, embedLayout);
@@ -255,7 +253,7 @@ export function createChrome(host: HTMLElement): Chrome {
 
   let toastTimer = 0;
   let lastApi: Api | null = null;
-  // An embed that turns (a phone on its side) crosses into or out of the small-frame choices (ui/embedLook.ts).
+  // An embed that turns (a phone on its side) crosses into or out of the small-frame layout (ui/embedFrame.ts).
   let wasNarrow = narrowFrame();
   if (embedded)
     window.addEventListener("resize", () => {
@@ -560,9 +558,7 @@ export function createChrome(host: HTMLElement): Chrome {
     const go = api.canGo();
     const total = levels(world);
     if (embedded) {
-      applyEmbedLook();
-      const small = narrowFrame();
-      const control = depthControl(api, small && EMBED.depth !== "today" ? EMBED.depth : small && EMBED.corner === "menu" ? "list" : undefined);
+      const control = depthControl(api, narrowFrame() ? "stepper" : undefined);
       embedDepth.replaceChildren(...(control ? [control] : []));
       embedDepth.hidden = !control;
       const layouts = layoutSwitch(api);
@@ -571,10 +567,9 @@ export function createChrome(host: HTMLElement): Chrome {
       // `corner=page`: the page around the frame draws both (ui/embed.ts), so the corners stay empty.
       embedView.hidden = onPage || (embedDepth.hidden && embedLayout.hidden);
     }
-    const covering = FIT.covers === "all";
-    for (const el of [embedDepth, embedLayout, embedViewButton]) setCover(el, covering ? "top" : null);
+    for (const el of [embedDepth, embedLayout, embedViewButton]) setCover(el, "top");
     // A tray stands over one stretch of the bar, so it counts like a corner box: only when the map would run under it.
-    setCover(tray, covering ? "corner" : null);
+    setCover(tray, "corner");
     const colour = state.colorBy !== "atlas" ? facet(world, state.colorBy)?.label : null;
     const off = hiddenCount(state);
     const hasStories = root.classList.contains("has-stories");
@@ -606,8 +601,8 @@ export function createChrome(host: HTMLElement): Chrome {
     add(bar,
       sep(),
       total > 0 && label("Depth"),
-      // On a phone the bar scrolls sideways: the depth control comes first, as − and + (FIRST.phone).
-      depthControl(api, (FIRST.phone && narrowFrame()) || depthFolded ? "stepper" : undefined),
+      // On a phone the bar scrolls sideways: the depth control comes first, as − and +.
+      depthControl(api, narrowFrame() || depthFolded ? "stepper" : undefined),
       sep(),
       label("Look"),
       layoutControl(api),
@@ -756,9 +751,8 @@ export function createChrome(host: HTMLElement): Chrome {
     const top = path[0] !== undefined && api.world.entities.get(path[0])?.raw.name === title ? path.shift() : undefined;
     clear(crumb);
     applyFirstView();
-    applyUiLook();
     // The header (view/firstView.ts): what this is, in one line, until something is picked and the line becomes the path to it.
-    const line = FIRST.header !== "title" && !path.length ? headerLine(title, meta?.description) : null;
+    const line = !path.length ? headerLine(title, meta?.description) : null;
     const tip = line?.full ?? meta?.description ?? undefined;
     const name = line ? [h("strong", {}, line.title), line.rest ? h("span", { class: "crumb-about" }, line.rest) : null] : h("strong", {}, title);
     const row = h("div", { class: "crumb-row" },
@@ -770,10 +764,8 @@ export function createChrome(host: HTMLElement): Chrome {
     );
     add(crumb, row);
     crumb.classList.toggle("has-header", Boolean(line));
-    if (FIRST.header === "counts") {
-      const counts = countsOf(api);
-      if (counts) add(crumb, h("div", { class: "crumb-counts" }, counts));
-    }
+    const counts = countsOf(api);
+    if (counts) add(crumb, h("div", { class: "crumb-counts" }, counts));
   }
 
   /** The counts line, worked out once per atlas: it walks every entity. */
@@ -812,19 +804,17 @@ export function createChrome(host: HTMLElement): Chrome {
     const { state } = api.store;
     const frame = api.frame();
     clear(chips);
-    // A small embed whose page tells the story may say the story's filter shortly, or not at all (EMBED.chip).
+    // A small embed whose page tells the story leaves the story's own filter out.
     const storyOnly = storyOf(state.filter);
-    const small = embedded && narrowFrame();
-    const said = small && EMBED.chip === "short" && storyOnly ? `Story ${storyOnly} only` : null;
-    const quietFilter = small && EMBED.chip === "off" && storyOnly && document.documentElement.classList.contains("stories-on-page");
+    const quietFilter = embedded && narrowFrame() && storyOnly && document.documentElement.classList.contains("stories-on-page");
     add(chips,
       state.filter && !quietFilter &&
         h(
           "span",
           // A story's own filter fades while the story plays on a page that tells it (ui/style.css).
           { class: storyOnly ? "chip surface in-force-chip is-story-only" : "chip surface in-force-chip" },
-          h("span", { class: "in-force-words", title: storyOnly ? undefined : state.filter }, said ?? filterSentence(state.filter, (id) => api.world.entities.get(id)?.raw.name ?? id)),
-          frame?.matched != null && !said && h("span", { class: "hint" }, ` · ${frame.matched.toLocaleString("en")}`),
+          h("span", { class: "in-force-words", title: storyOnly ? undefined : state.filter }, filterSentence(state.filter, (id) => api.world.entities.get(id)?.raw.name ?? id)),
+          frame?.matched != null && h("span", { class: "hint" }, ` · ${frame.matched.toLocaleString("en")}`),
           h("button", { class: "ghost small", title: "Clear the filter", "aria-label": "Clear the filter", onclick: () => api.store.set({ filter: "" }) }, "×"),
         ),
       state.trace &&

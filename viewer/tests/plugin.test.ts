@@ -8,6 +8,7 @@ import * as THREE from "three";
 import { beforeAll, describe, expect, it } from "vitest";
 import "../src/layout/strategies";
 import "../src/structures";
+import "../src/xray";
 import { World } from "../src/atlas/world";
 import { registerPlugin, viewer } from "../src/plugin";
 import { Registry } from "../src/registry";
@@ -19,7 +20,7 @@ import { compose } from "../src/view/compose";
 import { encode, facetNames } from "../src/view/facets";
 import { initialState, type Selection } from "../src/view/state";
 import { openToLevel } from "../src/view/visible";
-import { atlas, ctx, repo } from "./helpers";
+import { atlas, ctx, repo, tinyWorld } from "./helpers";
 
 const src = resolve(import.meta.dirname, "../src");
 
@@ -56,6 +57,23 @@ describe("the plugin API", () => {
     await expect(registerPlugin({ apiVersion: 3, register: () => {} })).rejects.toThrow(/needs plugin API version 3/);
     await expect(registerPlugin({ apiVersion: "2", register: () => {} })).rejects.toThrow(/not a whole number/);
     await expect(registerPlugin({})).rejects.toThrow(/register\(viewer\)/);
+  });
+});
+
+describe("an opened part's pieces", () => {
+  it("can be spread, changed in one place and registered for a layout", () => {
+    const stock = viewer.xrayStyles.get("factory")!;
+    const dress = { ...viewer.xray.factory, tie: viewer.xray.circuit.tie };
+    viewer.xrayStyles.register("factory", (ctx, id, floors) => viewer.xray.liftedCard(ctx, id, floors, dress));
+    try {
+      const world = tinyWorld();
+      const id = [...world.entities.values()].find((e) => !e.children.length)!.id;
+      const keys = compose(world, initialState({ open: openToLevel(world, 9), strategy: "factory", xray: id }), { seed: 7, pinned: new Map() }).extras.map((e) => e.key);
+      expect(keys).toContain(`xray:${id}:tray`);
+      expect(keys.some((k) => k.includes(":tie:arm:")), "no scissor lift").toBe(false);
+    } finally {
+      viewer.xrayStyles.register("factory", stock);
+    }
   });
 });
 

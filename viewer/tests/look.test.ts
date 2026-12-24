@@ -1,19 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { lite, lookFor, PICKED, TODAY } from "../src/scene/look";
+import { FULL, lite, lookFor, plainDraw } from "../src/scene/look";
 
-describe("look picks", () => {
-  it("draws every layout with the picks, outlined", () => {
-    expect(PICKED.edges).toBe("outline");
-    for (const layout of ["circuit", "factory", "constellation"]) expect(lookFor(layout, false)).toEqual(PICKED);
+describe("the look", () => {
+  it("draws every layout in full with a graphics card, outlined", () => {
+    expect(FULL.edges).toBe("outline");
+    for (const layout of ["circuit", "factory", "a plugin's"]) expect(lookFor(layout, false)).toEqual(FULL);
   });
 
-  it("steps heavy parts down without a graphics card and keeps the rest", () => {
+  it("steps down what costs a pass or a shadow without a graphics card, so nothing is drawn after the scene", () => {
     const soft = lookFor("factory", true);
-    expect(soft).toMatchObject({ ao: "off", glow: "off", shadow: "contact", aa: "msaa", edges: "ink" });
-    expect(soft).toMatchObject({ light: PICKED.light, tone: PICKED.tone, finish: PICKED.finish, metal: PICKED.metal, backdrop: PICKED.backdrop, ui: PICKED.ui });
-  });
-
-  it("leaves today alone", () => {
-    expect(lite(TODAY)).toEqual(TODAY);
+    expect(soft).toEqual({ ao: "off", glow: "off", shadow: "contact", aa: "msaa", edges: "ink" });
+    expect(plainDraw(soft)).toBe(true);
+    expect(plainDraw(FULL)).toBe(false);
+    expect(lite(soft)).toEqual(soft);
   });
 });

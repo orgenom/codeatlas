@@ -4,18 +4,15 @@
 //             where belts arrive), the finished work leaves down the chute on
 //             the far side (+x). A panel across the front carries the part's
 //             colour, a stack light at the back corner its gauge, the height
-//             its size. `press` stands it under a gantry.
+//             its size.
 //   shed      a closed container: a building with clerestory glass and a
 //             sawtooth roof, over a model of what is inside where it stands
 //             when open (`mini`). The fascia along the front carries its name.
-//             `roof` is the flat-roofed kind, one rooftop unit per child.
+//             `says: glass` gives it a flat glass roof instead.
 //   tanks     a datastore: a farm of tanks on a bunded pad, one per table.
 //             `racks` is a pallet rack, one pallet per table.
-//   dock      an interface: a dock door in a stretch of wall, one door per lane.
 //   truck     an outside service: a truck backed up to its own bay.
 //   cabinet   a document or config: a filing cabinet, one drawer per page.
-//   clock     a job: a time clock on a post, with a lamp that flashes per run.
-//   crate     a symbol: a slatted crate; public ones carry a yellow band.
 //   main      something almost everything uses: a utility main on stands with
 //             a drop valve per user, and no belts (view/rails.ts).
 //
@@ -24,18 +21,16 @@
 import * as THREE from "three";
 import { at, group, halo } from "../shapes/kit";
 import { unpackMini } from "../shapes/mini";
-import { flag, num, str, type NodeShape, type Params } from "../shapes/types";
+import { num, str, type NodeShape, type Params } from "../shapes/types";
 import { mixHex } from "../style/themes";
-import { moves } from "../circuit/roles";
-import { HERO } from "../view/concepts";
-import { bodyOf, boxes, clampInt, CONCRETE, lampOf, LAMPS, mesh, own, plain, ring, SAFETY, sized, STEEL, STEEL_DARK, tooth, type Box } from "./kit";
+import { bodyOf, boxes, clampInt, CONCRETE, lampOf, LAMPS, mesh, own, plain, ring, SAFETY, sized, STEEL_DARK, tooth, type Box } from "./kit";
 
 const glowOf = (p: Params) => halo(new THREE.BoxGeometry(...sized(p)), p);
 
 /** Where the name goes on a machine: its flat top, clear of the hopper. */
 export function machineFace(p: Params) {
   const [w, h, d] = sized(p);
-  return { x0: -w * 0.43 + w * 0.2, x1: w * 0.43 - w * 0.04, z0: -d * 0.26, z1: d * 0.4, y: h / 2 - num(p, "gantry", 0) };
+  return { x0: -w * 0.43 + w * 0.2, x1: w * 0.43 - w * 0.04, z0: -d * 0.26, z1: d * 0.4, y: h / 2 };
 }
 
 export const machine: NodeShape = {
@@ -44,10 +39,8 @@ export const machine: NodeShape = {
   build(p, ctx) {
     const [w, h, d] = sized(p);
     const floor = -h / 2;
-    const press = flag(p, "press");
-    const gantry = num(p, "gantry", 0);
-    const family = HERO.subtypes ? str(p, "family", "sop") : "sop";
-    const body = h - gantry;
+    const family = str(p, "family", "sop");
+    const body = h;
     const color = str(p, "color", "#888888");
     const plinth = Math.min(0.05, body * 0.12);
     const [bw, bd] = [w * 0.86, d * 0.8];
@@ -84,14 +77,6 @@ export const machine: NodeShape = {
     // A housing on top at the back: the motor.
     const motor: Box = [bw * 0.3, Math.min(0.12, body * 0.18), bd * 0.18, bw * 0.12, top + 0.025 + Math.min(0.06, body * 0.09), -bd * 0.4];
     dark.push(motor);
-    if (press) {
-      // Two posts and a beam over the machine.
-      const post = Math.min(0.06, w * 0.05);
-      const span = h - plinth;
-      dark.push([post, span, post, -w / 2 + post, floor + plinth + span / 2, d * 0.42], [post, span, post, w / 2 - post, floor + plinth + span / 2, d * 0.42]);
-      dark.push([post, span, post, -w / 2 + post, floor + plinth + span / 2, -d * 0.42], [post, span, post, w / 2 - post, floor + plinth + span / 2, -d * 0.42]);
-      panel.push([w - post, post * 1.4, post * 1.4, 0, h / 2 - post * 0.7, d * 0.42], [w - post, post * 1.4, post * 1.4, 0, h / 2 - post * 0.7, -d * 0.42]);
-    }
     out.add(mesh(boxes(steel), own(p, ctx, bodyOf(p, ctx)), true));
     // A dark guard over the top, where the name is painted (factory/signs.ts).
     out.add(mesh(boxes([[bw * 1.02, GUARD, bd * 1.02, 0, top - GUARD / 2, 0]]), plain(p, ctx, mixHex(STEEL_DARK, color, 0.18))));
@@ -125,12 +110,11 @@ export const shed: NodeShape = {
     const color = str(p, "color", "#888888");
     const opacity = num(p, "opacity", 1);
     const glazed = str(p, "says", "") === "glass"; // A flat glass roof, so what is inside shows in its own colours.
-    const flat = glazed || str(p, "roof", "shed") === "roof";
     const out = group(glowOf(p));
     const slab = 0.04;
     const wall = mixHex("#c9ced6", color, 0.3);
     const sill = h * 0.32;
-    const eave = flat ? h * 0.88 : h * 0.66;
+    const eave = glazed ? h * 0.88 : h * 0.66;
     // The floor slab and the solid lower wall, as one mesh.
     out.add(mesh(boxes([[w, slab, d, 0, floor + slab / 2, 0], ...ring(w, d, 0.05, sill, floor + slab + sill / 2)]), plain(p, ctx, mixHex(wall, "#1a1e24", 0.35)), true));
     // What is inside, where it stands when open.
@@ -159,20 +143,10 @@ export const shed: NodeShape = {
     for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) frame.push([post, eave - sill, post, (x * (w - post)) / 2, floor + sill + (eave - sill) / 2, (z * (d - post)) / 2]);
     out.add(mesh(boxes(frame), plain(p, ctx, mixHex(wall, "#1a1e24", 0.2))));
     const fascia = Math.min(0.9, d * 0.16);
-    if (flat) {
-      // A flat roof the eye can see through, a parapet, and one rooftop unit per child, as big as its share.
-      const roof: Box[] = [...ring(w, d, 0.05, h - eave, floor + eave + (h - eave) / 2), [w, 0.02, fascia, 0, h / 2 - 0.01, d / 2 - fascia / 2]];
-      out.add(mesh(boxes(roof), plain(p, ctx, mixHex(wall, "#1a1e24", 0.1))));
-      if (glazed) {
-        out.add(at(mesh(new THREE.BoxGeometry(w - 0.06, 0.03, d - 0.06), ctx.finish("solid", mixHex(color, "#ffffff", 0.5), opacity * 0.12)), 0, h / 2 - 0.02, 0));
-        return out;
-      }
-      const units = items.filter((i) => i.h > 0).slice(0, 24);
-      const rooftop: Box[] = units.map((i) => {
-        const s = Math.max(0.06, Math.min(0.4, Math.sqrt(i.w * i.d) * 0.3));
-        return [s, s * 0.5, s, i.x, floor + eave + s * 0.25, Math.min(i.z, d / 2 - fascia - s)];
-      });
-      if (rooftop.length) out.add(mesh(boxes(rooftop), plain(p, ctx, STEEL)));
+    if (glazed) {
+      const parapet: Box[] = [...ring(w, d, 0.05, h - eave, floor + eave + (h - eave) / 2), [w, 0.02, fascia, 0, h / 2 - 0.01, d / 2 - fascia / 2]];
+      out.add(mesh(boxes(parapet), plain(p, ctx, mixHex(wall, "#1a1e24", 0.1))));
+      out.add(at(mesh(new THREE.BoxGeometry(w - 0.06, 0.03, d - 0.06), ctx.finish("solid", mixHex(color, "#ffffff", 0.5), opacity * 0.12)), 0, h / 2 - 0.02, 0));
       return out;
     }
     // Sawtooth roof: teeth across the width, each a solid slope facing back and a glass face facing front.
@@ -274,37 +248,6 @@ export const racks: NodeShape = {
   },
 };
 
-export const dock: NodeShape = {
-  category: "node",
-  bounds: (p) => sized(p, 1.5, 1, 0.45),
-  build(p, ctx) {
-    const [w, h, d] = sized(p, 1.5, 1, 0.45);
-    const floor = -h / 2;
-    const color = str(p, "color", "#888888");
-    const lanes = clampInt(num(p, "lanes", 1), 1, 6);
-    const out = group(glowOf(p));
-    const wallD = d * 0.35;
-    // A stretch of wall, a door per lane in the interface's colour, yellow bumpers and a dock plate in front.
-    const doorW = (w * 0.86) / lanes;
-    const doorH = h * 0.72;
-    const wall: Box[] = [[w, h, wallD, 0, 0, -d / 2 + wallD / 2]];
-    out.add(mesh(boxes(wall), plain(p, ctx, mixHex("#c9ced6", color, 0.15)), true));
-    const doors: Box[] = [];
-    const bumpers: Box[] = [];
-    const plates: Box[] = [];
-    for (let i = 0; i < lanes; i++) {
-      const x = -w * 0.43 + doorW * (i + 0.5);
-      doors.push([doorW * 0.8, doorH, 0.02, x, floor + doorH / 2 + 0.02, -d / 2 + wallD + 0.01]);
-      bumpers.push([0.05, 0.12, 0.06, x - doorW * 0.42, floor + 0.08, -d / 2 + wallD + 0.03], [0.05, 0.12, 0.06, x + doorW * 0.42, floor + 0.08, -d / 2 + wallD + 0.03]);
-      plates.push([doorW * 0.7, 0.02, d - wallD, x, floor + 0.01, wallD / 2]);
-    }
-    out.add(mesh(boxes(doors), own(p, ctx, color, 0.2), true));
-    out.add(mesh(boxes(bumpers), plain(p, ctx, SAFETY)));
-    out.add(mesh(boxes(plates), plain(p, ctx, STEEL)));
-    return out;
-  },
-};
-
 export const truck: NodeShape = {
   category: "node",
   bounds: (p) => sized(p),
@@ -347,48 +290,6 @@ export const cabinet: NodeShape = {
     const step = (h * 0.9) / drawers;
     for (let i = 0; i < drawers; i++) fronts.push([w * 0.86, step * 0.8, 0.03, 0, -h * 0.45 + step * (i + 0.5), d * 0.3 + 0.015]);
     out.add(mesh(boxes(fronts), own(p, ctx, color, 0.25)));
-    return out;
-  },
-};
-
-export const clock: NodeShape = {
-  category: "node",
-  bounds: (p) => sized(p),
-  build(p, ctx) {
-    const [w, h, d] = sized(p);
-    const floor = -h / 2;
-    const color = str(p, "color", "#888888");
-    const out = group(glowOf(p));
-    const face = Math.min(w, d) * 0.42;
-    out.add(mesh(boxes([[w * 0.5, 0.04, d * 0.5, 0, floor + 0.02, 0], [0.05, h - face * 2, 0.05, 0, floor + (h - face * 2) / 2, 0]]), plain(p, ctx, STEEL_DARK)));
-    const dial = new THREE.CylinderGeometry(face, face, 0.06, 24).rotateX(Math.PI / 2);
-    out.add(at(mesh(dial, own(p, ctx, color, 0.3), true), 0, h / 2 - face, 0));
-    // Hands at ten past ten, and a lamp on top that flashes per run: at the live run rate (`pulse_rate`) or as live
-    // calls land, still and dim when nothing is known (circuit/roles.ts `moves`).
-    out.add(mesh(boxes([[0.02, face * 0.7, 0.02, 0, h / 2 - face + face * 0.3, 0.035], [face * 0.5, 0.02, 0.02, face * 0.2, h / 2 - face, 0.035]]), plain(p, ctx, "#0b0f14")));
-    out.add(mesh(boxes([[0.07, 0.06, 0.07, 0, h / 2 - 0.03, 0]]), plain(p, ctx, mixHex(LAMPS.warn, "#0b0f14", 0.5), 0.6)));
-    const op = num(p, "opacity", 1);
-    const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.065, 0.075), new THREE.MeshBasicMaterial({ color: LAMPS.warn, transparent: true, opacity: 0, depthWrite: false, blending: ctx.theme.dark ? THREE.AdditiveBlending : THREE.NormalBlending }));
-    lamp.userData.decoration = true;
-    out.add(at(lamp, 0, h / 2 - 0.03, 0));
-    const lit = (v: number) => ((lamp.material as THREE.MeshBasicMaterial).opacity = v * op);
-    moves(out, { rate: num(p, "pulse_rate", 0), beat: (ph) => lit(ph < 0.2 ? 1 : 0) });
-    return out;
-  },
-};
-
-export const crate: NodeShape = {
-  category: "node",
-  bounds: (p) => sized(p),
-  build(p, ctx) {
-    const [w, h, d] = sized(p);
-    const color = str(p, "color", "#888888");
-    const out = group(glowOf(p));
-    out.add(mesh(boxes([[w * 0.9, h * 0.9, d * 0.9, 0, 0, 0]]), own(p, ctx, color), true));
-    const slats: Box[] = [];
-    for (const y of [-h * 0.3, 0, h * 0.3]) slats.push([w, h * 0.1, d, 0, y, 0]);
-    out.add(mesh(boxes(slats), plain(p, ctx, mixHex(color, "#0b0f14", 0.5))));
-    if (flag(p, "public")) out.add(mesh(boxes([[w * 1.02, h * 0.12, d * 1.02, 0, h * 0.42, 0]]), plain(p, ctx, SAFETY)));
     return out;
   },
 };

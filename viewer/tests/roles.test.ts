@@ -59,7 +59,7 @@ describe("what a module is for picks its part", () => {
   });
   it("every role part is registered and builds", () => {
     const build = buildContext(ctx.theme, "ground");
-    for (const name of ["oled", "pogo", "jtag", "dip", "opto", "passives", "relay", "bargraph", "socketed", "shieldcan", "secure", "heatsink", "ghost", "trigger"]) {
+    for (const name of ["oled", "pogo", "jtag", "dip", "opto", "passives", "relay", "bargraph", "socketed", "secure", "heatsink", "ghost", "trigger"]) {
       const shape = shapes.get(`role-${name}`) as NodeShape;
       expect(shape, name).toBeTruthy();
       expect(shape.build({ color: "#3388ff", n: 3 }, build).children.length, name).toBeGreaterThan(0);
@@ -161,7 +161,7 @@ describe("the factory draws the same roles with its own twins (the review's fact
     expect(by.get("r/plain")).toMatchObject({ shape: "machine", params: { polish: true } });
     expect(by.get("r/cli")).toMatchObject({ shape: "frole-trigger", params: { trigger: "person" } });
     const building = frame.enclosures.find((e) => e.id === "r");
-    expect(building?.look).toMatchObject({ shape: "building", params: { dressed: true, sign: "r" } });
+    expect(building?.look).toMatchObject({ shape: "building", params: { sign: "r" } });
   });
   it("every factory twin builds", () => {
     const build = buildContext(ctx.theme, "ground");

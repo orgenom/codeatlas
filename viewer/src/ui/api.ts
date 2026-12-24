@@ -83,7 +83,6 @@ export interface Api {
   /** Frame these things to fill the part of the view nothing covers. `steepest` lets the camera look down up to that many degrees when it fills more. */
   frameFill?(ids: string[], steepest?: number): void;
   /** Where the flow marker is on screen, while it is shown. */
-  markerScreen?(): { x: number; y: number } | null;
   /** The link drawn between two drawn things, as points in page pixels from `a` to `b`. Null when none is drawn. */
   linkOnScreen?(a: string, b: string): { x: number; y: number }[] | null;
   /** Where a drawn thing is on screen, in page pixels: the middle of its top and about how wide it looks. */

@@ -61,18 +61,14 @@ describe("a still map with motion on and no live data", () => {
     expect(loops("hub", { speed: 1 })).toBe(true);
     expect(loops("orb", { callers: 3 })).toBe(false);
     expect(loops("orb", { callers: 3, rate: 1 })).toBe(true);
-    // Live data sets the sorter's speed, and the factory clock's and arm's run rate.
+    // Live data sets the sorter's speed.
     expect(OWN_GAUGE.dispatch.has("sorter")).toBe(true);
-    expect(OWN_GAUGE.runs.has("clock") && OWN_GAUGE.runs.has("arm")).toBe(true);
   });
 
-  it("the bar-graph meter and the factory clock lamp follow live data and stand still without it", () => {
-    const build = buildContext(ctx.theme, "ground");
-    for (const name of ["role-bargraph", "clock"]) {
-      const part = (shapes.get(name) as NodeShape).build({ color: "#3388ff" }, build);
-      const tick = part.userData.tick as ((t: number, live?: unknown) => void) & { liveOnly?: boolean };
-      expect(typeof tick, name).toBe("function");
-      expect(tick.liveOnly, name).toBe(true);
-    }
+  it("the bar-graph meter follows live data and stands still without it", () => {
+    const part = (shapes.get("role-bargraph") as NodeShape).build({ color: "#3388ff" }, buildContext(ctx.theme, "ground"));
+    const tick = part.userData.tick as ((t: number, live?: unknown) => void) & { liveOnly?: boolean };
+    expect(typeof tick).toBe("function");
+    expect(tick.liveOnly).toBe(true);
   });
 });

@@ -22,7 +22,7 @@
 import type { World } from "../atlas/world";
 import { PLATE, runLayout } from "../layout/engine";
 import { layoutColumns } from "../layout/columns";
-import { BOARD, boardKey } from "../view/board";
+import { boardKey } from "../view/board";
 import { type Dress, type Footprints, heldPlans, measureOpen, themeId } from "../layout/held";
 import { row } from "../layout/arrangements";
 import { setChosenAspect, type LayoutInput, type Placement } from "../layout/types";
@@ -32,7 +32,6 @@ import { pcb, pcbOf } from "./arrange";
 import { planOf } from "./floorplan";
 import { CHASSIS } from "./chassis";
 import { SMALL } from "./small";
-import { VARIETY } from "./variety";
 
 const BLOCK = pcbOf("block");
 const BANDS = pcbOf("bands");
@@ -40,20 +39,18 @@ const STRIP = pcbOf("strip");
 const GRID = pcbOf("grid");
 
 /**
- * A small map on the circuit: in columns (layout/columns.ts), or, with `BOARD.place` at `flow` or parts that have
- * outgrown the columns, as `layoutSmall` places it. `aspect` is given while the map is measured.
+ * A small map on the circuit: in columns (layout/columns.ts), or, when its parts have outgrown the columns, as
+ * `layoutSmall` places it. `aspect` is given while the map is measured.
  */
 export function layoutBoard(input: LayoutInput, aspect?: number): Placement {
-  if (BOARD.place === "columns") {
-    const placed = layoutColumns(input, {
-      gap: SMALL.gap,
-      aspect: aspect ?? input.aspect ?? SMALL.aspect,
-      key: `${JSON.stringify(SMALL)}|${JSON.stringify(VARIETY)}`,
-      plate: PLATE,
-      measuring: aspect != null,
-    });
-    if (placed) return placed;
-  }
+  const placed = layoutColumns(input, {
+    gap: SMALL.gap,
+    aspect: aspect ?? input.aspect ?? SMALL.aspect,
+    key: JSON.stringify(SMALL),
+    plate: PLATE,
+    measuring: aspect != null,
+  });
+  if (placed) return placed;
   return layoutSmall(input, SMALL.gap, aspect);
 }
 
@@ -103,7 +100,7 @@ export function footprints(world: World, dress: Dress): Footprints | null {
   }
   // Every knob that changes a part's size or a board's placing is in the key, so a tuner page's change is measured
   // again; so is the theme, whose colours the miniatures under a closed lid are painted in.
-  const key = `${world.entities.size}|${railRule()}|${themeId(world.theme)}|${JSON.stringify(SMALL)}|${JSON.stringify(VARIETY)}|${JSON.stringify(CHASSIS)}|${boardKey()}`;
+  const key = `${world.entities.size}|${railRule()}|${themeId(world.theme)}|${JSON.stringify(SMALL)}|${JSON.stringify(CHASSIS)}|${boardKey()}`;
   const cachedAspect = aspectCache.get(world);
   if (cachedAspect && cachedAspect.key === key) setChosenAspect(world, cachedAspect.aspect);
   return held.footprints(world, key, () => {

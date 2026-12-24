@@ -1,6 +1,5 @@
 // An opened part's files as a list: a row each, the longest first, with a bar for its size and the names it is known
-// for, and everything a tool wrote folded into one line at the front. The other way is a chip per file (xray/card.ts);
-// `BOARD.card` picks. Used by both layouts' cards.
+// for, and everything a tool wrote folded into one line at the front. Used by both layouts' cards.
 import type { DataRef } from "../scene/dataref";
 import { BOARD } from "../view/board";
 import type { Card, Rect } from "./card";

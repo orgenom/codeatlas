@@ -47,9 +47,9 @@
 .answer-line:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: -1px; }
 
 /* Role lenses. */
-.role-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px; max-width: 620px; }
-.role-list .role { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 7px 9px; }
-.role-list .role .muted { font-size: var(--ui-text-xs); line-height: 1.35; }
+/* A row of names; the question each one asks shows on hover. */
+.role-list { display: flex; flex-wrap: wrap; gap: 6px; max-width: 460px; }
+.role-list .role { display: flex; text-align: left; padding: 4px 12px; border-radius: calc(16px * var(--ui-round)); }
 .role-list .role[aria-pressed="true"] { border-color: var(--ui-accent); }
 .role-questions { margin-bottom: 8px; }
 
@@ -85,30 +85,8 @@
 .team-section .home-line.is-broken .home-count { color: var(--warn); }
 .team-section .home-line .home { padding: 6px 0 2px; }
 .team-section .home-line .home-head strong { display: none; }
-/* The first ask: six broad roles and a way past it (UI study, round 13). */
-.role-short { grid-template-columns: repeat(2, minmax(180px, 1fr)); max-width: 440px; }
-.role-skip { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; max-width: 440px; }
-.role-skip .primary { background: var(--ui-accent); color: var(--ui-accent-ink); border: 0; border-radius: calc(6px * var(--ui-round)); padding: 7px 14px; font: inherit; font-weight: 600; cursor: pointer; }
 /* The first visit's offer to pick a role (lens.ts offerRoles): one line by the bar, after the reader's first move.
    It gives way to whatever else opens in its corner (a tray, Details, the timeline, Stories, Live) and comes back after. */
 .chrome:has(> :is(.tray, .panel, .time-strip, .stories, .strip, .live-tray):not([hidden])) .role-offer { display: none; }
 .role-offer { position: absolute; right: 12px; bottom: calc(var(--bar-h) + 10px); display: inline-flex; align-items: center; gap: 2px; padding: 2px 4px 2px 6px; border-radius: calc(14px * var(--ui-round)); font-size: var(--ui-text-xs); max-width: calc(100% - 24px); }
 .role-offer .role-offer-pick { font-size: var(--ui-text-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.role-more { margin-top: 8px; border-top: 1px solid var(--ui-border); padding-top: 6px; }
-.role-more > summary { cursor: pointer; font-size: var(--ui-text-xs); color: var(--ui-muted); margin-bottom: 6px; }
-@media (max-width: 480px) {
-  .role-list, .role-short { grid-template-columns: 1fr; }
-}
-
-/* Viewpoint picker variations (UI knob `cards`, ui/uiLook.ts). `compact`: name and question. `list`: one column.
-   `chips`: names only, the question on hover. `count`: how many things answer, by the name. `note`: offered
-   with a "nothing here" tag. */
-.role-count { margin-left: 6px; padding: 0 6px; border-radius: calc(8px * var(--ui-round)); background: color-mix(in srgb, var(--ui-accent) 22%, transparent); font-size: var(--ui-text-xs); font-weight: 500; }
-.role-note { color: var(--warn); }
-html:is([data-ui-cards="compact"], [data-ui-cards="chips"]) .role-list .role .role-for { display: none; }
-html[data-ui-cards="list"] .role-list { grid-template-columns: 1fr; max-width: 460px; }
-html[data-ui-cards="list"] .role-list .role { flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
-html[data-ui-cards="list"] .role-list .role .role-for { flex-basis: 100%; }
-html[data-ui-cards="chips"] .role-list { display: flex; flex-wrap: wrap; max-width: 460px; }
-html[data-ui-cards="chips"] .role-list .role { padding: 4px 12px; border-radius: calc(16px * var(--ui-round)); }
-html[data-ui-cards="chips"] .role-list .role :is(.role-question, .role-why) { display: none; }

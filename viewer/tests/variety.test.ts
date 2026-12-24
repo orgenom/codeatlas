@@ -1,13 +1,13 @@
 // Variety round: package families for plain modules, the four new role parts and their factory twins, area
-// floors, board fiducials, and the knobs a tuner page drives. Every choice reads a fact; none is random.
+// floors and board fiducials. Every choice reads a fact; none is random.
 import * as THREE from "three";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import "../src/circuit";
 import "../src/factory";
 import { board, zone } from "../src/circuit/boards";
 import { roleLook } from "../src/circuit/role";
 import { FR4 } from "../src/circuit/kit";
-import { VARIETY, hashName, linksOf, maskIndex, packageFamily, SUGGESTED, TODAY, zonePattern } from "../src/circuit/variety";
+import { linksOf, packageFamily, zonePattern } from "../src/circuit/variety";
 import { World } from "../src/atlas/world";
 import { loadAtlas } from "../src/atlas/load";
 import { buildContext, shapes, type EnclosureShape, type NodeShape } from "../src/shapes";
@@ -41,35 +41,24 @@ const vertices = (o: THREE.Object3D): number => {
   return n;
 };
 
-afterEach(() => void Object.assign(VARIETY, SUGGESTED));
-
 describe("package families", () => {
-  it("reads the number of links, or the language, or keeps today's chip", () => {
+  it("reads the number of things a module talks to", () => {
+    const hub = Array.from({ length: 7 }, (_, i) => `r/m${i}`);
     const world = worldOf(
+      [{ id: "r/a", name: "a" }, { id: "r/hub", name: "hub" }, { id: "r/mid", name: "mid" }, ...hub.map((id) => ({ id, name: id }))],
       [
-        { id: "r/a", name: "a" },
-        { id: "r/b", name: "b" },
-        { id: "r/c", name: "c" },
-        { id: "r/py", name: "py", tech: ["python"] },
-        { id: "r/rs", name: "rs", tech: ["rust"] },
-      ],
-      [
-        { id: "l1", kind: "depends_on", from: "r/a", to: "r/b" },
-        { id: "l2", kind: "depends_on", from: "r/a", to: "r/c" },
-        { id: "l3", kind: "depends_on", from: "r/c", to: "r/b" },
-        { id: "l4", kind: "depends_on", from: "r/c", to: "r/py" },
-        { id: "l5", kind: "depends_on", from: "r/py", to: "r/rs" },
+        { id: "a1", kind: "depends_on", from: "r/a", to: "r/m0" },
+        // The same two parts twice: one thing to talk to.
+        { id: "a2", kind: "calls", from: "r/a", to: "r/m0" },
+        { id: "a3", kind: "calls", from: "r/m1", to: "r/a" },
+        ...hub.map((id, i) => ({ id: `h${i}`, kind: "calls", from: "r/hub", to: id })),
+        ...hub.slice(0, 3).map((id, i) => ({ id: `m${i}`, kind: "calls", from: "r/mid", to: id })),
       ],
     );
-    VARIETY.package = "links";
     expect(linksOf(world.entities.get("r/a")!, world)).toBe(2);
     expect(packageFamily(world.entities.get("r/a")!, world)).toBe("sop");
-    expect(packageFamily(world.entities.get("r/c")!, world)).toBe("gull");
-    VARIETY.package = "tech";
-    expect(packageFamily(world.entities.get("r/py")!, world)).toBe("sop");
-    expect(packageFamily(world.entities.get("r/rs")!, world)).toBe("gull");
-    VARIETY.package = "today";
-    expect(packageFamily(world.entities.get("r/c")!, world)).toBe("gull");
+    expect(packageFamily(world.entities.get("r/mid")!, world)).toBe("gull");
+    expect(packageFamily(world.entities.get("r/hub")!, world)).toBe("bga");
   });
 
   it("draws the family's feet, one per link, on the base chip", () => {
@@ -79,7 +68,6 @@ describe("package families", () => {
     const plain = meshes(chip({}));
     // Each family adds its own feet (and its pin-one mark): one more draw than the plain chip's body and legs.
     expect(meshes(chip({ family: "sop", links: 4 }))).toBe(plain + 2);
-    expect(meshes(chip({ family: "qfn", links: 8 }))).toBe(plain + 3);
     expect(meshes(chip({ family: "bga", links: 9 }))).toBe(plain + 1);
     // The feet come from the links: more of them, more geometry, and with no links only the pin-one dimple is left.
     expect(vertices(chip({ family: "sop", links: 8 }))).toBeGreaterThan(vertices(chip({ family: "sop", links: 4 })));
@@ -98,11 +86,6 @@ describe("the four new roles", () => {
     expect(look("r/drv").shape).toBe("role-driver");
     expect(look("r/store").shape).toBe("role-storage");
     expect(look("r/core").params.n).toBeGreaterThan(0);
-  });
-
-  it("stays a plain chip until the round's knob picks them", () => {
-    VARIETY.roleParts = false;
-    expect(roleLook(world.entities.get("r/core")!, world, { color: "#888888" })?.shape).toBe("chip");
   });
 
   it("every new part builds on both layouts", () => {
@@ -143,18 +126,6 @@ describe("area floors and board dressing", () => {
     expect(floor({ kind: "datastore" })).toBe("grid");
     expect(floor({ kind: "external_service" })).toBe("dashes");
     expect(floor({})).toBe("hatch");
-    VARIETY.zone = "plain";
-    expect(floor({})).toBe("plain");
-  });
-
-  it("keeps a board's mask colour by name, stable between maps", () => {
-    const a = worldOf([{ id: "r/a", name: "alpha" }]).entities.get("r/a")!;
-    const b = worldOf([{ id: "r/a", name: "alpha" }]).entities.get("r/a")!;
-    VARIETY.masks = "hash";
-    expect(maskIndex(a, ["r/a"], 6)).toBe(hashName("alpha") % 6);
-    expect(maskIndex(b, ["r/a"], 6)).toBe(maskIndex(a, ["r/a"], 6));
-    VARIETY.masks = "index";
-    expect(maskIndex(a, ["x", "r/a"], 6)).toBe(1);
   });
 
   it("adds a fiducial pair per corner the board keeps, and stitching to a pour", () => {
@@ -166,14 +137,5 @@ describe("area floors and board dressing", () => {
     const bare = meshes((zone as EnclosureShape).build({ color: "#2f6fd0", pour: true }, area));
     const stitched = meshes((zone as EnclosureShape).build({ color: "#2f6fd0", pour: true, stitch: true }, area));
     expect(stitched).toBe(bare + 1);
-  });
-});
-
-describe("the variety knobs", () => {
-  it("draws with the picks, and today's chip with the old set", () => {
-    expect(VARIETY).toEqual(SUGGESTED);
-    expect(TODAY.package).toBe("today");
-    expect(TODAY.roleParts).toBe(false);
-    expect(TODAY.masks).toBe("index");
   });
 });

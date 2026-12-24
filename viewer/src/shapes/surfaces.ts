@@ -37,31 +37,25 @@ function edge(color: string, opacity: number): THREE.LineBasicMaterial {
   return new THREE.LineBasicMaterial({ color, transparent: opacity < 1, opacity });
 }
 
-/** A box's edge lines as the look asks: today's light line, a dark ink line, or none (a shape outline or nothing). */
+/** A box's edge lines: dark ink, or none when the look outlines whole shapes instead (scene/finishing.ts). */
 function outline(spec: SurfaceSpec): THREE.LineBasicMaterial | null {
-  if (LOOK.edges === "outline" || LOOK.edges === "none") return null;
-  if (LOOK.edges === "ink") return edge(mixHex(spec.color, "#000000", 0.62), 0.8 * spec.opacity);
-  return edge(mixHex(spec.color, spec.theme.tokens.ink ?? "#ffffff", 0.45), 0.4 * spec.opacity);
+  return LOOK.edges === "outline" ? null : edge(mixHex(spec.color, "#000000", 0.62), 0.8 * spec.opacity);
 }
 
 /** How much a body glows in its own colour. With `glow: lights`, what is lit to be seen glows past white, so only it blooms. */
 function selfGlow(emphasis: number): number {
-  // Self-glow lifts every face evenly, so it also fills in shadows: less of it when shadows are on.
-  const base = LOOK.finish === "today" && LOOK.shadow === "none" ? 0.08 : 0.03;
-  const lit = base + emphasis * 0.75;
+  // Self-glow lifts every face evenly, so it also fills in shadows: only a little of it at rest.
+  const lit = 0.03 + emphasis * 0.75;
   return LOOK.glow === "lights" && emphasis > 0.25 ? lit * (1 + 0.9 * emphasis) : lit;
 }
 
-const FINISHES = {
-  today: { roughness: 0.58, metalness: 0.08 },
-  satin: { roughness: 0.4, metalness: 0.02 },
-  matte: { roughness: 0.92, metalness: 0 },
-};
+/** Chalky, no sheen, like a model. */
+const MATTE = { roughness: 0.92, metalness: 0 };
 
 function lit(spec: SurfaceSpec, extra: THREE.MeshStandardMaterialParameters = {}): THREE.Material {
   return new THREE.MeshStandardMaterial({
     color: spec.color,
-    ...FINISHES[LOOK.finish],
+    ...MATTE,
     emissive: spec.color,
     emissiveIntensity: selfGlow(spec.emphasis),
     transparent: spec.opacity < 1,
@@ -99,9 +93,9 @@ surfaces.register("solid", (spec) => ({
   edge: outline(spec),
 }));
 
-// Gold, copper and tin: the parts that are the same on every component. With `metal: flat` they are solid.
+// Gold, copper and tin: the parts that are the same on every component. With no room to mirror they are solid.
 surfaces.register("metal", (spec) => {
-  if (LOOK.metal === "flat" || !room.map) return surfaces.get("solid")!(spec);
+  if (!room.map) return surfaces.get("solid")!(spec);
   return {
     fill: new THREE.MeshStandardMaterial({
       color: spec.color,

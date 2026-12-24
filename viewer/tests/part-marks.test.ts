@@ -4,7 +4,7 @@ import { notePlaces } from "../src/view/partMarks";
 describe("a mast of notes", () => {
   it("stands on the board, so it never floats over a special part drawn lower than its box", () => {
     const size: [number, number, number] = [1, 1.2, 1];
-    const places = notePlaces("mast", ["why", "how", "rule"], size);
+    const places = notePlaces(3, size);
     const pole = places.find((p) => p.frame)!;
     // A post stands on its place: its foot is the bottom of the part's box, and it reaches above the roof.
     expect(pole.offset[1]).toBeCloseTo(-size[1] / 2);

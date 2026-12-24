@@ -30,12 +30,11 @@ import { lensColor } from "../view/facets";
 import { SMALL } from "./small";
 import { bundleScale } from "../view/edges";
 import { lanesFor, TRACE } from "./trace";
-import { entryLook, heroStyleParams, roleLook } from "./role";
-import { maskIndex, VARIETY, zonePattern } from "./variety";
+import { entryLook, roleLook } from "./role";
+import { zonePattern } from "./variety";
 import { FIRST, printedLabel } from "../view/firstView";
-import { BOARD } from "../view/board";
 import { withStandOut } from "../view/standout";
-import { dominantRelKind, HERO, heroesOf, interfaceSubtype, storeSubtype } from "../view/concepts";
+import { dominantRelKind, heroesOf, interfaceSubtype, storeSubtype } from "../view/concepts";
 
 const NODE: Record<string, { shape: string; extra?: Record<string, boolean> }> = {
   block: { shape: "chip" },
@@ -78,16 +77,6 @@ function stripeOf(kin: string): number {
 const EDGE_WIDTH: Record<string, number> = { line: 0.8, arc: 1, pipe: 1.3 };
 const GROUP: Record<string, number> = { dome: 0.55, fence: 0, plate: 0 };
 
-/** Solder mask colours boards really come in. A system's boards take them in turn. */
-export const MASKS = ["#0e5a41", "#17437f", "#5a2270", "#7a2230", "#1d2026", "#806312"];
-const MASKS_LIGHT = ["#2f8f6b", "#3c6fc0", "#8a52a8", "#b54a5a", "#4a4f5a", "#b8952c"];
-/**
- * The same palettes with the red swapped for a slate (FIRST.masks "calm"): red reads as "something is wrong", and a
- * whole board in it was the first thing a reader saw. Swapped in place, so every other board keeps its colour.
- */
-export const CALM_MASKS = MASKS.map((c) => (c === "#7a2230" ? "#2b4a58" : c));
-const CALM_MASKS_LIGHT = MASKS_LIGHT.map((c) => (c === "#b54a5a" ? "#4f7b8a" : c));
-
 const SERVICE_TAGS = new Set(["tests", "tooling", "ci"]);
 
 /** A board is a repository. In an atlas with no repositories, whatever sits at the top is. */
@@ -104,16 +93,10 @@ export function isBoard(entity: EntityNode, world: World): boolean {
   return entity.children.length > 0 && !siblings.some((id) => world.entities.get(id)?.raw.kind === "repository");
 }
 
-/** The one board colour under every map (`BOARD.ground`), so areas and parts are the colour on the screen: dark and light theme. */
+/** The one board colour under every map, so areas and parts are the colour on the screen: dark and light theme. */
 const GRAPHITE = ["#23272e", "#b9bec6"] as const;
 
-function maskFor(entity: EntityNode, world: World): string {
-  if (BOARD.ground === "graphite") return GRAPHITE[world.theme.dark ? 0 : 1];
-  const siblings = (entity.parent ? world.entities.get(entity.parent)!.children : world.roots).filter((id) => isBoard(world.entities.get(id)!, world));
-  const calm = FIRST.masks === "calm";
-  const palette = world.theme.dark ? (calm ? CALM_MASKS : MASKS) : calm ? CALM_MASKS_LIGHT : MASKS_LIGHT;
-  return palette[maskIndex(entity, siblings, palette.length)]!;
-}
+const boardColor = (world: World): string => GRAPHITE[world.theme.dark ? 0 : 1];
 
 /** The mask colour of the top zone a container sits in: the board's children take the colours in turn. */
 function zoneColor(entity: EntityNode, world: World): string {
@@ -231,11 +214,11 @@ const dressed: Skin = {
       ? { shape: "chassis", requested: null, params: { color: world.theme.dark ? "#1a2029" : "#aeb7c6", opacity: 1, label, padding: 1.5, thickness: 0.12 } }
       : board
         ? // A planned board fills its rectangle (`whole`): it is not cut to fit (circuit/cut.ts).
-          { shape: "board", requested: null, params: { color: maskFor(entity, world), opacity: 1, label, padding: SMALL.boardPad, thickness: 0.55, fiducial: VARIETY.fiducial, ...(planOf(treeOf(world)) ? { whole: true } : SMALL.titleBlock ? { title: true, fingers: linksOut(entity, world) } : {}) } }
+          { shape: "board", requested: null, params: { color: boardColor(world), opacity: 1, label, padding: SMALL.boardPad, thickness: 0.55, fiducial: true, ...(planOf(treeOf(world)) ? { whole: true } : SMALL.titleBlock ? { title: true, fingers: linksOut(entity, world) } : {}) } }
         : planOf(treeOf(world))
           ? { shape: "zone", requested: null, params: { color: world.theme.tokens.ink ?? "#ffffff", opacity: 1, label, padding: SMALL.zonePad, thickness: 0.02 } }
           : // On a small board a zone is a copper pour in its area's colour, with its name printed in its corner (circuit/marking.ts): no pin.
-            { shape: "zone", requested: null, params: { color: look.params.lens ? (look.params.color ?? zoneColor(entity, world)) : zoneColor(entity, world), opacity: 1, label: printedLabel(), padding: SMALL.zonePad, thickness: 0.02, pour: true, floor: zonePattern(entity, world), stitch: VARIETY.stitch } };
+            { shape: "zone", requested: null, params: { color: look.params.lens ? (look.params.color ?? zoneColor(entity, world)) : zoneColor(entity, world), opacity: 1, label: printedLabel(), padding: SMALL.zonePad, thickness: 0.02, pour: true, floor: zonePattern(entity, world), stitch: true } };
 
     // On a big board the spine is drawn as a backplane, and a look-alike folder in a row of slots as a card.
     if (!system && !board && entity.children.length) {
@@ -279,12 +262,12 @@ const dressed: Skin = {
         walk(entity.id, 1);
         const params: Look["params"] = { ...look.params, w: size[0], d: size[1], h: Math.round((0.3 + 0.22 * Math.log10(Math.max(1, parts))) * 100) / 100, levels: Math.min(4, levels), hold: true };
         // The lid wears the colour its area has when open, so a closed and an open area are the same place. A colour a lens set is kept.
-        if (!look.params.lens) params.color = board ? maskFor(entity, world) : zoneColor(entity, world);
+        if (!look.params.lens) params.color = board ? boardColor(world) : zoneColor(entity, world);
         const mount = mountOf(entity, world) ?? (board ? "board" : null);
         if (mount) params.mount = mount;
         // Under the glass: what is inside, where it stands when open. The name is printed on the glass.
         params.mini = packMini(lensMini(interiorOf(world, entity.id), (id) => lensColor(world, id)));
-        if (FIRST.minis === "quiet") params.quiet = true;
+        params.quiet = true;
         params.label = printedLabel();
         return { shape: "glasslid", requested: look.requested, params, expanded };
       }
@@ -311,11 +294,11 @@ const dressed: Skin = {
     const mount = mountOf(entity, world) ?? (board ? "board" : null);
     if (mount) params.mount = mount;
     if (look.shape === "figure" && params.stories == null) params.stories = storiesOf(entity, world);
-    if (HERO.subtypes && part.shape === "memory" && !params.stick) {
+    if (part.shape === "memory" && !params.stick) {
       const subtype = storeSubtype(entity);
       if (subtype) params.subtype = subtype;
     }
-    if (HERO.subtypes && part.shape === "header") {
+    if (part.shape === "header") {
       const subtype = interfaceSubtype(entity);
       if (subtype) params.subtype = subtype;
     }
@@ -325,12 +308,12 @@ const dressed: Skin = {
     if (shape === "crystal" && params.speed === 1) params.speed = 0;
     if (look.shape === "block" && (board || system)) {
       shape = "module";
-      params.mask = maskFor(entity, world);
-    } else if (shape === "jack" && SMALL.roles && HERO.mode !== "off" && heroesOf(world).get(entity.id) === "model") {
-      return { shape: "role-model", requested: look.requested, params: { ...params, ...heroStyleParams("model") }, expanded };
-    } else if (shape === "memory" && SMALL.roles && HERO.mode !== "off" && heroesOf(world).get(entity.id) === "queue") {
+      params.mask = boardColor(world);
+    } else if (shape === "jack" && SMALL.roles && heroesOf(world).get(entity.id) === "model") {
+      return { shape: "role-model", requested: look.requested, params, expanded };
+    } else if (shape === "memory" && SMALL.roles && heroesOf(world).get(entity.id) === "queue") {
       // A queue the facts name (Kafka, RabbitMQ...) draws as a queue near; at Fit it is a store like the rest.
-      return { shape: "role-queue", requested: look.requested, params: { ...params, ...heroStyleParams("queue") }, expanded };
+      return { shape: "role-queue", requested: look.requested, params, expanded };
     } else if (shape === "chip" && SMALL.roles) {
       // What it is for, how sensitive, generated or bought in, how hot (circuit/role.ts).
       const role = roleLook(entity, world, params);
@@ -353,7 +336,7 @@ const dressed: Skin = {
     // A small board reads left to right, so a link that runs back is drawn as feedback (circuit/trace.ts).
     else if (SMALL.feedback) params.feedback = true;
     const relKind = bundle ? (world ? dominantRelKind(bundle.rels, world) : undefined) ?? bundle.kind : undefined;
-    if (relKind && HERO.linkKinds) params.relKind = relKind;
+    if (relKind) params.relKind = relKind;
     return { shape: "trace", requested: look.requested, params };
   },
 

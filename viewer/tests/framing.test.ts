@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_FIT, fitDirection, frameBox, fullest, type V3 } from "../src/scene/framing";
+import { fitDirection, frameBox, fullest, type V3 } from "../src/scene/framing";
 
 /** Project the box's corners the way a Three.js camera would, in pixels. */
 function screenBox(lo: V3, hi: V3, position: V3, target: V3, fov: number, W: number, H: number) {
@@ -26,7 +26,7 @@ describe("Fit framing", () => {
   const covers = { top: 60, right: 344, bottom: 72, left: 0 };
 
   it("fills the free part of the screen and centres the board there", () => {
-    const direction = fitDirection(DEFAULT_FIT, [-0.2, 0.9, 1], lo, hi);
+    const direction = fitDirection([-0.2, 0.9, 1], 50);
     const view = frameBox({ lo, hi, direction, fov: 40, width: 2000, height: 930, covers, margin: 0.05 });
     const s = screenBox(lo, hi, view.position, view.target, 40, 2000, 930);
     const free = { x0: 0, x1: 2000 - 344, y0: 60, y1: 930 - 72 };
@@ -42,23 +42,18 @@ describe("Fit framing", () => {
     expect(Math.abs((s.y0 + s.y1) / 2 - (free.y0 + free.y1) / 2)).toBeLessThan(3);
   });
 
-  it("turns so the long side runs across the screen", () => {
-    const deep = fitDirection({ ...DEFAULT_FIT, turn: "long" }, [0, 1, 1], [-5, 0, -40], [5, 1, 40]);
-    expect(Math.abs(deep[0])).toBeGreaterThan(0.5);
-    expect(Math.abs(deep[2])).toBeLessThan(1e-9);
-    const wide = fitDirection({ ...DEFAULT_FIT, turn: "long" }, [0, 1, 1], lo, hi);
-    expect(Math.abs(wide[0])).toBeLessThan(1e-9);
-  });
-
-  it("keeps the layout's direction when asked", () => {
-    const d = fitDirection({ ...DEFAULT_FIT, turn: "layout", tilt: null }, [-0.2, 0.9, 1], lo, hi);
-    const n = Math.hypot(-0.2, 0.9, 1);
-    expect(d[0]).toBeCloseTo(-0.2 / n, 6);
-    expect(d[1]).toBeCloseTo(0.9 / n, 6);
+  it("looks from the side the layout does, lifted to the tilt asked for, or as high as the layout looks from", () => {
+    const from: V3 = [-0.2, 0.9, 1];
+    const n = Math.hypot(...from);
+    const own = fitDirection(from, null);
+    own.forEach((v, i) => expect(v).toBeCloseTo(from[i]! / n, 6));
+    const steep = fitDirection(from, 65);
+    expect((Math.asin(steep[1]) * 180) / Math.PI).toBeCloseTo(65, 5);
+    expect(steep[0] / steep[2]).toBeCloseTo(from[0] / from[2], 6);
   });
 
   it("can look straight down without losing its bearings", () => {
-    const view = frameBox({ lo, hi, direction: fitDirection({ ...DEFAULT_FIT, tilt: 90 }, [0, 1, 1], lo, hi), fov: 40, width: 1600, height: 950, covers, margin: 0.05 });
+    const view = frameBox({ lo, hi, direction: fitDirection([0, 1, 1], 90), fov: 40, width: 1600, height: 950, covers, margin: 0.05 });
     expect(view.position.every(Number.isFinite)).toBe(true);
   });
 });
@@ -67,7 +62,7 @@ import { arcFlight, straightFlight, type View } from "../src/scene/framing";
 
 describe("a scene's shot", () => {
   const covers = { top: 60, right: 0, bottom: 280, left: 0 };
-  const direction = fitDirection({ ...DEFAULT_FIT, tilt: 50, turn: "square" }, [0, 1, 1], [0, 0, 0], [1, 0, 1]);
+  const direction = fitDirection([0, 1, 1], 50);
   const request = (lo: V3, hi: V3) => ({ lo, hi, direction, fov: 42, width: 1600, height: 1000, covers, margin: 0.08 });
   const tilt = (d: V3) => Math.round((Math.asin(d[1]) * 180) / Math.PI);
 

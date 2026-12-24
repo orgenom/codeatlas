@@ -60,22 +60,20 @@ function partParams({ shape, params }: EntityLook, entity: EntityNode): Look["pa
   if (grow !== 1) out.grow = grow;
   if (isPlain(shape)) {
     // A colour or a height the reader chose (Colour by, Height) says something of its own, and is kept.
-    if (BOARD.plain === "grey" && !params.lens) out.color = GREY;
-    if (BOARD.heightByLines && !params.sized) out.tall = heightForLines(linesOf(entity));
+    if (!params.lens) out.color = GREY;
+    if (!params.sized) out.tall = heightForLines(linesOf(entity));
   }
   return Object.keys(out).length ? out : null;
 }
 
 /** How a closed container shows what is in it: `says` names the way, `kinds` and `tints` are the facts it draws from. */
-function lidParams(look: EntityLook, entity: EntityNode, world: World, around: Surroundings): Look["params"] | null {
+function lidParams(look: EntityLook, entity: EntityNode, world: World, around: Surroundings): Look["params"] {
+  if (look.shape === "shed") return { says: "glass" };
   const items = around.inside(world, entity.id);
-  if (look.shape === "shed") return BOARD.roof === "glass" ? { says: "glass" } : null;
   const at = (item: MiniItem) => (item.id ? world.entities.get(item.id) : undefined);
   if (around.board(entity, world)) {
-    if (BOARD.first !== "areas") return null;
     return { says: "areas", tints: items.map((i) => (at(i) && i.h <= 0 ? around.colour(at(i)!, world).slice(1) : "")).join(",") };
   }
-  if (BOARD.lid !== "models") return null;
   // One letter per thing, in the model's order: the family that says which small model stands for it.
   return { says: "models", kinds: items.map((i) => (at(i) && i.h > 0 ? familyOf(at(i)!.raw.kind, at(i)!.raw.tags ?? [], "")[0]! : "-")).join("") };
 }

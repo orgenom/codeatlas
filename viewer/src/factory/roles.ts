@@ -15,9 +15,9 @@ import { moves, SENS } from "../circuit/roles";
 import { printed } from "../circuit/print";
 import { bodyOf, boxes, CONCRETE, LAMPS, mesh, own, plain, ring, SAFETY, STEEL, STEEL_DARK, type Box } from "./kit";
 import { machine } from "./parts";
-import { heroDesign, styleOf, type Hero, type Palette } from "../shapes/heroStyles";
+import { specialPart, type Palette } from "../shapes/designs";
 
-/** The factory's materials for the further designs of a special part: a concrete pad, steel, safety marks. */
+/** The factory's materials for a design (shapes/designs): a concrete pad, steel, safety marks. */
 export const FACTORY_PALETTE: Palette = {
   base: CONCRETE,
   metal: STEEL,
@@ -26,7 +26,6 @@ export const FACTORY_PALETTE: Palette = {
   body: (p, ctx) => own(p, ctx, bodyOf(p, ctx)),
   bodyDark: (p, ctx) => own(p, ctx, mixHex(bodyOf(p, ctx), STEEL_DARK, 0.5)),
 };
-const designed = (hero: Hero, p: Params, ctx: BuildContext, size: [number, number, number]) => heroDesign(hero, styleOf(hero, p), p, ctx, size, FACTORY_PALETTE);
 
 const clampInt = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, Math.round(v)));
 const INK = "#0b0f14";
@@ -38,10 +37,6 @@ function lamp(geometry: THREE.BufferGeometry, color: string, opacity: number, ct
   return m;
 }
 const passColor = (v: number) => (v > 0.7 ? LAMPS.good : v > 0.4 ? LAMPS.warn : LAMPS.bad);
-/** Names are printed by the marking layer or the pin (see the head of this file). */
-function stencil(_p: Params, _w: number, _d: number, _y: number, _z = 0, _color = ""): THREE.Object3D {
-  return new THREE.Group();
-}
 /** Today's factory machine at a size, with whatever params ride along. */
 function base(p: Params, ctx: BuildContext, w: number, h: number, d: number): THREE.Object3D {
   return machine.build({ ...p, w, h, d }, ctx);
@@ -73,7 +68,6 @@ export const f_pogo: NodeShape = {
       const c = pass < 0 ? mixHex(LAMPS.good, INK, 0.6) : i < pass ? LAMPS.good : LAMPS.bad;
       out.add(at(lamp(new THREE.BoxGeometry(0.05, 0.05, pitch * 0.7), c, pass < 0 ? 0.5 : 1, ctx), 0.37, floor + h - 0.08, (i - (n - 1) / 2) * pitch));
     }
-    out.add(stencil(p, 0.6, 0.14, floor + h - 0.025));
     return out;
   },
 };
@@ -111,7 +105,6 @@ export const f_jtag: NodeShape = {
     const b = lamp(new THREE.CylinderGeometry(0.05, 0.05, 0.09, 14), lc, level < 0 && !rate ? 0.12 : op, ctx);
     out.add(at(b, w / 2 - 0.05, floor + h + 0.1, -d / 2 + 0.05));
     moves(out, { rate, beat: (ph) => setOpacity(b, (ph < 0.2 ? 1 : 0.15) * op) });
-    out.add(stencil(p, w * 0.7, 0.14, floor + 0.485, -d * 0.05));
     return out;
   },
 };
@@ -143,7 +136,6 @@ export const f_dip: NodeShape = {
     panel.add(mesh(boxes(lev), plain(p, ctx, mask < 0 ? STEEL : "#e8ecf2")));
     panel.add(mesh(boxes(leds), plain(p, ctx, mixHex(LAMPS.good, INK, 0.7))));
     out.add(panel);
-    out.add(stencil(p, w * 0.7, 0.12, floor + 0.042, 0.13));
     return out;
   },
 };
@@ -173,7 +165,6 @@ export const f_oled: NodeShape = {
     out.add(panes);
     out.add(at(new THREE.Mesh(new THREE.BoxGeometry(w - 0.06, h - 0.18, 0.015), ctx.finish("solid", "#bfe3ff", op * 0.16).fill), 0, 0, d / 2));
     moves(out, { rate, beat: (ph) => setOpacity(lit, op * (0.4 + 0.5 * Math.max(0, 1 - ph * 2.5))) });
-    out.add(stencil(p, w * 0.7, 0.16, floor + h + 0.002));
     return out;
   },
 };
@@ -206,7 +197,6 @@ export const f_opto: NodeShape = {
     out.add(mesh(boxes(doors), plain(p, ctx, "#9aa3ae")));
     out.add(mesh(boxes(bump), plain(p, ctx, SAFETY)));
     moves(out, { rate, beat: (ph, live) => lamps.forEach((b, i) => { const q = live ? ph - i * 0.06 : (ph + i * 0.37) % 1; setOpacity(b, (q >= 0 && q < 0.25 ? 1 : 0.12) * op); }) });
-    out.add(stencil(p, w * 0.7, 0.14, floor + h + 0.002, -d / 2 + 0.06));
     return out;
   },
 };
@@ -234,7 +224,6 @@ export const f_passives: NodeShape = {
     }
     if (molds.length) out.add(mesh(boxes(molds), own(p, ctx, bodyOf(p, ctx)), true));
     if (yell.length) out.add(mesh(boxes(yell), plain(p, ctx, SAFETY)));
-    out.add(stencil(p, w * 0.6, 0.12, floor + 0.042, d * 0.3));
     return out;
   },
 };
@@ -261,7 +250,6 @@ export const f_relay: NodeShape = {
       hammer.position.y = on ? floor + 0.31 : up;
       setOpacity(spark, on ? op : 0);
     } });
-    out.add(stencil(p, w * 0.8, 0.12, floor + 0.062, d * 0.36));
     return out;
   },
 };
@@ -295,7 +283,6 @@ export const f_dial: NodeShape = {
     face.add(at(needle, 0, 0, 0.058));
     out.add(face);
     moves(out, { rate: 0, level: (v: number) => turn(v) });
-    out.add(stencil(p, w * 0.7, 0.12, floor + 0.042, 0.12));
     return out;
   },
 };
@@ -339,7 +326,6 @@ export const f_shieldcan: NodeShape = {
     out.add(at(mesh(new THREE.CylinderGeometry(h * 0.3, h * 0.3, 0.05, 28).rotateX(Math.PI / 2), plain(p, ctx, c, 0.2), true), w * 0.15, 0, d / 2 + 0.02));
     out.add(at(mesh(new THREE.TorusGeometry(h * 0.12, 0.015, 6, 20), plain(p, ctx, STEEL_DARK)), w * 0.15, 0, d / 2 + 0.05));
     tags.forEach((t, i) => out.add(mesh(boxes([[0.14, 0.14, 0.012, -w * 0.36, floor + h * 0.7 - i * 0.18, d / 2 + 0.006]]), plain(p, ctx, SENS[t]!, 0.4))));
-    out.add(stencil(p, w * 0.7, 0.16, floor + h + 0.002));
     return out;
   },
 };
@@ -386,7 +372,6 @@ export const f_labelled: NodeShape = {
     out.add(mesh(boxes(stack), plain(p, ctx, mixHex(color, "#d6dbe3", 0.5))));
     const from = str(p, "from", "");
     if (from) out.add(at(printed(`from ${from}`, 0.66, 0.16, "#ffd27a", { bold: true }), px, floor + 0.552, 0.05));
-    out.add(stencil(p, 0.6, 0.14, floor + 0.552, -0.17));
     return out;
   },
 };
@@ -492,7 +477,6 @@ export const f_core: NodeShape = {
     const pitch = Math.min(0.09, (R * 1.2) / Math.max(1, n - 1));
     for (let i = 0; i < n; i++) out.add(at(lamp(new THREE.BoxGeometry(0.05, 0.05, 0.03), LAMPS.good, op, ctx), (i - (n - 1) / 2) * pitch, floor + 0.1 + bodyH, R * 0.55));
     moves(out, { rate, beat: (ph) => setOpacity(glow, (0.35 + 0.6 * Math.max(0, 1 - ph * 2)) * op) });
-    out.add(stencil(p, w * 0.7, 0.14, floor + 0.061, d * 0.34));
     return out;
   },
 };
@@ -524,7 +508,6 @@ export const f_library: NodeShape = {
       bins.push([bw * 0.88, bh * 0.9, d * 0.5, x, y, -d * 0.08]);
     }
     out.add(mesh(boxes(bins), own(p, ctx, bodyOf(p, ctx)), true));
-    out.add(stencil(p, w * 0.6, 0.12, floor + h - 0.038, d * 0.3));
     return out;
   },
 };
@@ -562,7 +545,6 @@ export const f_driver: NodeShape = {
     for (let i = 0; i < links; i++) rollers.push([0.18, 0.05, d * 0.5, w * 0.38, floor + 0.09, (i - (links - 1) / 2) * (d * 0.55) / Math.max(1, links)]);
     if (rollers.length) out.add(mesh(boxes(rollers), plain(p, ctx, STEEL_DARK)));
     moves(out, { rate, spin: (angle) => (wheel.rotation.z = angle) });
-    out.add(stencil(p, w * 0.5, 0.12, floor + 0.06 + h * 0.225, d * 0.28));
     return out;
   },
 };
@@ -591,152 +573,22 @@ export const f_storage: NodeShape = {
     out.add(mesh(boxes(crates), own(p, ctx, bodyOf(p, ctx)), true));
     // Straps over the load.
     out.add(mesh(boxes([[0.03, 0.02 + ch * rows, d * 0.82, -w * 0.22, floor + 0.13 + (ch * rows) / 2, 0], [0.03, 0.02 + ch * rows, d * 0.82, w * 0.22, floor + 0.13 + (ch * rows) / 2, 0]]), plain(p, ctx, SAFETY)));
-    out.add(stencil(p, w * 0.5, 0.12, floor + 0.13, d * 0.34));
     return out;
   },
 };
 
-/** Autonomous gantry bot on a steel plinth: articulated arm head + status visor. */
-export const f_agent: NodeShape = {
-  category: "node",
-  bounds: () => [1.35, 1.1, 1.0],
-  build(p, ctx) {
-    const [w, h, d] = this.bounds(p);
-    const variant = designed("agent", p, ctx, [w, h, d]);
-    if (variant) return variant;
-    const floor = -h / 2;
-    const style = str(p, "agentStyle", "beam");
-    const out = group();
-    out.add(mesh(boxes([[w, 0.06, d, 0, floor + 0.03, 0]]), plain(p, ctx, CONCRETE), true));
-    out.add(mesh(boxes([[w * 0.72, 0.16, d * 0.72, 0, floor + 0.14, 0]]), own(p, ctx, bodyOf(p, ctx)), true));
-    if (style === "tower") {
-      out.add(mesh(boxes([[w * 0.28, h * 0.62, d * 0.42, -w * 0.18, floor + 0.22 + h * 0.31, 0], [w * 0.28, h * 0.62, d * 0.42, w * 0.18, floor + 0.22 + h * 0.31, 0]]), plain(p, ctx, STEEL)));
-      out.add(mesh(boxes([[w * 0.56, 0.07, 0.04, 0, floor + 0.22 + h * 0.55, d * 0.22]]), plain(p, ctx, "#38bdf8", 0.85)));
-    } else {
-      const col = style === "visor" ? 0.34 : 0.24;
-      out.add(at(mesh(new THREE.CylinderGeometry(col, col, h * 0.36, 14), plain(p, ctx, STEEL), true), 0, floor + 0.22 + h * 0.18, 0));
-      out.add(mesh(boxes([[w * 0.44, h * 0.2, d * 0.38, 0, floor + 0.22 + h * 0.48, 0]]), plain(p, ctx, STEEL_DARK)));
-      out.add(mesh(boxes([[w * 0.32, 0.07, 0.04, 0, floor + 0.22 + h * 0.48, d * 0.2]]), plain(p, ctx, "#38bdf8", 0.85)));
-      out.add(mesh(boxes([[0.04, 0.14, 0.04, -0.14, floor + h - 0.1, 0], [0.04, 0.14, 0.04, 0.14, floor + h - 0.1, 0]]), plain(p, ctx, SAFETY)));
-    }
-    return out;
-  },
-};
-
-/** Model reactor bay: pressure vessel with glass sight cylinder and glowing core. */
-export const f_model: NodeShape = {
-  category: "node",
-  bounds: () => [1.2, 1.05, 1.2],
-  build(p, ctx) {
-    const [w, h, d] = this.bounds(p);
-    const variant = designed("model", p, ctx, [w, h, d]);
-    if (variant) return variant;
-    const floor = -h / 2;
-    const out = group();
-    out.add(mesh(boxes([[w, 0.06, d, 0, floor + 0.03, 0]]), plain(p, ctx, CONCRETE), true));
-    out.add(at(mesh(new THREE.CylinderGeometry(w * 0.36, w * 0.38, 0.18, 16), own(p, ctx, bodyOf(p, ctx)), true), 0, floor + 0.15, 0));
-    out.add(at(mesh(new THREE.CylinderGeometry(w * 0.28, w * 0.28, h * 0.56, 16), ctx.finish("solid", "#c58cff", 0.35, 0.4), true), 0, floor + 0.24 + h * 0.28, 0));
-    out.add(at(mesh(new THREE.SphereGeometry(w * 0.16, 12, 10), plain(p, ctx, "#c58cff", 0.85)), 0, floor + 0.24 + h * 0.28, 0));
-    return out;
-  },
-};
-
-/** Messaging relay station: gantry frame with dual signal masts and lamp indicator. */
-export const f_bot: NodeShape = {
-  category: "node",
-  bounds: () => [1.3, 0.9, 1.0],
-  build(p, ctx) {
-    const [w, h, d] = this.bounds(p);
-    const variant = designed("bot", p, ctx, [w, h, d]);
-    if (variant) return variant;
-    const floor = -h / 2;
-    const out = group();
-    out.add(mesh(boxes([[w, 0.06, d, 0, floor + 0.03, 0]]), plain(p, ctx, CONCRETE), true));
-    out.add(mesh(boxes([[w * 0.7, h * 0.36, d * 0.6, 0, floor + 0.06 + h * 0.18, 0]]), own(p, ctx, bodyOf(p, ctx)), true));
-    out.add(mesh(boxes([[0.05, h * 0.4, 0.05, -w * 0.22, floor + h * 0.62, 0], [0.05, h * 0.34, 0.05, w * 0.22, floor + h * 0.59, 0]]), plain(p, ctx, STEEL)));
-    out.add(mesh(boxes([[0.12, 0.08, 0.12, -w * 0.22, floor + h * 0.85, 0]]), plain(p, ctx, LAMPS.good, 0.8)));
-    return out;
-  },
-};
-
-/** Buffer hopper row: serial staging bins on a safety-yellow rail bed. */
-export const f_queue: NodeShape = {
-  category: "node",
-  bounds: () => [1.6, 0.65, 1.0],
-  build(p, ctx) {
-    const [w, h, d] = this.bounds(p);
-    const variant = designed("queue", p, ctx, [w, h, d]);
-    if (variant) return variant;
-    const floor = -h / 2;
-    const out = group();
-    out.add(mesh(boxes([[w, 0.06, d, 0, floor + 0.03, 0]]), plain(p, ctx, CONCRETE), true));
-    const bins: Box[] = [];
-    for (let i = 0; i < 4; i++) bins.push([w * 0.18, h * 0.52, d * 0.64, -w * 0.33 + i * w * 0.22, floor + 0.06 + h * 0.26, 0]);
-    out.add(mesh(boxes(bins), own(p, ctx, bodyOf(p, ctx)), true));
-    out.add(mesh(boxes([[w * 0.88, 0.04, 0.05, 0, floor + 0.08 + h * 0.52, -d * 0.35], [w * 0.88, 0.04, 0.05, 0, floor + 0.08 + h * 0.52, d * 0.35]]), plain(p, ctx, SAFETY)));
-    return out;
-  },
-};
-
-/** Loading bridge / gateway manifold: steel pass-through portal with side bollards. */
-export const f_gateway: NodeShape = {
-  category: "node",
-  bounds: () => [1.45, 0.8, 1.05],
-  build(p, ctx) {
-    const [w, h, d] = this.bounds(p);
-    const variant = designed("gateway", p, ctx, [w, h, d]);
-    if (variant) return variant;
-    const floor = -h / 2;
-    const out = group();
-    out.add(mesh(boxes([[w, 0.06, d, 0, floor + 0.03, 0]]), plain(p, ctx, CONCRETE), true));
-    out.add(mesh(boxes([[w * 0.68, h * 0.55, d * 0.5, 0, floor + 0.06 + h * 0.275, 0]]), own(p, ctx, bodyOf(p, ctx)), true));
-    out.add(mesh(boxes([[0.09, h * 0.72, d * 0.78, -w * 0.38, floor + 0.06 + h * 0.36, 0], [0.09, h * 0.72, d * 0.78, w * 0.38, floor + 0.06 + h * 0.36, 0]]), plain(p, ctx, STEEL)));
-    return out;
-  },
-};
-
-/** Tool-changer magazine: keyed bay with indexed docking fingers. */
-export const f_plugin: NodeShape = {
-  category: "node",
-  bounds: () => [1.4, 0.72, 0.95],
-  build(p, ctx) {
-    const [w, h, d] = this.bounds(p);
-    const variant = designed("plugin", p, ctx, [w, h, d]);
-    if (variant) return variant;
-    const floor = -h / 2;
-    const out = group();
-    out.add(mesh(boxes([[w, 0.06, d, 0, floor + 0.03, 0]]), plain(p, ctx, CONCRETE), true));
-    out.add(mesh(boxes([[w * 0.72, h * 0.55, d * 0.62, 0, floor + 0.06 + h * 0.275, -0.04]]), own(p, ctx, bodyOf(p, ctx)), true));
-    const fingers: Box[] = [];
-    for (let i = 0; i < 4; i++) fingers.push([0.1, 0.05, 0.12, -w * 0.24 + i * w * 0.16, floor + 0.085, d * 0.36]);
-    out.add(mesh(boxes(fingers), plain(p, ctx, SAFETY)));
-    return out;
-  },
-};
-
-/** Security checkpoint booth: armored steel enclosure with access reader cap. */
-export const f_auth: NodeShape = {
-  category: "node",
-  bounds: () => [1.3, 0.78, 0.95],
-  build(p, ctx) {
-    const [w, h, d] = this.bounds(p);
-    const variant = designed("auth", p, ctx, [w, h, d]);
-    if (variant) return variant;
-    const floor = -h / 2;
-    const out = group();
-    out.add(mesh(boxes([[w, 0.06, d, 0, floor + 0.03, 0]]), plain(p, ctx, CONCRETE), true));
-    out.add(mesh(boxes([[w * 0.7, h * 0.54, d * 0.68, 0, floor + 0.06 + h * 0.27, 0]]), own(p, ctx, bodyOf(p, ctx)), true));
-    out.add(mesh(boxes([[w * 0.32, 0.1, d * 0.22, 0, floor + 0.11 + h * 0.54, 0]]), plain(p, ctx, SAFETY)));
-    return out;
-  },
-};
-
-/** The factory's role parts by circuit name (`role-<name>` there, `frole-<name>` here). */
+/** The factory's role parts by circuit name (`role-<name>` there, `frole-<name>` here). The special parts draw in the designs registered under their names (shapes/designs). */
 export const FACTORY_ROLE_PARTS: Record<string, NodeShape> = {
   pogo: f_pogo, jtag: f_jtag, dip: f_dip, oled: f_oled, opto: f_opto, passives: f_passives, relay: f_relay,
   dial: f_dial, canmodule: f_canmodule, shieldcan: f_shieldcan, heatsink: f_heatsink, labelled: f_labelled, trigger: f_trigger,
   core: f_core, library: f_library, driver: f_driver, storage: f_storage,
-  agent: f_agent, model: f_model, bot: f_bot, queue: f_queue, gateway: f_gateway, plugin: f_plugin, auth: f_auth,
+  agent: specialPart("agent", [1.35, 1.1, 1.0], FACTORY_PALETTE),
+  model: specialPart("model", [1.2, 1.05, 1.2], FACTORY_PALETTE),
+  bot: specialPart("bot", [1.3, 0.9, 1.0], FACTORY_PALETTE),
+  queue: specialPart("queue", [1.6, 0.65, 1.0], FACTORY_PALETTE),
+  gateway: specialPart("gateway", [1.45, 0.8, 1.05], FACTORY_PALETTE),
+  plugin: specialPart("plugin", [1.4, 0.72, 0.95], FACTORY_PALETTE),
+  auth: specialPart("auth", [1.3, 0.78, 0.95], FACTORY_PALETTE),
 };
 
 /**
@@ -747,7 +599,7 @@ export const FACTORY_ROLE_PARTS: Record<string, NodeShape> = {
 export const TWIN: Record<string, string> = {
   "role-pogo": "frole-pogo", "role-jtag": "frole-jtag", "role-dip": "frole-dip", "role-oled": "frole-oled",
   "role-opto": "frole-opto", "role-passives": "frole-passives", "role-relay": "frole-relay", "role-bargraph": "frole-dial",
-  "role-socketed": "frole-canmodule", "role-secure": "frole-shieldcan", "role-shieldcan": "frole-shieldcan",
+  "role-socketed": "frole-canmodule", "role-secure": "frole-shieldcan",
   "role-ghost": "frole-labelled", "role-heatsink": "frole-heatsink", "role-trigger": "frole-trigger",
   "role-core": "frole-core", "role-library": "frole-library", "role-driver": "frole-driver", "role-storage": "frole-storage",
   "role-agent": "frole-agent", "role-model": "frole-model", "role-bot": "frole-bot", "role-queue": "frole-queue",

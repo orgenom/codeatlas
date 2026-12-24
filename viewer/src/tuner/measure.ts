@@ -177,7 +177,7 @@ export function pinSizes(doc: Document | null, width: number, height: number): n
   if (!doc) return [];
   const out: number[] = [];
   for (const el of doc.querySelectorAll<HTMLElement>(".pin")) {
-    if (el.classList.contains("is-crowded") || el.classList.contains("pin-marker")) continue;
+    if (el.classList.contains("is-crowded")) continue;
     const style = doc.defaultView?.getComputedStyle(el);
     if (!style || style.display === "none" || style.visibility === "hidden" || Number(style.opacity) < 0.05) continue;
     const r = el.getBoundingClientRect();

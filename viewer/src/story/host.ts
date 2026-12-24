@@ -20,9 +20,8 @@
 //     type "pace"     `pace`, seconds for any of the stages in PACE (unknown ones are ignored); it applies
 //                     from the next stop on
 //
-// With the embed's corner controls left to the page (`corner=page` in the address, ui/embed.ts; or
-// EMBED.corner "page" in ui/embedLook.ts, small frames only) the page draws the depth control and the
-// layout switch itself:
+// With the embed's corner controls left to the page (`corner=page` in the address, ui/embed.ts) the page draws the
+// depth control and the layout switch itself:
 //   frame to page   type "view"     after every change: `levels` (each `{ label, count }`), `level`,
 //                                   `layouts` (each `{ name, label }`), `layout`
 //   page to frame   type "depth"    `level` (from 0)

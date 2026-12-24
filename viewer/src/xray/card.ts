@@ -434,7 +434,7 @@ export function liftedCard(ctx: LayerContext, id: string, floors: Floor[], dress
     for (let i = 1; i < floors.length; i++) regions.set(i, regions.get(0)!);
   } else {
     const files = floors.flatMap((floor, index) => (floor.kind === "file" ? [{ floor, index }] : []));
-    const listed = BOARD.card === "list" && files.length > 1;
+    const listed = files.length > 1;
     const made = listed ? files.filter((f) => isGenerated(f.floor.file.path)) : [];
     const folded = made.length < files.length ? made : []; // When a tool wrote them all, they are what there is to show.
     const placed = (i: number, r: Rect, h: number) => void (spots.add("files"), regions.set(i, { r, h }));
