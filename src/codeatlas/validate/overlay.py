@@ -18,6 +18,7 @@ from pydantic import ValidationError
 from ..model import Atlas
 from ..model.overlay import OVERLAY_VERSION, Overlay
 from .report import Diagnostic, Report, error, info, warning
+from .versions import left_out
 
 SUFFIX = ".overlay.json"
 #: Every name an overlay file goes by: history and the like, and a live snapshot.
@@ -91,6 +92,11 @@ def validate_overlay(data: Any, atlas: Atlas | None = None) -> Report:
     report.extend(found)
     if overlay is None or not report.ok:
         return report
+    if overlay.left_out:
+        news = left_out(
+            overlay.left_out, "/overlay_version", overlay.overlay_version, OVERLAY_VERSION
+        )
+        report.extend([news])
     for name in sorted({m for facts in overlay.entities.values() for m in facts.metrics}):
         if name not in overlay.metric_defs:
             message = f"Metric '{name}' has no entry in `metric_defs`."

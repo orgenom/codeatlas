@@ -5,7 +5,7 @@ from __future__ import annotations
 __version__ = "0.5.0"
 
 #: Version of the atlas document format this package reads and writes.
-ATLAS_VERSION = "0.2.0"
+ATLAS_VERSION = "0.2.1"
 
 #: Where this version is installed from. The name `codeatlas` on PyPI is another project,
 #: so nothing printed for a user may say `pip install codeatlas`.
