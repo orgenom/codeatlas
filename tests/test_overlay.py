@@ -119,6 +119,14 @@ def test_structure_and_version_are_errors() -> None:
     assert newer.codes() == {"E101"}
 
 
+def test_a_later_patch_of_the_overlay_is_read_without_its_news() -> None:
+    data = {"overlay_version": "0.1.99", "kind": "history", "mood": {"a": 1},
+            "entities": {"a": {"mood": 3}}}  # fmt: skip
+    (w104,) = validate_overlay(data).diagnostics
+    assert w104.code == "W104" and "`mood` (Overlay" in w104.message
+    assert validate_overlay({**data, "overlay_version": "0.1.0"}).codes() == {"E100"}
+
+
 def test_metrics_without_a_definition_are_warnings() -> None:
     data = {
         "overlay_version": "0.1.0",

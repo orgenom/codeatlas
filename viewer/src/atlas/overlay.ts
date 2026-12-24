@@ -8,6 +8,7 @@
 // `x-entity-ref` holds one ("value") or is a map keyed by them ("keys"). A new
 // section added on the Python side is checked here with no change.
 import Ajv2020 from "ajv/dist/2020";
+import { isLaterPatch, leaveOutUnknown, leftOutProblem, parseVersion, type Schema as FormatSchema, type Version } from "./formats";
 import type { Problem } from "./load";
 import type { CodeAtlasOverlay } from "./overlay.gen";
 import schema from "./overlay.schema.json";
@@ -19,7 +20,8 @@ export interface LoadedOverlay {
   problems: Problem[];
 }
 
-export const SUPPORTED_OVERLAY = { major: 0, minor: 1 };
+/** The overlay format this viewer is built for, from the schema itself. */
+export const OVERLAY_FORMAT = parseVersion(schema.version) as Version;
 const ENTITY_REF = "x-entity-ref";
 
 let compiled: ReturnType<Ajv2020["compile"]> | null = null;
@@ -64,6 +66,20 @@ export function overlayReferences(value: unknown, node: Schema = schema as Schem
  * file it is in. `known` is the atlas's entity ids: ids it lacks are a warning.
  */
 export function loadOverlay(value: unknown, name: string, known?: (id: string) => boolean): LoadedOverlay {
+  const declared = (value as Partial<Overlay> | null)?.overlay_version;
+  const theirs = parseVersion(declared);
+  const [major, minor] = OVERLAY_FORMAT;
+  if (theirs && (theirs[0] !== major || (major === 0 && theirs[1] !== minor))) {
+    return {
+      overlay: null,
+      problems: [{ severity: "error", code: "E101", pointer: `${name}/overlay_version`, message: `This viewer reads overlay format ${major}.${minor}.x, but the file is ${declared}. It was left out.` }],
+    };
+  }
+  let news: Problem | null = null;
+  if (isLaterPatch(theirs, OVERLAY_FORMAT)) {
+    value = structuredClone(value);
+    news = leftOutProblem(leaveOutUnknown(value, schema as unknown as FormatSchema), `${name}/overlay_version`, declared, schema.version);
+  }
   const validate = validator();
   if (!validate(value)) {
     const problems: Problem[] = (validate.errors ?? []).slice(0, 20).map((error) => ({
@@ -76,16 +92,7 @@ export function loadOverlay(value: unknown, name: string, known?: (id: string) =
     return { overlay: null, problems };
   }
   const overlay = value as Overlay;
-  const match = /^(\d+)\.(\d+)\./.exec(overlay.overlay_version);
-  const [major, minor] = [Number(match?.[1]), Number(match?.[2])];
-  if (major !== SUPPORTED_OVERLAY.major || (major === 0 && minor !== SUPPORTED_OVERLAY.minor)) {
-    const { major: m, minor: n } = SUPPORTED_OVERLAY;
-    return {
-      overlay: null,
-      problems: [{ severity: "error", code: "E101", pointer: `${name}/overlay_version`, message: `This viewer reads overlay format ${m}.${n}.x, but the file is ${overlay.overlay_version}. It was left out.` }],
-    };
-  }
-  const problems: Problem[] = [];
+  const problems: Problem[] = news ? [news] : [];
   if (known) {
     const missing = overlayReferences(overlay).filter(([, id]) => !known(id));
     if (missing.length) {
