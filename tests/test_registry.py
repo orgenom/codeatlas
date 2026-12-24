@@ -110,8 +110,8 @@ def test_command_groups_keep_their_order_and_a_plugin_can_add_one() -> None:
     from codeatlas.cli import build_parser, main
     from codeatlas.commands import COMMANDS, CliContext
 
-    assert COMMANDS.names()[:9] == [
-        "map", "core", "team", "export", "explore", "live", "skill", "ecosystem", "eval"
+    assert COMMANDS.names()[:10] == [
+        "map", "core", "team", "changes", "export", "explore", "live", "skill", "ecosystem", "eval"
     ]  # fmt: skip
     seen: list[dict[str, object]] = []
 

@@ -221,6 +221,8 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
    * MOTION.play says so; guides never are.
    */
   let scenic = false;
+  /** The dock height the last scene shot was taken for. */
+  let shotInset = 0;
   try {
     const saved = localStorage.getItem(PLAY_KEY);
     if (saved === "scenes" || saved === "stops") MOTION.play = saved;
@@ -315,6 +317,10 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     const inset = panel.hidden || !panel.getClientRects().length ? 0 : Math.max(0, root.getBoundingClientRect().bottom - panel.getBoundingClientRect().top);
     root.style.setProperty("--story-dock", `${Math.round(inset)}px`);
     api.inset?.(inset);
+    if (scenic && Math.abs(inset - shotInset) > 4) {
+      shotInset = inset;
+      stage.resized();
+    }
   };
   const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => (report(), story && !scenic && !panel.hidden && !folded && renderBoard()));
   watch?.observe(panel);
@@ -951,7 +957,6 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     else if (event.key === "ArrowLeft") prev();
     else if (event.key === "ArrowDown") setOpened(true);
     else if (event.key === "ArrowUp") setOpened(false);
-    else if (event.key === "d" || event.key === "D") setDetail(!detail);
     else return;
     event.preventDefault();
     event.stopImmediatePropagation();
@@ -1222,7 +1227,7 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
       story &&
         h(
           "button",
-          { class: "ghost detail", title: "Show how each step arrives, what it carries and where the code is (D). One line otherwise.", "aria-pressed": String(detail), onclick: () => setDetail(!detail) },
+          { class: "ghost detail", title: "Show how each step arrives, what it carries and where the code is. One line otherwise.", "aria-pressed": String(detail), onclick: () => setDetail(!detail) },
           "Detail",
         ),
       story &&

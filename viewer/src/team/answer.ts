@@ -29,7 +29,7 @@ function act(api: Api, line: Line): (() => void) | null {
 }
 
 /** A section's lines, each a way to what it names. In a list of steps the part matters more than the flow. */
-function sectionRows(api: Api, section: Section, done: () => void): HTMLElement {
+export function sectionRows(api: Api, section: Section, done: () => void): HTMLElement {
   const steps = section.lines.every((l) => l.flow && l.text.startsWith(`${l.step}. `));
   const left = section.total - section.lines.length;
   const items = section.lines.map((line) => {

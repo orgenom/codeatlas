@@ -1,6 +1,6 @@
 # CodeAtlas viewer
 
-The Three.js viewer for CodeAtlas atlases. See [docs/viewer.md](../docs/viewer.md) for running and using it, and [docs/extending.md](../docs/extending.md#the-viewer) for adding shapes, layouts and plugins.
+The Three.js viewer for CodeAtlas atlases. See [docs/viewer.md](../docs/viewer.md) for using it, [docs/viewer-internals.md](../docs/viewer-internals.md) for working on it, and [docs/extending.md](../docs/extending.md#the-viewer) for adding shapes, layouts and plugins.
 
 ```powershell
 npm install

@@ -298,10 +298,15 @@
 
 /* A phone: the Live pill stands under the title instead of over its end (round 22 UI rework). */
 @media (max-width: 599px) {
-  .chrome > .live-bar {
+  .chrome > .live-bar,
+  .chrome:has(> .panel:not([hidden])) > .live-bar {
     top: 64px;
     left: 12px;
     right: auto;
+    max-width: calc(100vw - 24px);
+  }
+  .chrome:has(> .panel:not([hidden])) > .live-tray {
+    right: 12px;
     max-width: calc(100vw - 24px);
   }
 }

@@ -17,6 +17,8 @@ import { World } from "./atlas/world";
 import { dropped, overlayName, type AtlasFile, type Host, type OverlayFile } from "./host";
 import "./xray";
 import { applyLens, lensesOf, mountTeam } from "./team";
+// After the team's own, so panel sections and layers keep their order.
+import { mountChanges } from "./changes";
 import "./layout/strategies";
 import { clearPins, emptySidecar, pinCount, pinsFor, readSidecar, savedLayout, setPin, viewToSave, isLink, type Sidecar } from "./layout/sidecar";
 import { getChosenAspect, strategies } from "./layout/types";
@@ -29,7 +31,7 @@ import { shapes } from "./shapes";
 import type { LookContext } from "./style/looks";
 import { themes, withOverrides, type Theme } from "./style/themes";
 import type { Api } from "./ui/api";
-import { createChrome, type Chrome } from "./ui/chrome";
+import { createChrome, type CardSpot, type Chrome } from "./ui/chrome";
 import { mountGraphicsNotice, noGraphics, UNAVAILABLE, unavailableHelp } from "./ui/graphicsNotice";
 import { describer, type Action } from "./ui/describe";
 import { affordance, insideXray, isGround } from "./ui/affordance";
@@ -53,7 +55,7 @@ import { planOf } from "./circuit/floorplan";
 import { treeOf } from "./view/layoutInput";
 import { readCovers } from "./ui/covers";
 import { isEmbedded } from "./ui/embed";
-import { depthBudget, FIRST, openingLayout } from "./view/firstView";
+import { depthBudget, FIRST, openingLayout, uprightAspect } from "./view/firstView";
 import { lookByHand, useLayoutLook } from "./scene/look";
 import { later, notLater } from "./ui/later";
 import { isDetailsKey } from "./keys";
@@ -77,6 +79,13 @@ const STEERED = ["open", "selection", "flow", "trace", "isolate", "xray"] as con
 
 /** From this many links on, dependency health is worked out while the loading bar is still up. */
 const HEALTH_AHEAD_FROM = 20000;
+/** Changes that can bring a panel over the map, or pick something else to keep clear of one. */
+const COVERING = ["selection", "panel", "outline", "show", "colorBy"] as const;
+/** The two things a link joins, as drawn. */
+const endsOf = (frame: Frame | null, key: string): string[] => {
+  const link = frame?.bundles.find((b) => b.key === key);
+  return link ? [link.a, link.b] : [];
+};
 
 export class App {
   private readonly chrome: Chrome;
@@ -220,6 +229,9 @@ export class App {
     const world = new World(this.lookContext(withOverrides(themes.getOr(state.theme, "dark"), atlas.theme?.tokens as Record<string, unknown>)));
     // The board shape saved beside the atlas holds as if the atlas pinned it, until a re-run writes it in (`keepAspect`).
     if (atlas.layout?.aspect == null && this.sidecar.aspect != null) atlas.layout = { ...atlas.layout, aspect: this.sidecar.aspect };
+    // A phone held upright gets a board planned upright. It holds for this visit only: a given aspect is never saved.
+    const upright = uprightAspect({ phone: isPhone(), width: window.innerWidth, height: window.innerHeight, dragged: pinCount(this.sidecar) });
+    if (upright != null) atlas.layout = { ...atlas.layout, aspect: upright };
     world.addDoc(atlas, { url: file.url });
     // Numbers that go stale faster than the atlas (git history) live in a file beside it.
     // One that does not fit its schema is left out, and the problems say why.
@@ -297,6 +309,7 @@ export class App {
       },
       acts: (pick) => (this.api ? affordance(pick, this.api).acts : true),
       onHeading: (degrees) => this.chrome.heading(degrees),
+      onReveal: (id) => this.api?.reveal(id),
       onMenu: (pick, x, y) => {
         this.pointer = { x, y };
         // The same right-click that brought the menu up puts it away (pick 10B).
@@ -335,11 +348,14 @@ export class App {
     mountStructures(this.chrome.root, this.api);
     // Team knowledge: a published site's freshness, and the reader's role (from the link, the last visit, or asked once).
     mountTeam(this.chrome.root, this.api, { role: fromLink.role ?? null, steered: Object.keys(fromLink).some((k) => k !== "role") });
+    // What a branch or a pull request changed, and whether the code has moved on since the map was made.
+    mountChanges(this.chrome.root, this.api, { redraw: () => this.chrome.redrawBar(), refit: () => this.scene?.refit() });
     // Live data, from `codeatlas view --live` or a snapshot beside the atlas. Its numbers change without the view changing.
     void mountLive(this.chrome.root, this.api, this.scene, file, () => this.onChange(new Set(["live" as keyof ViewState])));
     // The first Fit ran with the first frame, before the title, the mini-map and the corner controls were laid out:
     // frame again for what they cover, unless the reader has already moved (FIT.covers).
     if (!revealed) this.scene.refit();
+    this.makeRoom();
     if (revealed) this.reveal();
   }
 
@@ -604,6 +620,7 @@ export class App {
       if (marker) scene.followStep(marker.at, marker.edge, edge ? [edge.a, edge.b] : []);
       else if (!scene.holding()) scene.frameThings(route);
     }
+    if (changed && COVERING.some((k) => changed.has(k))) this.makeRoom();
     if (has("playing", "flow")) this.schedulePlay();
     if (changed) {
       history.replaceState(null, "", `#${encodeView(state, { open: this.initialOpen })}`);
@@ -611,6 +628,24 @@ export class App {
       if (PREFERENCES.some((k) => changed.has(k)) || changed.has("hide")) if (JSON.stringify(this.viewNow(state)) !== this.keptView) this.saveSidecar();
     }
   }
+
+  /**
+   * Keep what is picked, or the whole map at Fit, clear of the panels on the page (scene/SceneView.ts `keepClear`).
+   * Two frames on, when every panel that hears of the same change stands where it will: some draw themselves in the
+   * next one (the matrix). A flow or a story frames its own steps.
+   */
+  private makeRoom(): void {
+    cancelAnimationFrame(this.roomFrame);
+    const room = () => {
+      const { world, store, scene } = this;
+      if (!world || !store || !scene || store.state.flow || storyDock()?.reading()) return;
+      const picked = store.state.selection;
+      const ids = !picked ? [] : picked.type === "entity" ? [picked.id] : picked.type === "group" ? (world.groups.get(picked.id)?.members ?? []) : endsOf(this.frame, picked.key);
+      scene.keepClear(ids);
+    };
+    this.roomFrame = requestAnimationFrame(() => (this.roomFrame = requestAnimationFrame(room)));
+  }
+  private roomFrame = 0;
 
   private schedulePlay(): void {
     window.clearTimeout(this.playTimer);
@@ -838,11 +873,15 @@ export class App {
     this.statsTimer = window.setInterval(write, 500);
   }
 
-  /** Where a pressed spot of the scene is on the page as the camera moves: what keeps the card beside it. */
-  private spot(at: { x: number; y: number }): (() => { x: number; y: number } | null) | undefined {
+  /** Where a pressed spot of the scene is on the page as the camera moves, with the box of the part `id` it is on: what keeps the card beside both. */
+  private spot(at: { x: number; y: number }, id?: string): (() => CardSpot | null) | undefined {
     const point = this.scene?.pointAt(at.x, at.y, Boolean(this.store?.state.xray));
     const scene = this.scene;
-    return point && scene ? () => scene.toPage(point) : undefined;
+    if (!point || !scene) return undefined;
+    return () => {
+      const on = scene.toPage(point);
+      return on && id ? { ...on, part: scene.partOnPage(id) } : on;
+    };
   }
 
   /** A click does what the thing does, then describes it where the pointer is. */
@@ -884,7 +923,7 @@ export class App {
     describer(pick)?.click(pick, api);
     const after = api.store.state;
     if (!showing && after.panel && after.selection && after.selection !== before) api.store.set({ panel: false });
-    this.chrome.describe(api, pick, this.pressed.x, this.pressed.y, this.spot(this.pressed));
+    this.chrome.describe(api, pick, this.pressed.x, this.pressed.y, this.spot(this.pressed, pick.type === "entity" ? pick.id : undefined));
   }
 
   private onDragEnd(id: string, delta: [number, number, number]): void {
@@ -1015,13 +1054,14 @@ export class App {
       back: () => this.go(this.history.back()),
       forward: () => this.go(this.history.forward()),
       canGo: () => ({ back: this.history.canBack, forward: this.history.canForward }),
-      camera: () => this.scene?.pose() ?? null,
+      camera: () => (this.scene ? { ...this.scene.pose(), at: this.scene.lookingAt() } : null),
       highlight: (items) => this.scene?.highlight(items),
       lookAt: (x, z) => {
         const pose = this.scene?.pose();
         if (!pose || !this.scene) return;
-        const [dx, dz] = [x - pose.target[0], z - pose.target[2]];
-        this.scene.setPose({ position: [pose.position[0] + dx, pose.position[1], pose.position[2] + dz], target: [x, pose.target[1], z] });
+        const at = this.scene.lookingAt();
+        const [dx, dz] = [x - at[0], z - at[2]];
+        this.scene.setPose({ position: [pose.position[0] + dx, pose.position[1], pose.position[2] + dz], target: [pose.target[0] + dx, pose.target[1], pose.target[2] + dz] });
       },
       xray: (id) => {
         if (!id) return store.set({ xray: null });
@@ -1040,12 +1080,15 @@ export class App {
       squareUp: () => this.scene?.squareUp(),
       storyRoutes: (routes) => this.scene?.setStoryRoutes(routes),
       cueStory: (cue) => this.scene?.cueStory(cue),
-      frameFill: (ids) => this.scene?.frameFill(ids),
+      frameFill: (ids, steepest) => this.scene?.frameFill(ids, steepest),
       markerScreen: () => this.scene?.markerScreen() ?? null,
+      linkOnScreen: (a, b) => this.scene?.linkOnScreen(a, b) ?? null,
       screenOf: (id) => this.scene?.screenOf(id) ?? null,
       inset: (bottom) => {
+        const changed = bottom !== this.insetBottom;
         this.insetBottom = bottom;
         this.scene?.setInsets(bottom);
+        if (changed) this.makeRoom();
       },
     };
     return api;

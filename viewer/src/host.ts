@@ -9,6 +9,7 @@
 // are read relative to it.
 import { fetchTextWithProgress, loading, megabytes } from "./ui/loading";
 import type { Problem } from "./atlas/load";
+import type { ChangeSource, ChangeSet, Offers } from "./changes/model";
 import type { VocabBundle } from "./vocab/vocab";
 
 export interface AtlasFile {
@@ -25,10 +26,12 @@ export interface SiteInfo {
   vocab?: string;
   overlay?: string;
   layout?: string;
+  /** What a branch or a pull request changed, to show on the map (`codeatlas publish --changes`). */
+  changes?: string;
   published_at?: string;
   generated_at?: string | null;
-  /** Per source: the revision the atlas describes, the code's own, and whether the atlas is behind it. */
-  sources?: { id: string; atlas?: string | null; code?: string | null; behind?: boolean }[];
+  /** Per source: the revision the atlas describes, the code's own, and whether the atlas is behind it (`says`: by how much, in words). */
+  sources?: { id: string; atlas?: string | null; code?: string | null; behind?: boolean; says?: string }[];
 }
 
 export interface Host {
@@ -60,6 +63,8 @@ export interface Host {
   live?: LiveEndpoints | null;
   /** The live snapshot beside an atlas (`<name>.runtime.json`), or null. See `codeatlas live snapshot`. */
   runtime?(atlas: AtlasFile): Promise<unknown | null>;
+  /** What changed in the code: a branch, a pull request, or since the map was made. */
+  changes?: ChangeSource | null;
   /** A few lines of a source file, when the source has a local folder. */
   readLines(source: string, path: string, start: number, end: number): Promise<{ start: number; lines: string[] } | { error: string }>;
 }
@@ -137,6 +142,10 @@ interface ServerConfig {
   overlays?: string[];
   /** Whether `<name>.runtime.json` (a live snapshot) sits beside the atlas. Absent on an older server. */
   runtime?: boolean;
+  /** Where to ask what changed in the code. Absent on an older server. */
+  changes?: string;
+  /** The comparison to open on (`codeatlas changes --view`). */
+  change?: string;
 }
 
 /** The overlay kinds a host without a listing tries, in merge order. */
@@ -164,6 +173,36 @@ async function fetchOverlays(atlas: AtlasFile, kinds: string[]): Promise<Overlay
     }),
   );
   return found.filter((o): o is OverlayFile => o != null);
+}
+
+function serverChanges(address: string, headers: Record<string, string>, open?: string): ChangeSource {
+  const get = async (query: string) => {
+    const response = await fetch(`${address}${query}`, { headers });
+    const body = (await response.json()) as { error?: string };
+    if (body.error) throw new Error(body.error);
+    return body;
+  };
+  return {
+    asks: true,
+    open: open ?? null,
+    offers: async () => (await get("")) as Offers,
+    of: async (spec) => (await get(`?of=${encodeURIComponent(spec)}`)) as unknown as ChangeSet,
+  };
+}
+
+/** The one change set a published page was made with. */
+function publishedChanges(site: SiteInfo | null, siteUrl: string): ChangeSource | null {
+  if (!site?.changes) return null;
+  const read = async () => JSON.parse(await fetchText(new URL(site.changes!, siteUrl).href)) as ChangeSet;
+  return {
+    asks: false,
+    open: "",
+    offers: async () => {
+      const made = await read();
+      return { offers: [{ spec: "", title: made.title, summary: made.answer.then?.[0] ?? "" }], fresh: [], found: [] };
+    },
+    of: read,
+  };
 }
 
 function serverHost(config: ServerConfig, vocab: VocabBundle): Host {
@@ -200,6 +239,7 @@ function serverHost(config: ServerConfig, vocab: VocabBundle): Host {
     },
     overlay: fetchOverlay,
     overlays: (atlas) => fetchOverlays(atlas, config.overlays ?? OVERLAY_KINDS),
+    changes: config.changes ? serverChanges(config.changes, headers, config.change) : null,
     live: config.live ? { ...config.live, token: config.token } : null,
     // The server says whether the main atlas has a snapshot, so a missing one costs no request (and no 404).
     runtime: (atlas) =>
@@ -278,6 +318,7 @@ function staticHost(plugins: string[], site: SiteInfo | null = null, vocab: Voca
       }
       return fetchOverlays(atlas, OVERLAY_KINDS);
     },
+    changes: publishedChanges(site, siteUrl),
     live: null,
     runtime: async (atlas) => {
       const local = dropped.get(siblingName(atlas.name, "runtime"));

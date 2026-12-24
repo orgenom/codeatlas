@@ -1,0 +1,155 @@
+{
+ "spec": "",
+ "title": "On this branch",
+ "parts": [
+  {
+   "id": "todo/server/tools",
+   "status": "changed",
+   "added": 20,
+   "removed": 0,
+   "files": [
+    {
+     "path": "tools/release.sh",
+     "status": "added",
+     "added": 20,
+     "source": "tinytodo"
+    }
+   ]
+  },
+  {
+   "id": "todo/server/store",
+   "status": "changed",
+   "added": 12,
+   "removed": 3,
+   "files": [
+    {
+     "path": "app/store.py",
+     "status": "changed",
+     "added": 12,
+     "removed": 3,
+     "source": "tinytodo"
+    }
+   ]
+  },
+  {
+   "id": "todo/server/mailer",
+   "status": "changed",
+   "added": 4,
+   "removed": 0,
+   "files": [
+    {
+     "path": "app/mailer.py",
+     "status": "changed",
+     "added": 4,
+     "source": "tinytodo"
+    }
+   ]
+  }
+ ],
+ "unmapped": [],
+ "left_out": 0,
+ "reached": [
+  "todo/server/models",
+  "todo/server/service"
+ ],
+ "answer": {
+  "asked": "On this branch",
+  "shape": "changes",
+  "found": true,
+  "then": [
+   "3 files in 3 parts, +36 -3"
+  ],
+  "ask": [
+   "Core, #todo-core",
+   "Notifications, #todo-notify"
+  ],
+  "checked": "worked out from the map's links and flows, not tested",
+  "sections": [
+   {
+    "title": "Changed",
+    "lines": [
+     {
+      "text": "tools: 1 file, +20 -0",
+      "entity": "todo/server/tools"
+     },
+     {
+      "text": "store.py in app: 1 file, +12 -3",
+      "entity": "todo/server/store"
+     },
+     {
+      "text": "mailer.py in app: 1 file, +4 -0",
+      "entity": "todo/server/mailer"
+     }
+    ]
+   },
+   {
+    "title": "Look at first",
+    "lines": [
+     {
+      "text": "models_gen.py in app (made from it gen_models.py)",
+      "entity": "todo/server/models"
+     },
+     {
+      "text": "service.py (depends on)",
+      "entity": "todo/server/service"
+     }
+    ]
+   },
+   {
+    "title": "Flows to try",
+    "lines": [
+     {
+      "text": "The contract changes, step 2 of 3: The generator reads the contract.",
+      "entity": "todo/server/gen",
+      "flow": "contract-change",
+      "step": 2
+     },
+     {
+      "text": "A to-do is added, step 4 of 7: The store builds the insert.",
+      "entity": "todo/server/store",
+      "flow": "add-todo",
+      "step": 4
+     }
+    ]
+   },
+   {
+    "title": "Who notices",
+    "lines": [
+     {
+      "text": "a developer and their clients: A team keeps a to-do list"
+     },
+     {
+      "text": "A client app: Someone adds a to-do"
+     }
+    ]
+   },
+   {
+    "title": "Further out",
+    "lines": [
+     {
+      "text": "api.py in app",
+      "entity": "todo/server/api"
+     },
+     {
+      "text": "REST API",
+      "entity": "todo/server/http"
+     },
+     {
+      "text": "A client app",
+      "entity": "todo/client"
+     }
+    ],
+    "inline": true
+   },
+   {
+    "title": "Rules to keep",
+    "lines": [
+     {
+      "text": "No SQL anywhere else in the codebase.",
+      "entity": "todo/server/store"
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -3,7 +3,7 @@
 
    UI tokens. Every panel, card, button and label reads these, never the scene's tokens directly, so a page
    that frames the viewer can restyle all of it with one stylesheet of its own (`?ui=<url>`, ui/pageTheme.ts;
-   docs/viewer.md "A page's own look"). Unset, each follows the scene's theme, which is CodeAtlas's own look.
+   docs/embed.md "Your page's look"). Unset, each follows the scene's theme, which is CodeAtlas's own look.
    The scene (shapes, prints on boards, the backdrop) never reads them. */
 :root {
   /* Type: body text, numbers and small labels, and names (a panel's or card's title). */
@@ -103,10 +103,11 @@ body {
 .pin::after {
   content: "";
   position: absolute;
-  left: 50%;
+  left: var(--stalk-x, 50%);
   top: 100%;
   width: 1px;
-  height: 13px;
+  /* 13 px down to the anchor, plus the lines the name was moved up by to clear another (scene/pinSlots.ts). */
+  height: calc(13px + var(--stalk-lines, 0) * 1.7em);
   background: var(--ui-muted);
   opacity: 0.7;
 }
@@ -2613,6 +2614,10 @@ html:not(.ui-page-theme) body:is([data-look-ui="glass"], [data-look-ui="frosted"
   margin-top: 1px;
   color: var(--ui-muted);
   font-size: var(--ui-text-xs);
+}
+/* The outline starts under the counts, not over them. */
+.crumb:has(> .crumb-counts) ~ .outline {
+  top: 64px;
 }
 .crumb.has-header strong {
   font-size: var(--ui-text-xl);

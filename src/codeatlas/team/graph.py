@@ -105,6 +105,23 @@ class Graph:
             shared.append(column[0])
         return "/".join(shared) + "/" if shared else None
 
+    def place(self, ident: str) -> str:
+        """Where a part is, for a reader to open: its path, else its id.
+
+        With several sources the path says which one it is in.
+        """
+        path = self.path(ident)
+        if not path:
+            return ident
+        if len(self.doc.get("sources", [])) < 2:
+            return path
+        at: str | None = ident
+        while at:
+            if refs := self.entities[at].get("source"):
+                return f"{refs[0]['source']}:{path}"
+            at = next(iter(self.children.get(at, [])), None)
+        return path
+
     def label(self, ident: str, seen_from: str | None = None) -> str:
         """A name that can be told apart: "main.go in checkout".
 

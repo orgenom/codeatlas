@@ -2,7 +2,7 @@
 
 Generated from the viewer's live registries by `npm run docs` in `viewer/`. Do not edit by hand: `npm run docs:check` fails when it is stale.
 Every table is one registry, listed in registration order, and a plugin adds to each the same way the core does (see [Extending](extending.md#the-viewer)).
-What each part looks like on screen and why is in [the viewer guide](viewer.md).
+What each part stands for on the map is in [Layouts](layouts.md), and how the viewer is built in [Viewer internals](viewer-internals.md).
 
 ## Layout strategies
 
@@ -101,6 +101,7 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | `sensitivity` | Sensitive data | category |  | The most sensitive data it or anything inside it handles: secrets, payments, personal data... |
 | `data_use` | Data use | category |  | Whether it is a store, or reads from or writes to one, itself or through anything inside it. |
 | `surface` | UI and assets | category |  | Where screens, asset sets and generated files live, itself or inside it. |
+| `change` | Changes | category |  | What a branch or a pull request changed, and the parts that use or test it. |
 
 ## Panel sections
 
@@ -109,26 +110,27 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | Order | Name |
 |---|---|
 | 1 | `header` |
-| 2 | `team` |
-| 3 | `team-links` |
-| 4 | `run-it` |
-| 5 | `homes` |
-| 6 | `decisions` |
-| 7 | `means` |
-| 8 | `live` |
-| 9 | `step` |
-| 10 | `gauges` |
-| 11 | `notes` |
-| 12 | `links` |
-| 13 | `where` |
-| 14 | `relationships` |
-| 15 | `membership` |
-| 16 | `glance` |
-| 17 | `lifecycle` |
-| 18 | `health` |
-| 19 | `ways-on` |
-| 20 | `code` |
-| 21 | `files` |
+| 2 | `change` |
+| 3 | `team` |
+| 4 | `team-links` |
+| 5 | `run-it` |
+| 6 | `homes` |
+| 7 | `decisions` |
+| 8 | `means` |
+| 9 | `live` |
+| 10 | `step` |
+| 11 | `gauges` |
+| 12 | `notes` |
+| 13 | `links` |
+| 14 | `where` |
+| 15 | `relationships` |
+| 16 | `membership` |
+| 17 | `glance` |
+| 18 | `lifecycle` |
+| 19 | `health` |
+| 20 | `ways-on` |
+| 21 | `code` |
+| 22 | `files` |
 
 ## Settings
 
@@ -176,6 +178,7 @@ What each part looks like on screen and why is in [the viewer guide](viewer.md).
 | Name | Title |
 |---|---|
 | `role` | Viewpoint: ask the map one question, such as what runs or where sensitive data is |
+| `changes` | Changes: what a branch or a pull request changed on this map, and what that reaches |
 
 ## Shapes
 

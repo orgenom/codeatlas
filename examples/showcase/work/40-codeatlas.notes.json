@@ -1640,7 +1640,7 @@
           "evidence": [
             {
               "source": "codeatlas",
-              "path": "docs/viewer.md",
+              "path": "docs/viewer-internals.md",
               "find": "Everything before the scene is plain data and runs in tests without a browser."
             }
           ]

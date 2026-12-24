@@ -801,6 +801,88 @@ try {
   });
   check("Esc that closes the panel puts the Details tab back on the edge", !tabAfterEsc.panel && tabAfterEsc.gap === 0 && /Details/.test(tabAfterEsc.text), JSON.stringify(tabAfterEsc));
 
+  // What is being read stays clear of the panels: at Fit the whole map is fitted beside the panel, closer in it slides.
+  const kept = async (zoom) => {
+    await page.evaluate(() => { const d = window.codeatlas.debug(); d.store.set({ selection: null, panel: false, outline: false }); d.store.flush(); d.scene.fit(false); });
+    await settle(500);
+    const id = await page.evaluate(() => window.codeatlas.debug().frame().nodes.reduce((a, b) => (b.center[0] > a.center[0] ? b : a)).id);
+    if (zoom) {
+      await page.evaluate(([id, zoom]) => {
+        // Closer, with the part at the right edge of the window.
+        const s = window.codeatlas.debug().scene;
+        const { position: p, target: t } = s.pose();
+        const c = s.boxOf(id).position;
+        const at = [c.x - 9 / zoom, 0, c.z];
+        s.setPose({ position: p.map((v, i) => at[i] + (v - t[i]) / zoom), target: at });
+      }, [id, zoom]);
+      await settle(900);
+    }
+    const before = await page.evaluate(() => window.codeatlas.debug().scene.pose());
+    await page.evaluate((id) => { const d = window.codeatlas.debug(); d.store.set({ selection: { type: "entity", id }, panel: true }); d.store.flush(); }, id);
+    await settle(1300);
+    const seen = await page.evaluate((id) => {
+      const part = window.codeatlas.debug().scene.partOnPage(id);
+      const panel = document.querySelector(".panel").getBoundingClientRect();
+      return { part: [part.left, part.right].map(Math.round), panel: Math.round(panel.left) };
+    }, id);
+    await page.evaluate(() => { const d = window.codeatlas.debug(); d.store.set({ selection: null, panel: false }); d.store.flush(); });
+    await settle(1300);
+    const after = await page.evaluate(() => window.codeatlas.debug().scene.pose());
+    return { ...seen, back: Math.max(...before.position.map((v, i) => Math.abs(v - after.position[i]))) };
+  };
+  const atFit = await kept(0);
+  check("the details never cover the picked part at Fit, and the map goes back", atFit.part[1] <= atFit.panel && atFit.back < 0.05, JSON.stringify(atFit));
+  const closer = await kept(2);
+  check("closer in, the map slides the part out from under the details and back", closer.part[1] <= closer.panel && closer.back < 0.05, JSON.stringify(closer));
+  await page.evaluate(() => { const d = window.codeatlas.debug(); d.store.set({ outline: true }); d.store.flush(); });
+  await settle(300);
+  const outlined = await page.evaluate(() => [".crumb", ".outline"].map((q) => document.querySelector(q).getBoundingClientRect()).map((r) => [Math.round(r.top), Math.round(r.bottom)]));
+  check("the outline starts under the title and its counts", outlined[1][0] >= outlined[0][1], JSON.stringify(outlined));
+  await page.evaluate(() => { const d = window.codeatlas.debug(); d.store.set({ outline: false }); d.store.flush(); });
+
+  // The code moved on since the map was made (made up: the tiny example has no git history of its own).
+  const change = JSON.parse(readFileSync(resolve(repo, "viewer/tests/fixtures/changes.json"), "utf8"));
+  await page.route("**/api/changes*", (route) =>
+    route.fulfill({
+      json: route.request().url().includes("of=")
+        ? change
+        : { offers: [{ spec: "map", title: "Since the map was made", summary: change.answer.then[0] }], fresh: [{ source: "tinytodo", code: "abc1234", state: "behind", words: "2 commits: 3 files in 3 parts changed" }], found: ["tinytodo"] },
+    }),
+  );
+  await page.goto("about:blank");
+  await page.goto(url);
+  await ready();
+  await settle(800);
+  const colourBefore = await page.evaluate(() => window.codeatlas.debug().store.state.colorBy);
+  check("the viewer says when the code has moved on", /moved on.*2 commits/.test((await page.locator(".fresh-notice").textContent()) ?? ""));
+  await page.locator(".fresh-notice button", { hasText: "Show where" }).click();
+  await settle(800);
+  const listed = await page.evaluate(() => ({
+    colour: window.codeatlas.debug().store.state.colorBy,
+    legend: window.codeatlas.debug().frame().encoding.legend.entries.map((e) => e.value),
+    parts: document.querySelectorAll(".changes .change-part").length,
+    notice: Boolean(document.querySelector(".fresh-notice")),
+  }));
+  check("a change colours the map and is listed beside it", listed.colour === "change" && listed.parts === 3 && !listed.notice && listed.legend.join() === "Changed,Affected", JSON.stringify(listed));
+  await page.locator(".changes .change-part .answer-line").first().click();
+  await settle(600);
+  const reached = await page.evaluate(() => ({ at: window.codeatlas.debug().store.state.selection?.id, said: document.querySelector(".panel")?.textContent.includes("In this change") }));
+  check("a line of the change goes to its part, whose details list the files", reached.at === change.parts[0].id && reached.said, JSON.stringify(reached));
+  await page.locator(".changes header button").click();
+  await settle(400);
+  check("closing the change gives the colours back", (await page.evaluate(() => window.codeatlas.debug().store.state.colorBy)) === colourBefore && (await page.locator(".changes").isHidden()));
+
+  // The map changes under someone typing in a tray (live data, routes that arrive late): their words stay.
+  await page.locator('[data-tray="changes"]').dispatchEvent("click");
+  await page.locator(".changes-ask input").focus();
+  await page.keyboard.type("#4");
+  await page.evaluate(() => { const { store } = window.codeatlas.debug(); store.set({ filter: "kind:module" }); store.flush(); });
+  await page.keyboard.type("3");
+  check("what is typed in a tray survives a change of the map", (await page.locator(".changes-ask input").inputValue()) === "#43", await page.locator(".changes-ask input").inputValue());
+  await page.locator(".changes-offers button").first().click();
+  await settle(600);
+  check("the Changes tray shows what it offers and closes", (await page.locator(".changes h3").textContent()) === change.title && (await page.locator(".tray").isHidden()));
+
   await page.evaluate(() => window.codeatlas.open({ text: '{"atlas_version":"0.1.0","meta":{"title":"x"},"entities":[{"id":"a","kind":"module","nam":"a"}]}', url: null, name: "broken.atlas.json" }));
   await settle();
   check("an invalid atlas shows its problems", (await page.locator(".welcome .problems li").count()) > 0);

@@ -23,6 +23,8 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, unquote, urlsplit
 
+from .changes import ChangeError, Changes, find_roots
+from .changes.changeset import summary
 from .export import vocab_bundle
 from .validate import Options, validate_file
 from .vocab import load_registry
@@ -66,6 +68,8 @@ class ViewOptions:
     #: More names the page may be reached by (``--allow-host``), such as a forwarded port's.
     #: 127.0.0.1 and localhost are always allowed.
     allowed_hosts: list[str] = field(default_factory=list)
+    #: A comparison to show on the map as it opens (``codeatlas changes --view``).
+    changes: str | None = None
     #: A page of the built viewer to open instead of the map (``--page``), such as ``gallery``.
     page: str = ""
 
@@ -149,6 +153,10 @@ class App:
             if not plugin.is_file():
                 raise SystemExit(f"{plugin}: plugin file not found")
         self._write_lock = threading.Lock()
+        self._changes_lock = threading.Lock()
+        self._changes: tuple[int, Changes] | None = None
+        #: Each source's folder: as given, else the checkout this was started in.
+        self.roots = self._find_roots()
         self._check_lock = threading.Lock()
         self._check: tuple[int, threading.Event, dict[str, Any]] | None = None
         self.hub: Any = None
@@ -176,6 +184,13 @@ class App:
             except ConfigError as exc:
                 raise SystemExit(str(exc)) from exc
 
+    def _find_roots(self) -> dict[str, Path]:
+        try:
+            doc = json.loads(self.atlas.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return dict(self.options.roots)  # The page says what is wrong with the file.
+        return find_roots(doc, self.atlas, self.options.roots)
+
     def diagnostics(self) -> dict[str, Any]:
         """The validator's findings, without making the page wait for them.
 
@@ -195,7 +210,7 @@ class App:
                         report = validate_file(
                             self.atlas,
                             registry=self.registry,
-                            options=Options(roots=self.options.roots),
+                            options=Options(roots=self.roots),
                         )
                         box["report"] = report.to_dict()
                     finally:
@@ -226,11 +241,13 @@ class App:
             "open": "/api/open",
             "source": "/api/source",
             "token": self.token,
-            "roots": sorted(self.options.roots),
+            "roots": sorted(self.roots),
             "plugins": [f"/plugins/{name}" for name in self.plugins],
             "diagnostics": self.diagnostics(),
             "overlays": self.overlay_kinds(),
             "runtime": self.snapshot_path().is_file(),
+            "changes": "/api/changes",
+            **({"change": self.options.changes} if self.options.changes else {}),
             **({"live": self._live_endpoints()} if self.hub else {}),
         }
 
@@ -259,6 +276,30 @@ class App:
 
         return endpoints(self.token)
 
+    def changes(self, spec: str | None) -> dict[str, Any]:
+        """What changed in the code: one comparison, or without ``spec`` what there is to show.
+
+        See :mod:`codeatlas.changes`. The code is read on every call, so a page that asks again
+        after a commit sees it.
+        """
+        with self._changes_lock:  # One at a time: each call runs git a few times.
+            stamp = self.atlas.stat().st_mtime_ns
+            if self._changes is None or self._changes[0] != stamp:
+                doc = json.loads(self.atlas.read_text(encoding="utf-8"))
+                self._changes = (stamp, Changes(doc, self.roots, self.atlas))
+            changes = self._changes[1]
+            try:
+                if spec:
+                    return changes.of(spec).to_dict()
+                offers = [
+                    {"spec": c.spec, "title": c.title, "summary": summary(c)}
+                    for c in changes.offers()
+                ]
+                fresh = [{**f.__dict__, "words": f.words()} for f in changes.fresh()]
+                return {"offers": offers, "fresh": fresh, "found": sorted(changes.checkouts)}
+            except ChangeError as exc:
+                return {"error": str(exc)}
+
     def read_layout(self) -> dict[str, Any]:
         try:
             data = json.loads(self.sidecar.read_text(encoding="utf-8"))
@@ -275,7 +316,7 @@ class App:
 
         Evidence can then be read without leaving the map.
         """
-        root = self.options.roots.get(source)
+        root = self.roots.get(source)
         if root is None:
             return {"error": f"No local folder was given for source '{source}'."}
         target = inside(root, path)
@@ -294,7 +335,7 @@ class App:
 
     def open_in_editor(self, source: str, path: str, line: int) -> str | None:
         """Open a file under a known root. Returns an error message, or None when started."""
-        root = self.options.roots.get(source)
+        root = self.roots.get(source)
         if root is None:
             return f"No local folder was given for source '{source}'."
         target = inside(root, path)
@@ -392,6 +433,13 @@ def make_handler(app: App) -> type[BaseHTTPRequestHandler]:
                     self._json({"error": "forbidden"}, HTTPStatus.FORBIDDEN)
                 else:
                     self._json(app.read_lines(one("source"), one("path"), start, end))
+            elif path == "/api/changes":
+                # Like the source: it reads local files, and a pull request is fetched.
+                if not self._authorised():
+                    self._json({"error": "forbidden"}, HTTPStatus.FORBIDDEN)
+                else:
+                    query = parse_qs(urlsplit(self.path).query)
+                    self._json(app.changes(query.get("of", [""])[0] or None))
             elif path.startswith("/atlas/"):
                 # The atlas folder is served so child atlases resolve. JSON only.
                 target = inside(app.atlas.parent, path[len("/atlas/") :])

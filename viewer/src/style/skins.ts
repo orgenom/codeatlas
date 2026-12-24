@@ -5,6 +5,7 @@
 //
 // A skin only maps looks to looks. It never reads the scene, so it can be
 // tested without a browser, and a plugin adds one the same way core does.
+import type { MiniItem } from "../shapes/mini";
 import type { EntityNode, GroupNode, World } from "../atlas/world";
 import { Registry } from "../registry";
 import type { Bundle } from "../view/edges";
@@ -17,6 +18,8 @@ export interface Skin {
   edge?(look: Look, bundle: Bundle, world: World): Look;
   /** The look of a group drawn by a lens. */
   group?(look: Look, group: GroupNode, world: World): Look;
+  /** What a closed container shows of its inside, where it stands from the container's middle: those are named close in (compose.ts `within`). */
+  inside?(look: Look, entity: EntityNode, world: World): readonly MiniItem[];
 }
 
 export const skins = new Registry<Skin>("skin");

@@ -33,6 +33,8 @@ MODULES = (
     "codeatlas.textexport",
     "codeatlas.commands",
     "codeatlas.mcp.tools",
+    "codeatlas.changes.compare",
+    "codeatlas.changes.render",
 )
 
 #: Registries with no entry point group of their own, and why.

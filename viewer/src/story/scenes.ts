@@ -45,6 +45,12 @@ export const SCENES_PICKED = {
   /** Before the first movement, and after the last. */
   lead: 0.35,
   tail: 0.3,
+  /**
+   * How steep the still shot of a scene may look down, in degrees above the floor. A wide map is held back by the
+   * width of the screen, so looking down more steeply fills the height above the dock and spreads the parts out.
+   * At or under Fit's own tilt the shot keeps the reader's.
+   */
+  steepest: 72,
   /** When a scene ends: `wait` for Next, or go on to the next scene by itself (`auto`). */
   advance: "wait" as "wait" | "auto",
 };
@@ -80,6 +86,9 @@ export const QUEUE_KINDS = new Set(["queue", "topic", "broker", "stream"]);
 export interface Leg {
   from: string;
   to: string;
+  /** The relationship it travels, by index, and whether it goes along it backwards. */
+  via: number | null;
+  reversed: boolean;
   t0: number;
   t1: number;
   move: Move;
@@ -364,7 +373,8 @@ function layFlow(flow: FlowNode, cx: Cursor, c: Compiling): number {
     const thin = inside || passing;
     const seconds = SCENES.hop * cx.speed * (thin ? SCENES.quick : 1);
     const dashed = move === "queue" || (move === "write" && QUEUE_KINDS.has(world.entities.get(to)?.raw.kind ?? ""));
-    const leg: Leg = { from, to, t0: t, t1: t + seconds, move, inside, thin, dashed, back: false, ghost: cx.ghost, road: cx.road, track: cx.track };
+    const reversed = Boolean(link && touches(world, from, link.to) && !touches(world, from, link.from));
+    const leg: Leg = { from, to, via: step.via ?? null, reversed, t0: t, t1: t + seconds, move, inside, thin, dashed, back: false, ghost: cx.ghost, road: cx.road, track: cx.track };
     scene.legs.push(leg);
     t += seconds;
     if (entry) {
@@ -381,7 +391,7 @@ function layFlow(flow: FlowNode, cx: Cursor, c: Compiling): number {
     if (move === "call" && next && nextFrom && nextFrom !== to && componentOf(world, nextFrom) !== part) {
       if (open === entry) close();
       const home = SCENES.hop * cx.speed * SCENES.back;
-      scene.legs.push({ ...leg, from: to, to: from, t0: t, t1: t + home, thin: true, back: true });
+      scene.legs.push({ ...leg, from: to, to: from, reversed: !reversed, t0: t, t1: t + home, thin: true, back: true });
       t += home;
     }
     line.t1 = t;

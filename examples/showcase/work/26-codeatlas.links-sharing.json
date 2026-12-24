@@ -478,7 +478,7 @@
         {
           "source": "codeatlas",
           "path": "viewer/src/story/stage.ts",
-          "find": "if (api.frameFill) api.frameFill(ids);"
+          "find": "if (api.frameFill) api.frameFill(ids, SCENES.steepest);"
         }
       ]
     },

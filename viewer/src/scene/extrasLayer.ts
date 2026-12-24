@@ -258,6 +258,11 @@ export class ExtrasLayer {
   /** What can be drawn as copies is: a layer that adds a thousand bars costs a draw per colour, not per bar. */
   private readonly store = new InstanceStore();
   private stale = false;
+  /** The four corners of a line of print as drawn at `height`, in the order they go round. */
+  printCorners(print: Print, height: number): [number, number, number][] {
+    return this.prints.cornersOf(print, height);
+  }
+
   /** Lines of print are one mesh between them (scene/prints.ts), not an object each. */
   private readonly prints = new PrintLayer();
 

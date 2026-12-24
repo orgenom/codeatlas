@@ -262,3 +262,26 @@ describe("selecting a part", () => {
 it("reads maps that are in the repository", () => {
   for (const path of MAPS) expect(existsSync(resolve(repo, path)), path).toBe(true);
 });
+
+describe("names close in, and a board for a phone", () => {
+  it("a closed area says what stands in it and where, for names once the reader is near", () => {
+    const frame = open(OTEL, 1);
+    const all = open(OTEL, 9);
+    const closed = frame.nodes.filter((n) => n.within?.length);
+    expect(closed.length).toBeGreaterThan(3);
+    for (const n of closed) for (const w of n.within!) {
+      expect(w.name).not.toBe("");
+      const later = all.nodes.find((m) => m.id === w.id);
+      if (later) for (const k of [0, 2]) expect(w.center[k]!, w.id).toBeCloseTo(later.center[k]!, 0);
+    }
+  });
+
+  it.each(MAPS.slice(1))("%s: planned upright, the board is taller than wide and nothing stands on anything", (path) => {
+    const map = atlas(path);
+    const world = worldOf({ ...map, layout: { ...map.layout, aspect: 0.5 } } as Atlas);
+    const frame = at(world, 9);
+    const [x, z] = [0, 2].map((k) => Math.max(...frame.nodes.map((n) => n.center[k]! + n.size[k]! / 2)) - Math.min(...frame.nodes.map((n) => n.center[k]! - n.size[k]! / 2)));
+    expect(x! / z!).toBeLessThan(0.8);
+    for (const [i, a] of frame.nodes.entries()) for (const b of frame.nodes.slice(i + 1)) expect(over(a, b), `${a.id} on ${b.id}`).toBe(false);
+  });
+});

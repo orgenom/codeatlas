@@ -21,6 +21,8 @@ from codeatlas.mcp.atlas import AtlasFile, find_atlas  # noqa: E402
 from codeatlas.mcp.server import build  # noqa: E402
 from codeatlas.mcp.tools import TOOLS  # noqa: E402
 
+from .conftest import Project  # noqa: E402
+
 ROOT = Path(__file__).parent.parent
 OTEL = ROOT / "examples" / "otel-demo" / "otel-demo.atlas.json"
 TINY = ROOT / "examples" / "tiny" / "tiny.atlas.json"
@@ -43,7 +45,7 @@ def test_the_tools_say_when_to_use_them_and_only_read() -> None:
 
     tools = {t.name: t for t in asyncio.run(run())}
     assert set(tools) == {
-        "atlas_overview", "atlas_ask", "atlas_part", "atlas_impact", "atlas_flow"
+        "atlas_overview", "atlas_ask", "atlas_part", "atlas_impact", "atlas_changes", "atlas_flow"
     }  # fmt: skip
     for tool in tools.values():
         assert tool.annotations.read_only_hint and not tool.annotations.open_world_hint
@@ -104,24 +106,31 @@ def test_a_changed_atlas_is_read_again_and_a_broken_one_is_not(tmp_path: Path) -
     assert atlas.title == "Renamed"
 
 
-def _repo(folder: Path, url: str, revision: str) -> None:
-    git = folder / ".git"
-    git.mkdir(parents=True)
-    (git / "HEAD").write_text(revision, encoding="utf-8")
-    (git / "config").write_text(f'[remote "origin"]\n\turl = {url}\n', encoding="utf-8")
+def test_answers_say_when_the_code_has_moved_on(project: Project) -> None:
+    source = project.doc["sources"][0]
+
+    def says() -> bool:
+        return "The code has changed" in call(project.atlas, "atlas_flow", flow="to-do is added")
+
+    project.add("app/store.py")
+    project.commit("store")
+    assert not says()  # another address: another repository
+    project.git("remote", "set-url", "origin", source["url"])
+    assert says()
+    source["revision"] = project.head
+    project.save()
+    assert not says()
 
 
-def test_answers_say_when_the_code_has_moved_on(tmp_path: Path) -> None:
-    doc = json.loads(OTEL.read_text(encoding="utf-8"))
-    (source,) = doc["sources"]
-    _repo(tmp_path / "same", source["url"] + ".git", source["revision"] + "0" * 33)
-    _repo(tmp_path / "newer", source["url"] + ".git", "f" * 40)
-    _repo(tmp_path / "other", "https://github.com/someone/else", "f" * 40)
-    said = {}
-    for name in ("same", "newer", "other"):
-        file = shutil.copy(OTEL, tmp_path / name / "shop.atlas.json")
-        said[name] = "The code has changed" in call(Path(file), "atlas_flow", flow="ads are shown")
-    assert said == {"same": False, "newer": True, "other": False}
+def test_an_agent_can_ask_what_its_branch_touches(project: Project) -> None:
+    project.git("remote", "set-url", "origin", project.doc["sources"][0]["url"])
+    assert "nothing the default branch does not have" in call(project.atlas, "atlas_changes")
+    project.git("checkout", "-q", "-b", "quiet")
+    project.add("app/store.py")
+    text = call(project.atlas, "atlas_changes")
+    assert "store.py in app: 1 file, +1 -0 [app/store.py]" in text and "Rules to keep" in text
+    assert "check out its branch" in call(project.atlas, "atlas_changes", what="#3")
+    assert "not found in a git checkout" in call(TINY, "atlas_changes")
 
 
 def test_the_one_atlas_in_a_project_is_found(tmp_path: Path) -> None:
