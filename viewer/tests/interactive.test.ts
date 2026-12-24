@@ -12,9 +12,7 @@ import { History } from "../src/view/history";
 import { initialState } from "../src/view/state";
 import { decodeView, encodeView } from "../src/view/url";
 import { defaultOpen } from "../src/view/visible";
-import { ctx, tinyWorld, factoryAsBefore } from "./helpers";
-
-factoryAsBefore();
+import { ctx, tinyWorld } from "./helpers";
 
 function frameFor(patch: Parameters<typeof initialState>[0] = {}) {
   const world = tinyWorld();
@@ -98,10 +96,14 @@ describe("marks: the atlas's own content, drawn", () => {
     }
   });
 
-  it("gives every drawn belt a port at each end, and lights the crates of the flow being played", () => {
+  it("gives every belt that does not draw its own ends a port at each end, and lights the crates of the flow being played", () => {
     const { frame } = frameFor({ strategy: "factory", flow: { id: "add-todo", step: 0 } });
     const ports = frame.marks.filter((m) => m.kind === "port");
-    expect(ports.length).toBe(frame.edges.length * 2);
+    const drawsEnds = (e: (typeof frame.edges)[number]) => e.look.params.ends === "own";
+    expect(frame.edges.some(drawsEnds)).toBe(true);
+    const bare = frame.edges.filter((e) => !drawsEnds(e));
+    expect(bare.length).toBeGreaterThan(0);
+    expect(ports.length).toBe(bare.length * 2);
     // On a board a link ends on a leg the trace draws itself, so it gets no port and no hatch.
     const board = frameFor({ strategy: "circuit" }).frame;
     expect(board.marks.filter((m) => m.kind === "port" || m.kind === "hatch").length).toBe(0);

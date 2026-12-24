@@ -29,7 +29,6 @@ import { knowledge } from "./knowledge";
 import { hasTeams } from "./model";
 import { canonicalLens } from "./lensAlias";
 import { plainName } from "./terms";
-import { UI } from "../ui/uiLook";
 
 export type ResolvedLens = LensDef & { id: string; name: string };
 
@@ -181,8 +180,8 @@ panelFirst.names = (api) => currentLens(api)?.panels ?? [];
 
 /**
  * Why a viewpoint has nothing to show on this map, or null when it has: its colour has values, or one of its
- * names or its filter matches something. Shown on its card, which stays (disabled) or goes (UI knob
- * `unavailable`), rather than offering a view that turns the map grey (round 22 research, report 15 D6).
+ * names or its filter matches something. Said on its name in the picker, which is greyed, rather than offering a
+ * view that turns the map grey (round 22 research, report 15 D6).
  */
 export function unanswered(world: World, lens: LensDef): string | null {
   const colour = lens.colour && facet(world, lens.colour) ? populated(world, lens.colour) : false;
@@ -193,53 +192,26 @@ export function unanswered(world: World, lens: LensDef): string | null {
   return lens.empty ?? (lens.colour ? emptyLine(world, lens.colour) : "Nothing in this map answers it.");
 }
 
-/** How many things on this map answer a viewpoint: what its names or filter match, or what its colour has a value for. */
-export function answers(world: World, lens: LensDef): number {
-  const ids = new Set<string>();
-  for (const q of lens.names ?? []) for (const id of matchFilter(world, q) ?? []) ids.add(id);
-  if (lens.filter) for (const id of matchFilter(world, lens.filter) ?? []) ids.add(id);
-  if (!ids.size && lens.colour) {
-    const f = facet(world, lens.colour);
-    if (f) for (const e of world.entities.values()) if (f.value(e, world) != null) ids.add(e.id);
-  }
-  return ids.size;
-}
-
-/**
- * A viewpoint's card: its short name, its question, who it is for; greyed with the reason when the map cannot
- * answer it. UI knobs `unavailable` and `cards` (ui/uiLook.ts) choose how much it says and how it looks.
- */
-function viewpointCard(api: Api, lens: ResolvedLens, now: ResolvedLens | null, close: () => void): { el: HTMLElement; empty: boolean } | null {
-  const reason = UI.unavailable === "show" ? null : unanswered(api.world, lens);
-  if (reason && UI.unavailable === "hide") return null;
-  const greyed = reason != null && UI.unavailable !== "note";
-  const [question, ...rest] = (lens.summary ?? "").split(/(?<=\?)\s+/);
-  const n = UI.cards === "count" && !reason ? answers(api.world, lens) : 0;
-  const el = h(
+/** A viewpoint to pick: its short name, with its question on hover; greyed, with the reason, when the map cannot answer it. */
+function viewpointChip(api: Api, lens: ResolvedLens, now: ResolvedLens | null, close: () => void): HTMLElement {
+  const reason = unanswered(api.world, lens);
+  return h(
     "button",
     {
       class: "role",
       "aria-pressed": String(now?.id === lens.id),
-      disabled: greyed ? true : undefined,
-      title: reason ?? (UI.cards === "chips" ? lens.summary : undefined),
+      disabled: reason != null ? true : undefined,
+      title: reason ?? lens.summary,
       onclick: () => (applyLens(api, lens.id), close()),
     },
-    h("strong", {}, viewpointTitle(lens), n > 0 && h("span", { class: "role-count" }, String(n))),
-    question && h("span", { class: "role-question" }, question),
-    reason
-      ? h("span", { class: `muted role-why${greyed ? "" : " role-note"}` }, greyed ? reason : "Nothing here yet")
-      : rest.length > 0 && h("span", { class: "muted role-for" }, rest.join(" ")),
+    h("strong", {}, viewpointTitle(lens)),
   );
-  return { el, empty: reason != null };
 }
 
 function fillRoles(api: Api, tray: HTMLElement, close: () => void): void {
   const lenses = [...lensesOf(api).values()];
   const now = currentLens(api);
   const questions = (now?.questions ?? []).map((q) => fillQuestion(api.world, q)).filter((q) => !q.includes("…"));
-  const cards = lenses.map((lens) => viewpointCard(api, lens, now, close)).filter((c) => c != null);
-  // `last`: the ones this map cannot answer go after the rest.
-  if (UI.unavailable === "last") cards.sort((a, b) => Number(a.empty) - Number(b.empty));
   add(
     tray,
     h("h3", {}, "Viewpoint"),
@@ -247,8 +219,8 @@ function fillRoles(api: Api, tray: HTMLElement, close: () => void): void {
     h(
       "div",
       { class: "role-list" },
-      cards.map((c) => c.el),
-      h("button", { class: "role", "aria-pressed": String(!now), onclick: () => (applyLens(api, null), close()) }, h("strong", {}, "Just looking"), h("span", { class: "muted role-for" }, "The map as drawn.")),
+      lenses.map((lens) => viewpointChip(api, lens, now, close)),
+      h("button", { class: "role", "aria-pressed": String(!now), title: "The map as drawn.", onclick: () => (applyLens(api, null), close()) }, h("strong", {}, "Just looking")),
     ),
     now &&
       questions.length > 0 &&

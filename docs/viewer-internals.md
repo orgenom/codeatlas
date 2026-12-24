@@ -51,7 +51,9 @@ The vocabulary, the atlas types and the style-cascade fixtures are generated fro
 
 ## Knobs
 
-Choices about looks are fields of plain objects, registered with `knobs.register` and read with `debug().knobs(name)`. In most files `PICKED` is what ships and `TODAY` is how it looked before. A plugin reaches them through the `knobs` registry.
+Choices about looks are fields of plain objects, registered with `knobs.register` and read with `debug().knobs(name)`. Where a file has a `PICKED`, that is what ships and the live object starts as a copy of it. A plugin reaches them through the `knobs` registry.
+
+A field is worth having while there is more than one value to choose. When a design round is settled, the options nobody picked are taken out with their code and their rows, so nobody downloads them. What a part looks like is not a knob: it is a [design](extending.md#a-parts-design) in a registry (`shapes/designs/`).
 
 | To change | Look in |
 |---|---|
@@ -63,12 +65,15 @@ Choices about looks are fields of plain objects, registered with `knobs.register
 | Where a link ends when its container is open | `view/doors.ts` (`DOORS`) |
 | Cards, the pictures on them, and where they stand | `ui/cardLook.ts` (`cardFamilies`, `channelGlyphs`), `ui/cardPlace.ts` |
 | What each thing says and does on click | `ui/describe.ts` |
-| Circuit boards | `circuit/small.ts` (`SMALL`), `circuit/chassis.ts` (`CHASSIS`), `circuit/cut.ts` (`CUT`), `circuit/variety.ts` (`VARIETY`) |
+| Circuit boards | `circuit/small.ts` (`SMALL`), `circuit/chassis.ts` (`CHASSIS`), `circuit/cut.ts` (`CUT`) |
+| What a plain chip's package and an area's floor pattern say | `circuit/variety.ts` |
+| How the special parts and the far stand-ins look | `shapes/designs/special.ts`, `shapes/designs/far.ts` |
+| Shadows, outlines, glow and smoothing, with and without a graphics card | `scene/look.ts` (`FULL`, `lite`) |
 | Which part a module's role draws | `circuit/role.ts`, `factory/roles.ts` |
 | The factory | `factory/knobs.ts` (`FACTORY`) |
-| Opened parts | `xray/fileList.ts`, `circuit/decap.ts` (`DECAP`), `factory/xray.ts` (`XCARD`), the shared `xray/card.ts` |
+| Opened parts | `xray/fileList.ts`, `circuit/decap.ts` (`DECAP`), `factory/xray.ts` (`factoryDress`), the shared `xray/card.ts` |
 | How stories move and how long each stage lasts | `story/scenes.ts` (`SCENES`), `story/motion.ts` (`MOTION`), `story/pace.ts` (`PACE`) |
-| A map in a small frame | `ui/embedLook.ts` (`EMBED`) |
+| A map in a small frame | `ui/embedFrame.ts`, `ui/style.css` under `.embed` |
 
 All paths are under `viewer/src/`. How each look was chosen, and the options it was compared with, is in [the guide as it was](https://github.com/orgenom/codeatlas/blob/a5a1e16523aab4dbb02f7a02495dcf1bd0b0a7a17aac94c304a71084d1b6d988/docs/viewer.md).
 
@@ -78,7 +83,7 @@ Every option that changes how a map looks also needs a row in `src/tuner/rows.ts
 
 **Small circuit maps** (under 2,000 parts) are packed in columns (`layout/columns.ts`): people and ways in on the left, what is outside on the right, and spare room shared out so that areas touch. Each area offers several outlines, and the map takes the set that is drawn largest. On a phone held upright the board is planned twice as deep as it is wide (`FIRST.upright`). That is decided when the map opens and never saved, and a map with dragged parts keeps its shared board.
 
-Parts that have outgrown that plan, and every map with `BOARD.place = "flow"`, are placed by signal flow instead (`circuit/small.ts`): columns by how far along the work they are, broken into rows that all read left to right. A line that folds back like a snake would make many links run backwards.
+Parts that have outgrown that plan are placed by signal flow instead (`circuit/small.ts`): columns by how far along the work they are, broken into rows that all read left to right. A line that folds back like a snake would make many links run backwards.
 
 Only that placement, and the factory, read an entity's `layout.arrangement`, or the `layout.archetype` that `assemble` works out: `layers` (or `bands`) for columns in declared order, `block` for parts in a loop, `strip` for a long pipeline, `grid` for a catalogue in name order, `row` for listed order.
 

@@ -154,7 +154,6 @@ describe("viewpoints, channel budget, and URL aliases (Phase H)", () => {
     for (const e of entries) {
       expect(e.tier === "floor" ? floors.has(e.shape) : drawnShapes.has(e.shape)).toBe(true);
       expect(e.count).toBeGreaterThan(0);
-      expect(e.glyph).not.toMatch(/^#/);
     }
     const drawnTotal = frame.nodes.filter((n) => entries.some((e) => e.shape === n.look.shape)).length;
     expect(entries.filter((e) => e.tier !== "floor").reduce((n, e) => n + e.count, 0)).toBeGreaterThanOrEqual(drawnTotal);

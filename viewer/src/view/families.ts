@@ -18,6 +18,7 @@
 import type { World } from "../atlas/world";
 import { knobs } from "../knobs";
 import type { Look } from "../style/looks";
+import { designs } from "../shapes/designs";
 import { BOARD } from "./board";
 import { isSpecial } from "./standout";
 
@@ -25,62 +26,19 @@ export type Family = "logic" | "store" | "entry" | "outside" | "person" | "share
 
 export const FAMILIES: readonly Family[] = ["logic", "store", "entry", "outside", "person", "shared"];
 
-export const FAMILY_TODAY = {
-  /** Draw every part as its family at Fit and its own part only near. Off (today): every variant at every distance. */
-  twoLevel: false,
+/**
+ * When a part shows as itself. "How near" is how far the camera is from what it looks at, the same for every part, so
+ * only zooming changes a part's level, never tilting or turning.
+ */
+export const FAMILY = {
   /** A part shows as itself only once the camera is this many times nearer than Fit put it. */
   zoomIn: 1.6,
   /** ...and its longest side is at least this many CSS pixels on screen. */
   nearPx: 36,
-  /**
-   * What "how near" is measured on. "part" (today): each part's own distance from the camera, so tilting or turning
-   * the camera moves far parts past the line and they flip between design and stand-in. "view": how far the camera
-   * is from what it looks at, the same for every part, so only zooming changes a part's level, never tilting.
-   */
-  levelBy: "part" as "part" | "view",
-  /**
-   * A link's kind pattern (reads dashed, writes in a colour, notifies with a ring...) shows only once the camera is
-   * `zoomIn` times nearer than Fit; at Fit links are plain copper and belts. Off (today): patterns at every distance.
-   */
-  patternsNear: false,
-  /**
-   * Which design each family's own part draws in from afar (shapes/familyStyles.ts): "today" is the layout's own
-   * part. One knob per part, by its shape name, so the circuit and the factory each pick their own.
-   */
-  chipStyle: "today" as string,
-  memoryStyle: "today" as string,
-  headerStyle: "today" as string,
-  jackStyle: "today" as string,
-  standeeStyle: "today" as string,
-  railStyle: "today" as string,
-  machineStyle: "today" as string,
-  racksStyle: "today" as string,
-  gatehouseStyle: "today" as string,
-  truckStyle: "today" as string,
-  workerStyle: "today" as string,
-  mainStyle: "today" as string,
 };
-export type FamilyKnobs = typeof FAMILY_TODAY;
+export type FamilyKnobs = typeof FAMILY;
 
-/** The review's picks on the smart tuner (2026-12-16). */
-export const FAMILY_PICKED: FamilyKnobs = {
-  ...FAMILY_TODAY,
-  twoLevel: true,
-  levelBy: "view",
-  patternsNear: false,
-  chipStyle: "qfp",
-  memoryStyle: "cylinder",
-  headerStyle: "chevrons",
-  jackStyle: "rj45",
-  railStyle: "ribbon",
-  machineStyle: "mixer",
-  racksStyle: "silos",
-  gatehouseStyle: "ramp",
-  mainStyle: "hookline",
-};
-export const FAMILY: FamilyKnobs = { ...FAMILY_PICKED };
-
-knobs.register("families", FAMILY as unknown as Record<string, unknown>);
+knobs.register("families", FAMILY);
 
 /** The family's own part, by skin. A skin missing here (a plugin's) draws every part as itself at every distance. */
 export const FAMILY_BASE: Record<string, Record<Family, string>> = {
@@ -114,21 +72,12 @@ export function farLook(world: World, id: string, look: Look, skin: string | und
   // A special part drawn bigger than the rest is there to be known at a glance: it keeps its own shape from afar.
   if (BOARD.special > 1 && isSpecial(look.shape)) return null;
   const base = bases[familyOf(entity.raw.kind, entity.raw.tags ?? [], look.shape)];
-  const style = styleFor(base);
-  if (base === look.shape) {
-    // A part that already is its family's part stands in for itself only when a design is picked for it.
-    if (style === "today") return null;
-    return { shape: base, requested: null, params: { ...look.params, label: "never", animation: "none", famStyle: style } };
-  }
+  const far = designs.has(base);
+  // A part that already is its family's part stands in for itself only when its far design is another drawing.
+  if (base === look.shape) return far ? { shape: base, requested: null, params: { ...look.params, label: "never", animation: "none", far: true } } : null;
   const params = farParams(look.params);
-  if (style !== "today") params.famStyle = style;
+  if (far) params.far = true;
   return { shape: base, requested: null, params };
-}
-
-/** The design picked for a family part (the `<shape>Style` knob), "today" when none is. */
-export function styleFor(base: string, knobs: FamilyKnobs = FAMILY): string {
-  const value = (knobs as unknown as Record<string, unknown>)[`${base}Style`];
-  return typeof value === "string" && value ? value : "today";
 }
 
 /** The variant's own facts stay with the variant: the stand-in keeps only how it is coloured and finished. */
@@ -148,22 +97,15 @@ export function partPx(size: readonly number[], distance: number, fov: number, h
   return (longest * height) / (2 * Math.max(1e-6, distance) * Math.tan((fov * Math.PI) / 360));
 }
 
-/** Whether a link shows its kind pattern this far from the camera, when Fit puts it `fitDistance` away. */
-export function showsPattern(distance: number, fitDistance: number | null, knobs: FamilyKnobs = FAMILY): boolean {
-  if (!knobs.patternsNear || fitDistance == null) return true;
-  return distance * knobs.zoomIn <= fitDistance + 1e-6;
-}
-
 /** How far past a line a part already drawn as itself may drift before it flips back, so zooming at the line never flickers. */
 export const LEVEL_HOLD = 1.08;
 
 /**
- * Whether a part draws as itself rather than its family: two levels off, or the camera at least `zoomIn` times
+ * Whether a part draws as itself rather than its family: the camera at least `zoomIn` times
  * nearer than at Fit with the part at least `nearPx` on screen. `fitDistance` null (no Fit yet): only by size.
  * `wasNear`: the part is drawn as itself now, so it keeps that until it is clearly past the line (`LEVEL_HOLD`).
  */
 export function showsVariant(distance: number, fitDistance: number | null, px: number, knobs: FamilyKnobs = FAMILY, wasNear = false): boolean {
-  if (!knobs.twoLevel) return true;
   const hold = wasNear ? LEVEL_HOLD : 1;
   if (fitDistance != null && distance * knobs.zoomIn > fitDistance * hold + 1e-6) return false;
   return px * hold >= knobs.nearPx;

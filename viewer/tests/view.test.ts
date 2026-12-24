@@ -4,9 +4,7 @@ import { compose } from "../src/view/compose";
 import { initialState, Store } from "../src/view/state";
 import { decodeView, encodeView } from "../src/view/url";
 import { defaultOpen } from "../src/view/visible";
-import { tinyWorld, factoryAsBefore } from "./helpers";
-
-factoryAsBefore();
+import { tinyWorld } from "./helpers";
 
 function frameFor(patch: Parameters<typeof initialState>[0] = {}) {
   const world = tinyWorld();
@@ -18,7 +16,7 @@ function frameFor(patch: Parameters<typeof initialState>[0] = {}) {
 describe("composing a frame", () => {
   it("draws leaves as nodes and open containers as enclosures", () => {
     const { frame, world } = frameFor();
-    expect(frame.nodes.length + frame.enclosures.length + 1).toBe(world.entities.size); // The lone root is not drawn.
+    expect(frame.nodes.length + frame.enclosures.length).toBe(world.entities.size);
     expect(frame.nodes.every((n) => !n.glass)).toBe(true);
     expect(frame.edges.length).toBeGreaterThan(0);
   });

@@ -252,7 +252,7 @@ export function evaluateComprehension(
   // M8 Fit label noise band check via framing + judgePrint
   const lo: V3 = [minX, minY, minZ];
   const hi: V3 = [maxX, maxY, maxZ];
-  const fitDir = fitDirection(FIT, frame.viewFrom, lo, hi);
+  const fitDir = fitDirection(frame.viewFrom, FIT.tilt);
   const fitCam = frameBox({ lo, hi, direction: fitDir, fov: 42, width: vw, height: vh, covers: NO_COVERS, margin: FIT.margin });
   const project = makeProjector(fitCam.position, fitCam.target, 42, vw, vh);
 

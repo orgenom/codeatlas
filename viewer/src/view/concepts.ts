@@ -1,10 +1,9 @@
-// Shared fact-to-concept resolver and knobs read by both Circuit and Factory skins.
-// Every variant and hero choice comes from explicit tags, attrs, relationship kinds, or
+// What a thing is, from its own facts: which special part, what kind of store, what kind of interface. Both the circuit
+// and the factory skins read it. Every answer comes from explicit tags, attrs, relationship kinds, or
 // unambiguous technology markers — never from arbitrary guesses or name hashes.
 import { linkKindOf } from "./linkKinds";
 import type { EntityNode, World } from "../atlas/world";
 import { knobs } from "../knobs";
-import { rankLandmarks, type LandmarkFacts } from "./landmarks";
 
 export type HeroConcept = "agent" | "model" | "bot" | "queue" | "gateway" | "plugin" | "auth";
 export type StoreSubtype = "relational" | "kv" | "queue" | "search" | "vector" | "blob" | "generic";
@@ -18,48 +17,11 @@ export type InterfaceSubtype =
   | "queue"
   | "generic";
 
-export const HERO_SUGGESTED = {
-  /** Which entities may upgrade to hero silhouettes: off, top landmarks only, or all matches. */
-  mode: "landmarks" as "off" | "landmarks" | "all",
-  /** Maximum heroes shown per map (inside the landmark budget). */
-  max: 6,
-  /** Reflect relationship kinds (`reads`, `writes`, `notifies`, `verifies`, `generates`) on traces and belts. */
-  linkKinds: true,
-  /** Show store engines, interface protocols, chip balance, and factory machine family subtypes. */
-  subtypes: true,
-  /** Hero design for AI agents: BEAM legs, visor dome, dual-rack tower, or one of the further designs in shapes/heroStyles.ts. */
-  /** Mechs first (round 22 review: "make an AI agent more into an actual mech robot"). */
-  agentStyle: "mech" as "beam" | "visor" | "tower" | "mech" | "assault" | "walker" | "frame" | "tank" | "spider" | "drone" | "sentinel" | "arm" | "rover",
-  /** Design for a model: today's jar or a further design (shapes/heroStyles.ts). */
-  modelStyle: "today" as "today" | "brain" | "monolith" | "tensor" | "reactor" | "crystal",
-  /** A mech with a speech bubble by default (round 22 review). */
-  botStyle: "talk-mech" as "today" | "talk-mech" | "talk-assault" | "talk-walker" | "talk-frame" | "talk-tank" | "speech" | "dish" | "terminal" | "antenna" | "puck",
-  queueStyle: "today" as "today" | "tube" | "conveyor" | "stack" | "ring" | "hopper",
-  gatewayStyle: "today" as "today" | "arch" | "turnstile" | "portcullis" | "valve" | "router",
-  pluginStyle: "today" as "today" | "puzzle" | "socket" | "dock" | "brick" | "stick",
-  authStyle: "today" as "today" | "padlock" | "vault" | "keycard" | "shield" | "print",
-};
-export type HeroKnobs = typeof HERO_SUGGESTED;
+/** How many parts at most are drawn as special parts on one map: the most important first. */
+export const HERO = { max: 12 };
+export type HeroKnobs = typeof HERO;
 
-export const HERO_TODAY: HeroKnobs = {
-  mode: "off",
-  max: 6,
-  linkKinds: false,
-  subtypes: false,
-  agentStyle: "beam",
-  modelStyle: "today",
-  botStyle: "today",
-  queueStyle: "today",
-  gatewayStyle: "today",
-  pluginStyle: "today",
-  authStyle: "today",
-};
-
-/** The review's picks on the smart tuner (2026-12-16): the humanoid frame mech, and the same frame with a speech bubble for chat bots. */
-export const HERO_PICKED: HeroKnobs = { ...HERO_SUGGESTED, mode: "all", max: 12, agentStyle: "frame", botStyle: "talk-frame", modelStyle: "brain", queueStyle: "conveyor", gatewayStyle: "turnstile", pluginStyle: "dock", authStyle: "padlock" };
-export const HERO: HeroKnobs = { ...HERO_PICKED };
-
-knobs.register("heroes", HERO as unknown as Record<string, unknown>);
+knobs.register("heroes", HERO);
 
 const bagOf = (entity: EntityNode): Set<string> => {
   const out = new Set<string>();
@@ -258,8 +220,7 @@ export function heroConcept(entity: EntityNode, _world?: World): HeroConcept | n
 const heroCache = new WeakMap<World, { key: string; map: Map<string, HeroConcept> }>();
 
 export function heroesOf(world: World): Map<string, HeroConcept> {
-  if (HERO.mode === "off" || HERO.max <= 0) return new Map();
-  const key = `${world.entities.size}|${HERO.mode}|${HERO.max}`;
+  const key = `${world.entities.size}|${HERO.max}`;
   const kept = heroCache.get(world);
   if (kept && kept.key === key) return kept.map;
 
@@ -269,20 +230,6 @@ export function heroesOf(world: World): Map<string, HeroConcept> {
     if (concept) candidates.push({ entity, concept });
   }
   const degree = (id: string) => world.relationshipsOf(id).length;
-  let allowed: Set<string> | null = null;
-  if (HERO.mode === "landmarks" && candidates.length) {
-    const facts: LandmarkFacts[] = [...world.entities.values()]
-      .filter((e) => !e.children.length || e.raw.kind === "datastore" || e.raw.kind === "interface")
-      .map((e) => ({
-        id: e.id,
-        kind: e.raw.kind,
-        tags: e.raw.tags ?? [],
-        importance: Number(e.raw.layout?.importance ?? 0.5),
-        area: 1,
-        degree: degree(e.id),
-      }));
-    allowed = new Set(rankLandmarks(facts, 8));
-  }
   candidates.sort(
     (a, b) =>
       Number(b.entity.raw.layout?.importance ?? 0.5) - Number(a.entity.raw.layout?.importance ?? 0.5) ||
@@ -292,9 +239,6 @@ export function heroesOf(world: World): Map<string, HeroConcept> {
   const picked = new Map<string, HeroConcept>();
   for (const { entity, concept } of candidates) {
     if (picked.size >= HERO.max) break;
-    if (allowed && !allowed.has(entity.id) && Number(entity.raw.layout?.importance ?? 0) < 0.8) {
-      continue;
-    }
     picked.set(entity.id, concept);
   }
   heroCache.set(world, { key, map: picked });

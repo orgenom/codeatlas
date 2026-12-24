@@ -3,7 +3,6 @@
 import * as THREE from "three";
 import { aim } from "../shapes/polyline";
 import { flag, str, type Params } from "../shapes/types";
-import { BOARD } from "../view/board";
 import { linkKindOf, type WirePattern } from "../view/linkKinds";
 
 export interface WireLook {
@@ -12,10 +11,10 @@ export interface WireLook {
   pattern: WirePattern;
 }
 
-/** How a link's wire is drawn, or null when wires are plain copper. */
+/** How a link's wire is drawn, or null when nothing says what it does: plain copper. */
 export function wireLook(p: Params, dark: boolean): WireLook | null {
   const relation = str(p, "relKind", "");
-  if (BOARD.wires !== "kinds" || !relation) return null;
+  if (!relation) return null;
   const kind = linkKindOf(relation);
   // On a planned board a wire is a bus as wide as what it carries, across thousands of parts: its colour says the kind.
   const plain = flag(p, "unpatterned");

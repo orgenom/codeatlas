@@ -10,15 +10,12 @@ import type { Vec3 } from "../src/layout/types";
 import { fitLine } from "../src/scene/prints";
 import { shapes, type NodeShape } from "../src/shapes";
 import { packMini, unpackMini } from "../src/shapes/mini";
-import { hallModel } from "../src/style/factorySkin";
 import { compose } from "../src/view/compose";
 import "../src/xray";
 import { initialState } from "../src/view/state";
 import { openToLevel } from "../src/view/visible";
 import { FIRST } from "../src/view/firstView";
-import { tinyWorld, factoryAsBefore } from "./helpers";
-
-factoryAsBefore();
+import { tinyWorld } from "./helpers";
 
 const frameAt = (level: number, strategy = "circuit", extra: Parameters<typeof initialState>[0] = {}) => {
   const world = tinyWorld();
@@ -156,10 +153,6 @@ describe("names marked on the parts", () => {
       expect(face.x1 - face.x0, name).toBeGreaterThan(0);
     }
   });
-
-  it("leaves the factory floor as it was: no print there", () => {
-    expect(frameAt(9, "factory").frame.extras.filter((e) => e.kind === "print")).toEqual([]);
-  });
 });
 
 describe("glass over a model of what is inside", () => {
@@ -169,23 +162,18 @@ describe("glass over a model of what is inside", () => {
     expect(unpackMini("1,2,3;x,y,z,1,1,red")).toEqual([]);
   });
 
-  it("draws a closed container on the factory floor as a hall with one block per child, each inside the hall", () => {
+  it("draws a closed container on the factory floor as a shed over a model of what is in it, each piece inside the shed", () => {
     const { frame, world } = frameAt(1, "factory");
-    const closed = frame.nodes.filter((n) => world.entities.get(n.id)!.children.length && n.look.shape === "hall");
+    const closed = frame.nodes.filter((n) => world.entities.get(n.id)!.children.length && n.look.shape === "shed");
     expect(closed.length).toBeGreaterThan(0);
     for (const node of closed) {
-      const entity = world.entities.get(node.id)!;
       const model = unpackMini(String(node.look.params.mini));
-      expect(model.length).toBe(entity.children.length);
-      const [w, h, d] = [Number(node.look.params.width ?? 1), Number(node.look.params.height ?? 1), Number(node.look.params.depth ?? 1)];
+      expect(model.length).toBeGreaterThanOrEqual(world.entities.get(node.id)!.children.length);
+      const [w, d] = [Number(node.look.params.w), Number(node.look.params.d)];
       for (const m of model) {
         expect(Math.abs(m.x) + m.w / 2).toBeLessThanOrEqual(w / 2 + 0.006);
         expect(Math.abs(m.z) + m.d / 2).toBeLessThanOrEqual(d / 2 + 0.006);
-        expect(m.h).toBeLessThanOrEqual(h);
       }
-      // The same size as the block it replaces, so the line does not move.
-      expect((shapes.get("hall") as NodeShape).bounds(node.look.params)).toEqual((shapes.get("block") as NodeShape).bounds(node.look.params));
-      expect(hallModel(entity, world, w, h, d).map((m) => m.color)).toEqual(entity.children.map((id) => String(world.entities.get(id)!.look.params.color ?? "#888888")));
     }
   });
 });

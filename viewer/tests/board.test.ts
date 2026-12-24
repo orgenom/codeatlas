@@ -2,7 +2,7 @@
 // what a link does, closed areas that show what is in them, an opened part's file list, and the board going dark.
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import "../src/circuit";
 import "../src/factory";
 import "../src/layout/strategies";
@@ -14,7 +14,7 @@ import { wireLook } from "../src/circuit/wire";
 import { wholeNames } from "../src/scene/legible";
 import { shapes } from "../src/shapes";
 import { explainLook, linkKeyEntries, plainPartsNote } from "../src/ui/key";
-import { BOARD, PICKED, TODAY } from "../src/view/board";
+import { BOARD } from "../src/view/board";
 import { compose, type Frame, type FrameNode } from "../src/view/compose";
 import { GROUP_OF, LINK_KINDS, linkKindOf } from "../src/view/linkKinds";
 import { heightForLines, isImportant, isPlain, isSpecial } from "../src/view/standout";
@@ -47,8 +47,6 @@ function doc(entities: Record<string, unknown>[], relationships: Record<string, 
   return { atlas_version: "0.2.0", meta: { title: "t" }, entities: [{ id: "sys", kind: "system", name: "sys" }, { id: "repo", kind: "repository", name: "app", parent: "sys" }, ...entities], relationships } as unknown as Atlas;
 }
 
-afterEach(() => void Object.assign(BOARD, PICKED));
-
 describe("columns", () => {
   it.each(MAPS)("%s: no part stands on another, each stands in its area, and opening moves nothing", (path) => {
     const world = worldOf(atlas(path));
@@ -68,15 +66,10 @@ describe("columns", () => {
     }
   });
 
-  it("covers much more of the board with parts than the production line does", () => {
-    const cover = () => {
-      const { nodes } = open(OTEL);
-      const span = (k: 0 | 2) => Math.max(...nodes.map((n) => n.center[k] + n.size[k] / 2)) - Math.min(...nodes.map((n) => n.center[k] - n.size[k] / 2));
-      return nodes.reduce((sum, n) => sum + n.size[0] * n.size[2], 0) / (span(0) * span(2));
-    };
-    const columns = cover();
-    Object.assign(BOARD, TODAY);
-    expect(columns).toBeGreaterThan(cover() * 2);
+  it("covers a third of the board with parts, twice what a production line of the same parts does", () => {
+    const { nodes } = open(OTEL);
+    const span = (k: 0 | 2) => Math.max(...nodes.map((n) => n.center[k] + n.size[k] / 2)) - Math.min(...nodes.map((n) => n.center[k] - n.size[k] / 2));
+    expect(nodes.reduce((sum, n) => sum + n.size[0] * n.size[2], 0) / (span(0) * span(2))).toBeGreaterThan(0.33);
   });
 
   it("gives a dragged part's area room for it", () => {
@@ -87,13 +80,6 @@ describe("columns", () => {
     const area = moved.enclosures.find((e) => e.id === "shop/ai")!;
     expect(part(moved, id).center[0] - area.center[0]).toBeCloseTo(9, 2);
     expect(within(part(moved, id), area)).toBe(true);
-  });
-
-  it("leaves the factory's line and big planned boards to their own placers", () => {
-    const factory = () => open(OTEL, 9, { strategy: "factory" }).nodes.map((n) => `${n.id}@${n.center.map((v) => v.toFixed(2))}`);
-    const picked = factory();
-    BOARD.place = "flow";
-    expect(factory()).toEqual(picked);
   });
 });
 
@@ -144,11 +130,9 @@ describe("wires say what a link does", () => {
     expect(linkKindOf("a-pack's-own").id).toBe("uses");
   });
 
-  it("draws one solid bus on a planned board, and plain copper with the pick off", () => {
+  it("draws one solid bus on a planned board", () => {
     expect(wireLook({ relKind: "reads" }, true)).toMatchObject({ pattern: "long", color: linkKindOf("reads").color });
     expect(wireLook({ relKind: "reads", unpatterned: true }, false)).toEqual({ pattern: "solid", width: 1, color: linkKindOf("reads").light });
-    BOARD.wires = "copper";
-    expect(wireLook({ relKind: "reads" }, true)).toBeNull();
   });
 
   it("has a key row for each kind on screen and none for a kind that is not", () => {
@@ -254,8 +238,6 @@ describe("selecting a part", () => {
     const pale = new World({ ...ctx, theme: themes.getOr("light", "light") });
     pale.addDoc(atlas(OTEL));
     expect(light(floors(at(pale, 9, { selection })).get("shop")!)).toBeGreaterThan(light(floors(at(pale, 9)).get("shop")!));
-    BOARD.dim = "parts";
-    expect(floors(open(OTEL, 9, { selection })).get("shop/telemetry")).toBe(rest.get("shop/telemetry"));
   });
 });
 

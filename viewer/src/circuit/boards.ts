@@ -26,23 +26,20 @@ import { flag, num, str, type EnclosureShape, type Params } from "../shapes/type
 import { mixHex } from "../style/themes";
 import { outlineOf, unpackRects } from "./cut";
 import { boxes, FR4, GOLD, type Box } from "./kit";
-import { LOOK } from "../scene/look";
 import { room } from "../shapes/surfaces";
 
 /** Thickness of the board itself. The rest of a board's `thickness` is the standoffs under it. */
 export const SLAB = 0.14;
 
 function lit(color: string, opacity: number, extra: THREE.MeshStandardMaterialParameters = {}): THREE.Material {
-  // Gold on a board (its edge plating, fingers, mounting pads) is real metal when the look asks for it.
-  const metal = color === GOLD && LOOK.metal === "metal" && room.map ? { roughness: 0.3, metalness: 0.92, envMap: room.map, envMapIntensity: 1, emissiveIntensity: 0.02 } : {};
-  const finish = LOOK.finish === "today" ? (LOOK.shadow === "none" ? {} : { emissiveIntensity: 0.04 }) : { roughness: LOOK.finish === "matte" ? 0.9 : 0.42, metalness: 0, emissiveIntensity: 0.04 };
+  // Gold on a board (its edge plating, fingers, mounting pads) is real metal.
+  const metal = color === GOLD && room.map ? { roughness: 0.3, metalness: 0.92, envMap: room.map, envMapIntensity: 1, emissiveIntensity: 0.02 } : {};
   return new THREE.MeshStandardMaterial({
     color,
-    roughness: 0.5,
-    metalness: 0.15,
+    roughness: 0.9,
+    metalness: 0,
     emissive: color,
-    emissiveIntensity: 0.1,
-    ...finish,
+    emissiveIntensity: 0.04,
     transparent: opacity < 1,
     opacity,
     depthWrite: opacity >= 0.6,
@@ -57,7 +54,7 @@ function flat(color: string, opacity: number): THREE.Material {
 
 /**
  * The copper pour that shows through a solder mask, in one of the patterns an area can be poured with
- * (circuit/variety.ts): a hatch (the board's, and today's areas), a grid, dots, dashes or none. Greyscale, so it
+ * (circuit/variety.ts): a hatch (the board's own), a grid, dots, dashes or none. Greyscale, so it
  * tints to any colour. One texture per pattern, shared by everything that draws it.
  */
 const POURS = new Map<string, THREE.Texture>();

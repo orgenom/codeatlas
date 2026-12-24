@@ -1,4 +1,4 @@
-// Names painted on the factory itself (`FACTORY.names = "painted"`).
+// Names painted on the factory itself.
 //
 // A plant names its bays in stencil on the floor and its machines on their
 // guards; nothing hangs in the air. Machines, sheds and tank farms get their

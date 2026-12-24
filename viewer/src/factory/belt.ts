@@ -1,16 +1,12 @@
 // Belts on the factory floor, drawn as a plant's conveyors are.
 //
-//   roller    a slim conveyor: a dark bed between two steel side rails, as
-//             wide as what it carries (a bundle or a trunk is wider). The
-//             link's colour is on the arrow at its end and a short coloured
-//             tag where it leaves, so colour marks what kind of link it is
-//             without painting the floor with it (as copper does on the
-//             circuit board). Calls (`pipe`) run solid; messages (`arc`) run
-//             as a tote lane, the bed in short pieces; a guess is dashed.
-//   overhead  calls hang from a track: the route lifted on posts, dropping
-//             to the floor at each end.
-//
-// Painted chevrons on the bed (`arrows`) say which way the work goes.
+// A slim roller conveyor: a dark bed between two steel side rails, as wide as
+// what it carries (a bundle or a trunk is wider). The link's colour is on the
+// arrow at its end and a short coloured tag where it leaves, so colour marks
+// what kind of link it is without painting the floor with it (as copper does on
+// the circuit board). Calls (`pipe`) run solid; messages (`arc`) run as a tote
+// lane, the bed in short pieces; a guess is dashed. Painted chevrons on the bed
+// say which way the work goes.
 //
 // Every piece is a copy of a shared unit shape stretched into place, as in
 // shapes/connectorKit.ts, so moving a belt writes matrices and nothing else.
@@ -20,9 +16,9 @@ import { keep } from "../shapes/connectorKit";
 import { flag, num, str, type Connector, type ConnectorContext, type ConnectorShape, type Params } from "../shapes/types";
 import { mixHex } from "../style/themes";
 import { STEEL, STEEL_DARK } from "./kit";
-import { HERO, linkTreatment } from "../view/concepts";
+import { linkTreatment } from "../view/concepts";
 
-export const BELT = { width: 0.12, lift: 0.85, arrowEvery: 1.6, tag: 0.35 };
+export const BELT = { width: 0.12, arrowEvery: 1.6, tag: 0.35 };
 
 const quaternion = new THREE.Quaternion();
 const direction = new THREE.Vector3();
@@ -65,7 +61,7 @@ interface Strip {
   mesh: THREE.InstancedMesh | null;
 }
 
-export function buildBelt(p: Params, ctx: ConnectorContext, overhead: boolean): Connector {
+function buildBelt(p: Params, ctx: ConnectorContext): Connector {
   const color = str(p, "rail", "") || str(p, "color", "#888888");
   const opacity = num(p, "opacity", 1);
   const was = str(p, "was", "pipe");
@@ -77,7 +73,7 @@ export function buildBelt(p: Params, ctx: ConnectorContext, overhead: boolean): 
   const object = new THREE.Group();
   const guess = Boolean(ctx.inferred) || flag(p, "dash");
   const relKind = str(p, "relKind", "");
-  const treatment = relKind && HERO.linkKinds ? linkTreatment(relKind) : null;
+  const treatment = relKind ? linkTreatment(relKind) : null;
   const dashed = guess || Boolean(treatment?.dashed);
   const totes = was === "arc" || Boolean(treatment?.tote);
   const accent = treatment?.accent ?? color;
@@ -89,12 +85,7 @@ export function buildBelt(p: Params, ctx: ConnectorContext, overhead: boolean): 
   const rails = fill(mixHex(STEEL, color, 0.25));
   for (const side of [-1, 1]) add({ geometry: unitBox(), material: rails, width: rail, height, side: (side * (width - rail)) / 2, lift: height / 2, dash: dashed ? [0.3, 0.2] : null });
   if (riders === 1) add({ geometry: unitBox(), material: fill(accent, 0.4), width: width * 1.04, height: height * 1.05, side: 0, lift: height * 0.52, dash: null, first: BELT.tag, overrun: 0 });
-  if (flag(p, "arrows") && !dashed) add({ geometry: unitChevron(), material: fill(mixHex(accent, "#ffffff", 0.45), 0.3), width: width * 0.62, height: width * 0.5, side: 0, lift: height * 0.72, dash: null, every: BELT.arrowEvery });
-  // Overhead: a post under every corner.
-  const posts: THREE.Vector3[] = [];
-  const postMaterial = fill(STEEL_DARK);
-  let postMesh: THREE.InstancedMesh | null = null;
-
+  if (!dashed) add({ geometry: unitChevron(), material: fill(mixHex(accent, "#ffffff", 0.45), 0.3), width: width * 0.62, height: width * 0.5, side: 0, lift: height * 0.72, dash: null, every: BELT.arrowEvery });
   let arrow: THREE.Mesh | null = null;
   if (ctx.directed && riders === 1) {
     const size = +Math.max(0.07, width * 0.7).toFixed(3);
@@ -179,41 +170,12 @@ export function buildBelt(p: Params, ctx: ConnectorContext, overhead: boolean): 
     mesh.instanceMatrix.needsUpdate = true;
   };
 
-  const layPosts = () => {
-    if (!overhead) return;
-    const count = posts.length;
-    if (!postMesh || postMesh.instanceMatrix.count < count) {
-      if (postMesh) {
-        object.remove(postMesh);
-        postMesh.dispose();
-      }
-      postMesh = new THREE.InstancedMesh(unitBox(), postMaterial, Math.max(8, 2 ** Math.ceil(Math.log2(Math.max(1, count)))));
-      postMesh.frustumCulled = false;
-      object.add(postMesh);
-    }
-    posts.forEach((top, k) => {
-      const tall = BELT.lift;
-      middle.set(top.x, top.y - tall / 2, top.z);
-      postMesh!.setMatrixAt(k, new THREE.Matrix4().compose(middle, quaternion.identity(), stretch.set(0.04, tall, 0.04)));
-    });
-    postMesh.count = count;
-    postMesh.instanceMatrix.needsUpdate = true;
-  };
-
   const setPath = (next: THREE.Vector3[]) => {
     if (next.length < 2) return;
-    if (overhead) {
-      // Up at the start, along the route on posts, down at the end.
-      const lifted = next.map((v) => new THREE.Vector3(v.x, v.y + BELT.lift, v.z));
-      posts.length = 0;
-      for (let i = 1; i < lifted.length - 1; i++) posts.push(lifted[i]!);
-      next = [next[0]!, lifted[0]!, ...lifted.slice(1, -1), lifted[lifted.length - 1]!, next[next.length - 1]!];
-    }
     points = next;
     along = [0];
     for (let i = 1; i < points.length; i++) along.push(along[i - 1]! + points[i]!.distanceTo(points[i - 1]!));
     for (const s of strips) lay(s);
-    layPosts();
     if (arrow) {
       const end = points[points.length - 1]!;
       direction.subVectors(end, points[points.length - 2]!).normalize();
@@ -236,11 +198,5 @@ export function buildBelt(p: Params, ctx: ConnectorContext, overhead: boolean): 
 export const roller: ConnectorShape = {
   category: "connector",
   drawsInferred: true,
-  build: (p, ctx) => buildBelt(p, ctx, false),
-};
-
-export const overhead: ConnectorShape = {
-  category: "connector",
-  drawsInferred: true,
-  build: (p, ctx) => buildBelt(p, ctx, true),
+  build: buildBelt,
 };

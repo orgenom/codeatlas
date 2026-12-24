@@ -4,7 +4,7 @@
   "meta": {
     "title": "CodeAtlas",
     "description": "CodeAtlas turns a codebase into a 3D map you can explore: its parts, what uses what, and how things happen step by step. This is the map of CodeAtlas itself.",
-    "generated_at": "2026-12-24T02:53:00Z",
+    "generated_at": "2026-12-24T04:01:29Z",
     "generator": {
       "name": "codeatlas-skill",
       "version": "0.5.0",
@@ -66,7 +66,7 @@
         "uv",
         "node 22"
       ],
-      "revision": "945742c"
+      "revision": "1a8fbd9"
     }
   ],
   "entities": [
@@ -355,7 +355,7 @@
         }
       ],
       "metrics": {
-        "loc": 25048
+        "loc": 25052
       }
     },
     {
@@ -531,7 +531,7 @@
         }
       ],
       "metrics": {
-        "loc": 157257
+        "loc": 159211
       }
     },
     {
@@ -590,7 +590,7 @@
         }
       ],
       "metrics": {
-        "loc": 94305
+        "loc": 89052
       }
     },
     {
@@ -2258,7 +2258,7 @@
         }
       ],
       "metrics": {
-        "loc": 2238
+        "loc": 2251
       }
     },
     {
@@ -2330,7 +2330,7 @@
         }
       ],
       "metrics": {
-        "loc": 625
+        "loc": 572
       }
     },
     {
@@ -2358,7 +2358,7 @@
         }
       ],
       "metrics": {
-        "loc": 5815
+        "loc": 5468
       }
     },
     {
@@ -2437,7 +2437,7 @@
         }
       ],
       "metrics": {
-        "loc": 8472
+        "loc": 8048
       }
     },
     {
@@ -2445,7 +2445,7 @@
       "kind": "package",
       "name": "Shapes",
       "parent": "codeatlas/viewer",
-      "summary": "The builder kit and the core builders: one file per shape (block, beacon, drum, gate, orb...), registered by name.",
+      "summary": "The builder kit and the core builders: one file per shape (block, drum, gate...), registered by name. designs/ holds the special parts and the far view.",
       "tech": [
         "typescript",
         "three.js"
@@ -2477,7 +2477,7 @@
         }
       ],
       "metrics": {
-        "loc": 3290
+        "loc": 2080
       }
     },
     {
@@ -2517,7 +2517,7 @@
         }
       ],
       "metrics": {
-        "loc": 8006
+        "loc": 7524
       }
     },
     {
@@ -3255,8 +3255,8 @@
               "source": "codeatlas",
               "path": "docs/extending.md",
               "lines": [
-                505,
-                505
+                531,
+                531
               ],
               "x-quote": "A pack's `detect.py` imports from `shared/` and never from another pack, and a shared module imports no pack; a test checks both."
             }
@@ -5115,7 +5115,7 @@
         }
       ],
       "metrics": {
-        "loc": 92898
+        "loc": 94852
       }
     },
     {
@@ -5342,7 +5342,7 @@
         }
       ],
       "metrics": {
-        "loc": 1285
+        "loc": 1281
       }
     },
     {
@@ -5439,8 +5439,8 @@
               "source": "codeatlas",
               "path": "docs/extending.md",
               "lines": [
-                305,
-                305
+                331,
+                331
               ],
               "x-quote": "Nothing was taken away, so a version 1 plugin runs unchanged."
             }
@@ -5448,7 +5448,7 @@
         }
       ],
       "metrics": {
-        "loc": 168
+        "loc": 185
       }
     },
     {
@@ -5769,8 +5769,8 @@
               "source": "codeatlas",
               "path": "viewer/src/view/compose.ts",
               "lines": [
-                212,
-                212
+                209,
+                209
               ],
               "x-quote": "export const ROUTE_LATER_FROM = 300;"
             }
@@ -5778,7 +5778,7 @@
         }
       ],
       "metrics": {
-        "loc": 1692
+        "loc": 1682
       }
     },
     {
@@ -6060,7 +6060,7 @@
         }
       ],
       "metrics": {
-        "loc": 6845
+        "loc": 6425
       }
     },
     {
@@ -6115,7 +6115,7 @@
         }
       ],
       "metrics": {
-        "loc": 4403
+        "loc": 4123
       }
     },
     {
@@ -6181,7 +6181,7 @@
         }
       ],
       "metrics": {
-        "loc": 1382
+        "loc": 1369
       }
     },
     {
@@ -6220,7 +6220,7 @@
         }
       ],
       "metrics": {
-        "loc": 90
+        "loc": 89
       }
     },
     {
@@ -6259,7 +6259,7 @@
         }
       ],
       "metrics": {
-        "loc": 6137
+        "loc": 5920
       }
     },
     {
@@ -6298,7 +6298,7 @@
         }
       ],
       "metrics": {
-        "loc": 1743
+        "loc": 1739
       }
     },
     {
@@ -6466,7 +6466,7 @@
         ]
       },
       "metrics": {
-        "loc": 3036
+        "loc": 3020
       }
     },
     {
@@ -6505,7 +6505,7 @@
         }
       ],
       "metrics": {
-        "loc": 2616
+        "loc": 2568
       }
     },
     {
@@ -6583,7 +6583,7 @@
         }
       ],
       "metrics": {
-        "loc": 1055
+        "loc": 1054
       }
     },
     {
@@ -6742,7 +6742,7 @@
         }
       ],
       "metrics": {
-        "loc": 6400
+        "loc": 5733
       }
     },
     {
@@ -6823,7 +6823,7 @@
         }
       ],
       "metrics": {
-        "loc": 13495
+        "loc": 13180
       }
     },
     {
@@ -6859,7 +6859,7 @@
         }
       ],
       "metrics": {
-        "loc": 2866
+        "loc": 2034
       }
     },
     {
@@ -6918,7 +6918,7 @@
         }
       ],
       "metrics": {
-        "loc": 978
+        "loc": 957
       }
     },
     {
@@ -6934,7 +6934,7 @@
         },
         {
           "source": "codeatlas",
-          "path": "viewer/src/ui/embedLook.ts"
+          "path": "viewer/src/ui/embedFrame.ts"
         },
         {
           "source": "codeatlas",
@@ -6962,7 +6962,7 @@
         }
       ],
       "metrics": {
-        "loc": 223
+        "loc": 132
       }
     },
     {
@@ -7006,7 +7006,7 @@
         }
       ],
       "metrics": {
-        "loc": 553
+        "loc": 533
       }
     },
     {
@@ -7042,7 +7042,7 @@
         }
       ],
       "metrics": {
-        "loc": 1337
+        "loc": 1107
       }
     },
     {
@@ -7064,8 +7064,8 @@
           "source": "codeatlas",
           "path": "viewer/src/scene/SceneView.ts",
           "lines": [
-            436,
-            436
+            418,
+            418
           ],
           "x-quote": "export class SceneView {"
         }
@@ -7348,7 +7348,7 @@
         }
       ],
       "metrics": {
-        "loc": 2521
+        "loc": 2450
       }
     },
     {
@@ -7667,8 +7667,8 @@
           "source": "codeatlas",
           "path": "viewer/src/app.ts",
           "lines": [
-            302,
-            302
+            299,
+            299
           ],
           "x-quote": "return new SceneView(this.sceneHost, theme, {"
         }
@@ -7684,8 +7684,8 @@
           "source": "codeatlas",
           "path": "viewer/src/app.ts",
           "lines": [
-            229,
-            229
+            227,
+            227
           ],
           "x-quote": "const world = new World(this.lookContext("
         }
@@ -7702,8 +7702,8 @@
           "source": "codeatlas",
           "path": "viewer/src/ui/depth.ts",
           "lines": [
-            38,
-            38
+            36,
+            36
           ],
           "x-quote": "h(\"button\", { class: \"ghost\", \"aria-label\": \"One level more\", disabled: level >= total, onclick: () => api.explodeTo(level + 1) }, \"+\"),"
         }
@@ -7720,8 +7720,8 @@
           "source": "codeatlas",
           "path": "viewer/src/ui/panel.ts",
           "lines": [
-            127,
-            127
+            126,
+            126
           ],
           "x-quote": "const error = await api.host.openInEditor(ref.source, ref.path, lines?.[0] ?? 1);"
         }
@@ -7769,7 +7769,7 @@
       "kind": "verifies",
       "from": "codeatlas/viewer/tests",
       "to": "codeatlas/viewer/view/compose",
-      "weight": 105,
+      "weight": 103,
       "x-basis": "path",
       "evidence": [
         {
@@ -7792,10 +7792,10 @@
         },
         {
           "source": "codeatlas",
-          "path": "viewer/tests/live.test.ts",
+          "path": "viewer/tests/first-view.test.ts",
           "lines": [
-            4,
-            4
+            7,
+            7
           ],
           "note": "names viewer/src/view/visible.ts"
         }
@@ -7843,7 +7843,7 @@
       "kind": "verifies",
       "from": "codeatlas/viewer/tests",
       "to": "codeatlas/viewer/layout/circuit",
-      "weight": 59,
+      "weight": 58,
       "x-basis": "path",
       "evidence": [
         {
@@ -7880,7 +7880,7 @@
       "kind": "verifies",
       "from": "codeatlas/viewer/tests",
       "to": "codeatlas/viewer/view/state",
-      "weight": 54,
+      "weight": 53,
       "x-basis": "path",
       "evidence": [
         {
@@ -7903,10 +7903,10 @@
         },
         {
           "source": "codeatlas",
-          "path": "viewer/tests/live.test.ts",
+          "path": "viewer/tests/story.test.ts",
           "lines": [
-            155,
-            155
+            88,
+            88
           ],
           "note": "names viewer/src/view/state.ts"
         }
@@ -7991,7 +7991,7 @@
       "kind": "verifies",
       "from": "codeatlas/viewer/tests",
       "to": "codeatlas/viewer/layout/engine",
-      "weight": 46,
+      "weight": 44,
       "x-basis": "path",
       "evidence": [
         {
@@ -8005,19 +8005,19 @@
         },
         {
           "source": "codeatlas",
-          "path": "viewer/tests/live.test.ts",
+          "path": "viewer/tests/story.test.ts",
           "lines": [
-            150,
-            150
+            85,
+            85
           ],
           "note": "names viewer/src/layout/strategies.ts"
         },
         {
           "source": "codeatlas",
-          "path": "viewer/tests/story.test.ts",
+          "path": "viewer/tests/arrangements.test.ts",
           "lines": [
-            85,
-            85
+            2,
+            2
           ],
           "note": "names viewer/src/layout/strategies.ts"
         }
@@ -8065,7 +8065,7 @@
       "kind": "verifies",
       "from": "codeatlas/viewer/tests",
       "to": "codeatlas/viewer/view",
-      "weight": 38,
+      "weight": 35,
       "x-basis": "path",
       "evidence": [
         {
@@ -8348,8 +8348,8 @@
           "source": "codeatlas",
           "path": "viewer/src/factory/belt.ts",
           "lines": [
-            18,
-            18
+            14,
+            14
           ],
           "note": "names viewer/src/shapes/polyline.ts"
         },
@@ -8357,8 +8357,8 @@
           "source": "codeatlas",
           "path": "viewer/src/factory/floors.ts",
           "lines": [
-            17,
-            17
+            16,
+            16
           ],
           "note": "names viewer/src/shapes/kit.ts"
         },
@@ -8366,10 +8366,10 @@
           "source": "codeatlas",
           "path": "viewer/src/factory/index.ts",
           "lines": [
-            14,
-            14
+            13,
+            13
           ],
-          "note": "names viewer/src/shapes/familyStyles.ts"
+          "note": "names viewer/src/shapes/designs/index.ts"
         }
       ]
     },
@@ -8378,7 +8378,7 @@
       "kind": "verifies",
       "from": "codeatlas/viewer/tests",
       "to": "codeatlas/viewer/shapes",
-      "weight": 22,
+      "weight": 20,
       "x-basis": "path",
       "evidence": [
         {
@@ -8431,8 +8431,8 @@
           "source": "codeatlas",
           "path": "viewer/tests/knobs-reach.test.ts",
           "lines": [
-            7,
-            7
+            6,
+            6
           ],
           "note": "names viewer/src/team/index.ts"
         },
@@ -8481,43 +8481,6 @@
             8
           ],
           "note": "names viewer/src/view/facets.ts"
-        }
-      ]
-    },
-    {
-      "id": "codeatlas/viewer/tests-uses-codeatlas/viewer/layout/factory",
-      "kind": "verifies",
-      "from": "codeatlas/viewer/tests",
-      "to": "codeatlas/viewer/layout/factory",
-      "weight": 19,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/tests/board.test.ts",
-          "lines": [
-            7,
-            7
-          ],
-          "note": "names viewer/src/factory/index.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/tests/comprehension.test.ts",
-          "lines": [
-            6,
-            6
-          ],
-          "note": "names viewer/src/factory/index.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/tests/factory-held-key.test.ts",
-          "lines": [
-            5,
-            5
-          ],
-          "note": "names viewer/src/factory/footprint.ts"
         }
       ]
     },
@@ -8633,6 +8596,43 @@
       ]
     },
     {
+      "id": "codeatlas/viewer/tests-uses-codeatlas/viewer/layout/factory",
+      "kind": "verifies",
+      "from": "codeatlas/viewer/tests",
+      "to": "codeatlas/viewer/layout/factory",
+      "weight": 16,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/tests/board.test.ts",
+          "lines": [
+            7,
+            7
+          ],
+          "note": "names viewer/src/factory/index.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/tests/comprehension.test.ts",
+          "lines": [
+            6,
+            6
+          ],
+          "note": "names viewer/src/factory/index.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/tests/designs.test.ts",
+          "lines": [
+            7,
+            7
+          ],
+          "note": "names viewer/src/factory/index.ts"
+        }
+      ]
+    },
+    {
       "id": "codeatlas/tests-uses-codeatlas/py/explore/assemble",
       "kind": "verifies",
       "from": "codeatlas/tests",
@@ -8707,76 +8707,39 @@
       ]
     },
     {
-      "id": "codeatlas/viewer/layout/circuit-uses-codeatlas/viewer/view",
-      "kind": "depends_on",
-      "from": "codeatlas/viewer/layout/circuit",
-      "to": "codeatlas/viewer/view",
-      "weight": 15,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/circuit/decap.ts",
-          "lines": [
-            47,
-            47
-          ],
-          "note": "names viewer/src/view/board.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/circuit/footprint.ts",
-          "lines": [
-            25,
-            25
-          ],
-          "note": "names viewer/src/view/board.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/circuit/index.ts",
-          "lines": [
-            32,
-            32
-          ],
-          "note": "names viewer/src/view/concepts.ts"
-        }
-      ]
-    },
-    {
-      "id": "codeatlas/viewer/tests-uses-codeatlas/viewer/story",
+      "id": "codeatlas/viewer/tests-uses-codeatlas/viewer/layout",
       "kind": "verifies",
       "from": "codeatlas/viewer/tests",
-      "to": "codeatlas/viewer/story",
+      "to": "codeatlas/viewer/layout",
       "weight": 14,
       "x-basis": "path",
       "evidence": [
         {
           "source": "codeatlas",
-          "path": "viewer/tests/pace.test.ts",
+          "path": "viewer/tests/arrangement-hints.test.ts",
+          "lines": [
+            9,
+            9
+          ],
+          "note": "names viewer/src/layout/types.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/tests/arrangements.test.ts",
           "lines": [
             3,
             3
           ],
-          "note": "names viewer/src/story/pace.ts"
+          "note": "names viewer/src/layout/types.ts"
         },
         {
           "source": "codeatlas",
-          "path": "viewer/tests/story.test.ts",
+          "path": "viewer/tests/bus.test.ts",
           "lines": [
-            127,
-            127
+            7,
+            7
           ],
-          "note": "names viewer/src/story/people.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/tests/live-calls.test.ts",
-          "lines": [
-            204,
-            204
-          ],
-          "note": "names viewer/src/story/motion.ts"
+          "note": "names viewer/src/layout/types.ts"
         }
       ]
     },
@@ -8929,80 +8892,6 @@
       ]
     },
     {
-      "id": "codeatlas/viewer/layout/factory-uses-codeatlas/viewer/layout/circuit",
-      "kind": "depends_on",
-      "from": "codeatlas/viewer/layout/factory",
-      "to": "codeatlas/viewer/layout/circuit",
-      "weight": 13,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/factory/floors.ts",
-          "lines": [
-            19,
-            19
-          ],
-          "note": "names viewer/src/circuit/print.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/factory/footprint.ts",
-          "lines": [
-            11,
-            11
-          ],
-          "note": "names viewer/src/circuit/chassis.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/factory/kit.ts",
-          "lines": [
-            7,
-            7
-          ],
-          "note": "names viewer/src/circuit/kit.ts"
-        }
-      ]
-    },
-    {
-      "id": "codeatlas/viewer/tests-uses-codeatlas/viewer/layout",
-      "kind": "verifies",
-      "from": "codeatlas/viewer/tests",
-      "to": "codeatlas/viewer/layout",
-      "weight": 13,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/tests/arrangement-hints.test.ts",
-          "lines": [
-            9,
-            9
-          ],
-          "note": "names viewer/src/layout/types.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/tests/arrangements.test.ts",
-          "lines": [
-            3,
-            3
-          ],
-          "note": "names viewer/src/layout/types.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/tests/bus.test.ts",
-          "lines": [
-            7,
-            7
-          ],
-          "note": "names viewer/src/layout/types.ts"
-        }
-      ]
-    },
-    {
       "id": "codeatlas/tests-uses-codeatlas/py/files",
       "kind": "verifies",
       "from": "codeatlas/tests",
@@ -9040,113 +8929,76 @@
       ]
     },
     {
-      "id": "codeatlas/viewer/layout/factory-uses-codeatlas/viewer/style",
+      "id": "codeatlas/viewer/layout/factory-uses-codeatlas/viewer/layout/circuit",
       "kind": "depends_on",
       "from": "codeatlas/viewer/layout/factory",
-      "to": "codeatlas/viewer/style",
+      "to": "codeatlas/viewer/layout/circuit",
       "weight": 12,
       "x-basis": "path",
       "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/factory/belt.ts",
-          "lines": [
-            21,
-            21
-          ],
-          "note": "names viewer/src/style/themes.ts"
-        },
         {
           "source": "codeatlas",
           "path": "viewer/src/factory/floors.ts",
           "lines": [
-            20,
-            20
+            18,
+            18
           ],
-          "note": "names viewer/src/style/themes.ts"
+          "note": "names viewer/src/circuit/print.ts"
         },
         {
           "source": "codeatlas",
-          "path": "viewer/src/factory/index.ts",
+          "path": "viewer/src/factory/footprint.ts",
           "lines": [
-            19,
-            19
+            10,
+            10
           ],
-          "note": "names viewer/src/style/skins.ts"
+          "note": "names viewer/src/circuit/chassis.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/factory/kit.ts",
+          "lines": [
+            7,
+            7
+          ],
+          "note": "names viewer/src/circuit/kit.ts"
         }
       ]
     },
     {
-      "id": "codeatlas/viewer/shapes-uses-codeatlas/viewer/style",
-      "kind": "depends_on",
-      "from": "codeatlas/viewer/shapes",
-      "to": "codeatlas/viewer/style",
-      "weight": 12,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/shapes/connectorKit.ts",
-          "lines": [
-            13,
-            13
-          ],
-          "note": "names viewer/src/style/themes.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/shapes/core/beacon.ts",
-          "lines": [
-            11,
-            11
-          ],
-          "note": "names viewer/src/style/themes.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/shapes/core/drum.ts",
-          "lines": [
-            17,
-            17
-          ],
-          "note": "names viewer/src/style/themes.ts"
-        }
-      ]
-    },
-    {
-      "id": "codeatlas/viewer/tests-uses-codeatlas/viewer/style",
+      "id": "codeatlas/viewer/tests-uses-codeatlas/viewer/story",
       "kind": "verifies",
       "from": "codeatlas/viewer/tests",
-      "to": "codeatlas/viewer/style",
+      "to": "codeatlas/viewer/story",
       "weight": 12,
       "x-basis": "path",
       "evidence": [
         {
           "source": "codeatlas",
-          "path": "viewer/tests/board.test.ts",
+          "path": "viewer/tests/pace.test.ts",
           "lines": [
-            21,
-            21
+            2,
+            2
           ],
-          "note": "names viewer/src/style/themes.ts"
+          "note": "names viewer/src/story/pace.ts"
         },
         {
           "source": "codeatlas",
-          "path": "viewer/tests/circuit.test.ts",
+          "path": "viewer/tests/story.test.ts",
           "lines": [
-            14,
-            14
+            127,
+            127
           ],
-          "note": "names viewer/src/style/skins.ts"
+          "note": "names viewer/src/story/people.ts"
         },
         {
           "source": "codeatlas",
-          "path": "viewer/tests/contrast.test.ts",
+          "path": "viewer/tests/story-host.test.ts",
           "lines": [
-            6,
-            6
+            2,
+            2
           ],
-          "note": "names viewer/src/style/themes.ts"
+          "note": "names viewer/src/story/host.ts"
         }
       ]
     },
@@ -9188,6 +9040,154 @@
       ]
     },
     {
+      "id": "codeatlas/viewer/layout/circuit-uses-codeatlas/viewer/view",
+      "kind": "depends_on",
+      "from": "codeatlas/viewer/layout/circuit",
+      "to": "codeatlas/viewer/view",
+      "weight": 11,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/circuit/decap.ts",
+          "lines": [
+            47,
+            47
+          ],
+          "note": "names viewer/src/view/board.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/circuit/footprint.ts",
+          "lines": [
+            25,
+            25
+          ],
+          "note": "names viewer/src/view/board.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/circuit/role.ts",
+          "lines": [
+            16,
+            16
+          ],
+          "note": "names viewer/src/view/concepts.ts"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/layout/factory-uses-codeatlas/viewer/style",
+      "kind": "depends_on",
+      "from": "codeatlas/viewer/layout/factory",
+      "to": "codeatlas/viewer/style",
+      "weight": 11,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/factory/belt.ts",
+          "lines": [
+            17,
+            17
+          ],
+          "note": "names viewer/src/style/themes.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/factory/floors.ts",
+          "lines": [
+            19,
+            19
+          ],
+          "note": "names viewer/src/style/themes.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/factory/index.ts",
+          "lines": [
+            18,
+            18
+          ],
+          "note": "names viewer/src/style/skins.ts"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/shapes-uses-codeatlas/viewer/style",
+      "kind": "depends_on",
+      "from": "codeatlas/viewer/shapes",
+      "to": "codeatlas/viewer/style",
+      "weight": 11,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/shapes/connectorKit.ts",
+          "lines": [
+            13,
+            13
+          ],
+          "note": "names viewer/src/style/themes.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/shapes/core/beacon.ts",
+          "lines": [
+            11,
+            11
+          ],
+          "note": "names viewer/src/style/themes.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/shapes/core/drum.ts",
+          "lines": [
+            17,
+            17
+          ],
+          "note": "names viewer/src/style/themes.ts"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/tests-uses-codeatlas/viewer/style",
+      "kind": "verifies",
+      "from": "codeatlas/viewer/tests",
+      "to": "codeatlas/viewer/style",
+      "weight": 11,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/tests/board.test.ts",
+          "lines": [
+            21,
+            21
+          ],
+          "note": "names viewer/src/style/themes.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/tests/circuit.test.ts",
+          "lines": [
+            14,
+            14
+          ],
+          "note": "names viewer/src/style/skins.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/tests/contrast.test.ts",
+          "lines": [
+            6,
+            6
+          ],
+          "note": "names viewer/src/style/themes.ts"
+        }
+      ]
+    },
+    {
       "id": "codeatlas/viewer/view-uses-codeatlas/viewer/shell/registry",
       "kind": "depends_on",
       "from": "codeatlas/viewer/view",
@@ -9199,8 +9199,8 @@
           "source": "codeatlas",
           "path": "viewer/src/view/board.ts",
           "lines": [
-            6,
-            6
+            5,
+            5
           ],
           "note": "names viewer/src/knobs.ts"
         },
@@ -9531,6 +9531,43 @@
       ]
     },
     {
+      "id": "codeatlas/viewer/tests-uses-codeatlas/viewer/xray",
+      "kind": "verifies",
+      "from": "codeatlas/viewer/tests",
+      "to": "codeatlas/viewer/xray",
+      "weight": 9,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/tests/time.test.ts",
+          "lines": [
+            7,
+            7
+          ],
+          "note": "names viewer/src/xray/index.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/tests/board.test.ts",
+          "lines": [
+            9,
+            9
+          ],
+          "note": "names viewer/src/xray/index.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/tests/factory-xray.test.ts",
+          "lines": [
+            8,
+            8
+          ],
+          "note": "names viewer/src/xray/index.ts"
+        }
+      ]
+    },
+    {
       "id": "codeatlas/viewer/tuner-uses-codeatlas/viewer/view",
       "kind": "depends_on",
       "from": "codeatlas/viewer/tuner",
@@ -9661,43 +9698,6 @@
       ]
     },
     {
-      "id": "codeatlas/viewer/layout/factory-uses-codeatlas/viewer/view",
-      "kind": "depends_on",
-      "from": "codeatlas/viewer/layout/factory",
-      "to": "codeatlas/viewer/view",
-      "weight": 8,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/factory/belt.ts",
-          "lines": [
-            23,
-            23
-          ],
-          "note": "names viewer/src/view/concepts.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/factory/footprint.ts",
-          "lines": [
-            14,
-            14
-          ],
-          "note": "names viewer/src/view/board.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/factory/parts.ts",
-          "lines": [
-            30,
-            30
-          ],
-          "note": "names viewer/src/view/concepts.ts"
-        }
-      ]
-    },
-    {
       "id": "codeatlas/viewer/shell/app-uses-codeatlas/viewer/ui",
       "kind": "depends_on",
       "from": "codeatlas/viewer/shell/app",
@@ -9750,62 +9750,6 @@
             12
           ],
           "note": "names viewer/src/ui/describe.ts"
-        }
-      ]
-    },
-    {
-      "id": "codeatlas/viewer/tests-uses-codeatlas/viewer/xray",
-      "kind": "verifies",
-      "from": "codeatlas/viewer/tests",
-      "to": "codeatlas/viewer/xray",
-      "weight": 8,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/tests/time.test.ts",
-          "lines": [
-            7,
-            7
-          ],
-          "note": "names viewer/src/xray/index.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/tests/board.test.ts",
-          "lines": [
-            9,
-            9
-          ],
-          "note": "names viewer/src/xray/index.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/tests/factory-xray.test.ts",
-          "lines": [
-            12,
-            12
-          ],
-          "note": "names viewer/src/xray/index.ts"
-        }
-      ]
-    },
-    {
-      "id": "codeatlas/viewer/tuner-uses-codeatlas/viewer/layout/circuit",
-      "kind": "depends_on",
-      "from": "codeatlas/viewer/tuner",
-      "to": "codeatlas/viewer/layout/circuit",
-      "weight": 8,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/tuner/rows.ts",
-          "lines": [
-            9,
-            9
-          ],
-          "note": "names viewer/src/circuit/chassis.ts"
         }
       ]
     },
@@ -9875,39 +9819,39 @@
       ]
     },
     {
-      "id": "codeatlas/viewer/structures-uses-codeatlas/viewer/view",
+      "id": "codeatlas/viewer/layout/factory-uses-codeatlas/viewer/view",
       "kind": "depends_on",
-      "from": "codeatlas/viewer/structures",
+      "from": "codeatlas/viewer/layout/factory",
       "to": "codeatlas/viewer/view",
       "weight": 7,
       "x-basis": "path",
       "evidence": [
         {
           "source": "codeatlas",
-          "path": "viewer/src/structures/describe.ts",
+          "path": "viewer/src/factory/belt.ts",
           "lines": [
-            7,
-            7
+            19,
+            19
           ],
-          "note": "names viewer/src/view/health.ts"
+          "note": "names viewer/src/view/concepts.ts"
         },
         {
           "source": "codeatlas",
-          "path": "viewer/src/structures/marksLayers.ts",
+          "path": "viewer/src/factory/footprint.ts",
           "lines": [
-            16,
-            16
+            13,
+            13
           ],
-          "note": "names viewer/src/view/partMarks.ts"
+          "note": "names viewer/src/view/board.ts"
         },
         {
           "source": "codeatlas",
-          "path": "viewer/src/structures/matrix.ts",
+          "path": "viewer/src/factory/skin.ts",
           "lines": [
-            10,
-            10
+            18,
+            18
           ],
-          "note": "names viewer/src/view/health.ts"
+          "note": "names viewer/src/view/standout.ts"
         }
       ]
     },
@@ -9949,43 +9893,6 @@
       ]
     },
     {
-      "id": "codeatlas/viewer/tests-uses-codeatlas/viewer/shell/registry",
-      "kind": "verifies",
-      "from": "codeatlas/viewer/tests",
-      "to": "codeatlas/viewer/shell/registry",
-      "weight": 7,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/tests/factory-look.test.ts",
-          "lines": [
-            6,
-            6
-          ],
-          "note": "names viewer/src/knobs.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/tests/factory-xray.test.ts",
-          "lines": [
-            7,
-            7
-          ],
-          "note": "names viewer/src/knobs.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/tests/first-view.test.ts",
-          "lines": [
-            13,
-            13
-          ],
-          "note": "names viewer/src/knobs.ts"
-        }
-      ]
-    },
-    {
       "id": "codeatlas/viewer/tests-uses-codeatlas/viewer/ui/panel",
       "kind": "verifies",
       "from": "codeatlas/viewer/tests",
@@ -10006,8 +9913,8 @@
           "source": "codeatlas",
           "path": "viewer/tests/live.test.ts",
           "lines": [
-            157,
-            157
+            155,
+            155
           ],
           "note": "names viewer/src/ui/describe.ts"
         },
@@ -10019,6 +9926,25 @@
             10
           ],
           "note": "names viewer/src/ui/describe.ts"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/tuner-uses-codeatlas/viewer/layout/circuit",
+      "kind": "depends_on",
+      "from": "codeatlas/viewer/tuner",
+      "to": "codeatlas/viewer/layout/circuit",
+      "weight": 7,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/tuner/rows.ts",
+          "lines": [
+            12,
+            12
+          ],
+          "note": "names viewer/src/circuit/chassis.ts"
         }
       ]
     },
@@ -10265,10 +10191,29 @@
           "source": "codeatlas",
           "path": "viewer/src/scene/finishing.ts",
           "lines": [
-            29,
-            29
+            28,
+            28
           ],
           "note": "names viewer/src/shapes/surfaces.ts"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/shell/plugin-api-uses-codeatlas/viewer/shapes",
+      "kind": "depends_on",
+      "from": "codeatlas/viewer/shell/plugin-api",
+      "to": "codeatlas/viewer/shapes",
+      "weight": 6,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/plugin.ts",
+          "lines": [
+            30,
+            30
+          ],
+          "note": "names viewer/src/shapes/designs/index.ts"
         }
       ]
     },
@@ -10284,10 +10229,47 @@
           "source": "codeatlas",
           "path": "viewer/src/plugin.ts",
           "lines": [
-            39,
-            39
+            40,
+            40
           ],
           "note": "names viewer/src/ui/describe.ts"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/structures-uses-codeatlas/viewer/view",
+      "kind": "depends_on",
+      "from": "codeatlas/viewer/structures",
+      "to": "codeatlas/viewer/view",
+      "weight": 6,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/structures/describe.ts",
+          "lines": [
+            7,
+            7
+          ],
+          "note": "names viewer/src/view/health.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/structures/marksLayers.ts",
+          "lines": [
+            16,
+            16
+          ],
+          "note": "names viewer/src/view/partMarks.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/structures/matrix.ts",
+          "lines": [
+            10,
+            10
+          ],
+          "note": "names viewer/src/view/health.ts"
         }
       ]
     },
@@ -10421,7 +10403,7 @@
         },
         {
           "source": "codeatlas",
-          "path": "viewer/tests/embed-look.test.ts",
+          "path": "viewer/tests/embed-frame.test.ts",
           "lines": [
             2,
             2
@@ -10436,6 +10418,43 @@
             12
           ],
           "note": "names viewer/src/scene/framing.ts"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/tests-uses-codeatlas/viewer/shell/registry",
+      "kind": "verifies",
+      "from": "codeatlas/viewer/tests",
+      "to": "codeatlas/viewer/shell/registry",
+      "weight": 6,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/tests/factory-look.test.ts",
+          "lines": [
+            6,
+            6
+          ],
+          "note": "names viewer/src/knobs.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/tests/first-view.test.ts",
+          "lines": [
+            13,
+            13
+          ],
+          "note": "names viewer/src/knobs.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/tests/keys.test.ts",
+          "lines": [
+            4,
+            4
+          ],
+          "note": "names viewer/src/keys.ts"
         }
       ]
     },
@@ -10460,8 +10479,8 @@
           "source": "codeatlas",
           "path": "viewer/tests/knobs-reach.test.ts",
           "lines": [
-            14,
-            14
+            15,
+            15
           ],
           "note": "names viewer/src/ui/api.ts"
         },
@@ -10473,34 +10492,6 @@
             10
           ],
           "note": "names viewer/src/ui/api.ts"
-        }
-      ]
-    },
-    {
-      "id": "codeatlas/viewer/ui/show-uses-codeatlas/viewer/view",
-      "kind": "depends_on",
-      "from": "codeatlas/viewer/ui/show",
-      "to": "codeatlas/viewer/view",
-      "weight": 6,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/ui/key.ts",
-          "lines": [
-            6,
-            6
-          ],
-          "note": "names viewer/src/view/board.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/ui/show.ts",
-          "lines": [
-            19,
-            19
-          ],
-          "note": "names viewer/src/view/visibility.ts"
         }
       ]
     },
@@ -10886,25 +10877,6 @@
       ]
     },
     {
-      "id": "codeatlas/viewer/shell/app-uses-codeatlas/viewer/view",
-      "kind": "depends_on",
-      "from": "codeatlas/viewer/shell/app",
-      "to": "codeatlas/viewer/view",
-      "weight": 5,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/app.ts",
-          "lines": [
-            7,
-            7
-          ],
-          "note": "names viewer/src/view/health.ts"
-        }
-      ]
-    },
-    {
       "id": "codeatlas/viewer/shell/plugin-api-uses-codeatlas/viewer/style",
       "kind": "depends_on",
       "from": "codeatlas/viewer/shell/plugin-api",
@@ -10916,8 +10888,8 @@
           "source": "codeatlas",
           "path": "viewer/src/plugin.ts",
           "lines": [
-            34,
-            34
+            35,
+            35
           ],
           "note": "names viewer/src/style/skins.ts"
         }
@@ -10935,8 +10907,8 @@
           "source": "codeatlas",
           "path": "viewer/src/plugin.ts",
           "lines": [
-            38,
-            38
+            39,
+            39
           ],
           "note": "names viewer/src/ui/answers.ts"
         }
@@ -11087,6 +11059,34 @@
             8
           ],
           "note": "names viewer/src/view/facets.ts"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/ui/show-uses-codeatlas/viewer/view",
+      "kind": "depends_on",
+      "from": "codeatlas/viewer/ui/show",
+      "to": "codeatlas/viewer/view",
+      "weight": 5,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/ui/key.ts",
+          "lines": [
+            6,
+            6
+          ],
+          "note": "names viewer/src/view/concepts.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/ui/show.ts",
+          "lines": [
+            19,
+            19
+          ],
+          "note": "names viewer/src/view/visibility.ts"
         }
       ]
     },
@@ -11898,6 +11898,43 @@
       ]
     },
     {
+      "id": "codeatlas/viewer/shapes-uses-codeatlas/viewer/shell/registry",
+      "kind": "depends_on",
+      "from": "codeatlas/viewer/shapes",
+      "to": "codeatlas/viewer/shell/registry",
+      "weight": 4,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/shapes/animations.ts",
+          "lines": [
+            4,
+            4
+          ],
+          "note": "names viewer/src/registry.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/shapes/designs/registry.ts",
+          "lines": [
+            10,
+            10
+          ],
+          "note": "names viewer/src/registry.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/shapes/surfaces.ts",
+          "lines": [
+            4,
+            4
+          ],
+          "note": "names viewer/src/registry.ts"
+        }
+      ]
+    },
+    {
       "id": "codeatlas/viewer/shell/app-uses-codeatlas/viewer/scene",
       "kind": "depends_on",
       "from": "codeatlas/viewer/shell/app",
@@ -11909,10 +11946,29 @@
           "source": "codeatlas",
           "path": "viewer/src/app.ts",
           "lines": [
-            28,
-            28
+            27,
+            27
           ],
           "note": "names viewer/src/scene/graphics.ts"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/shell/app-uses-codeatlas/viewer/view",
+      "kind": "depends_on",
+      "from": "codeatlas/viewer/shell/app",
+      "to": "codeatlas/viewer/view",
+      "weight": 4,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/app.ts",
+          "lines": [
+            7,
+            7
+          ],
+          "note": "names viewer/src/view/health.ts"
         }
       ]
     },
@@ -11928,29 +11984,10 @@
           "source": "codeatlas",
           "path": "viewer/src/app.ts",
           "lines": [
-            44,
-            44
+            43,
+            43
           ],
           "note": "names viewer/src/view/compose.ts"
-        }
-      ]
-    },
-    {
-      "id": "codeatlas/viewer/shell/plugin-api-uses-codeatlas/viewer/shapes",
-      "kind": "depends_on",
-      "from": "codeatlas/viewer/shell/plugin-api",
-      "to": "codeatlas/viewer/shapes",
-      "weight": 4,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/plugin.ts",
-          "lines": [
-            29,
-            29
-          ],
-          "note": "names viewer/src/shapes/index.ts"
         }
       ]
     },
@@ -11966,8 +12003,8 @@
           "source": "codeatlas",
           "path": "viewer/src/plugin.ts",
           "lines": [
-            48,
-            48
+            52,
+            52
           ],
           "note": "names viewer/src/view/feeds.ts"
         }
@@ -12085,43 +12122,6 @@
       ]
     },
     {
-      "id": "codeatlas/viewer/team-uses-codeatlas/viewer/ui",
-      "kind": "depends_on",
-      "from": "codeatlas/viewer/team",
-      "to": "codeatlas/viewer/ui",
-      "weight": 4,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/team/homes.ts",
-          "lines": [
-            14,
-            14
-          ],
-          "note": "names viewer/src/ui/glance.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/team/lens.ts",
-          "lines": [
-            18,
-            18
-          ],
-          "note": "names viewer/src/ui/answers.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/team/panel.ts",
-          "lines": [
-            7,
-            7
-          ],
-          "note": "names viewer/src/ui/glance.ts"
-        }
-      ]
-    },
-    {
       "id": "codeatlas/viewer/team-uses-codeatlas/viewer/view/layers",
       "kind": "depends_on",
       "from": "codeatlas/viewer/team",
@@ -12205,12 +12205,12 @@
       "evidence": [
         {
           "source": "codeatlas",
-          "path": "viewer/tests/embed-look.test.ts",
+          "path": "viewer/tests/embed-frame.test.ts",
           "lines": [
             3,
             3
           ],
-          "note": "names viewer/src/ui/embedLook.ts"
+          "note": "names viewer/src/ui/embedFrame.ts"
         },
         {
           "source": "codeatlas",
@@ -12322,43 +12322,6 @@
             5
           ],
           "note": "names viewer/src/scene/pinSlots.ts"
-        }
-      ]
-    },
-    {
-      "id": "codeatlas/viewer/ui-uses-codeatlas/viewer/shell/registry",
-      "kind": "depends_on",
-      "from": "codeatlas/viewer/ui",
-      "to": "codeatlas/viewer/shell/registry",
-      "weight": 4,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/ui/answers.ts",
-          "lines": [
-            10,
-            10
-          ],
-          "note": "names viewer/src/registry.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/ui/cardLook.ts",
-          "lines": [
-            7,
-            7
-          ],
-          "note": "names viewer/src/registry.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/ui/glance.ts",
-          "lines": [
-            9,
-            9
-          ],
-          "note": "names viewer/src/registry.ts"
         }
       ]
     },
@@ -12895,8 +12858,8 @@
           "source": "codeatlas",
           "path": "viewer/src/factory/footprint.ts",
           "lines": [
-            10,
-            10
+            9,
+            9
           ],
           "note": "names viewer/src/atlas/world.ts"
         },
@@ -12913,29 +12876,10 @@
           "source": "codeatlas",
           "path": "viewer/src/factory/skin.ts",
           "lines": [
-            18,
-            18
+            17,
+            17
           ],
           "note": "names viewer/src/atlas/world.ts"
-        }
-      ]
-    },
-    {
-      "id": "codeatlas/viewer/layout/factory-uses-codeatlas/viewer/layout/engine",
-      "kind": "depends_on",
-      "from": "codeatlas/viewer/layout/factory",
-      "to": "codeatlas/viewer/layout/engine",
-      "weight": 3,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/factory/footprint.ts",
-          "lines": [
-            15,
-            15
-          ],
-          "note": "names viewer/src/layout/engine.ts"
         }
       ]
     },
@@ -12960,8 +12904,8 @@
           "source": "codeatlas",
           "path": "viewer/src/factory/xray.ts",
           "lines": [
-            24,
-            24
+            20,
+            20
           ],
           "note": "names viewer/src/view/layers.ts"
         }
@@ -13062,8 +13006,8 @@
           "source": "codeatlas",
           "path": "viewer/src/scene/finishing.ts",
           "lines": [
-            30,
-            30
+            29,
+            29
           ],
           "note": "names viewer/src/style/themes.ts"
         }
@@ -13089,62 +13033,6 @@
       ]
     },
     {
-      "id": "codeatlas/viewer/shapes-uses-codeatlas/viewer/shell/registry",
-      "kind": "depends_on",
-      "from": "codeatlas/viewer/shapes",
-      "to": "codeatlas/viewer/shell/registry",
-      "weight": 3,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/shapes/animations.ts",
-          "lines": [
-            4,
-            4
-          ],
-          "note": "names viewer/src/registry.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/shapes/surfaces.ts",
-          "lines": [
-            4,
-            4
-          ],
-          "note": "names viewer/src/registry.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/shapes/types.ts",
-          "lines": [
-            7,
-            7
-          ],
-          "note": "names viewer/src/registry.ts"
-        }
-      ]
-    },
-    {
-      "id": "codeatlas/viewer/shell/app-uses-codeatlas/viewer/scene/cameras",
-      "kind": "depends_on",
-      "from": "codeatlas/viewer/shell/app",
-      "to": "codeatlas/viewer/scene/cameras",
-      "weight": 3,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/app.ts",
-          "lines": [
-            27,
-            27
-          ],
-          "note": "names viewer/src/scene/cameras.ts"
-        }
-      ]
-    },
-    {
       "id": "codeatlas/viewer/shell/app-uses-codeatlas/viewer/view/state",
       "kind": "depends_on",
       "from": "codeatlas/viewer/shell/app",
@@ -13156,8 +13044,8 @@
           "source": "codeatlas",
           "path": "viewer/src/app.ts",
           "lines": [
-            43,
-            43
+            42,
+            42
           ],
           "note": "names viewer/src/view/history.ts"
         }
@@ -13194,10 +13082,29 @@
           "source": "codeatlas",
           "path": "viewer/src/plugin.ts",
           "lines": [
-            50,
-            50
+            54,
+            54
           ],
           "note": "names viewer/src/view/layers.ts"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/shell/plugin-api-uses-codeatlas/viewer/xray",
+      "kind": "depends_on",
+      "from": "codeatlas/viewer/shell/plugin-api",
+      "to": "codeatlas/viewer/xray",
+      "weight": 3,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/plugin.ts",
+          "lines": [
+            47,
+            47
+          ],
+          "note": "names viewer/src/xray/card.ts"
         }
       ]
     },
@@ -13222,8 +13129,8 @@
           "source": "codeatlas",
           "path": "viewer/src/story/motion.ts",
           "lines": [
-            10,
-            10
+            4,
+            4
           ],
           "note": "names viewer/src/knobs.ts"
         },
@@ -13231,8 +13138,8 @@
           "source": "codeatlas",
           "path": "viewer/src/story/pace.ts",
           "lines": [
-            18,
-            18
+            15,
+            15
           ],
           "note": "names viewer/src/knobs.ts"
         }
@@ -13337,6 +13244,43 @@
             3
           ],
           "note": "names viewer/src/registry.ts"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/team-uses-codeatlas/viewer/ui",
+      "kind": "depends_on",
+      "from": "codeatlas/viewer/team",
+      "to": "codeatlas/viewer/ui",
+      "weight": 3,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/team/homes.ts",
+          "lines": [
+            14,
+            14
+          ],
+          "note": "names viewer/src/ui/glance.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/team/lens.ts",
+          "lines": [
+            18,
+            18
+          ],
+          "note": "names viewer/src/ui/answers.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/team/panel.ts",
+          "lines": [
+            7,
+            7
+          ],
+          "note": "names viewer/src/ui/glance.ts"
         }
       ]
     },
@@ -13564,6 +13508,43 @@
       ]
     },
     {
+      "id": "codeatlas/viewer/ui-uses-codeatlas/viewer/shell/registry",
+      "kind": "depends_on",
+      "from": "codeatlas/viewer/ui",
+      "to": "codeatlas/viewer/shell/registry",
+      "weight": 3,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/ui/answers.ts",
+          "lines": [
+            10,
+            10
+          ],
+          "note": "names viewer/src/registry.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/ui/cardLook.ts",
+          "lines": [
+            7,
+            7
+          ],
+          "note": "names viewer/src/registry.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/ui/glance.ts",
+          "lines": [
+            9,
+            9
+          ],
+          "note": "names viewer/src/registry.ts"
+        }
+      ]
+    },
+    {
       "id": "codeatlas/viewer/ui/chrome-uses-codeatlas/viewer/ui/show",
       "kind": "depends_on",
       "from": "codeatlas/viewer/ui/chrome",
@@ -13594,8 +13575,8 @@
           "source": "codeatlas",
           "path": "viewer/src/ui/chrome.ts",
           "lines": [
-            37,
-            37
+            35,
+            35
           ],
           "note": "names viewer/src/view/compose.ts"
         }
@@ -13622,8 +13603,8 @@
           "source": "codeatlas",
           "path": "viewer/src/view/partMarks.ts",
           "lines": [
-            15,
-            15
+            13,
+            13
           ],
           "note": "names viewer/src/layout/types.ts"
         },
@@ -13752,8 +13733,8 @@
           "source": "codeatlas",
           "path": "viewer/src/xray/fileList.ts",
           "lines": [
-            4,
-            4
+            3,
+            3
           ],
           "note": "names viewer/src/scene/dataref.ts"
         },
@@ -14815,34 +14796,6 @@
       ]
     },
     {
-      "id": "codeatlas/viewer/layout/circuit-uses-codeatlas/viewer/scene",
-      "kind": "depends_on",
-      "from": "codeatlas/viewer/layout/circuit",
-      "to": "codeatlas/viewer/scene",
-      "weight": 2,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/circuit/boards.ts",
-          "lines": [
-            29,
-            29
-          ],
-          "note": "names viewer/src/scene/look.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/circuit/decap.ts",
-          "lines": [
-            45,
-            45
-          ],
-          "note": "names viewer/src/scene/dataref.ts"
-        }
-      ]
-    },
-    {
       "id": "codeatlas/viewer/layout/factory-uses-codeatlas/viewer/xray",
       "kind": "depends_on",
       "from": "codeatlas/viewer/layout/factory",
@@ -14854,8 +14807,8 @@
           "source": "codeatlas",
           "path": "viewer/src/factory/xray.ts",
           "lines": [
-            27,
-            27
+            23,
+            23
           ],
           "note": "names viewer/src/xray/card.ts"
         }
@@ -15163,8 +15116,8 @@
           "source": "codeatlas",
           "path": "viewer/src/scene/look.ts",
           "lines": [
-            14,
-            14
+            9,
+            9
           ],
           "note": "names viewer/src/knobs.ts"
         },
@@ -15293,6 +15246,25 @@
       ]
     },
     {
+      "id": "codeatlas/viewer/shell/app-uses-codeatlas/viewer/scene/cameras",
+      "kind": "depends_on",
+      "from": "codeatlas/viewer/shell/app",
+      "to": "codeatlas/viewer/scene/cameras",
+      "weight": 2,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/app.ts",
+          "lines": [
+            26,
+            26
+          ],
+          "note": "names viewer/src/scene/cameras.ts"
+        }
+      ]
+    },
+    {
       "id": "codeatlas/viewer/shell/app-uses-codeatlas/viewer/shell/registry",
       "kind": "depends_on",
       "from": "codeatlas/viewer/shell/app",
@@ -15342,8 +15314,8 @@
           "source": "codeatlas",
           "path": "viewer/src/app.ts",
           "lines": [
-            31,
-            31
+            30,
+            30
           ],
           "note": "names viewer/src/style/looks.ts"
         }
@@ -15364,7 +15336,7 @@
             13,
             13
           ],
-          "note": "names viewer/src/ui/embedLook.ts"
+          "note": "names viewer/src/ui/embedFrame.ts"
         }
       ]
     },
@@ -15380,8 +15352,8 @@
           "source": "codeatlas",
           "path": "viewer/src/app.ts",
           "lines": [
-            36,
-            36
+            35,
+            35
           ],
           "note": "names viewer/src/ui/describe.ts"
         }
@@ -15437,8 +15409,8 @@
           "source": "codeatlas",
           "path": "viewer/src/plugin.ts",
           "lines": [
-            37,
-            37
+            38,
+            38
           ],
           "note": "names viewer/src/time/clock.ts"
         }
@@ -15456,8 +15428,8 @@
           "source": "codeatlas",
           "path": "viewer/src/plugin.ts",
           "lines": [
-            47,
-            47
+            51,
+            51
           ],
           "note": "names viewer/src/view/facets.ts"
         }
@@ -15707,62 +15679,6 @@
       ]
     },
     {
-      "id": "codeatlas/viewer/style-uses-codeatlas/viewer/atlas/world",
-      "kind": "depends_on",
-      "from": "codeatlas/viewer/style",
-      "to": "codeatlas/viewer/atlas/world",
-      "weight": 2,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/style/factorySkin.ts",
-          "lines": [
-            9,
-            9
-          ],
-          "note": "names viewer/src/atlas/world.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/style/skins.ts",
-          "lines": [
-            9,
-            9
-          ],
-          "note": "names viewer/src/atlas/world.ts"
-        }
-      ]
-    },
-    {
-      "id": "codeatlas/viewer/style-uses-codeatlas/viewer/shapes",
-      "kind": "depends_on",
-      "from": "codeatlas/viewer/style",
-      "to": "codeatlas/viewer/shapes",
-      "weight": 2,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/style/factorySkin.ts",
-          "lines": [
-            10,
-            10
-          ],
-          "note": "names viewer/src/shapes/mini.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/style/skins.ts",
-          "lines": [
-            8,
-            8
-          ],
-          "note": "names viewer/src/shapes/mini.ts"
-        }
-      ]
-    },
-    {
       "id": "codeatlas/viewer/team-uses-codeatlas/viewer/atlas/generated",
       "kind": "depends_on",
       "from": "codeatlas/viewer/team",
@@ -15859,8 +15775,8 @@
           "source": "codeatlas",
           "path": "viewer/tests/plugin.test.ts",
           "lines": [
-            12,
-            12
+            13,
+            13
           ],
           "note": "names viewer/src/plugin.ts"
         }
@@ -16090,53 +16006,6 @@
       ]
     },
     {
-      "id": "codeatlas/viewer/tuner-uses-codeatlas/viewer/layout/factory",
-      "kind": "depends_on",
-      "from": "codeatlas/viewer/tuner",
-      "to": "codeatlas/viewer/layout/factory",
-      "weight": 2,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/tuner/rows.ts",
-          "lines": [
-            17,
-            17
-          ],
-          "note": "names viewer/src/factory/knobs.ts"
-        }
-      ]
-    },
-    {
-      "id": "codeatlas/viewer/tuner-uses-codeatlas/viewer/shapes",
-      "kind": "depends_on",
-      "from": "codeatlas/viewer/tuner",
-      "to": "codeatlas/viewer/shapes",
-      "weight": 2,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/tuner/parts.ts",
-          "lines": [
-            13,
-            13
-          ],
-          "note": "names viewer/src/shapes/index.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/tuner/rows.ts",
-          "lines": [
-            35,
-            35
-          ],
-          "note": "names viewer/src/shapes/familyStyles.ts"
-        }
-      ]
-    },
-    {
       "id": "codeatlas/viewer/tuner-uses-codeatlas/viewer/story",
       "kind": "depends_on",
       "from": "codeatlas/viewer/tuner",
@@ -16148,8 +16017,8 @@
           "source": "codeatlas",
           "path": "viewer/src/tuner/rows.ts",
           "lines": [
-            21,
-            21
+            22,
+            22
           ],
           "note": "names viewer/src/story/motion.ts"
         }
@@ -16199,25 +16068,6 @@
             5
           ],
           "note": "names viewer/src/scene/pinSlots.ts"
-        }
-      ]
-    },
-    {
-      "id": "codeatlas/viewer/ui/chrome-uses-codeatlas/viewer/scene/cameras",
-      "kind": "depends_on",
-      "from": "codeatlas/viewer/ui/chrome",
-      "to": "codeatlas/viewer/scene/cameras",
-      "weight": 2,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/ui/chrome.ts",
-          "lines": [
-            24,
-            24
-          ],
-          "note": "names viewer/src/scene/cameras.ts"
         }
       ]
     },
@@ -16297,10 +16147,10 @@
         },
         {
           "source": "codeatlas",
-          "path": "viewer/src/ui/embedLook.ts",
+          "path": "viewer/src/ui/embedFrame.ts",
           "lines": [
-            14,
-            14
+            7,
+            7
           ],
           "note": "names viewer/src/ui/dom.ts"
         }
@@ -16393,8 +16243,8 @@
           "source": "codeatlas",
           "path": "viewer/src/ui/key.ts",
           "lines": [
-            11,
-            11
+            10,
+            10
           ],
           "note": "names viewer/src/ui/dom.ts"
         },
@@ -16421,8 +16271,8 @@
           "source": "codeatlas",
           "path": "viewer/src/ui/key.ts",
           "lines": [
-            8,
-            8
+            7,
+            7
           ],
           "note": "names viewer/src/view/facets.ts"
         },
@@ -16466,6 +16316,34 @@
       ]
     },
     {
+      "id": "codeatlas/viewer/view-uses-codeatlas/viewer/shapes",
+      "kind": "depends_on",
+      "from": "codeatlas/viewer/view",
+      "to": "codeatlas/viewer/shapes",
+      "weight": 2,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/view/families.ts",
+          "lines": [
+            21,
+            21
+          ],
+          "note": "names viewer/src/shapes/designs/index.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/view/standout.ts",
+          "lines": [
+            6,
+            6
+          ],
+          "note": "names viewer/src/shapes/mini.ts"
+        }
+      ]
+    },
+    {
       "id": "codeatlas/viewer/view/compose-uses-codeatlas/viewer/shapes",
       "kind": "depends_on",
       "from": "codeatlas/viewer/view/compose",
@@ -16501,8 +16379,8 @@
               "source": "codeatlas",
               "path": "viewer/src/view/compose.ts",
               "lines": [
-                615,
-                615
+                611,
+                611
               ],
               "x-quote": "const shape = shapes.get(look.shape) as EnclosureShape | undefined;"
             }
@@ -16829,8 +16707,8 @@
           "source": "codeatlas",
           "path": "viewer/src/xray/fileList.ts",
           "lines": [
-            5,
-            5
+            4,
+            4
           ],
           "note": "names viewer/src/view/board.ts"
         }
@@ -19630,6 +19508,25 @@
       ]
     },
     {
+      "id": "codeatlas/viewer/layout/circuit-uses-codeatlas/viewer/scene",
+      "kind": "depends_on",
+      "from": "codeatlas/viewer/layout/circuit",
+      "to": "codeatlas/viewer/scene",
+      "weight": 1,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/circuit/decap.ts",
+          "lines": [
+            45,
+            45
+          ],
+          "note": "names viewer/src/scene/dataref.ts"
+        }
+      ]
+    },
+    {
       "id": "codeatlas/viewer/layout/circuit-uses-codeatlas/viewer/shell/registry",
       "kind": "depends_on",
       "from": "codeatlas/viewer/layout/circuit",
@@ -19772,8 +19669,8 @@
           "source": "codeatlas",
           "path": "viewer/src/factory/xray.ts",
           "lines": [
-            22,
-            22
+            18,
+            18
           ],
           "note": "names viewer/src/scene/dataref.ts"
         }
@@ -19791,8 +19688,8 @@
           "source": "codeatlas",
           "path": "viewer/src/factory/index.ts",
           "lines": [
-            15,
-            15
+            14,
+            14
           ],
           "note": "names viewer/src/knobs.ts"
         }
@@ -19810,8 +19707,8 @@
           "source": "codeatlas",
           "path": "viewer/src/factory/skin.ts",
           "lines": [
-            23,
-            23
+            22,
+            22
           ],
           "note": "names viewer/src/view/facets.ts"
         }
@@ -19890,25 +19787,6 @@
             27
           ],
           "note": "names viewer/src/circuit/kit.ts"
-        }
-      ]
-    },
-    {
-      "id": "codeatlas/viewer/live-uses-codeatlas/viewer/story",
-      "kind": "depends_on",
-      "from": "codeatlas/viewer/live",
-      "to": "codeatlas/viewer/story",
-      "weight": 1,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/live/beads.ts",
-          "lines": [
-            37,
-            37
-          ],
-          "note": "names viewer/src/story/motion.ts"
         }
       ]
     },
@@ -20209,8 +20087,8 @@
           "source": "codeatlas",
           "path": "viewer/src/app.ts",
           "lines": [
-            50,
-            50
+            49,
+            49
           ],
           "note": "names viewer/src/vocab/vocab.ts"
         }
@@ -20285,8 +20163,8 @@
           "source": "codeatlas",
           "path": "viewer/src/app.ts",
           "lines": [
-            30,
-            30
+            29,
+            29
           ],
           "note": "names viewer/src/shapes/index.ts"
         }
@@ -20380,8 +20258,8 @@
           "source": "codeatlas",
           "path": "viewer/src/app.ts",
           "lines": [
-            33,
-            33
+            32,
+            32
           ],
           "note": "names viewer/src/ui/api.ts"
         }
@@ -20399,8 +20277,8 @@
           "source": "codeatlas",
           "path": "viewer/src/app.ts",
           "lines": [
-            34,
-            34
+            33,
+            33
           ],
           "note": "names viewer/src/ui/chrome.ts"
         }
@@ -20418,8 +20296,8 @@
           "source": "codeatlas",
           "path": "viewer/src/app.ts",
           "lines": [
-            42,
-            42
+            41,
+            41
           ],
           "note": "names viewer/src/view/facets.ts"
         }
@@ -20589,8 +20467,8 @@
           "source": "codeatlas",
           "path": "viewer/src/plugin.ts",
           "lines": [
-            147,
-            147
+            164,
+            164
           ],
           "note": "names viewer/src/atlas/world.ts"
         }
@@ -20612,6 +20490,44 @@
             23
           ],
           "note": "names viewer/src/layout/types.ts"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/shell/plugin-api-uses-codeatlas/viewer/layout/circuit",
+      "kind": "depends_on",
+      "from": "codeatlas/viewer/shell/plugin-api",
+      "to": "codeatlas/viewer/layout/circuit",
+      "weight": 1,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/plugin.ts",
+          "lines": [
+            45,
+            45
+          ],
+          "note": "names viewer/src/circuit/decap.ts"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/shell/plugin-api-uses-codeatlas/viewer/layout/factory",
+      "kind": "depends_on",
+      "from": "codeatlas/viewer/shell/plugin-api",
+      "to": "codeatlas/viewer/layout/factory",
+      "weight": 1,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/plugin.ts",
+          "lines": [
+            46,
+            46
+          ],
+          "note": "names viewer/src/factory/xray.ts"
         }
       ]
     },
@@ -20646,8 +20562,8 @@
           "source": "codeatlas",
           "path": "viewer/src/plugin.ts",
           "lines": [
-            134,
-            134
+            151,
+            151
           ],
           "note": "names viewer/src/scene/dataref.ts"
         }
@@ -20684,8 +20600,8 @@
           "source": "codeatlas",
           "path": "viewer/src/plugin.ts",
           "lines": [
-            35,
-            35
+            36,
+            36
           ],
           "note": "names viewer/src/knobs.ts"
         }
@@ -20703,8 +20619,8 @@
           "source": "codeatlas",
           "path": "viewer/src/plugin.ts",
           "lines": [
-            137,
-            137
+            154,
+            154
           ],
           "note": "names viewer/src/ui/api.ts"
         }
@@ -20722,8 +20638,8 @@
           "source": "codeatlas",
           "path": "viewer/src/plugin.ts",
           "lines": [
-            45,
-            45
+            49,
+            49
           ],
           "note": "names viewer/src/ui/dom.ts"
         }
@@ -20741,29 +20657,10 @@
           "source": "codeatlas",
           "path": "viewer/src/plugin.ts",
           "lines": [
-            52,
-            52
+            56,
+            56
           ],
           "note": "names viewer/src/view/visible.ts"
-        }
-      ]
-    },
-    {
-      "id": "codeatlas/viewer/shell/plugin-api-uses-codeatlas/viewer/xray",
-      "kind": "depends_on",
-      "from": "codeatlas/viewer/shell/plugin-api",
-      "to": "codeatlas/viewer/xray",
-      "weight": 1,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/plugin.ts",
-          "lines": [
-            44,
-            44
-          ],
-          "note": "names viewer/src/xray/styles.ts"
         }
       ]
     },
@@ -20779,8 +20676,8 @@
           "source": "codeatlas",
           "path": "viewer/src/story/host.ts",
           "lines": [
-            39,
-            39
+            38,
+            38
           ],
           "note": "names viewer/src/layout/types.ts"
         }
@@ -20798,8 +20695,8 @@
           "source": "codeatlas",
           "path": "viewer/src/story/host.ts",
           "lines": [
-            34,
-            34
+            33,
+            33
           ],
           "note": "names viewer/src/scene/graphics.ts"
         }
@@ -20817,8 +20714,8 @@
           "source": "codeatlas",
           "path": "viewer/src/story/host.ts",
           "lines": [
-            33,
-            33
+            32,
+            32
           ],
           "note": "names viewer/src/ui/api.ts"
         }
@@ -20855,8 +20752,8 @@
           "source": "codeatlas",
           "path": "viewer/src/story/host.ts",
           "lines": [
-            35,
-            35
+            34,
+            34
           ],
           "note": "names viewer/src/ui/embed.ts"
         }
@@ -20893,8 +20790,8 @@
           "source": "codeatlas",
           "path": "viewer/src/story/host.ts",
           "lines": [
-            40,
-            40
+            39,
+            39
           ],
           "note": "names viewer/src/view/visible.ts"
         }
@@ -20992,25 +20889,6 @@
             23
           ],
           "note": "names viewer/src/ui/dom.ts"
-        }
-      ]
-    },
-    {
-      "id": "codeatlas/viewer/story/dock-uses-codeatlas/viewer/ui/embed",
-      "kind": "depends_on",
-      "from": "codeatlas/viewer/story/dock",
-      "to": "codeatlas/viewer/ui/embed",
-      "weight": 1,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/story/dock.ts",
-          "lines": [
-            59,
-            59
-          ],
-          "note": "names viewer/src/ui/embedLook.ts"
         }
       ]
     },
@@ -21186,25 +21064,6 @@
       ]
     },
     {
-      "id": "codeatlas/viewer/structures-uses-codeatlas/viewer/scene/cameras",
-      "kind": "depends_on",
-      "from": "codeatlas/viewer/structures",
-      "to": "codeatlas/viewer/scene/cameras",
-      "weight": 1,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/structures/minimap.ts",
-          "lines": [
-            8,
-            8
-          ],
-          "note": "names viewer/src/scene/framing.ts"
-        }
-      ]
-    },
-    {
       "id": "codeatlas/viewer/structures-uses-codeatlas/viewer/time",
       "kind": "depends_on",
       "from": "codeatlas/viewer/structures",
@@ -21243,6 +21102,44 @@
       ]
     },
     {
+      "id": "codeatlas/viewer/style-uses-codeatlas/viewer/atlas/world",
+      "kind": "depends_on",
+      "from": "codeatlas/viewer/style",
+      "to": "codeatlas/viewer/atlas/world",
+      "weight": 1,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/style/skins.ts",
+          "lines": [
+            9,
+            9
+          ],
+          "note": "names viewer/src/atlas/world.ts"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/style-uses-codeatlas/viewer/shapes",
+      "kind": "depends_on",
+      "from": "codeatlas/viewer/style",
+      "to": "codeatlas/viewer/shapes",
+      "weight": 1,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/style/skins.ts",
+          "lines": [
+            8,
+            8
+          ],
+          "note": "names viewer/src/shapes/mini.ts"
+        }
+      ]
+    },
+    {
       "id": "codeatlas/viewer/style-uses-codeatlas/viewer/view/compose",
       "kind": "depends_on",
       "from": "codeatlas/viewer/style",
@@ -21258,25 +21155,6 @@
             11
           ],
           "note": "names viewer/src/view/edges.ts"
-        }
-      ]
-    },
-    {
-      "id": "codeatlas/viewer/style-uses-codeatlas/viewer/view/facets",
-      "kind": "depends_on",
-      "from": "codeatlas/viewer/style",
-      "to": "codeatlas/viewer/view/facets",
-      "weight": 1,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/style/factorySkin.ts",
-          "lines": [
-            11,
-            11
-          ],
-          "note": "names viewer/src/view/facets.ts"
         }
       ]
     },
@@ -21928,6 +21806,25 @@
       ]
     },
     {
+      "id": "codeatlas/viewer/tuner-uses-codeatlas/viewer/layout/factory",
+      "kind": "depends_on",
+      "from": "codeatlas/viewer/tuner",
+      "to": "codeatlas/viewer/layout/factory",
+      "weight": 1,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/tuner/rows.ts",
+          "lines": [
+            19,
+            19
+          ],
+          "note": "names viewer/src/factory/knobs.ts"
+        }
+      ]
+    },
+    {
       "id": "codeatlas/viewer/tuner-uses-codeatlas/viewer/scene",
       "kind": "depends_on",
       "from": "codeatlas/viewer/tuner",
@@ -21939,8 +21836,8 @@
           "source": "codeatlas",
           "path": "viewer/src/tuner/rows.ts",
           "lines": [
-            20,
-            20
+            21,
+            21
           ],
           "note": "names viewer/src/scene/look.ts"
         }
@@ -21958,10 +21855,29 @@
           "source": "codeatlas",
           "path": "viewer/src/tuner/rows.ts",
           "lines": [
-            19,
-            19
+            20,
+            20
           ],
           "note": "names viewer/src/scene/framing.ts"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/tuner-uses-codeatlas/viewer/shapes",
+      "kind": "depends_on",
+      "from": "codeatlas/viewer/tuner",
+      "to": "codeatlas/viewer/shapes",
+      "weight": 1,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/tuner/parts.ts",
+          "lines": [
+            13,
+            13
+          ],
+          "note": "names viewer/src/shapes/index.ts"
         }
       ]
     },
@@ -21996,8 +21912,8 @@
           "source": "codeatlas",
           "path": "viewer/src/tuner/rows.ts",
           "lines": [
-            23,
-            23
+            24,
+            24
           ],
           "note": "names viewer/src/story/scenes.ts"
         }
@@ -22023,25 +21939,6 @@
       ]
     },
     {
-      "id": "codeatlas/viewer/tuner-uses-codeatlas/viewer/ui",
-      "kind": "depends_on",
-      "from": "codeatlas/viewer/tuner",
-      "to": "codeatlas/viewer/ui",
-      "weight": 1,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/tuner/rows.ts",
-          "lines": [
-            33,
-            33
-          ],
-          "note": "names viewer/src/ui/uiLook.ts"
-        }
-      ]
-    },
-    {
       "id": "codeatlas/viewer/tuner-uses-codeatlas/viewer/ui/chrome",
       "kind": "depends_on",
       "from": "codeatlas/viewer/tuner",
@@ -22057,25 +21954,6 @@
             15
           ],
           "note": "names viewer/src/ui/dom.ts"
-        }
-      ]
-    },
-    {
-      "id": "codeatlas/viewer/tuner-uses-codeatlas/viewer/ui/embed",
-      "kind": "depends_on",
-      "from": "codeatlas/viewer/tuner",
-      "to": "codeatlas/viewer/ui/embed",
-      "weight": 1,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/tuner/rows.ts",
-          "lines": [
-            24,
-            24
-          ],
-          "note": "names viewer/src/ui/embedLook.ts"
         }
       ]
     },
@@ -22384,6 +22262,25 @@
       ]
     },
     {
+      "id": "codeatlas/viewer/ui/chrome-uses-codeatlas/viewer/scene/cameras",
+      "kind": "depends_on",
+      "from": "codeatlas/viewer/ui/chrome",
+      "to": "codeatlas/viewer/scene/cameras",
+      "weight": 1,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/ui/chrome.ts",
+          "lines": [
+            24,
+            24
+          ],
+          "note": "names viewer/src/scene/cameras.ts"
+        }
+      ]
+    },
+    {
       "id": "codeatlas/viewer/ui/chrome-uses-codeatlas/viewer/shell/registry",
       "kind": "depends_on",
       "from": "codeatlas/viewer/ui/chrome",
@@ -22395,8 +22292,8 @@
           "source": "codeatlas",
           "path": "viewer/src/ui/chrome.ts",
           "lines": [
-            36,
-            36
+            34,
+            34
           ],
           "note": "names viewer/src/keys.ts"
         }
@@ -22469,50 +22366,12 @@
       "evidence": [
         {
           "source": "codeatlas",
-          "path": "viewer/src/ui/embedLook.ts",
+          "path": "viewer/src/ui/embedFrame.ts",
           "lines": [
-            12,
-            12
+            6,
+            6
           ],
           "note": "names viewer/src/scene/cameras.ts"
-        }
-      ]
-    },
-    {
-      "id": "codeatlas/viewer/ui/embed-uses-codeatlas/viewer/shell/registry",
-      "kind": "depends_on",
-      "from": "codeatlas/viewer/ui/embed",
-      "to": "codeatlas/viewer/shell/registry",
-      "weight": 1,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/ui/embedLook.ts",
-          "lines": [
-            11,
-            11
-          ],
-          "note": "names viewer/src/knobs.ts"
-        }
-      ]
-    },
-    {
-      "id": "codeatlas/viewer/ui/embed-uses-codeatlas/viewer/ui/api",
-      "kind": "depends_on",
-      "from": "codeatlas/viewer/ui/embed",
-      "to": "codeatlas/viewer/ui/api",
-      "weight": 1,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/ui/embedLook.ts",
-          "lines": [
-            13,
-            13
-          ],
-          "note": "names viewer/src/ui/api.ts"
         }
       ]
     },
@@ -22859,25 +22718,6 @@
       ]
     },
     {
-      "id": "codeatlas/viewer/view-uses-codeatlas/viewer/shapes",
-      "kind": "depends_on",
-      "from": "codeatlas/viewer/view",
-      "to": "codeatlas/viewer/shapes",
-      "weight": 1,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/view/standout.ts",
-          "lines": [
-            6,
-            6
-          ],
-          "note": "names viewer/src/shapes/mini.ts"
-        }
-      ]
-    },
-    {
       "id": "codeatlas/viewer/view/compose-uses-codeatlas/viewer/layout/circuit",
       "kind": "depends_on",
       "from": "codeatlas/viewer/view/compose",
@@ -22931,25 +22771,6 @@
             18
           ],
           "note": "names viewer/src/story/people.ts"
-        }
-      ]
-    },
-    {
-      "id": "codeatlas/viewer/view/compose-uses-codeatlas/viewer/ui",
-      "kind": "depends_on",
-      "from": "codeatlas/viewer/view/compose",
-      "to": "codeatlas/viewer/ui",
-      "weight": 1,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/view/compose.ts",
-          "lines": [
-            27,
-            27
-          ],
-          "note": "names viewer/src/ui/uiLook.ts"
         }
       ]
     },
@@ -23471,8 +23292,8 @@
           "source": "codeatlas",
           "path": "viewer/src/app.ts",
           "lines": [
-            506,
-            506
+            503,
+            503
           ],
           "x-quote": "route: (routing, requests, scene) => this.routeService.route(routing, requests, scene),"
         },
@@ -23509,8 +23330,8 @@
           "path": "viewer/src/app.ts",
           "note": "wired: the app composes again and draws",
           "lines": [
-            507,
-            541
+            504,
+            538
           ],
           "x-quote": "// Routes came back from the worker: draw the current state again, which now finds them cached."
         }
@@ -23538,8 +23359,8 @@
           "path": "viewer/src/app.ts",
           "note": "wired in open()",
           "lines": [
-            274,
-            274
+            272,
+            272
           ],
           "x-quote": "this.store.subscribe((_, changed) => this.onChange(changed));"
         }
@@ -23556,8 +23377,8 @@
           "source": "codeatlas",
           "path": "viewer/src/ui/depth.ts",
           "lines": [
-            38,
-            38
+            36,
+            36
           ],
           "x-quote": "h(\"button\", { class: \"ghost\", \"aria-label\": \"One level more\", disabled: level >= total, onclick: () => api.explodeTo(level + 1) }, \"+\"),"
         }
@@ -23574,10 +23395,10 @@
           "source": "codeatlas",
           "path": "viewer/src/story/dock.ts",
           "lines": [
-            375,
-            375
+            370,
+            370
           ],
-          "x-quote": "write({ flow: { id: at.beat.flow.id, step: at.step }, selection: null, playing: false, panel: false, ...openInside(at) });"
+          "x-quote": "write({ flow: { id: at.beat.flow.id, step: at.step }, selection: null, playing: false, panel: false });"
         }
       ]
     },
@@ -23592,8 +23413,8 @@
           "source": "codeatlas",
           "path": "viewer/src/ui/panel.ts",
           "lines": [
-            127,
-            127
+            126,
+            126
           ],
           "x-quote": "const error = await api.host.openInEditor(ref.source, ref.path, lines?.[0] ?? 1);"
         }
@@ -23663,8 +23484,8 @@
           "source": "codeatlas",
           "path": "viewer/src/plugin.ts",
           "lines": [
-            159,
-            159
+            176,
+            176
           ],
           "x-quote": "const module = (await import(/* @vite-ignore */ new URL(url, location.href).href)) as PluginModule;"
         }
@@ -25429,8 +25250,8 @@
           "source": "codeatlas",
           "path": "viewer/src/story/dock.ts",
           "lines": [
-            854,
-            854
+            801,
+            801
           ],
           "x-quote": "stage.open(next, route, personOf());"
         }
@@ -25463,8 +25284,8 @@
           "source": "codeatlas",
           "path": "viewer/src/ui/chrome.ts",
           "lines": [
-            637,
-            637
+            632,
+            632
           ],
           "x-quote": "if (storiesOpen) dock.close();"
         }
@@ -26507,8 +26328,8 @@
               "source": "codeatlas",
               "path": "viewer/src/app.ts",
               "lines": [
-                238,
-                238
+                236,
+                236
               ],
               "x-quote": "const files: OverlayFile[] = this.host.overlays"
             }
@@ -26619,8 +26440,8 @@
               "source": "codeatlas",
               "path": "viewer/src/app.ts",
               "lines": [
-                981,
-                981
+                978,
+                978
               ],
               "x-quote": "store.set({ open, tierCap: null, ...(closed ? { selection: { type: \"entity\", id: closed } } : {}) });"
             }
@@ -26642,8 +26463,8 @@
               "source": "codeatlas",
               "path": "viewer/src/app.ts",
               "lines": [
-                518,
-                518
+                515,
+                515
               ],
               "x-quote": "private composeFrame(world: World, state: ViewState): Frame {"
             }
@@ -26679,8 +26500,8 @@
               "source": "codeatlas",
               "path": "viewer/src/view/compose.ts",
               "lines": [
-                212,
-                212
+                209,
+                209
               ],
               "x-quote": "export const ROUTE_LATER_FROM = 300;"
             }
@@ -29040,8 +28861,8 @@
       "source": "codeatlas",
       "entity": "codeatlas/viewer/shapes",
       "health": {
-        "files": 14,
-        "follow": 14,
+        "files": 13,
+        "follow": 13,
         "outliers": [],
         "why": {}
       }

@@ -17,9 +17,7 @@ import {
   stepTimes,
   type FlowTraces,
 } from "../src/live/model";
-import { tinyWorld, factoryAsBefore } from "./helpers";
-
-factoryAsBefore();
+import { tinyWorld } from "./helpers";
 
 // Live data is sums the server keeps; these check what the page makes of them.
 
@@ -198,10 +196,7 @@ describe("shapes with gauges of their own", () => {
   it("feeds a drum's tank, and an outside service's and a way in's call rate", async () => {
     const { live } = await import("../src/live/store");
     await import("../src/live/layer");
-    await import("../src/layout/strategies");
-    const { compose } = await import("../src/view/compose");
-    const { initialState } = await import("../src/view/state");
-    const { openToLevel } = await import("../src/view/visible");
+    const { lookFeeds } = await import("../src/view/feeds");
     const world = tinyWorld();
     live.loadSnapshot({
       live: state({
@@ -212,22 +207,14 @@ describe("shapes with gauges of their own", () => {
         },
       }),
     });
-    const closed = (open: Set<string>, id: string) => (open.delete(id), open);
-    const shapes = (show: string[]) => {
-      const frame = compose(world, initialState({ open: closed(openToLevel(world, 9), "todo/db"), show: new Set(show), strategy: "factory" }), { seed: 7, pinned: new Map() });
-      return new Map(frame.nodes.map((n) => [n.id, n.look]));
-    };
-    const on = shapes(["live"]);
-    const db = on.get("todo/db");
-    if (db?.shape === "drum") expect(db.params).toMatchObject({ monitored: true, fill: 0.65 });
-    const mail = on.get("todo/mail");
-    if (mail?.shape === "orb") expect(mail.params.rate).toBe(2);
-    const http = on.get("todo/server/http");
-    if (http?.shape === "gate") expect(http.params.rate).toBe(10);
-    expect([db?.shape, mail?.shape, http?.shape]).toEqual(["drum", "orb", "gate"]);
+    // The shapes a layout with no skin of its own draws; each has a gauge the live data sets.
+    const fed = (id: string, shape: string, show: string[]) =>
+      lookFeeds.get("live")!({ shape, requested: null, params: {}, expanded: false } as never, world.entities.get(id)!, world, { show: new Set(show) } as never);
+    expect(fed("todo/db", "drum", ["live"]).params).toMatchObject({ monitored: true, fill: 0.65 });
+    expect(fed("todo/mail", "orb", ["live"]).params.rate).toBe(2);
+    expect(fed("todo/server/http", "gate", ["live"]).params.rate).toBe(10);
     // Live off: the atlas's own params stand.
-    const off = shapes([]);
-    expect(off.get("todo/db")?.params.monitored).not.toBe(true);
+    expect(fed("todo/db", "drum", []).params).toEqual({});
     live.close();
   });
 });

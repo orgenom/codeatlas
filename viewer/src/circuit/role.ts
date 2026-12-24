@@ -13,8 +13,8 @@
 // changed.
 import type { EntityNode, World } from "../atlas/world";
 import type { Look } from "../style/looks";
-import { HERO, heroesOf } from "../view/concepts";
-import { linksOf, packageFamily, VARIETY } from "./variety";
+import { heroesOf } from "../view/concepts";
+import { linksOf, packageFamily } from "./variety";
 
 /** Role tag (without `role:`) or older tag, to the part it draws as. */
 export const ROLES: Record<string, string> = {
@@ -34,7 +34,7 @@ export const ROLES: Record<string, string> = {
   library: "role-library",
   driver: "role-driver",
   storage: "role-storage",
-  // Hero wave 1 concepts.
+  // The special parts.
   agent: "role-agent",
   model: "role-model",
   bot: "role-bot",
@@ -43,9 +43,6 @@ export const ROLES: Record<string, string> = {
   plugin: "role-plugin",
   auth: "role-auth",
 };
-const HERO_ROLES = new Set(["agent", "model", "bot", "queue", "gateway", "plugin", "auth"]);
-/** The roles this round gave a part of their own (circuit/variety.ts `roleParts`); off, they stay chips. */
-export const NEW_ROLES = new Set(["core", "library", "driver", "storage"]);
 /** Sensitivity tags drawn on the part, and the part that draws them (the review's pick: D, the secure chip). */
 export const SENSITIVE = { tags: ["secret", "payment", "pii", "public-api"], part: "role-secure" };
 /**
@@ -59,8 +56,6 @@ export const TRIGGERS: Record<string, "person" | "always" | "event"> = {
   request: "always", lifecycle: "always", server: "always", daemon: "always", http: "always", grpc: "always", api: "always",
   timer: "event", event: "event", data: "event", cron: "event", schedule: "event", consumer: "event", queue: "event", webhook: "event",
 };
-/** Print a date code on a plain chip from a history overlay's `age_days` (round 21 option C; the review picked B, without). */
-export const DATE_CODE = false;
 /** A part hotter than this share of the hottest on the map wears a heatsink. */
 export const HOT_FROM = 0.5;
 
@@ -105,7 +100,7 @@ function dated(entity: EntityNode, now = Date.now()): { date: string; age: numbe
 
 /**
  * The part a module or package drawn as a chip becomes, with its params, or null to stay a chip as it is.
- * `params` is the look's params so far; what comes back replaces them.
+ * `params` is the look's params so far; what comes back replaces them. `date` adds the date code of its last change.
  */
 export function roleLook(entity: EntityNode, world: World, params: Look["params"], options: { date?: boolean } = {}): { shape: string; params: Look["params"] } | null {
   const tags = tagsOf(entity);
@@ -125,23 +120,11 @@ export function roleLook(entity: EntityNode, world: World, params: Look["params"
   }
   const max = maxHotspot(world);
   const hot = max > 0 ? Number(metrics.hotspot ?? 0) / max : 0;
-  // Hero wave 1 (landmarks or all) upgrades eligible concepts with distinctive silhouettes.
   const hero = heroesOf(world).get(entity.id);
-  // Which design each special part is drawn in (shapes/heroStyles.ts), from the heroes knobs.
-  if (hero) {
-    return {
-      shape: `role-${hero}`,
-      params: {
-        ...params,
-        opacity: 1,
-        surface: "solid",
-        ...heroStyleParams(hero),
-      },
-    };
-  }
+  // A special part (an agent, a queue...) has a silhouette of its own (shapes/designs/special.ts).
+  if (hero) return { shape: `role-${hero}`, params: { ...params, opacity: 1, surface: "solid" } };
   const role = roleTag(entity);
-  // New roles (core, library, driver, storage) and hero roles off under HERO.mode==="off" fall through cleanly.
-  if (role && !(NEW_ROLES.has(role) && !VARIETY.roleParts) && !(HERO_ROLES.has(role) && HERO.mode === "off")) {
+  if (role) {
     const shape = ROLES[role]!;
     const out: Look["params"] = { ...params, opacity: 1, surface: "solid" };
     const symbols = Number(metrics.symbols ?? 0);
@@ -164,12 +147,12 @@ export function roleLook(entity: EntityNode, world: World, params: Look["params"
     return { shape, params: out };
   }
   if (hot >= HOT_FROM) return { shape: "role-heatsink", params: { ...params, hot, n: Math.round(4 + hot * 6) } };
-  // Still a chip (so its name is printed on it), finished (the review's pick B). `DATE_CODE` adds the date code of its
-  // last change from a history overlay (pick C). Its package family says how busy it is (circuit/variety.ts).
-  const date = (options.date ?? DATE_CODE) ? dated(entity) : null;
+  // Still a chip (so its name is printed on it), finished. The factory adds the
+  // date code of its last change, from a history overlay. Its package family says how busy it is (circuit/variety.ts).
+  const date = options.date ? dated(entity) : null;
   const family = typeof params.family === "string" ? params.family : packageFamily(entity, world);
   let balance: { width?: number; depth?: number } = {};
-  if (HERO.subtypes && params.width == null && params.depth == null) {
+  if (params.width == null && params.depth == null) {
     let inDeg = 0;
     let outDeg = 0;
     for (const rel of world.relationshipsOf(entity.id)) {
@@ -199,20 +182,3 @@ export function triggerOf(entity: EntityNode): "person" | "always" | "event" {
 export function entryLook(entity: EntityNode, params: Look["params"]): { shape: string; params: Look["params"] } {
   return { shape: "role-trigger", params: { ...params, trigger: triggerOf(entity), rate: Number(params.pulse_rate ?? 0) } };
 }
-
-/** The params that pick a special part's design (shapes/heroStyles.ts), from the heroes knobs. */
-export function heroStyleParams(hero: string): Record<string, string> {
-  if (hero === "agent") return { agentStyle: HERO.agentStyle };
-  const key = HERO_STYLE_KEY[hero];
-  return key ? { heroStyle: String(HERO[key]) } : {};
-}
-
-/** The heroes knob that picks each special part's design. */
-const HERO_STYLE_KEY: Record<string, keyof typeof HERO> = {
-  model: "modelStyle",
-  bot: "botStyle",
-  queue: "queueStyle",
-  gateway: "gatewayStyle",
-  plugin: "pluginStyle",
-  auth: "authStyle",
-};

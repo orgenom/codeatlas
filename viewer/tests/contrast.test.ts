@@ -17,11 +17,6 @@ const ratio = (a: string, b: string) => {
 };
 
 describe("text on the accent", () => {
-  it("the team css's primary button uses the accent ink token, not a fixed colour", () => {
-    const rule = /\.role-skip \.primary\s*\{([^}]*)\}/.exec(css("team/team.css"))?.[1] ?? "";
-    expect(rule).toMatch(/color:\s*var\(--ui-accent-ink\)/);
-  });
-
   it("reads at 4.5:1 or better in the dark and light themes", () => {
     const style = css("ui/style.css");
     const lightInk = /#app:where\(\[data-theme="light"\]\)\s*\{[^}]*--ui-accent-ink:\s*(#[0-9a-f]{6})/i.exec(style)?.[1];

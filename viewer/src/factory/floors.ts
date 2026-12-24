@@ -8,14 +8,13 @@
 //             walls carry its own colour, so buildings tell apart.
 //   bay       an open package: an area of floor painted in its own colour with
 //             a tape line round it, its name stencilled in the corner
-//             (factory/signs.ts). `partitions` adds low walls on its back and
-//             left, as a fenced cell.
+//             (factory/signs.ts).
 //
 // Each reads `thickness` from its params: how far above its own floor its
 // children stand. The layout engine and the router read the same number.
 import * as THREE from "three";
 import { at, group } from "../shapes/kit";
-import { flag, num, str, type BuildContext, type EnclosureShape, type Params } from "../shapes/types";
+import { num, str, type BuildContext, type EnclosureShape, type Params } from "../shapes/types";
 import { printed } from "../circuit/print";
 import { mixHex } from "../style/themes";
 import { ASPHALT, boxes, CONCRETE, CONCRETE_LIGHT, mesh, plain, ring, SAFETY, STEEL_DARK, type Box } from "./kit";
@@ -68,7 +67,7 @@ export const building: EnclosureShape = {
     const feet: Box[] = [];
     for (let x = -w / 2 + step; x < w / 2 - 0.5; x += step) for (let z = -d / 2 + step; z < d / 2 - 0.5; z += step) feet.push([0.1, 0.006, 0.1, x, floor + t + 0.003, z]);
     if (feet.length) out.add(mesh(boxes(feet), plain(p, ctx, mixHex(slab, "#ffffff", 0.18))));
-    if (flag(p, "dressed")) dress(out, p, ctx, w, d, floor + t);
+    dress(out, p, ctx, w, d, floor + t);
     return out;
   },
 };
@@ -135,14 +134,6 @@ export const bay: EnclosureShape = {
       corners.push([tape, 0.006, c, (sx * (w - tape)) / 2 - sx * 0.02, floor + t + 0.004, (sz * (d - c)) / 2 - sz * 0.02]);
     }
     out.add(mesh(boxes(corners), plain(p, ctx, SAFETY)));
-    if (flag(p, "partitions")) {
-      const tall = 0.28;
-      const mesh2: Box[] = [
-        [w, tall, 0.03, 0, floor + t + tall / 2, -d / 2 + 0.015],
-        [0.03, tall, d, -w / 2 + 0.015, floor + t + tall / 2, 0],
-      ];
-      out.add(mesh(boxes(mesh2), ctx.finish("solid", mixHex(color, "#ffffff", 0.4), num(p, "opacity", 1) * 0.45), true));
-    }
     return out;
   },
 };

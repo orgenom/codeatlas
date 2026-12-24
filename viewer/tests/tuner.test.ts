@@ -5,13 +5,13 @@ import "../src/app";
 import { knobs } from "../src/knobs";
 import { SMALL, SMALL_DEFAULT } from "../src/circuit/small";
 import { PLAN } from "../src/circuit/floorplan";
-import { PICKED as VARIETY_PICKED, VARIETY } from "../src/circuit/variety";
+import { FACTORY } from "../src/factory/knobs";
 import { compose } from "../src/view/compose";
 import { frameSignature } from "../src/view/signature";
 import { initialState } from "../src/view/state";
 import { openToLevel } from "../src/view/visible";
 import { KNOB_SETS, optionsOf, ROWS, same } from "../src/tuner/rows";
-import { tinyWorld } from "./helpers";
+import { readJson, tinyWorld } from "./helpers";
 
 /** Registered knob objects that are not about how a map looks, so the tuner leaves them out. None today. */
 const NOT_LOOKS = new Set<string>();
@@ -37,20 +37,13 @@ describe("the tuner's rows", () => {
     }
   });
 
-  it("registers every set the brief lists, at least 100 rows in all", () => {
-    for (const name of ["circuit-variety", "circuit-small", "circuit-chassis", "circuit-cut", "circuit-plan", "circuit-trace", "circuit-feedback", "circuit-mark", "circuit-pour", "circuit-finger", "doors", "reveal", "factory", "factory-xray", "look", "story", "embed", "fit"])
-      expect(KNOB_SETS.some((s) => s.name === name), name).toBe(true);
-    expect(ROWS.length).toBeGreaterThanOrEqual(100);
-  });
-
-  it("offers the picked and the today value among each row's options, and a hint in words", () => {
+  it("offers the picked value among each row's options, and a hint in words", () => {
     const ids = new Set<string>();
     for (const row of ROWS) {
       expect(ids.has(row.id), `${row.id} twice`).toBe(false);
       ids.add(row.id);
       const options = optionsOf(row);
       expect(options.some((o) => same(o.value, row.picked)), `${row.id}: no option is the pick ${String(row.picked)}`).toBe(true);
-      expect(options.some((o) => same(o.value, row.today)), `${row.id}: no option is today's ${String(row.today)}`).toBe(true);
       expect(options.length, `${row.id} has nothing to compare`).toBeGreaterThan(1);
       expect(row.hint.length, row.id).toBeGreaterThan(20);
       expect(row.label.length, row.id).toBeGreaterThan(2);
@@ -63,12 +56,21 @@ describe("the tuner's rows", () => {
   });
 
   it("reads the picked values from the code, so a row cannot drift from what ships", () => {
-    const pkg = ROWS.find((r) => r.id === "circuit-variety.package")!;
-    expect(pkg.picked).toBe(VARIETY_PICKED.package);
+    const mains = ROWS.find((r) => r.id === "factory.mains")!;
+    expect(mains.picked).toBe(FACTORY.mains);
     const wrap = ROWS.find((r) => r.id === "circuit-small.wrap")!;
     expect(wrap.picked).toBe(SMALL_DEFAULT.wrap);
   });
+});
 
+describe("the smart tuner's plan", () => {
+  it("only names rows that exist", () => {
+    interface Tuned { id: string; tune?: Record<string, Record<string, unknown>> }
+    const plan = readJson("viewer/scripts/smart-tuner/plan.json") as { situations: Tuned[]; sections: { rows: Tuned[] }[] };
+    const ids = new Set(ROWS.map((r) => r.id));
+    for (const row of plan.sections.flatMap((s) => s.rows)) expect(ids.has(row.id), row.id).toBe(true);
+    for (const { id, tune } of plan.situations) for (const [set, fields] of Object.entries(tune ?? {})) for (const field of Object.keys(fields)) expect(ids.has(`${set}.${field}`), `${id}: ${set}.${field}`).toBe(true);
+  });
 });
 
 describe("the frame fingerprint", () => {
@@ -76,10 +78,7 @@ describe("the frame fingerprint", () => {
     const world = tinyWorld();
     return compose(world, initialState({ open: openToLevel(world, 9), strategy: "circuit" }), { seed: 7, pinned: new Map() });
   };
-  afterEach(() => {
-    Object.assign(SMALL, SMALL_DEFAULT);
-    Object.assign(VARIETY, VARIETY_PICKED);
-  });
+  afterEach(() => void Object.assign(SMALL, SMALL_DEFAULT));
 
   it("is the same for the same knobs", () => {
     expect(frameSignature(frame()).all).toBe(frameSignature(frame()).all);
@@ -88,11 +87,7 @@ describe("the frame fingerprint", () => {
   it("changes when a knob changes what is drawn", () => {
     const before = frameSignature(frame());
     SMALL.gap = SMALL_DEFAULT.gap * 3;
-    const spaced = frameSignature(frame());
-    expect(spaced.all).not.toBe(before.all);
-    Object.assign(SMALL, SMALL_DEFAULT);
-    VARIETY.package = "today";
-    expect(frameSignature(frame()).looks).not.toBe(before.looks);
+    expect(frameSignature(frame()).all).not.toBe(before.all);
   });
 
   it("does not change for a knob this map does not reach", () => {

@@ -1,18 +1,18 @@
 // Finishing: how the scene is lit and how a drawn frame reaches the screen.
 //
-// Everything here follows the look knobs (scene/look.ts). With every knob at
-// its today value the scene keeps today's two lights and is drawn straight to
-// the screen, exactly as before. Otherwise it may add:
-//
-//   lights     a studio rig, or a soft room (image light) that metal mirrors
+//   lights     a studio rig, and a soft room that metal mirrors
 //   tone       a tone curve between light and screen colour
 //   shadows    one shadow map, worked out only when the map changes (`bake`),
-//              never while the camera moves, so moving costs nothing more
-//   backdrop   a vignette behind the map, a mat under it
+//              never while the camera moves, so moving costs nothing more; or
+//              a soft blob under each part (`contacts`)
+//   backdrop   a vignette behind the map
 //   passes     after the scene is drawn (into its own target, then copied):
 //              ambient occlusion and an outline, both read from the depth
-//              the frame already has (no second drawing of the scene), glow on what is lit past white, and a
-//              cheap smoothing pass
+//              the frame already has (no second drawing of the scene), and
+//              glow on what is lit past white
+//
+// Shadows and passes follow the look (scene/look.ts): with all of them off,
+// as without a graphics card, the scene is drawn straight to the screen.
 //
 // The draw-call count a frame costs is the scene's own: no pass draws the
 // scene again. Baking shadows draws it once more, when the map changes.
@@ -21,7 +21,6 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { GTAOPass } from "three/addons/postprocessing/GTAOPass.js";
-import { FXAAPass } from "three/addons/postprocessing/FXAAPass.js";
 import { CopyShader } from "three/addons/shaders/CopyShader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { LOOK, plainDraw, type Look } from "./look";
@@ -85,18 +84,16 @@ export class Finishing {
   private readonly rigGroup = new THREE.Group();
   private composer: EffectComposer | null = null;
   private target: THREE.WebGLRenderTarget | null = null;
-  private passes: { render: ShaderPass; ao: GTAOPass | null; outline: ShaderPass | null; bloom: UnrealBloomPass | null; fxaa: FXAAPass | null } | null = null;
+  private passes: { render: ShaderPass; ao: GTAOPass | null; outline: ShaderPass | null; bloom: UnrealBloomPass | null } | null = null;
   private signature = "";
   private size = { w: 1, h: 1, ratio: 1 };
   private envMap: THREE.Texture | null = null;
   private vignette: THREE.Texture | null = null;
-  private mat: THREE.Mesh | null = null;
   private blobs: THREE.InstancedMesh | null = null;
   private blobTexture: THREE.Texture | null = null;
   private bakeDue = true;
   private theme: Theme | null = null;
-  private mode: "space" | "ground" = "ground";
-  /** Where the map lies, for the shadow camera and the mat. Set by the scene when the map changes. */
+  /** Where the map lies, for the shadow camera. Set by the scene when the map changes. */
   bounds = new THREE.Box3(new THREE.Vector3(-10, 0, -10), new THREE.Vector3(10, 1, 10));
   /** The height of the floor the map lies on, in ground mode. */
   floor = 0;
@@ -109,7 +106,7 @@ export class Finishing {
     this.rigGroup.name = "look-lights";
     scene.add(this.rigGroup);
     // The room is made once per renderer (a texture made on one GPU context cannot be read on another): metal
-    // mirrors it whatever the light knob says.
+    // mirrors it.
     this.envMap = Finishing.roomFor(renderer);
     room.map = this.envMap;
   }
@@ -132,25 +129,20 @@ export class Finishing {
   }
 
   /** The look changed, or the theme: set lights, tone, background, shadows and passes again. */
-  apply(theme: Theme, mode: "space" | "ground"): void {
+  apply(theme: Theme): void {
     this.theme = theme;
-    this.mode = mode;
     room.map = this.envMap;
     const look = LOOK;
     this.buildRig(look);
     const r = this.renderer;
-    r.toneMapping = { none: THREE.NoToneMapping, neutral: THREE.NeutralToneMapping, filmic: THREE.ACESFilmicToneMapping, agx: THREE.AgXToneMapping }[look.tone];
-    r.toneMappingExposure = look.tone === "filmic" ? 1.05 : look.tone === "agx" ? 1.25 : 1;
-    this.scene.environment = look.light === "room" ? this.envMap : null;
-    // The pick on the shape library page (light C): a sky at 0.75, a key at 1.4 and the room. On a whole map
-    // the room at full strength washed boards and chips pale, so plastic takes half of it; metal mirrors all of it.
-    this.scene.environmentIntensity = 0.5;
+    // Rolls off highlights and keeps every hue as it is (made for product colours).
+    r.toneMapping = THREE.NeutralToneMapping;
+    r.toneMappingExposure = 1;
     // Shadows: one map, re-worked only when the map changes.
-    const shadows = look.shadow === "soft" || look.shadow === "sun";
-    r.shadowMap.enabled = shadows;
+    r.shadowMap.enabled = look.shadow === "sun";
     r.shadowMap.type = THREE.PCFShadowMap;
     r.shadowMap.autoUpdate = false;
-    this.backdrop(theme, look);
+    this.backdrop(theme);
     this.bakeDue = true;
     // Programs depend on shadows and tone: every material must be compiled again.
     this.scene.traverse((o) => {
@@ -167,47 +159,32 @@ export class Finishing {
       if (light instanceof THREE.DirectionalLight) light.shadow.map?.dispose();
       light.dispose();
     }
-    const lights: THREE.Light[] = [];
-    let caster: THREE.DirectionalLight;
-    if (look.light === "studio") {
-      lights.push(new THREE.HemisphereLight(0xffffff, 0x2a3550, 0.55));
-      caster = new THREE.DirectionalLight(0xfff3e4, 2.1);
-      caster.position.set(8, 14, 6);
-      const fill = new THREE.DirectionalLight(0xcfe0ff, 0.65);
-      fill.position.set(-10, 6, 4);
-      const rim = new THREE.DirectionalLight(0xffffff, 0.9);
-      rim.position.set(-4, 8, -12);
-      lights.push(caster, fill, rim);
-    } else if (look.light === "room") {
-      lights.push(new THREE.HemisphereLight(0xffffff, 0x334466, 0.75));
-      caster = new THREE.DirectionalLight(0xffffff, 1.4);
-      caster.position.set(6, 14, 8);
-      lights.push(caster);
-    } else {
-      lights.push(new THREE.HemisphereLight(0xffffff, 0x334466, 1.15));
-      caster = new THREE.DirectionalLight(0xffffff, 1.5);
-      caster.position.set(6, 12, 8);
-      lights.push(caster);
-    }
-    if (look.shadow === "soft" || look.shadow === "sun") {
+    // A key, a fill and a rim light, so every box shows three different faces.
+    const sky = new THREE.HemisphereLight(0xffffff, 0x2a3550, 0.55);
+    const key = new THREE.DirectionalLight(0xfff3e4, 2.1);
+    key.position.set(8, 14, 6);
+    const fill = new THREE.DirectionalLight(0xcfe0ff, 0.65);
+    fill.position.set(-10, 6, 4);
+    const rim = new THREE.DirectionalLight(0xffffff, 0.9);
+    rim.position.set(-4, 8, -12);
+    const lights: THREE.Light[] = [sky, key, fill, rim];
+    let caster = key;
+    if (look.shadow === "sun") {
       // A little of the key stays where it was and casts nothing; the rest casts. The default view looks from the
       // front right, so a light from there would hide every shadow behind its part: the casting half comes from the
-      // left. `soft`: from high up, blurred wide, a dark rim round the foot of each part. `sun`: lower, crisper,
-      // tall parts throw a shadow across their neighbours.
+      // left, low enough that tall parts throw a shadow across their neighbours.
       // A shadow only reads where the light it takes away is most of the light there: the sky fill drops and the
       // casting light carries most of the key.
-      const soft = look.shadow === "soft";
-      const top = new THREE.DirectionalLight(caster.color, caster.intensity * 1.25);
-      top.position.copy(soft ? new THREE.Vector3(-5, 13, 3.5) : new THREE.Vector3(-9, 11, 5));
-      caster.intensity *= 0.2;
-      for (const light of lights) if (light instanceof THREE.HemisphereLight) light.intensity *= 0.45;
-      lights.push(top);
-      caster = top;
+      caster = new THREE.DirectionalLight(key.color, key.intensity * 1.25);
+      caster.position.set(-9, 11, 5);
+      key.intensity *= 0.2;
+      sky.intensity *= 0.45;
+      lights.push(caster);
       caster.castShadow = true;
-      caster.shadow.mapSize.set(soft ? 2048 : 4096, soft ? 2048 : 4096);
-      caster.shadow.radius = soft ? 5 : 2;
+      caster.shadow.mapSize.set(4096, 4096);
+      caster.shadow.radius = 2;
       caster.shadow.blurSamples = 16;
-      caster.shadow.intensity = soft ? 1 : 0.9;
+      caster.shadow.intensity = 0.9;
       this.rigGroup.add(caster.target);
     }
     for (const light of lights) this.rigGroup.add(light);
@@ -235,16 +212,10 @@ export class Finishing {
     caster.shadow.bias = -0.00002 * Math.max(1, reach / 20);
   }
 
-  private backdrop(theme: Theme, look: Look): void {
+  private backdrop(theme: Theme): void {
     this.vignette?.dispose();
     this.vignette = null;
-    if (this.mat) {
-      this.scene.remove(this.mat);
-      this.mat.geometry.dispose();
-      (this.mat.material as THREE.Material).dispose();
-      this.mat = null;
-    }
-    if (look.backdrop === "today" || typeof document === "undefined") {
+    if (typeof document === "undefined") {
       this.scene.background = new THREE.Color(theme.background);
       return;
     }
@@ -264,29 +235,10 @@ export class Finishing {
     texture.colorSpace = THREE.SRGBColorSpace;
     this.vignette = texture;
     this.scene.background = texture;
-    if (look.backdrop === "bench" && this.mode === "ground") {
-      const material = new THREE.MeshStandardMaterial({ color: mixHex(theme.background, theme.tokens.ink ?? "#ffffff", theme.dark ? 0.06 : 0.02), roughness: 0.95, metalness: 0 });
-      this.mat = new THREE.Mesh(new THREE.CircleGeometry(1, 96).rotateX(-Math.PI / 2), material);
-      this.mat.name = "look-mat";
-      exempt(this.mat, "backdrop");
-      this.mat.receiveShadow = true;
-      this.mat.raycast = () => {};
-      this.mat.renderOrder = -1;
-      this.scene.add(this.mat);
-      this.placeMat();
-    }
-  }
-
-  private placeMat(): void {
-    if (!this.mat) return;
-    const centre = this.bounds.getCenter(new THREE.Vector3());
-    const size = this.bounds.getSize(new THREE.Vector3());
-    this.mat.position.set(centre.x, this.bounds.min.y - 0.02, centre.z);
-    this.mat.scale.setScalar(Math.max(size.x, size.z) * 1.4 + 20);
   }
 
   private buildPasses(look: Look): void {
-    const signature = [look.ao, look.edges, look.glow, look.aa, look.tone].join("|");
+    const signature = [look.ao, look.edges, look.glow].join("|");
     if (plainDraw(look)) {
       this.disposePasses();
       this.signature = signature;
@@ -336,13 +288,8 @@ export class Finishing {
     }
     // The frame is already screen colour: the last pass only copies it out.
     composer.addPass(new ShaderPass(CopyShader));
-    let fxaa: FXAAPass | null = null;
-    if (look.aa === "fast") {
-      fxaa = new FXAAPass();
-      composer.addPass(fxaa);
-    }
     this.composer = composer;
-    this.passes = { render, ao, outline, bloom, fxaa };
+    this.passes = { render, ao, outline, bloom };
   }
 
   private disposePasses(): void {
@@ -366,9 +313,9 @@ export class Finishing {
     this.passes.outline?.uniforms.resolution!.value.set(w * ratio, h * ratio);
   }
 
-  /** True when something besides shadows needs to know where the map lies (the mat under it, contact shadows). */
+  /** True when something besides the shadow map needs to know where the map lies (contact shadows). */
   get wantsBounds(): boolean {
-    return this.mat !== null || LOOK.shadow === "contact";
+    return LOOK.shadow === "contact";
   }
 
   /** True when the look puts a soft shadow under every part: the scene hands over their footprints (`contacts`). */
@@ -433,10 +380,7 @@ export class Finishing {
     if (bounds && !bounds.isEmpty()) {
       const moved = !bounds.equals(this.bounds);
       this.bounds.copy(bounds);
-      if (moved) {
-        this.placeCaster();
-        this.placeMat();
-      }
+      if (moved) this.placeCaster();
     }
     this.bakeDue = true;
   }
@@ -451,7 +395,7 @@ export class Finishing {
       const solid = !m.transparent || m.opacity >= 0.6;
       // Lifted cards, prints and the picker's own things take no part: they are flat or not lit.
       const lit = m.type === "MeshStandardMaterial" || m.type === "MeshPhysicalMaterial" || m.type === "MeshLambertMaterial";
-      mesh.castShadow = solid && lit && mesh !== this.mat;
+      mesh.castShadow = solid && lit;
       mesh.receiveShadow = lit;
     });
     this.renderer.shadowMap.needsUpdate = true;

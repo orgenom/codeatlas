@@ -3,7 +3,6 @@
 // the screen. An area holding something lit keeps more of its colour than the board, to say where it is.
 import type { Look } from "../style/looks";
 import { mixHex } from "../style/themes";
-import { BOARD } from "./board";
 import type { FrameEnclosure } from "./compose";
 
 /** How far back: a board and an area with nothing lit in it, and an area with something lit. */
@@ -26,7 +25,6 @@ function faded(look: Look, to: string, by: number): Look {
 
 /** Take back every board and area but those in `lit`. */
 export function dimBoards(enclosures: FrameEnclosure[], lit: ReadonlySet<string>, dark: boolean): void {
-  if (BOARD.dim !== "board") return;
   for (const e of enclosures) {
     if (e.type === "entity" && lit.has(e.id)) continue;
     e.look = faded(e.look, dark ? BACK.dark : BACK.light, e.glass || /^(board|building)/.test(e.look.shape) ? BACK.board : BACK.area);

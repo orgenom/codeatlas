@@ -40,7 +40,7 @@ export interface PartSpec {
 const LINKS: Control = { param: "links", label: "Links", kind: "number", min: 0, max: 25, step: 1 };
 const COUNT: Control = { param: "n", label: "How many", kind: "number", min: 1, max: 16, step: 1 };
 const HOT: Control = { param: "hot", label: "How hot", kind: "number", min: 0, max: 1, step: 0.1 };
-const FAMILY: Control = { param: "family", label: "Package", kind: "enum", values: ["sop", "gull", "qfn", "bga"] };
+const FAMILY: Control = { param: "family", label: "Package", kind: "enum", values: ["sop", "gull", "bga"] };
 const TRIGGER: Control = { param: "trigger", label: "Work comes", kind: "enum", values: ["person", "always", "event"] };
 
 /** Why each role part is drawn, by its circuit name; a factory twin says the same (factory/roles.ts TWIN). */
@@ -63,7 +63,7 @@ const ROLE_WHY: Record<string, string> = {
   heatsink: "A module hotter than half the hottest one (a history overlay's hot spots).",
   trigger: "An entry point: how work comes in (a person, always on, or an event).",
 };
-const FACTORY_TWIN: Record<string, string> = { dial: "bargraph", canmodule: "socketed", shieldcan: "secure", labelled: "ghost" };
+const FACTORY_TWIN: Record<string, string> = { dial: "bargraph", canmodule: "socketed", labelled: "ghost" };
 const CONTROLS: Record<string, Control[]> = {
   pogo: [COUNT], jtag: [COUNT], dip: [COUNT], oled: [COUNT], opto: [COUNT], passives: [COUNT],
   core: [COUNT, LINKS], library: [COUNT, LINKS], driver: [LINKS, HOT], storage: [COUNT, LINKS], heatsink: [HOT], trigger: [TRIGGER],
@@ -73,11 +73,10 @@ const CONTROLS: Record<string, Control[]> = {
 export function catalogue(): PartSpec[] {
   const out: PartSpec[] = [];
   const has = (name: string) => shapes.has(name);
-  // Plain modules: the four package families (circuit/variety.ts), picked by links or by language.
+  // Plain modules: the three package families (circuit/variety.ts), picked by links.
   for (const [family, why] of [
-    ["sop", "A plain module with one or two links (or written in a scripting language)."],
-    ["gull", "A plain module with three to six links (or compiled)."],
-    ["qfn", "A plain module written in a data language (by language only)."],
+    ["sop", "A plain module with one or two links."],
+    ["gull", "A plain module with three to six links."],
     ["bga", "A plain module with seven links or more."],
   ] as const)
     out.push({ shape: "chip", label: `chip: ${family}`, group: "Circuit: plain modules", why, params: { family, links: family === "bga" ? 9 : family === "gull" ? 4 : 2, polish: true }, controls: [FAMILY, LINKS] });
@@ -99,33 +98,26 @@ export function catalogue(): PartSpec[] {
   for (const [shape, why, params] of base) if (has(shape)) out.push({ shape, label: params?.stick ? "memory: table" : shape, group: "Circuit: base kinds", why, params });
   for (const name of shapes.names().filter((n) => n.startsWith("role-")).sort()) {
     const key = name.slice(5);
-    out.push({ shape: name, group: "Circuit: parts by role", why: ROLE_WHY[key] ?? "A candidate: no fact picks it today.", controls: CONTROLS[key] ?? [COUNT] });
+    out.push({ shape: name, group: "Circuit: parts by role", why: ROLE_WHY[key] ?? "Drawn by an atlas or a plugin that names it: no fact picks it.", controls: CONTROLS[key] ?? [COUNT] });
   }
   const factory: [string, string][] = [
-    ["machine", "A module (Factory › Module: machine)."],
-    ["shed", "A closed container (Factory › Closed container: shed)."],
-    ["tanks", "A datastore (Datastore: tanks)."],
-    ["racks", "A datastore (Datastore: racks)."],
-    ["totes", "A table (Table: totes)."],
-    ["gatehouse", "An interface (Interface: gatehouse)."],
-    ["dock", "An interface (Interface: dock doors)."],
-    ["truck", "An outside service (Outside service: truck)."],
-    ["container", "An outside service (Outside service: container)."],
-    ["cabinet", "A document (Document: cabinet)."],
-    ["notices", "A document (Document: notice board)."],
-    ["clock", "A job (Job: clock)."],
-    ["arm", "A job (Job: robot arm)."],
-    ["crate", "A symbol (Symbol: crate)."],
-    ["bin", "A symbol (Symbol: bin)."],
-    ["worker", "A person (Person: worker)."],
-    ["sorter", "A hub (Hub: sorter)."],
+    ["machine", "A plain module."],
+    ["shed", "A closed container."],
+    ["tanks", "A datastore, or a table in one."],
+    ["racks", "A cache or a queue's store."],
+    ["gatehouse", "An interface or an API."],
+    ["truck", "An outside service."],
+    ["cabinet", "A document or a config file."],
+    ["bin", "A symbol: a function or a class."],
+    ["worker", "A person."],
+    ["sorter", "A hub: something many parts meet at."],
     ["main", "Something many others use: a utility main (Utility main from)."],
   ];
   for (const [shape, why] of factory) if (has(shape)) out.push({ shape, group: "Factory: kinds", why });
   for (const name of shapes.names().filter((n) => n.startsWith("frole-")).sort()) {
     const key = name.slice(6);
     const twin = FACTORY_TWIN[key] ?? key;
-    out.push({ shape: name, group: "Factory: parts by role", why: ROLE_WHY[twin] ?? "A candidate: no fact picks it today.", controls: CONTROLS[twin] ?? [COUNT] });
+    out.push({ shape: name, group: "Factory: parts by role", why: ROLE_WHY[twin] ?? "Drawn by an atlas or a plugin that names it: no fact picks it.", controls: CONTROLS[twin] ?? [COUNT] });
   }
   return out;
 }

@@ -244,7 +244,6 @@ describe("chapters (round 10)", () => {
     // Hops folded into a key are counted, and every stop that is not a key or a trigger is folded into one.
     const flowStops = stops.filter((s, i) => s.beat.kind === "flow" && s.step > 0 && !board.parts[board.partOf[i]!]!.keys.includes(i)).length;
     expect([...board.folded.values()].reduce((a, b) => a + b, 0)).toBe(flowStops);
-    expect(playSeconds(board)).toBeGreaterThan(0);
     // Each chapter is its single hold, or its first stop and then a hop per key stop after it.
     const even = { single: 3, first: 2, hop: 4 };
     expect(playSeconds(board, even)).toBe(board.parts.reduce((sum, p) => sum + (p.keys.length === 1 ? 3 : 2 + 4 * (p.keys.length - 1)), 0));

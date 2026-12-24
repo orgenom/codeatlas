@@ -437,24 +437,6 @@
   display: none;
 }
 
-/* The flow marker's caption in the scene: which step, and where it happens. */
-.pin.pin-marker {
-  background: var(--warn);
-  border-color: var(--warn);
-  color: var(--ui-accent-ink);
-  font-weight: 600;
-  font-size: var(--ui-text-xs);
-  pointer-events: none;
-  margin-top: -22px;
-  max-width: 260px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.pin.pin-marker::after {
-  background: var(--warn);
-  opacity: 1;
-}
-
 /* The timeline: a column per stop, a lane per codebase, chapters named above. */
 .story-stage {
   grid-template-columns: 124px 1fr;
@@ -585,34 +567,14 @@ button.story-at:hover {
 .story-overlay[hidden] {
   display: none;
 }
-.story-spot,
-.story-ring,
 .story-spot-name {
   /* The chrome hands pointer events back to its children: these must never take a click from the map. */
   pointer-events: none !important;
   opacity: 0;
   transition: opacity 0.35s ease;
 }
-.story-overlay.is-lit .story-spot,
-.story-overlay.is-lit .story-ring,
 .story-overlay.is-lit .story-spot-name {
   opacity: 1;
-}
-/* Everything but where it happens now steps back a little. */
-.story-spot {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle at var(--x) var(--y), transparent calc(var(--r) * 1.5), color-mix(in srgb, var(--ui-bg) 38%, transparent) calc(var(--r) * 4.5));
-}
-.story-ring {
-  position: absolute;
-  left: calc(var(--x) - var(--r) * 1.25);
-  top: calc(var(--y) - var(--r) * 1.25);
-  width: calc(var(--r) * 2.5);
-  height: calc(var(--r) * 2.5);
-  border-radius: 50%;
-  border: 2px solid var(--warn);
-  box-shadow: 0 0 18px color-mix(in srgb, var(--warn) 45%, transparent);
 }
 .story-spot-name {
   position: absolute;
@@ -635,12 +597,12 @@ button.story-at:hover {
   color: var(--ui-muted);
   font-size: var(--ui-text-xs);
 }
-/* The overview's numbered stations: where each chapter starts. */
+/* The overview's numbered stations, where each chapter starts: above the names they would cover, on a short stem. */
 .story-station {
   position: absolute;
   left: 0;
   top: 0;
-  margin: -30px 0 0 -14px;
+  margin: -64px 0 0 -14px;
   min-width: 24px;
   padding: 2px 7px;
   border-radius: calc(12px * var(--ui-round));
@@ -654,6 +616,17 @@ button.story-at:hover {
 }
 .story-station[hidden] {
   display: none;
+}
+.story-station::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 2px;
+  height: 30px;
+  margin-left: -1px;
+  background: var(--chapter);
+  opacity: 0.8;
 }
 
 /* The chapter being read, in words: its name large, where in the story small, then one sentence. */
@@ -815,20 +788,7 @@ button.story-at:hover {
 }
 
 /* ---- Round 19: how a story moves (story/motion.ts) ---- */
-/* The ring without darkening the rest (MOTION.spot "ring"). */
-.story-overlay.no-dim .story-spot {
-  display: none;
-}
-/* No spotlight (MOTION.spot "off"): no ring, nothing dimmed; the card alone says where the story rests. */
-.story-overlay.no-spot .story-spot,
-.story-overlay.no-spot .story-ring {
-  display: none;
-}
-/* The marker's own name instead of the card (MOTION.names "pin"). */
-.story-overlay.no-card .story-spot-name {
-  display: none;
-}
-/* While the marker travels, the steady spotlight is a ring that moves with it: no name card until it lands. */
+/* No name card until the marker lands. */
 .story-overlay.is-travelling .story-spot-name {
   opacity: 0 !important;
 }
@@ -841,22 +801,7 @@ button.story-at:hover {
 .story-spot-name .then {
   font-style: italic;
 }
-/* Overview numbers stand above the names they would cover, on a short stem (MOTION.overview "fill" and "draw"). */
-.story-station.is-raised {
-  margin-top: -64px;
-}
-.story-station.is-raised::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 100%;
-  width: 2px;
-  height: 30px;
-  margin-left: -1px;
-  background: var(--chapter);
-  opacity: 0.8;
-}
-/* A new chapter's name over the map, for a moment (MOTION.chapter "title"). */
+/* A new chapter's name over the map, for a moment. */
 .story-title-card {
   position: absolute;
   left: 50%;
@@ -891,20 +836,6 @@ button.story-at:hover {
 .stories-on-page .stories-tab {
   display: none !important;
 }
-/* The name card in an embed (ui/embedLook.ts EMBED.name): "flip" is placed by dock.ts placeName;
-   "top" runs along the frame's top; "off" leaves it out. */
-.embed-name-top .story-spot-name {
-  left: 50% !important;
-  top: 8px !important;
-  transform: translateX(-50%);
-  max-width: calc(100% - 16px);
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.embed-name-off .story-spot-name {
-  display: none;
-}
-
 /* Why the story goes where it goes next (story/reason.ts): over the map while it travels, then long enough to read. */
 .story-why {
   position: absolute;

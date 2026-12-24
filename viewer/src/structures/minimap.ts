@@ -4,11 +4,9 @@ import type { Api } from "../ui/api";
 import { h } from "../ui/dom";
 import { onEscape } from "../ui/escape";
 import type { Frame } from "../view/compose";
-import { FIRST } from "../view/firstView";
-import { FIT } from "../scene/framing";
 import { setCover } from "../ui/covers";
 
-/** Below this window width (CSS pixels) a phone has no room for the mini-map beside the map (FIRST.phone). */
+/** Below this window width (CSS pixels) a phone has no room for the mini-map beside the map. */
 export const MINIMAP_FROM = 600;
 
 const SIZE = 168;
@@ -144,11 +142,11 @@ export function mountMinimap(root: HTMLElement, api: Api): () => void {
     c.globalAlpha = 1;
   }
 
-  /** Whether it shows now, and the edge it covers for Fit (FIT.covers "all": the corner it stands in). */
+  /** Whether it shows now, and the edge it covers for Fit (the corner it stands in). */
   function wanted(frame: Frame | null): boolean {
-    const on = api.store.state.show.has("map") && !!frame && frame.nodes.length > 1 && !!ctx && !(FIRST.phone && innerWidth < MINIMAP_FROM);
+    const on = api.store.state.show.has("map") && !!frame && frame.nodes.length > 1 && !!ctx && innerWidth >= MINIMAP_FROM;
     if (el.hidden === on) el.hidden = !on;
-    setCover(el, FIT.covers === "all" ? "corner" : null);
+    setCover(el, "corner");
     return on;
   }
 

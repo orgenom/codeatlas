@@ -609,7 +609,7 @@
       "kind": "package",
       "name": "Shapes",
       "parent": "codeatlas/viewer",
-      "summary": "The builder kit and the core builders: one file per shape (block, beacon, drum, gate, orb...), registered by name.",
+      "summary": "The builder kit and the core builders: one file per shape (block, drum, gate...), registered by name. designs/ holds the special parts and the far view.",
       "tech": [
         "typescript",
         "three.js"
@@ -1091,7 +1091,7 @@
         },
         {
           "source": "codeatlas",
-          "path": "viewer/src/ui/embedLook.ts"
+          "path": "viewer/src/ui/embedFrame.ts"
         },
         {
           "source": "codeatlas",

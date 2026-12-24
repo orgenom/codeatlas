@@ -80,7 +80,7 @@ function chipBody(p: Params): [number, number, number] {
 }
 
 /** The package a plain module is drawn as (circuit/variety.ts picks it from a fact). */
-const FAMILIES = new Set(["gull", "sop", "qfn", "bga"]);
+const FAMILIES = new Set(["gull", "sop", "bga"]);
 function familyOf(p: Params): string {
   const family = str(p, "family", "gull");
   return FAMILIES.has(family) ? family : "gull";
@@ -206,22 +206,6 @@ export const chip: NodeShape = {
         // The dimple that marks pin one, on the top corner the stripe leaves free: a part with no links still reads
         // as this package.
         out.add(at(mesh(new THREE.SphereGeometry(0.032, 10, 8), plain(p, ctx, mixHex(bodyColor(p, 0.5), "#ffffff", 0.3))), w / 2 - 0.1, top + 0.008, -d / 2 + 0.09));
-      } else if (family === "qfn") {
-        // A quad flat no-lead package: a pad on each side just under the body edge, and one exposed pad beneath.
-        const per = Math.ceil(links / 4);
-        for (let i = 0; i < links; i++) {
-          const side = i % 4;
-          const k = Math.floor(i / 4);
-          const t = per <= 1 ? 0 : k / (per - 1) - 0.5;
-          const along = t * ((side % 2 === 0 ? w : d) - 0.2);
-          if (side === 0) feet.push([0.09, 0.02, 0.06, along, floor + 0.012, -d / 2 + 0.03]);
-          else if (side === 1) feet.push([0.06, 0.02, 0.09, w / 2 - 0.03, floor + 0.012, along]);
-          else if (side === 2) feet.push([0.09, 0.02, 0.06, along, floor + 0.012, d / 2 - 0.03]);
-          else feet.push([0.06, 0.02, 0.09, -w / 2 + 0.03, floor + 0.012, along]);
-        }
-        out.add(mesh(boxes([[Math.min(w, d) * 0.4, 0.02, Math.min(w, d) * 0.4, 0, floor + 0.012, 0]]), plain(p, ctx, GOLD)));
-        // The corner mark a QFN carries on top, at pin one.
-        out.add(mesh(boxes([[0.12, 0.01, 0.12, -w / 2 + 0.08, top + 0.004, -d / 2 + 0.08]]), plain(p, ctx, mixHex(bodyColor(p, 0.6), "#000000", 0.4))));
       } else {
         // A ball grid: a square of gold balls under the body, rounded up from the links, at most five a side.
         const side = Math.max(2, Math.min(5, Math.ceil(Math.sqrt(links))));

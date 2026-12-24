@@ -9,21 +9,19 @@ import { h } from "./dom";
 import { levelNames, levels, openLevel } from "../view/visible";
 
 /**
- * The depth control for the current state, or null when the system has only one level. `form` picks the
- * shape (an embed in a small frame, ui/embedLook.ts): one button per level, a stepper, or the levels listed
- * one under the other. Left out: buttons up to four levels, a stepper past that.
+ * The depth control for the current state, or null when the system has only one level: one button per level up to
+ * four levels, a stepper past that or when `form` asks for one (the bar running short, an embed in a small frame).
  */
-export function depthControl(api: Api, form?: "buttons" | "stepper" | "list"): HTMLElement | null {
+export function depthControl(api: Api, form?: "stepper"): HTMLElement | null {
   const world = api.world;
   const total = levels(world);
   if (total <= 0) return null;
   const level = openLevel(world, api.store.state.open);
   const named = levelNames(world);
-  const shape = form ?? (total < 5 ? "buttons" : "stepper");
-  if (shape !== "stepper") {
+  if (!form && total < 5) {
     return h(
       "div",
-      { class: `segmented depth${shape === "list" ? " depth-list" : ""}`, role: "group", "aria-label": "Depth", title: "How far the system is opened ([ and ]). Links stay attached." },
+      { class: "segmented depth", role: "group", "aria-label": "Depth", title: "How far the system is opened ([ and ]). Links stay attached." },
       named.map((n, i) =>
         h("button", { class: `ghost${i === level ? " is-on" : ""}`, "aria-pressed": String(i === level), title: `${n.label}: ${n.count.toLocaleString("en")} shown ([ and ])`, onclick: () => api.explodeTo(i) }, n.label, h("small", {}, String(n.count))),
       ),

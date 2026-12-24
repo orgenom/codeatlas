@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { MOTION } from "../src/story/motion";
 import { HOLD_SECONDS, pace, SPEEDS, TRAVEL_SECONDS } from "../src/story/pace";
 
 describe("playback pace", () => {
@@ -9,20 +8,13 @@ describe("playback pace", () => {
       pace.speed = speed;
       expect(pace.hold()).toBeCloseTo(HOLD_SECONDS / speed);
       // The longest trip still ends before the next step begins.
-      expect(pace.travel(1000)).toBeLessThan(pace.hold());
+      expect(pace.travel()).toBeLessThan(pace.hold());
     }
     pace.speed = before;
   });
 
-  it("travels by the wire's length as before round 19, and in an even beat with the picks", () => {
-    const beat = MOTION.beat;
-    MOTION.beat = "today";
-    // A long trip takes longer than a short one, so the eye can follow it.
-    expect(pace.travel(20)).toBeGreaterThan(pace.travel(1));
-    MOTION.beat = "even";
-    expect(pace.travel(20)).toBeCloseTo(TRAVEL_SECONDS / pace.speed);
-    expect(pace.travel(1)).toBeCloseTo(pace.travel(20));
-    MOTION.beat = beat;
+  it("rides every wire in the same time, however long it is", () => {
+    expect(pace.travel()).toBeCloseTo(TRAVEL_SECONDS / pace.speed);
   });
 
   it("tells whoever is listening when the speed changes", () => {
@@ -67,13 +59,11 @@ describe("the stages' own lengths", () => {
     Object.assign(PACE, before);
   });
 
-  it("travels a hop for the travel stage's length in an even beat", async () => {
+  it("travels a hop for the travel stage's length", async () => {
     const { PACE, pace } = await import("../src/story/pace");
-    const [beat, travel] = [MOTION.beat, PACE.travel];
-    MOTION.beat = "even";
+    const travel = PACE.travel;
     PACE.travel = 3;
-    expect(pace.travel(20)).toBeCloseTo(3 / pace.speed);
-    MOTION.beat = beat;
+    expect(pace.travel()).toBeCloseTo(3 / pace.speed);
     PACE.travel = travel;
   });
 });

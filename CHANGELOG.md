@@ -5,6 +5,7 @@ The long version of every entry up to 0.5.0, with measurements and causes, is in
 
 ## Unreleased
 
+- **A plugin can redraw one part.** The look of an agent, a queue or a chip from afar is a design in a registry (`viewer.designs`), and an opened part can be dressed piece by piece. Designs that were tried and not picked no longer ship, so the viewer downloads less. [How](docs/extending.md#a-parts-design).
 - **See what a branch or a pull request touches, on the map.** **Changes** in the viewer, or `codeatlas changes FILE --pr 43`, colours the parts it changes and the parts that use or test them, and lists the files. [How](docs/changes.md).
 - **The viewer says when the code has moved on** since the map was made, by how many commits, and shows where.
 - **Story scenes are easier to read.** Requests run along the wires on the board, cards and answers no longer cover each other or the names of parts, and the camera fills more of the space above the dock.

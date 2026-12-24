@@ -3,7 +3,6 @@
 // stays honest and compact without listing absent parts.
 import type { EntityNode, World } from "../atlas/world";
 import type { Frame } from "../view/compose";
-import { BOARD } from "../view/board";
 import { heroConcept, interfaceSubtype, linkTreatment, storeSubtype } from "../view/concepts";
 import { emptyLine, facet, format } from "../view/facets";
 import { LINK_KINDS, linkKindOf, type LinkKind, type WirePattern } from "../view/linkKinds";
@@ -14,9 +13,7 @@ export interface ShapeKeyEntry {
   /** The shape as the frame names it (or the floor pattern). */
   shape: string;
   family: string;
-  /** A plain glyph for the family; the key never shows a colour the map may not be drawing. */
-  glyph: string;
-  /** The family's colour, for the `swatch` key (UI knob `key`), the way 0.4.0 drew it. */
+  /** The family's colour. */
   swatch: string;
   label: string;
   detail: string;
@@ -90,20 +87,6 @@ const FLOOR_RULES: Record<string, { label: string; detail: string; swatch: strin
   dashes: { label: "Dashed floor", detail: "External integrations area", swatch: "#c58cff" },
 };
 
-/** A plain glyph per family, drawn in the text colour: the key says what a shape is, not what colour it is today. */
-const GLYPHS: Record<string, string> = {
-  logic: "■",
-  store: "≡",
-  gate: "▶",
-  external: "◆",
-  person: "●",
-  shared: "━",
-  "floor-dots": "⠿",
-  "floor-grid": "▦",
-  "floor-dashes": "┅",
-};
-const glyphOf = (family: string) => GLYPHS[family] ?? (family.startsWith("hero-") ? "★" : "■");
-
 /**
  * The shape key, built from the frame as drawn (round 22 research, report 01 F11): one row per shape that is on
  * screen, with how many there are, never a row for a shape the map does not draw. `first` holds the ids the
@@ -124,13 +107,13 @@ export function shapeKeyEntries(frame: Frame, _strategy: string, plain = true, f
     const label = plain ? rule.plainLabel : rule.label;
     const detail = plain ? rule.plainDetail : rule.detail;
     // Two shapes that mean the same to a reader (a chip and a machine are both "Working part") share a row.
-    count(`${label}|${detail}`, () => ({ shape: node.look.shape, family: rule.family, glyph: glyphOf(rule.family), swatch: rule.swatch, label, detail, count: 1, tier: rule.tier }), first?.has(node.id) ?? false);
+    count(`${label}|${detail}`, () => ({ shape: node.look.shape, family: rule.family, swatch: rule.swatch, label, detail, count: 1, tier: rule.tier }), first?.has(node.id) ?? false);
   }
   for (const enc of frame.enclosures) {
     const floor = typeof enc.look.params.floor === "string" ? enc.look.params.floor : "";
     const fr = FLOOR_RULES[floor];
     if (!fr) continue;
-    count(`floor-${floor}`, () => ({ shape: floor, family: `floor-${floor}`, glyph: glyphOf(`floor-${floor}`), swatch: fr.swatch, label: fr.label, detail: fr.detail, count: 1, tier: "floor" }), first?.has(enc.id) ?? false);
+    count(`floor-${floor}`, () => ({ shape: floor, family: `floor-${floor}`, swatch: fr.swatch, label: fr.label, detail: fr.detail, count: 1, tier: "floor" }), first?.has(enc.id) ?? false);
   }
   return [...rows.values()]
     .sort((a, b) => Number(b.asked) - Number(a.asked) || Number(a.tier === "floor") - Number(b.tier === "floor") || b.count - a.count || a.label.localeCompare(b.label))
@@ -153,7 +136,7 @@ export function linkKeyEntries(frame: Frame, dark = true): LinkKeyEntry[] {
     const relation = typeof look.params.relKind === "string" ? look.params.relKind : "";
     if (!relation) continue;
     const kind = linkKindOf(relation);
-    const wire = look.shape === "trace" && BOARD.wires === "kinds";
+    const wire = look.shape === "trace";
     const belt = wire ? undefined : linkTreatment(relation);
     if (belt && !belt.accent) continue;
     const row = rows.get(kind);
@@ -175,7 +158,6 @@ export function plainPartsNote(frame: Frame): string | null {
 const FAMILY_WORDS: Record<string, string> = {
   sop: "a small chip: few links",
   gull: "a chip with legs on two sides: a moderate number of links",
-  qfn: "a flat square chip: many links or data",
   bga: "a ball-grid chip: seven links or more",
 };
 
@@ -293,20 +275,17 @@ function wireSample({ color, pattern }: LinkKeyEntry): SVGElement {
 }
 
 /**
- * The shape key: a mark, the plain name, how many are drawn, and one line on what it is. How it is laid out
- * (rows, chips, cards, bars; a glyph or the family's colour) is the style sheet's, from UI knob `key`.
+ * The shape key: the family's colour, the plain name, how many are drawn, and one line on what it is.
  */
 export function renderShapeKey(entries: ShapeKeyEntry[], links: LinkKeyEntry[] = [], note: string | null = null): HTMLElement {
   if (!entries.length) return h("p", { class: "hint" }, "No parts in view.");
-  const most = Math.max(...entries.map((e) => e.count));
   const row = (e: ShapeKeyEntry) =>
     h(
       "div",
-      { class: "key-row", role: "listitem", title: e.detail, style: `--key-swatch:${e.swatch};--key-share:${(e.count / most).toFixed(3)}` },
-      h("span", { class: "key-glyph", "aria-hidden": "true" }, e.glyph),
+      { class: "key-row", role: "listitem", title: e.detail },
+      h("i", { class: "key-swatch", "aria-hidden": "true", style: `background:${e.swatch}` }),
       h("strong", {}, e.label, h("span", { class: "key-count" }, ` × ${e.count}`)),
       h("span", { class: "hint key-detail" }, e.detail),
-      h("i", { class: "key-bar", "aria-hidden": "true" }),
     );
   const wire = (e: LinkKeyEntry) =>
     h("div", { class: "key-row is-link", role: "listitem", title: e.kind.detail }, wireSample(e), h("strong", {}, e.kind.label, h("span", { class: "key-count" }, ` × ${e.count}`)), h("span", { class: "hint key-detail" }, e.kind.detail));

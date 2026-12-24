@@ -10,7 +10,7 @@ import { parseAtlas, type Problem } from "./atlas/load";
 import { mountLive } from "./live";
 import { mountStories, storyDock } from "./story/dock";
 import { mountStoryHost } from "./story/host";
-import { mountEmbedLook } from "./ui/embedLook";
+import { mountEmbedFrame } from "./ui/embedFrame";
 import { mountStructures } from "./structures";
 import { loadOverlay } from "./atlas/overlay";
 import { World } from "./atlas/world";
@@ -23,7 +23,6 @@ import "./layout/strategies";
 import { clearPins, emptySidecar, pinCount, pinsFor, readSidecar, savedLayout, setPin, viewToSave, isLink, type Sidecar } from "./layout/sidecar";
 import { getChosenAspect, strategies } from "./layout/types";
 import { SMALL } from "./circuit/small";
-import { BOARD } from "./view/board";
 import { cameras } from "./scene/cameras";
 import { isPhone } from "./scene/graphics";
 import { SceneView, type Pick as Ref } from "./scene/SceneView";
@@ -55,11 +54,10 @@ import { planOf } from "./circuit/floorplan";
 import { treeOf } from "./view/layoutInput";
 import { readCovers } from "./ui/covers";
 import { isEmbedded } from "./ui/embed";
-import { depthBudget, FIRST, openingLayout, uprightAspect } from "./view/firstView";
+import { depthBudget, openingLayout, uprightAspect } from "./view/firstView";
 import { lookByHand, useLayoutLook } from "./scene/look";
 import { later, notLater } from "./ui/later";
 import { isDetailsKey } from "./keys";
-import { DEFAULT_FIT } from "./scene/framing";
 import { frameSignature } from "./view/signature";
 
 /** Seconds each step stays up during autoplay. Slow on purpose: the point is to follow along. */
@@ -263,7 +261,7 @@ export class App {
     // How much opens on load (view/firstView.ts): a fixed budget, or one from the free screen; containers that hide where work
     // enters, where data lives, what is outside and who uses it first. Only what is open depends on the screen, never a position.
     const screen = this.freeScreen();
-    this.initialOpen = revealed ? openToLevel(world, levels(world)) : defaultOpen(world, depthBudget(screen[0], screen[1]), FIRST.open === "salient");
+    this.initialOpen = revealed ? openToLevel(world, levels(world)) : defaultOpen(world, depthBudget(screen[0], screen[1]), true);
     state.open = revealed ? openToLevel(world, 0) : new Set(this.initialOpen);
     Object.assign(state, fromLink);
     this.history = new History<Place>((a, b) => placeKey(a) === placeKey(b));
@@ -288,7 +286,6 @@ export class App {
       this.chrome.welcome({ problems: [], onOpenFile: () => this.pickFile(), blocked: { title: UNAVAILABLE.title, body: unavailableHelp((message) => this.chrome.toast(message)) } });
       return;
     }
-    this.scene.fitStyle = DEFAULT_FIT;
     // A click puts the card away (chrome.ts); turning and zooming keep it beside its spot (part card pick 12C).
     this.scene.onDrawn(() => this.chrome.follow());
     this.scene.setMotion(state.motion);
@@ -343,8 +340,8 @@ export class App {
     mountStories(this.chrome.root, this.api);
     // `?embed=1&stories=page`: the page around the frame lists and follows the stories itself (story/host.ts).
     mountStoryHost(this.api, this.scene.graphics());
-    // A small embedded frame: the "Tap to explore" cover, the two-finger note, Details to full screen (ui/embedLook.ts).
-    mountEmbedLook(this.chrome.root, this.api);
+    // A small embedded frame: the "Tap to explore" cover, the two-finger note, Details to full screen (ui/embedFrame.ts).
+    mountEmbedFrame(this.chrome.root);
     mountStructures(this.chrome.root, this.api);
     // Team knowledge: a published site's freshness, and the reader's role (from the link, the last visit, or asked once).
     mountTeam(this.chrome.root, this.api, { role: fromLink.role ?? null, steered: Object.keys(fromLink).some((k) => k !== "role") });
@@ -353,7 +350,7 @@ export class App {
     // Live data, from `codeatlas view --live` or a snapshot beside the atlas. Its numbers change without the view changing.
     void mountLive(this.chrome.root, this.api, this.scene, file, () => this.onChange(new Set(["live" as keyof ViewState])));
     // The first Fit ran with the first frame, before the title, the mini-map and the corner controls were laid out:
-    // frame again for what they cover, unless the reader has already moved (FIT.covers).
+    // frame again for what they cover, unless the reader has already moved.
     if (!revealed) this.scene.refit();
     this.makeRoom();
     if (revealed) this.reveal();
@@ -606,7 +603,7 @@ export class App {
         // Something flat (a die on its tray) needs less room around it than a stack of floors.
         const flat = hi[1]! - lo[1]! < 0.4 * Math.max(hi[0]! - lo[0]!, hi[2]! - lo[2]!);
         const [middle, size] = [[0, 1, 2].map((i) => (lo[i]! + hi[i]!) / 2), [0, 1, 2].map((i) => hi[i]! - lo[i]!)] as [[number, number, number], [number, number, number]];
-        if (BOARD.cardFacing && flat) scene.frameFacing(middle, size);
+        if (flat) scene.frameFacing(middle, size);
         else scene.frameBox(middle, size, flat ? 1.15 : 1.6);
       }
     }
@@ -804,9 +801,9 @@ export class App {
         return;
       }
       if (++this.zoom.still !== 2) return;
-      // Resting at Fit, the first view stays at the named packages (FIRST.zoomAtFit): zooming opened thousands of
+      // Resting at Fit, the first view stays at the named packages: zooming opened thousands of
       // cells two or three pixels wide there. Pressing Fit gives back what zooming opened.
-      if (!FIRST.zoomAtFit && scene.atFit()) {
+      if (scene.atFit()) {
         if (!this.zoom.opened.size) return;
         const opened = this.zoom.opened;
         this.zoom.opened = new Set();
@@ -1081,7 +1078,6 @@ export class App {
       storyRoutes: (routes) => this.scene?.setStoryRoutes(routes),
       cueStory: (cue) => this.scene?.cueStory(cue),
       frameFill: (ids, steepest) => this.scene?.frameFill(ids, steepest),
-      markerScreen: () => this.scene?.markerScreen() ?? null,
       linkOnScreen: (a, b) => this.scene?.linkOnScreen(a, b) ?? null,
       screenOf: (id) => this.scene?.screenOf(id) ?? null,
       inset: (bottom) => {

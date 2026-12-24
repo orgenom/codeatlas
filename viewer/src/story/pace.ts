@@ -6,35 +6,30 @@ const KEY = "codeatlas.pace";
 /** The speeds on offer. 1 is the unhurried default. */
 export const SPEEDS = [0.5, 1, 1.5, 2] as const;
 
-/** Seconds every hop travels at speed 1, when a story keeps an even beat (MOTION.beat "even" or "words"). */
+/** Seconds every hop travels at speed 1. */
 export const TRAVEL_SECONDS = 1.5;
-
-/** Seconds a stop is read at speed 1 once the marker has landed, when a story keeps an even beat (MOTION.beat "even"). */
-export const READ_EVEN_SECONDS = 2.2;
 
 /** Seconds a stop is held at speed 1: time to see the marker arrive, then read one line. */
 export const HOLD_SECONDS = 4.5;
 
 import { knobs } from "../knobs";
-import { MOTION, TITLE_SECONDS, TRACE_SECONDS } from "./motion";
 import { ASK_SECONDS } from "./fork";
 
 /**
  * How long each stage of a played story lasts, in seconds at speed 1: one knob per stage, so a tuner page
  * (or a page around an embed, story/host.ts "pace") can set the pace of each without touching the others.
- * The speed divides all of them. `travel`, `read` and `end` are the even beat's (MOTION.beat "even", the
- * pick; "words" uses `travel` too); the beat from before round 19 ("today") keeps its own sums.
+ * The speed divides all of them.
  */
 export const PACE_PICKED = {
-  /** A chapter's name over the map (MOTION.chapter "title" or "both"). */
-  title: TITLE_SECONDS,
-  /** A chapter's route drawing itself in before the marker sets off (MOTION.chapter "trace" or "both"). */
-  trace: TRACE_SECONDS,
+  /** A chapter's name over the map. */
+  title: 1.4,
+  /** A chapter's route drawing itself in before the marker sets off. */
+  trace: 1.1,
   /** The chapter's wide shot, held before the marker sets off. */
   establish: 1.4,
   /** The marker travelling one hop. */
   travel: TRAVEL_SECONDS,
-  /** Reading a stop once the marker has landed, inside a chapter (2.2 s, READ_EVEN_SECONDS, before the tuner). */
+  /** Reading a stop once the marker has landed, inside a chapter. */
   read: 1.6,
   /** Reading the chapter's last stop, before the next chapter begins: the chapter sinks in (2.2 s before the tuner). */
   end: 4.5,
@@ -42,7 +37,7 @@ export const PACE_PICKED = {
   why: 1,
   /** The countdown before a step that does not always happen goes on by itself. */
   ask: ASK_SECONDS,
-  /** Each chapter's route drawing itself in on the story's overview, before Start (MOTION.overview "draw"). */
+  /** Each chapter's route drawing itself in on the story's overview, before Start. */
   overview: 0.6,
   /** Play from the overview: the map folds to its repositories and opens level by level to the deepest while the camera flies in to the first chapter (0: straight to the first chapter). */
   uncover: 3,
@@ -93,8 +88,8 @@ export const pace = {
   establish: (): number => PACE.establish / speed,
   /** Seconds left to read a stop once the marker has arrived. */
   read: (): number => 2.7 / speed,
-  /** Seconds the marker takes over a belt this long (scene units): long trips take longer, so the eye can follow. */
-  travel: (length: number): number => (MOTION.beat === "today" ? Math.min(4, Math.max(1.6, 1.2 + length * 0.11)) : PACE.travel) / speed,
+  /** Seconds the marker takes over one hop, however long its belt is. */
+  travel: (): number => PACE.travel / speed,
   subscribe(listener: () => void): () => void {
     listeners.add(listener);
     return () => listeners.delete(listener);

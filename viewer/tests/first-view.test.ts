@@ -6,10 +6,10 @@ import { compose } from "../src/view/compose";
 import { initialState } from "../src/view/state";
 import { defaultOpen, holdingSalient, isSalient } from "../src/view/visible";
 import { rankLandmarks, roleOf, type LandmarkFacts } from "../src/view/landmarks";
-import { countsLine, depthBudget, DEPTH_BUDGET, FIRST, headerLine, openingLayout, PICKED, printedLabel, TODAY } from "../src/view/firstView";
+import { countsLine, depthBudget, DEPTH_BUDGET, FIRST, headerLine, openingLayout, PICKED, printedLabel } from "../src/view/firstView";
 import { judgePrint, linkRule, linkWidth, printPx, regionsOf, titleHeight, type Project } from "../src/scene/legible";
 
-import { cornerSide, FIT, FIT_TILTS, FIT_TODAY, fitDirection, frameBox } from "../src/scene/framing";
+import { cornerSide, FIT, FIT_PICKED, fitDirection, frameBox } from "../src/scene/framing";
 import { knobs } from "../src/knobs";
 import type { Visible } from "../src/view/visible";
 import { atlas, ctx, tinyWorld } from "./helpers";
@@ -60,7 +60,7 @@ describe("landmarks", () => {
     expect(roleOf({ kind: "module", tags: [] })).toBeNull();
   });
 
-  it("gives at most the landmark count of plain pins at Fit, and today's dozen with the knob at 0", () => {
+  it("gives at most the landmark count of plain pins at Fit", () => {
     const world = tinyWorld();
     const state = initialState({ open: defaultOpen(world), strategy: "circuit" });
     const picked = compose(world, state, { seed: 7, pinned: new Map() });
@@ -89,7 +89,7 @@ describe("print at the current view", () => {
     const knobsOn = { floor: 12, titles: 0 };
     expect(judgePrint(name, flat(44), null, knobsOn)).toBeNull();
     expect(judgePrint(name, flat(60), null, knobsOn)?.print).toBe(name);
-    // With the floor at 0 (today) everything is drawn.
+    // With the floor at 0 everything is drawn.
     expect(judgePrint(name, flat(10), null, { floor: 0, titles: 0 })?.print).toBe(name);
   });
 
@@ -152,11 +152,11 @@ describe("the depth rule", () => {
     expect(shown).toBeLessThanOrEqual(8);
   });
 
-  it("takes the budget from the free screen only when asked, and today's 40 otherwise", () => {
-    expect(depthBudget(1920, 1000, "fixed")).toBe(DEPTH_BUDGET);
-    expect(depthBudget(1366, 700, "screen")).toBe(40);
-    expect(depthBudget(390, 750, "screen")).toBe(12);
-    expect(depthBudget(2560, 1350, "screen")).toBe(60);
+  it("takes the budget from the free screen, and a laptop's when there is none yet", () => {
+    expect(depthBudget(0, 0)).toBe(DEPTH_BUDGET);
+    expect(depthBudget(1366, 700)).toBe(40);
+    expect(depthBudget(390, 750)).toBe(12);
+    expect(depthBudget(2560, 1350)).toBe(60);
   });
 });
 
@@ -170,32 +170,25 @@ describe("Fit", () => {
   });
 
   it("frames the map clear of a right-hand cover", () => {
-    const base = { lo: [-5, 0, -3] as [number, number, number], hi: [5, 0.5, 3] as [number, number, number], direction: fitDirection({ turn: "long", tilt: 50, margin: 0.07, avoidCovers: true }, [0, 1, 1], [-5, 0, -3], [5, 0.5, 3]), fov: 40, width: 1920, height: 1080, margin: 0.07 };
+    const base = { lo: [-5, 0, -3] as [number, number, number], hi: [5, 0.5, 3] as [number, number, number], direction: fitDirection([0, 1, 1], 50), fov: 40, width: 1920, height: 1080, margin: 0.07 };
     const open = frameBox({ ...base, covers: { top: 0, right: 0, bottom: 0, left: 0 } });
     const covered = frameBox({ ...base, covers: { top: 0, right: 142, bottom: 0, left: 0 } });
     // The camera slides left with the free part of the screen.
     expect(covered.target[0]).toBeGreaterThan(open.target[0]);
   });
 
-  it("keeps today's tilt, with the steeper one a switch away, and never turns the board", () => {
-    expect(FIT_TODAY.tilt).toBe(50);
-    expect(FIT.tilt).toBe(FIT_TILTS.today);
-    expect(FIT_TILTS.steep).toBe(65);
+  it("is a knob object for the tuner, at the picks", () => {
     expect(knobs.get("fit")).toBe(FIT);
-    const style = { turn: "long" as const, tilt: 65, margin: 0.07, avoidCovers: true };
-    const d = fitDirection(style, [0, 1, 1], [-5, 0, -3], [5, 0.5, 3]);
-    expect((Math.asin(d[1]) * 180) / Math.PI).toBeCloseTo(65, 5);
-    expect(d[0]).toBeCloseTo(0, 9);
+    expect(FIT).toEqual(FIT_PICKED);
   });
 });
 
 describe("the layout a map opens in", () => {
   const has = (name: string) => name === "circuit" || name === "factory";
   it("opens an embed in circuit even when the atlas asks for factory, unless the address names one", () => {
-    expect(openingLayout({ atlas: "factory", embedded: true, has }, "circuit")).toBeNull();
-    expect(openingLayout({ atlas: "factory", embedded: true, asked: "factory", has }, "circuit")).toBe("factory");
-    expect(openingLayout({ atlas: "factory", embedded: false, has }, "circuit")).toBe("factory");
-    expect(openingLayout({ atlas: "factory", embedded: true, has }, "atlas")).toBe("factory");
+    expect(openingLayout({ atlas: "factory", embedded: true, has })).toBeNull();
+    expect(openingLayout({ atlas: "factory", embedded: true, asked: "factory", has })).toBe("factory");
+    expect(openingLayout({ atlas: "factory", embedded: false, has })).toBe("factory");
     expect(openingLayout({ atlas: "factory", saved: "circuit", embedded: false, has })).toBe("circuit");
     expect(openingLayout({ atlas: "nope", embedded: false, has })).toBeNull();
   });
@@ -209,21 +202,20 @@ describe("links at Fit", () => {
 
   it("widens a bundle between regions to the floor at Fit, in quarter steps", () => {
     // 0.1 units at 10 px a unit is 1 px: twice that is the 2 px floor.
-    const rule = linkRule({ width: 0.1, between: true, bundled: true, fitPxPerUnit: 10, nowPxPerUnit: 10, trace: 2, hairlines: "hidden" });
+    const rule = linkRule({ width: 0.1, between: true, bundled: true, fitPxPerUnit: 10, nowPxPerUnit: 10, trace: 2 });
     expect(rule).toEqual({ scale: 2, dim: 1 });
-    expect(linkRule({ width: 0.1, between: true, bundled: true, fitPxPerUnit: 13, nowPxPerUnit: 13, trace: 2, hairlines: "hidden" }).scale).toBe(1.75);
+    expect(linkRule({ width: 0.1, between: true, bundled: true, fitPxPerUnit: 13, nowPxPerUnit: 13, trace: 2 }).scale).toBe(1.75);
     // Already wide enough: as built.
-    expect(linkRule({ width: 0.3, between: true, bundled: true, fitPxPerUnit: 10, nowPxPerUnit: 10, trace: 2, hairlines: "hidden" })).toEqual({ scale: 1, dim: 1 });
+    expect(linkRule({ width: 0.3, between: true, bundled: true, fitPxPerUnit: 10, nowPxPerUnit: 10, trace: 2 })).toEqual({ scale: 1, dim: 1 });
   });
 
   it("dims a single faint link between regions rather than thickening it", () => {
-    expect(linkRule({ width: 0.05, between: true, bundled: false, fitPxPerUnit: 10, nowPxPerUnit: 10, trace: 2, hairlines: "hidden" })).toEqual({ scale: 1, dim: 0.6 });
+    expect(linkRule({ width: 0.05, between: true, bundled: false, fitPxPerUnit: 10, nowPxPerUnit: 10, trace: 2 })).toEqual({ scale: 1, dim: 0.6 });
   });
 
   it("leaves out a link inside one area thinner than a pixel, and brings it back closer in", () => {
-    expect(linkRule({ width: 0.05, between: false, bundled: false, fitPxPerUnit: 10, nowPxPerUnit: 10, trace: 2, hairlines: "hidden" }).scale).toBe(0);
-    expect(linkRule({ width: 0.05, between: false, bundled: false, fitPxPerUnit: 10, nowPxPerUnit: 40, trace: 2, hairlines: "hidden" }).scale).toBe(1);
-    expect(linkRule({ width: 0.05, between: false, bundled: false, fitPxPerUnit: 10, nowPxPerUnit: 10, trace: 2, hairlines: "drawn" }).scale).toBe(1);
+    expect(linkRule({ width: 0.05, between: false, bundled: false, fitPxPerUnit: 10, nowPxPerUnit: 10, trace: 2 }).scale).toBe(0);
+    expect(linkRule({ width: 0.05, between: false, bundled: false, fitPxPerUnit: 10, nowPxPerUnit: 40, trace: 2 }).scale).toBe(1);
   });
 
   it("finds each thing's region: the first container with siblings", () => {
@@ -261,11 +253,10 @@ describe("the header", () => {
 });
 
 describe("the knobs", () => {
-  it("draws as before with every knob at today's value", () => {
-    Object.assign(FIRST, TODAY);
+  it("leave a printed name without a pin only when neither landmarks nor titles are drawn", () => {
+    expect(printedLabel()).toBe("print");
+    Object.assign(FIRST, { landmarks: 0, titles: 0 });
     expect(printedLabel()).toBe("never");
-    const world = tinyWorld();
-    expect(defaultOpen(world, DEPTH_BUDGET, FIRST.open === "salient")).toEqual(defaultOpen(world));
   });
 
   it("are registered for the tuner", () => {

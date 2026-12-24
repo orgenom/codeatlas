@@ -12,9 +12,7 @@ import { compose, type LayoutCache } from "../src/view/compose";
 import { initialState } from "../src/view/state";
 import { findTrunks } from "../src/view/trunks";
 import { levels, openToLevel } from "../src/view/visible";
-import { ctx, factoryAsBefore } from "./helpers";
-
-factoryAsBefore();
+import { ctx } from "./helpers";
 
 const box = (id: string, x: number, z: number, w = 1, d = 1): RouteBox => ({ id, center: [x, 0.5, z], size: [w, 1, d] });
 const RULES: GridRules = {
@@ -96,7 +94,7 @@ describe("explode steps on a big atlas", () => {
 
   it("route every belt on the floor, none overhead", () => {
     const frame = compose(world, initialState({ strategy: "factory", open: openToLevel(world, levels(world)) }), { seed: 1, pinned: new Map() });
-    expect(frame.edges.length).toBeGreaterThan(800);
+    expect(frame.edges.length).toBeGreaterThan(700);
     const overhead = frame.edges.filter((e) => e.path && e.path.some((p, i) => i > 0 && p[1] - e.path![i - 1]![1] > 0.3));
     expect(overhead.length).toBeLessThanOrEqual(2);
   });

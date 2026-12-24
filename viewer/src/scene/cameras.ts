@@ -92,7 +92,7 @@ const DEG = Math.PI / 180;
  * What fingers do on a touch screen. `oneFinger`: "move" slides the map; "page" leaves it to the browser,
  * which scrolls the page (the style sheet gives the canvas `touch-action: pan-x pan-y` then). `twoFingers`:
  * "page" leaves a pinch to the browser, which zooms the whole page; "map" pinches to zoom the map, slides
- * it with the pair and turns it with a twist. An embed sets these from its knobs (ui/embedLook.ts); the
+ * it with the pair and turns it with a twist. An embed gives one finger to the page and two to the map (ui/embedFrame.ts); the
  * full viewer keeps the defaults.
  */
 export const touchGestures = { oneFinger: "move" as "move" | "page", twoFingers: "page" as "page" | "map" };

@@ -4,7 +4,7 @@
 // as thin flat traces, one lane per relationship in the bundle (up to LANES),
 // side by side like a bus, with the router's sharp 45 degree bends (the
 // round 7 call; `BEND` rounds them instead). The lanes wear the colour and the line pattern
-// of what the link does (circuit/wire.ts; `BOARD.wires`), or are plain copper, as on a real board, with
+// of what the link does (circuit/wire.ts), or are plain copper, as on a real board, with
 // the link's colour in the pads at its ends, its arrow and the comets of traffic that ride it. A health layer's `rail` colour still recolours the
 // copper, since that is the point of turning it on. A link nobody cited a source for is drawn
 // faint in its kind's pattern, or in dashed copper (`drawsInferred`), not as a see-through ghost. Live traffic rides it as comets. Where it leaves a board, drops to the chassis and runs
@@ -21,7 +21,7 @@ import { aim, pointAlong } from "../shapes/polyline";
 import { mixHex } from "../style/themes";
 import { keep } from "../shapes/connectorKit";
 import { flag, num, str, type ConnectorShape } from "../shapes/types";
-import { HERO, linkTreatment } from "../view/concepts";
+import { linkTreatment } from "../view/concepts";
 import { BOARD } from "../view/board";
 import { COPPER, GOLD } from "./kit";
 import { WirePen, wireLook } from "./wire";
@@ -152,7 +152,7 @@ export const trace: ConnectorShape = {
     const color = str(p, "color", "#888888");
     const health = str(p, "rail", "");
     const relKind = str(p, "relKind", "");
-    const treatment = !health && HERO.linkKinds && relKind ? linkTreatment(relKind) : {};
+    const treatment = !health && relKind ? linkTreatment(relKind) : {};
     const said = health ? null : wireLook(p, ctx.theme.dark);
     const accent = health || said?.color || treatment.accent || color;
     // In a pattern of its own a wire cannot be dashed as well, so one nobody cited a source for is faint.
