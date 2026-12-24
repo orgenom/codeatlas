@@ -261,7 +261,7 @@ async function runSituation(browser, sit) {
         const d = window.codeatlas.debug();
         const ids = d.frame().nodes.filter((n) => shapes.includes(n.look?.shape)).map((n) => n.id);
         // A real close-up of one piece: frameThings keeps a radius of at least 4, which on a small board is the whole board.
-        const sc = d.scene, rec = ids.length && sc.nodes.get(ids[0]);
+        const sc = d.scene, rec = ids.length && sc.parts.nodes.get(ids[0]);
         if (rec) {
           const [x, y, z] = Array.isArray(rec.size) ? rec.size : [rec.size.x, rec.size.y, rec.size.z];
           const radius = Math.max(0.35, Math.hypot(x, y, z) / 2);
@@ -271,7 +271,7 @@ async function runSituation(browser, sit) {
           dir = dir.map((v) => v / len);
           const dist = (radius / Math.sin((sc.camera.fov * Math.PI) / 360)) * room;
           const c = rec.target;
-          sc.setPose({ target: [c.x, c.y, c.z], position: [c.x + dir[0] * dist, c.y + dir[1] * dist, c.z + dir[2] * dist] });
+          sc.trips.setPose({ target: [c.x, c.y, c.z], position: [c.x + dir[0] * dist, c.y + dir[1] * dist, c.z + dir[2] * dist] });
         }
         return ids.length;
       }, { shapes, room: sit.room ?? 1.6 });

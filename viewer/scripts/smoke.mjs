@@ -810,10 +810,10 @@ try {
       await page.evaluate(([id, zoom]) => {
         // Closer, with the part at the right edge of the window.
         const s = window.codeatlas.debug().scene;
-        const { position: p, target: t } = s.pose();
-        const c = s.boxOf(id).position;
+        const { position: p, target: t } = s.trips.pose();
+        const c = s.parts.boxOf(id).position;
         const at = [c.x - 9 / zoom, 0, c.z];
-        s.setPose({ position: p.map((v, i) => at[i] + (v - t[i]) / zoom), target: at });
+        s.trips.setPose({ position: p.map((v, i) => at[i] + (v - t[i]) / zoom), target: at });
       }, [id, zoom]);
       await settle(900);
     }

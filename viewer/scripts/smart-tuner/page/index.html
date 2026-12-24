@@ -494,7 +494,7 @@ async function fly() {
     if (s.rowFocus && row.focus) {
       const shapes = row.focus[s.layout] ?? [];
       const ids = d.frame().nodes.filter((n) => shapes.includes(n.look?.shape)).map((n) => n.id);
-      const sc = d.scene, rec = ids.length && sc.nodes.get(ids[0]);
+      const sc = d.scene, rec = ids.length && sc.parts.nodes.get(ids[0]);
       if (rec) {
         const [x, y, z] = Array.isArray(rec.size) ? rec.size : [rec.size.x, rec.size.y, rec.size.z];
         const radius = Math.max(0.35, Math.hypot(x, y, z) / 2);
@@ -504,7 +504,7 @@ async function fly() {
         dir = dir.map((v) => v / len);
         const dist = (radius / Math.sin((sc.camera.fov * Math.PI) / 360)) * (s.room ?? 1.6);
         const c = rec.target;
-        sc.setPose({ target: [c.x, c.y, c.z], position: [c.x + dir[0] * dist, c.y + dir[1] * dist, c.z + dir[2] * dist] });
+        sc.trips.setPose({ target: [c.x, c.y, c.z], position: [c.x + dir[0] * dist, c.y + dir[1] * dist, c.z + dir[2] * dist] });
       }
     }
     for (const step of (row.setup || "").split(",").filter(Boolean)) {
