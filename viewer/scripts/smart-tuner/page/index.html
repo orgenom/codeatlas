@@ -184,7 +184,6 @@ const cellsOf = (row, sit) => row.cells[sit] || null;
 const sitOf = (id) => M.situations.find((s) => s.id === id);
 const optLabel = (row, i) => row.options[i]?.label ?? String(row.options[i]?.value);
 const shipIdx = (row) => Math.max(0, row.options.findIndex((o) => key(o.value) === key(row.picked)));
-const todayIdx = (row) => row.options.findIndex((o) => key(o.value) === key(row.today));
 const mineIdx = (row) => (row.id in S.picks ? row.options.findIndex((o) => key(o.value) === S.picks[row.id]) : -1);
 /** How much a row's options change the picture in a situation: the largest "differs" share. */
 const change = (row, sit) => Math.max(0, ...(row.cells[sit] || []).map((c) => c.diff ?? 0));
@@ -234,9 +233,9 @@ function rowCard(row) {
   const sit = sitFor(row);
   const cells = cellsOf(row, sit) || [];
   const flatHere = cells.every((c) => (c.diff ?? 0) === 0);
-  const ship = shipIdx(row), today = todayIdx(row), mine = mineIdx(row);
+  const ship = shipIdx(row), mine = mineIdx(row);
   const strip = cells.map((c, i) => {
-    const tags = [i === ship ? "shipped" : "", i === today && today !== ship ? "before r22" : "", c.sameAs != null ? `= ${optLabel(row, c.sameAs)}` : ""].filter(Boolean).join(" · ");
+    const tags = [i === ship ? "shipped" : "", c.sameAs != null ? `= ${optLabel(row, c.sameAs)}` : ""].filter(Boolean).join(" · ");
     return `<div class="cell"><canvas tabindex="0" data-row="${esc(row.id)}" data-i="${i}" class="${i === ship ? "ship" : ""} ${i === mine ? "mine" : ""}" aria-label="${esc(optLabel(row, i))}"></canvas>
       <div class="lab"><span title="${esc(optLabel(row, i))}">${esc(optLabel(row, i))}</span><button data-pick="${esc(row.id)}" data-i="${i}" aria-pressed="${i === mine}">Pick</button></div>
       <small>${esc(tags || (c.diff ? `${c.diff}% differs` : ""))}${tags && c.diff ? ` · ${c.diff}%` : ""}</small></div>`;

@@ -36,4 +36,5 @@ Everything below runs from `viewer/`.
 repositories on one system (`system`, the only map with a chassis of boards).
 
 Picks made on the page are kept in the browser (`localStorage`) and copied out with "Copy picks"; they go into the
-`*_PICKED` objects the rows name (`file`, `constName`).
+objects the rows name (`file`, `constName`). Then the round is settled: the designs nobody picked leave the viewer with
+their rows, and with their rows here. `tests/tuner.test.ts` fails when this plan names a row that is gone.

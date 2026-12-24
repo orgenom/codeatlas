@@ -44,12 +44,8 @@ function resolveRow(entry) {
   if (!set) throw new Error(`no knob set ${name}`);
   const spec = set.rows.find((r) => r.field === field);
   if (!spec) throw new Error(`no row ${entry.id}`);
-  let options;
-  if (entry.values) options = entry.values.map((v) => ({ value: v, label: String(v) }));
-  else if (spec.choices?.length) options = spec.choices;
-  else if (spec.kind === "boolean") options = [{ value: false, label: "Off" }, { value: true, label: "On" }];
-  else options = [...new Set([set.today[field], set.picked[field]])].map((v) => ({ value: v, label: String(v) }));
-  return { ...entry, set: name, field, label: spec.label, hint: spec.hint, apply: set.apply, probe: set.probe, layouts: entry.layouts ?? set.layouts, file: set.file, constName: set.constName, group: set.label, today: set.today[field], picked: set.picked[field], options };
+  const options = entry.values ? entry.values.map((v) => ({ value: v, label: String(v) })) : spec.options;
+  return { ...entry, set: name, field, label: spec.label, hint: spec.hint, apply: set.apply, probe: set.probe, layouts: entry.layouts ?? set.layouts, file: set.file, constName: set.constName, group: set.label, picked: set.picked[field], options };
 }
 const sections = plan.sections.map((s) => ({ ...s, rows: s.rows.map(resolveRow).filter((r) => !only.length || only.includes(r.id)) }));
 const looksPicked = setOf.get("look").picked;
@@ -400,7 +396,7 @@ const manifest = {
       // Impact: the largest share of the picture any option changes, in any situation.
       const impact = Math.max(0, ...Object.values(cells).flatMap((cs) => cs.map((c) => c.diff ?? 0)));
       const same = Object.entries(cells).filter(([, cs]) => cs.every((c) => (c.diff ?? 0) === 0)).map(([id]) => id);
-      return { id: r.id, set: r.set, field: r.field, setup: r.setup ?? null, focus: r.focus ?? null, apply: r.apply ?? null, label: r.label, hint: r.hint, why: r.why ?? null, group: r.group, file: r.file, constName: r.constName, today: r.today, picked: r.picked, options: r.options, cells, impact, same };
+      return { id: r.id, set: r.set, field: r.field, setup: r.setup ?? null, focus: r.focus ?? null, apply: r.apply ?? null, label: r.label, hint: r.hint, why: r.why ?? null, group: r.group, file: r.file, constName: r.constName, picked: r.picked, options: r.options, cells, impact, same };
     }),
   })),
 };

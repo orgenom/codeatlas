@@ -608,19 +608,19 @@ try {
     check("the embedded layout switch changes the layout", now.strategy === target && !!now.on, JSON.stringify({ target, now }));
     await embed.setViewportSize({ width: 380, height: 420 });
     await embed.waitForTimeout(300);
-    // Under 600 px the depth control and the layout switch fold behind one View button (EMBED.corner "menu").
+    // Under 600 px the depth control and the layout switch fold behind one View button.
     const view = embed.locator(".embed-view-button");
     check("in a narrow frame one View button stands for the depth control and the layout switch", (await view.isVisible()) && (await control.isHidden()) && (await switcher.isHidden()));
     await view.click();
     await embed.waitForTimeout(300);
     const boxes = { depth: await control.boundingBox(), layout: await switcher.boundingBox() };
-    check("View opens both, the depth control as − and + (EMBED.depth \"stepper\")", !!boxes.depth && !!boxes.layout && (await control.locator('[aria-label="One level more"]').count()) === 1, JSON.stringify(boxes));
+    check("View opens both, the depth control as − and +", !!boxes.depth && !!boxes.layout && (await control.locator('[aria-label="One level more"]').count()) === 1, JSON.stringify(boxes));
     await embed.keyboard.press("Escape");
     await embed.waitForTimeout(200);
     check("Esc folds the View menu", await control.isHidden());
-    // EMBED.touch "two": one finger is the page's, two move the map (scene/cameras.ts touchGestures).
-    const gestures = await embed.evaluate(() => [...document.documentElement.classList].filter((c) => c.startsWith("embed-touch-")));
-    check("an embed leaves one finger to the page", gestures.includes("embed-touch-two"), JSON.stringify(gestures));
+    // One finger is the page's, two move the map (scene/cameras.ts touchGestures).
+    const touch = await embed.evaluate(() => getComputedStyle(document.querySelector("canvas")).touchAction);
+    check("an embed leaves one finger to the page", touch === "pan-x pan-y", touch);
     await embed.close();
   }
 
