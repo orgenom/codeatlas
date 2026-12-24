@@ -30,5 +30,9 @@
     }
    ]
   }
- ]
+ ],
+ "meta": {
+  "title": "OpenTelemetry Demo",
+  "description": "The Astronomy Shop: a small web shop made of 15 services in 11 languages. It exists to show what OpenTelemetry sees when a real system runs, and when it breaks."
+ }
 }

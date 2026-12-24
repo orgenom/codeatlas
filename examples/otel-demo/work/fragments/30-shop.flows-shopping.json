@@ -21,7 +21,8 @@
        "path": "src/frontend-proxy/envoy.tmpl.yaml",
        "find": "stat_prefix: ingress_http"
       }
-     ]
+     ],
+     "why": "Every tool shares one port, so something has to pick a service."
     },
     {
      "at": "shop/edge/frontend/pages",
@@ -33,12 +34,16 @@
        "path": "src/frontend-proxy/envoy.tmpl.yaml",
        "find": "route: { cluster: frontend }"
       }
-     ]
+     ],
+     "asks": "the home page",
+     "gives": "the page shell",
+     "why": "The browser needs the page before it can ask for data."
     },
     {
      "at": "shop/edge/frontend/ui",
      "caption": "The page mounts its providers and product list.",
-     "via": "shop/pages-use-ui"
+     "via": "shop/pages-use-ui",
+     "why": "What the visitor sees is drawn in the browser."
     },
     {
      "at": "shop/edge/frontend/client-gateway",
@@ -50,7 +55,8 @@
        "path": "src/frontend/pages/index.tsx",
        "find": "queryFn: () => ApiGateway.listProducts(selectedCurrency),"
       }
-     ]
+     ],
+     "why": "One wrapper per route keeps every browser call alike."
     },
     {
      "at": "shop/edge/frontend/api",
@@ -62,7 +68,8 @@
        "path": "src/frontend/pages/api/products/index.ts",
        "find": "await ProductCatalogService.listProducts(currencyCode as string);"
       }
-     ]
+     ],
+     "why": "The browser speaks REST, the services speak gRPC."
     },
     {
      "at": "shop/edge/frontend/rpc-gateways",
@@ -74,7 +81,8 @@
        "path": "src/frontend/gateways/rpc/ProductCatalog.gateway.ts",
        "find": "client.listProducts("
       }
-     ]
+     ],
+     "why": "Each service has one small client that knows its address."
     },
     {
      "at": "shop/services/product-catalog/main",
@@ -86,7 +94,10 @@
        "path": "src/product-catalog/main.go",
        "find": "func (p *productCatalog) ListProducts(ctx context.Context, req *pb.Empty) (*pb.ListProductsResponse, error) {"
       }
-     ]
+     ],
+     "asks": "the product list",
+     "gives": "every product",
+     "why": "The catalogue is the only service that reads products."
     },
     {
      "at": "shop/data/postgres/products",
@@ -99,7 +110,8 @@
        "find": "// Query all products with categories"
       }
      ],
-     "carries": "the product list"
+     "carries": "the product list",
+     "why": "The products live in PostgreSQL."
     },
     {
      "at": "shop/services/currency",
@@ -112,7 +124,10 @@
        "find": "? await CurrencyGateway.convert(price, currencyCode)"
       }
      ],
-     "condition": "Only when the shopper's currency is not USD."
+     "condition": "Only when the shopper's currency is not USD.",
+     "asks": "prices in their currency",
+     "gives": "prices converted",
+     "why": "Prices are stored in dollars, and the visitor may want another currency."
     }
    ]
   },
@@ -143,7 +158,8 @@
        "path": "src/frontend/gateways/rpc/ProductCatalog.gateway.ts",
        "find": "client.getProduct("
       }
-     ]
+     ],
+     "why": "The catalogue speaks gRPC, not REST."
     },
     {
      "at": "shop/services/product-catalog/main",
@@ -155,7 +171,10 @@
        "path": "src/product-catalog/main.go",
        "find": "// GetProduct will fail on a specific product when feature flag is enabled"
       }
-     ]
+     ],
+     "asks": "this product",
+     "gives": "name, price, picture",
+     "why": "Only the catalogue knows a product's details."
     },
     {
      "at": "shop/data/postgres/products",
@@ -168,7 +187,8 @@
        "find": "// Query single product by ID"
       }
      ],
-     "carries": "one product"
+     "carries": "one product",
+     "why": "The details are a row in PostgreSQL."
     }
    ]
   },
@@ -199,7 +219,8 @@
        "path": "src/frontend/gateways/rpc/Recommendations.gateway.ts",
        "find": "client.listRecommendations("
       }
-     ]
+     ],
+     "why": "Recommendations are another service, reached over gRPC."
     },
     {
      "at": "shop/services/recommendation",
@@ -211,7 +232,10 @@
        "path": "src/recommendation/src/main/java/oteldemo/recommendation/RecommendationService.java",
        "find": "public void listRecommendations("
       }
-     ]
+     ],
+     "asks": "what else to show",
+     "gives": "product ids",
+     "why": "Choosing what else to show is this service's one job."
     },
     {
      "at": "shop/services/product-catalog/main",
@@ -224,13 +248,17 @@
        "find": ".listProducts(Empty.getDefaultInstance()).getProductsList().stream()"
       }
      ],
-     "condition": "Only on a cache miss."
+     "condition": "Only on a cache miss.",
+     "asks": "details for those ids",
+     "gives": "products to show",
+     "why": "It can only suggest products that exist."
     },
     {
      "at": "shop/data/postgres/products",
      "caption": "The product rows are read.",
      "via": "shop/catalog-reads-products",
-     "carries": "product ids"
+     "carries": "product ids",
+     "why": "The catalogue keeps no copy of its own."
     }
    ]
   },
@@ -261,7 +289,8 @@
        "path": "src/frontend/gateways/rpc/Ad.gateway.ts",
        "find": "client.getAds("
       }
-     ]
+     ],
+     "why": "Ads are another service, reached over gRPC."
     },
     {
      "at": "shop/services/ad",
@@ -274,7 +303,10 @@
        "find": "public void getAds(AdRequest req, StreamObserver<AdResponse> responseObserver) {"
       }
      ],
-     "carries": "two ads"
+     "carries": "two ads",
+     "asks": "ads for this category",
+     "gives": "two ads",
+     "why": "The product's categories decide which ads fit."
     },
     {
      "at": "shop/flags/flagd",
@@ -286,7 +318,8 @@
        "path": "src/ad/src/main/java/oteldemo/AdService.java",
        "find": "cpuload.execute(ffClient.getBooleanValue(AD_HIGH_CPU_FEATURE_FLAG, false, evaluationContext));"
       }
-     ]
+     ],
+     "why": "Each fault can be switched on while the demo runs."
     }
    ]
   },
@@ -317,7 +350,8 @@
        "path": "src/frontend/gateways/rpc/Cart.gateway.ts",
        "find": "client.addItem("
       }
-     ]
+     ],
+     "why": "The cart service speaks gRPC, not REST."
     },
     {
      "at": "shop/services/cart/service",
@@ -329,7 +363,10 @@
        "path": "src/cart/src/services/CartService.cs",
        "find": "await _cartStore.AddItemAsync(request.UserId, request.Item.ProductId, request.Item.Quantity);"
       }
-     ]
+     ],
+     "asks": "the item put in the cart",
+     "gives": "cart updated",
+     "why": "One service owns every cart."
     },
     {
      "at": "shop/services/cart/store",
@@ -342,7 +379,8 @@
        "find": "await db.HashGetAsync(userId, CartFieldName);",
        "nth": 1
       }
-     ]
+     ],
+     "why": "A cart is stored whole, so a change means reading it first."
     },
     {
      "at": "shop/data/valkey",
@@ -355,7 +393,10 @@
        "find": "await db.HashSetAsync(userId, [new HashEntry(CartFieldName, cart.ToByteArray())]);"
       }
      ],
-     "carries": "the cart as protobuf"
+     "carries": "the cart as protobuf",
+     "asks": "the cart remembered",
+     "gives": "saved for 60 minutes",
+     "why": "A cart has to outlive a page load, but not for ever."
     }
    ]
   },
@@ -386,7 +427,8 @@
        "path": "src/frontend/gateways/http/Shipping.gateway.ts",
        "find": "const response = await fetch(`${SHIPPING_ADDR}/get-quote`, {"
       }
-     ]
+     ],
+     "why": "Shipping is the one service that is called over HTTP."
     },
     {
      "at": "shop/services/shipping",
@@ -398,7 +440,8 @@
        "path": "src/shipping/src/shipping_service.rs",
        "find": "#[post(\"/get-quote\")]"
       }
-     ]
+     ],
+     "why": "The price depends on how many items there are."
     },
     {
      "at": "shop/services/quote",
@@ -411,7 +454,10 @@
        "find": "$quote = round($costPerItem * $numberOfItems, 2);"
       }
      ],
-     "carries": "a cost in USD"
+     "carries": "a cost in USD",
+     "asks": "a shipping cost",
+     "gives": "quote in dollars",
+     "why": "Shipping leaves the sum to a service of its own."
     },
     {
      "at": "shop/services/currency",
@@ -423,7 +469,10 @@
        "path": "src/frontend/pages/api/shipping.ts",
        "find": "await CurrencyGateway.convert(costUsd!, currencyCode as string);"
       }
-     ]
+     ],
+     "asks": "the cost in their currency",
+     "gives": "quote converted",
+     "why": "Quotes come in dollars."
     }
    ]
   },
@@ -448,7 +497,8 @@
        "path": "src/frontend-proxy/envoy.tmpl.yaml",
        "find": "stat_prefix: ingress_http"
       }
-     ]
+     ],
+     "why": "Every tool shares one port, so something has to pick a service."
     },
     {
      "at": "shop/edge/frontend/api",
@@ -460,7 +510,8 @@
        "path": "src/frontend/pages/api/checkout.ts",
        "find": "placeOrderResponse = await CheckoutGateway.placeOrder(orderData);"
       }
-     ]
+     ],
+     "why": "The browser speaks REST, the services speak gRPC."
     },
     {
      "at": "shop/edge/frontend/rpc-gateways",
@@ -473,7 +524,8 @@
        "find": "client.placeOrder("
       }
      ],
-     "carries": "address, card and session id"
+     "carries": "address, card and session id",
+     "why": "One call places the whole order, so the page need not know the steps."
     },
     {
      "at": "shop/services/checkout/main",
@@ -485,7 +537,10 @@
        "path": "src/checkout/main.go",
        "find": "orderID, err := uuid.NewUUID()"
       }
-     ]
+     ],
+     "asks": "an order to fill in",
+     "gives": "order id",
+     "why": "Checkout is the only service that knows every step of an order."
     },
     {
      "at": "shop/services/cart/service",
@@ -497,7 +552,10 @@
        "path": "src/checkout/main.go",
        "find": "func (cs *checkout) getUserCart(ctx context.Context, userID string) ([]*pb.CartItem, error) {"
       }
-     ]
+     ],
+     "asks": "what is in the cart",
+     "gives": "the items",
+     "why": "Only the cart service knows what is being bought."
     },
     {
      "at": "shop/services/product-catalog/main",
@@ -509,7 +567,10 @@
        "path": "src/checkout/main.go",
        "find": "func (cs *checkout) prepOrderItems(ctx context.Context, items []*pb.CartItem, userCurrency string) ([]*pb.OrderItem, error) {"
       }
-     ]
+     ],
+     "asks": "each item's price",
+     "gives": "prices",
+     "why": "The price is looked up again, never taken from the browser."
     },
     {
      "at": "shop/services/currency",
@@ -521,7 +582,10 @@
        "path": "src/checkout/main.go",
        "find": "func (cs *checkout) convertCurrency(ctx context.Context, from *pb.Money, toCurrency string) (*pb.Money, error) {"
       }
-     ]
+     ],
+     "asks": "prices in their currency",
+     "gives": "converted total",
+     "why": "The card is charged in the currency the shopper picked."
     },
     {
      "at": "shop/services/shipping",
@@ -533,7 +597,8 @@
        "path": "src/checkout/main.go",
        "find": "cs.shippingSvcAddr+\"/get-quote\""
       }
-     ]
+     ],
+     "why": "The total includes shipping."
     },
     {
      "at": "shop/services/quote",
@@ -545,7 +610,10 @@
        "path": "src/shipping/src/shipping_service/quote.rs",
        "find": "\"/getquote\""
       }
-     ]
+     ],
+     "asks": "a shipping cost",
+     "gives": "shipping quote",
+     "why": "Shipping leaves the sum to a service of its own."
     },
     {
      "at": "shop/services/payment/charge",
@@ -558,7 +626,10 @@
        "find": "txID, err := cs.chargeCard(ctx, total, req.CreditCard)"
       }
      ],
-     "carries": "card details and the total"
+     "carries": "card details and the total",
+     "asks": "the card charged",
+     "gives": "transaction id",
+     "why": "Nothing ships before the money is in."
     },
     {
      "at": "shop/services/shipping",
@@ -571,7 +642,10 @@
        "find": "cs.shippingSvcAddr+\"/ship-order\""
       }
      ],
-     "carries": "a tracking id"
+     "carries": "a tracking id",
+     "asks": "the parcel sent",
+     "gives": "tracking id",
+     "why": "The order is paid for, so it can go."
     },
     {
      "at": "shop/services/cart/service",
@@ -583,7 +657,10 @@
        "path": "src/checkout/main.go",
        "find": "_ = cs.emptyUserCart(ctx, req.UserId)"
       }
-     ]
+     ],
+     "asks": "the cart emptied",
+     "gives": "empty cart",
+     "why": "The items are bought, so they leave the cart."
     },
     {
      "at": "shop/services/email",
@@ -595,7 +672,10 @@
        "path": "src/checkout/main.go",
        "find": "cs.emailSvcAddr+\"/send_order_confirmation\""
       }
-     ]
+     ],
+     "asks": "a confirmation",
+     "gives": "email sent",
+     "why": "The shopper needs proof of the order."
     },
     {
      "at": "shop/services/checkout/kafka",
@@ -608,7 +688,8 @@
        "find": "cs.sendToPostProcessor(ctx, orderResult)"
       }
      ],
-     "condition": "Only when KAFKA_ADDR is set: the full stack."
+     "condition": "Only when KAFKA_ADDR is set: the full stack.",
+     "why": "Others need to hear of the order, and checkout should not wait for them."
     },
     {
      "at": "shop/data/kafka/orders",
@@ -621,7 +702,10 @@
        "find": "case cs.KafkaProducerClient.Input() <- &msg:"
       }
      ],
-     "carries": "OrderResult protobuf"
+     "carries": "OrderResult protobuf",
+     "asks": "the order passed on",
+     "gives": "on the orders topic",
+     "why": "A topic keeps the order until each consumer has read it."
     }
    ]
   },
@@ -641,12 +725,15 @@
        "path": "src/checkout/main.go",
        "find": "return nil, status.Errorf(codes.Internal, \"failed to charge card: %+v\", err)"
       }
-     ]
+     ],
+     "asks": "the card charged",
+     "gives": "declined"
     },
     {
      "at": "shop/edge/frontend/rpc-gateways",
      "caption": "The gRPC error travels back to the frontend.",
-     "via": "shop/gateway-calls-checkout"
+     "via": "shop/gateway-calls-checkout",
+     "why": "The caller must learn that no order was placed."
     },
     {
      "at": "shop/edge/frontend/api",
@@ -658,7 +745,10 @@
        "path": "src/frontend/pages/api/checkout.ts",
        "find": "code: 'PAYMENT_FAILED',"
       }
-     ]
+     ],
+     "asks": "the shopper told",
+     "gives": "card error page",
+     "why": "A declined card is the shopper's to fix, not a server fault."
     }
    ],
    "forks": {

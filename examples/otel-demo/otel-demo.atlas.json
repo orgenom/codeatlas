@@ -3,11 +3,12 @@
   "atlas_version": "0.2.1",
   "meta": {
     "title": "OpenTelemetry Demo",
-    "generated_at": "2026-12-13T04:43:44Z",
+    "description": "The Astronomy Shop: a small web shop made of 15 services in 11 languages. It exists to show what OpenTelemetry sees when a real system runs, and when it breaks.",
+    "generated_at": "2026-12-23T19:46:16Z",
     "generator": {
       "name": "codeatlas-skill",
-      "version": "0.2.0",
-      "profile": "claude"
+      "version": "0.5.0",
+      "x-ids": "written"
     }
   },
   "extensions": [
@@ -21,7 +22,7 @@
       "id": "shop",
       "kind": "git",
       "url": "https://github.com/open-telemetry/opentelemetry-demo",
-      "revision": "bc82e79",
+      "revision": "312df1f",
       "url_template": "{url}/blob/{revision}/{path}#L{start}-L{end}",
       "ignore": [
         "*.md",
@@ -174,8 +175,8 @@
           ]
         }
       ],
-      "metrics": {
-        "loc": 209
+      "layout": {
+        "archetype": "block"
       }
     },
     {
@@ -184,12 +185,18 @@
       "name": "People",
       "summary": "Everyone who uses or runs the shop.",
       "parent": "shop",
+      "tags": [
+        "edge:people"
+      ],
       "notes": [
         {
           "aspect": "why",
           "text": "The demo has three audiences: shoppers who generate traffic, operators who break and observe it, and contributors who change it."
         }
-      ]
+      ],
+      "layout": {
+        "archetype": "grid"
+      }
     },
     {
       "id": "shop/edge",
@@ -234,9 +241,12 @@
         "importance": 1
       },
       "tags": [
-        "entry-point",
-        "role:schema"
+        "role:schema",
+        "entry-point"
       ],
+      "attrs": {
+        "trigger": "request"
+      },
       "notes": [
         {
           "aspect": "why",
@@ -282,20 +292,7 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "attrs": {
-        "trigger": "request"
-      },
-      "x-prov": {
-        "attrs.trigger": {
-          "tier": "propose",
-          "source": "rule:trigger:request"
-        },
-        "tags.role": {
-          "tier": "propose",
-          "source": "keyword:proto"
-        }
-      }
+      ]
     },
     {
       "id": "shop/services",
@@ -395,7 +392,10 @@
             }
           ]
         }
-      ]
+      ],
+      "layout": {
+        "archetype": "strip"
+      }
     },
     {
       "id": "shop/telemetry",
@@ -412,8 +412,8 @@
               "source": "shop",
               "path": "compose.yaml",
               "lines": [
-                855,
-                855
+                861,
+                861
               ],
               "x-quote": "# Add compose.observability.yaml to enable Jaeger, Prometheus, OpenSearch, Grafana, and OpAMP."
             }
@@ -427,6 +427,9 @@
       "name": "Build, run and CI",
       "summary": "How the stack is started, tested and released.",
       "parent": "shop",
+      "tags": [
+        "edge:tools"
+      ],
       "notes": [
         {
           "aspect": "how",
@@ -579,6 +582,13 @@
       "layout": {
         "importance": 1
       },
+      "tags": [
+        "role:gateway"
+      ],
+      "attrs": {
+        "trigger": "request",
+        "protocol": "http"
+      },
       "notes": [
         {
           "aspect": "when",
@@ -617,22 +627,6 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "attrs": {
-        "trigger": "request"
-      },
-      "x-prov": {
-        "attrs.trigger": {
-          "tier": "propose",
-          "source": "rule:trigger:request"
-        },
-        "tags.role": {
-          "tier": "propose",
-          "source": "keyword:envoy"
-        }
-      },
-      "tags": [
-        "role:gateway"
       ]
     },
     {
@@ -650,6 +644,9 @@
           "source": "shop",
           "path": "src/frontend-proxy"
         }
+      ],
+      "tags": [
+        "role:gateway"
       ],
       "notes": [
         {
@@ -687,7 +684,7 @@
         "service": "frontend-proxy"
       },
       "metrics": {
-        "loc": 363
+        "loc": 358
       },
       "owners": [
         {
@@ -695,16 +692,7 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "tags": [
-        "role:gateway"
-      ],
-      "x-prov": {
-        "tags.role": {
-          "tier": "propose",
-          "source": "keyword:proxy"
-        }
-      }
+      ]
     },
     {
       "id": "shop/edge/frontend",
@@ -726,6 +714,9 @@
       "layout": {
         "importance": 1
       },
+      "tags": [
+        "role:ui"
+      ],
       "notes": [
         {
           "aspect": "why",
@@ -747,7 +738,7 @@
         "service": "frontend"
       },
       "metrics": {
-        "loc": 20022
+        "loc": 8588
       },
       "owners": [
         {
@@ -755,16 +746,7 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "tags": [
-        "role:ui"
-      ],
-      "x-prov": {
-        "tags.role": {
-          "tier": "propose",
-          "source": "keyword:frontend"
-        }
-      }
+      ]
     },
     {
       "id": "shop/edge/image-provider",
@@ -781,6 +763,9 @@
           "path": "src/image-provider"
         }
       ],
+      "tags": [
+        "role:storage"
+      ],
       "notes": [
         {
           "aspect": "why",
@@ -790,8 +775,8 @@
               "source": "shop",
               "path": "src/image-provider/nginx.conf.template",
               "lines": [
-                16,
-                16
+                17,
+                17
               ],
               "x-quote": "otel_span_name image-provider;"
             }
@@ -802,7 +787,7 @@
         "service": "image-provider"
       },
       "metrics": {
-        "loc": 42
+        "loc": 43
       },
       "owners": [
         {
@@ -830,8 +815,12 @@
         }
       ],
       "tags": [
+        "role:ui",
         "entry-point"
       ],
+      "attrs": {
+        "trigger": "person"
+      },
       "notes": [
         {
           "aspect": "why",
@@ -865,7 +854,7 @@
         }
       ],
       "metrics": {
-        "loc": 18533
+        "loc": 5469
       },
       "owners": [
         {
@@ -873,8 +862,7 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "attrs": {}
+      ]
     },
     {
       "id": "shop/edge/load-generator",
@@ -894,8 +882,12 @@
         }
       ],
       "tags": [
+        "role:tests",
         "entry-point"
       ],
+      "attrs": {
+        "trigger": "lifecycle"
+      },
       "notes": [
         {
           "aspect": "why",
@@ -935,8 +927,8 @@
               "source": "shop",
               "path": "src/load-generator/locustfile.py",
               "lines": [
-                246,
-                246
+                245,
+                245
               ],
               "x-quote": "ctx = baggage.set_baggage(\"synthetic_request\", \"true\", context=ctx)"
             }
@@ -977,7 +969,7 @@
         "service": "load-generator"
       },
       "metrics": {
-        "loc": 1813
+        "loc": 1788
       },
       "owners": [
         {
@@ -985,8 +977,7 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "attrs": {}
+      ]
     },
     {
       "id": "shop/services/checkout",
@@ -1008,6 +999,9 @@
       "layout": {
         "importance": 1
       },
+      "tags": [
+        "role:core"
+      ],
       "notes": [
         {
           "aspect": "why",
@@ -1029,7 +1023,7 @@
         "service": "checkout"
       },
       "metrics": {
-        "loc": 5482
+        "loc": 5250
       },
       "owners": [
         {
@@ -1056,6 +1050,9 @@
           "path": "src/cart"
         }
       ],
+      "tags": [
+        "role:none"
+      ],
       "notes": [
         {
           "aspect": "why",
@@ -1077,7 +1074,7 @@
         "service": "cart"
       },
       "metrics": {
-        "loc": 2369
+        "loc": 1410
       },
       "owners": [
         {
@@ -1103,6 +1100,9 @@
           "source": "shop",
           "path": "src/product-catalog"
         }
+      ],
+      "tags": [
+        "role:none"
       ],
       "notes": [
         {
@@ -1140,7 +1140,7 @@
         "service": "product-catalog"
       },
       "metrics": {
-        "loc": 4854
+        "loc": 4673
       },
       "owners": [
         {
@@ -1165,6 +1165,9 @@
           "source": "shop",
           "path": "src/currency"
         }
+      ],
+      "tags": [
+        "role:none"
       ],
       "notes": [
         {
@@ -1206,7 +1209,7 @@
         "service": "currency"
       },
       "metrics": {
-        "loc": 691
+        "loc": 670
       },
       "owners": [
         {
@@ -1233,6 +1236,9 @@
           "path": "src/payment"
         }
       ],
+      "tags": [
+        "role:none"
+      ],
       "notes": [
         {
           "aspect": "why",
@@ -1257,7 +1263,7 @@
         "service": "payment"
       },
       "metrics": {
-        "loc": 2925
+        "loc": 260
       },
       "owners": [
         {
@@ -1282,6 +1288,9 @@
           "source": "shop",
           "path": "src/shipping"
         }
+      ],
+      "tags": [
+        "role:none"
       ],
       "notes": [
         {
@@ -1338,7 +1347,7 @@
         "service": "shipping"
       },
       "metrics": {
-        "loc": 3578
+        "loc": 738
       },
       "owners": [
         {
@@ -1363,6 +1372,9 @@
           "source": "shop",
           "path": "src/quote"
         }
+      ],
+      "tags": [
+        "role:none"
       ],
       "notes": [
         {
@@ -1392,7 +1404,7 @@
         "service": "quote"
       },
       "metrics": {
-        "loc": 3852
+        "loc": 294
       },
       "owners": [
         {
@@ -1418,6 +1430,10 @@
           "path": "src/email"
         }
       ],
+      "tags": [
+        "role:notify",
+        "pii"
+      ],
       "notes": [
         {
           "aspect": "why",
@@ -1442,8 +1458,8 @@
               "source": "shop",
               "path": "src/email/email_server.rb",
               "lines": [
-                101,
-                101
+                102,
+                102
               ],
               "x-quote": "# We use this to create a memory leak."
             }
@@ -1460,7 +1476,7 @@
         "service": "email"
       },
       "metrics": {
-        "loc": 709
+        "loc": 191
       },
       "owners": [
         {
@@ -1468,17 +1484,7 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "tags": [
-        "pii",
-        "role:notify"
-      ],
-      "x-prov": {
-        "tags.role": {
-          "tier": "propose",
-          "source": "keyword:email"
-        }
-      }
+      ]
     },
     {
       "id": "shop/services/ad",
@@ -1495,6 +1501,9 @@
           "source": "shop",
           "path": "src/ad"
         }
+      ],
+      "tags": [
+        "role:none"
       ],
       "notes": [
         {
@@ -1539,7 +1548,7 @@
         "service": "ad"
       },
       "metrics": {
-        "loc": 1220
+        "loc": 754
       },
       "owners": [
         {
@@ -1565,6 +1574,9 @@
           "source": "shop",
           "path": "src/recommendation"
         }
+      ],
+      "tags": [
+        "role:none"
       ],
       "notes": [
         {
@@ -1609,7 +1621,7 @@
         "service": "recommendation"
       },
       "metrics": {
-        "loc": 1140
+        "loc": 699
       },
       "owners": [
         {
@@ -1636,6 +1648,9 @@
           "source": "shop",
           "path": "src/accounting"
         }
+      ],
+      "tags": [
+        "role:worker"
       ],
       "notes": [
         {
@@ -1673,7 +1688,7 @@
         "service": "accounting"
       },
       "metrics": {
-        "loc": 1911
+        "loc": 677
       },
       "owners": [
         {
@@ -1699,6 +1714,9 @@
           "source": "shop",
           "path": "src/fraud-detection"
         }
+      ],
+      "tags": [
+        "role:worker"
       ],
       "notes": [
         {
@@ -1736,7 +1754,7 @@
         "service": "fraud-detection"
       },
       "metrics": {
-        "loc": 1174
+        "loc": 694
       },
       "owners": [
         {
@@ -1761,6 +1779,13 @@
           "path": "src/postgresql"
         }
       ],
+      "tags": [
+        "role:storage"
+      ],
+      "attrs": {
+        "engine": "postgresql",
+        "family": "relational"
+      },
       "notes": [
         {
           "aspect": "how",
@@ -1802,27 +1827,6 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "attrs": {
-        "engine": "postgresql",
-        "family": "relational"
-      },
-      "x-prov": {
-        "attrs.engine": {
-          "tier": "propose",
-          "source": "rule:store-token"
-        },
-        "attrs.family": {
-          "tier": "propose",
-          "source": "rule:engine-family"
-        },
-        "tags.role": {
-          "tier": "propose",
-          "source": "kind:datastore"
-        }
-      },
-      "tags": [
-        "role:storage"
       ]
     },
     {
@@ -1839,12 +1843,19 @@
           "source": "shop",
           "path": "compose.yaml",
           "lines": [
-            826,
-            828
+            832,
+            834
           ],
           "x-quote": "# Valkey used by Cart service"
         }
       ],
+      "tags": [
+        "role:cache"
+      ],
+      "attrs": {
+        "engine": "valkey",
+        "family": "kv"
+      },
       "notes": [
         {
           "aspect": "rule",
@@ -1854,8 +1865,8 @@
               "source": "shop",
               "path": "compose.yaml",
               "lines": [
-                826,
-                826
+                832,
+                832
               ],
               "x-quote": "# Valkey used by Cart service"
             }
@@ -1869,8 +1880,8 @@
               "source": "shop",
               "path": "compose.yaml",
               "lines": [
-                831,
-                831
+                837,
+                837
               ],
               "x-quote": "exec valkey-server --logfile /data/valkey.log"
             }
@@ -1886,27 +1897,6 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "attrs": {
-        "engine": "valkey",
-        "family": "kv"
-      },
-      "x-prov": {
-        "attrs.engine": {
-          "tier": "propose",
-          "source": "rule:store-token"
-        },
-        "attrs.family": {
-          "tier": "propose",
-          "source": "rule:engine-family"
-        },
-        "tags.role": {
-          "tier": "propose",
-          "source": "engine:valkey"
-        }
-      },
-      "tags": [
-        "role:cache"
       ]
     },
     {
@@ -1924,6 +1914,13 @@
           "path": "src/kafka"
         }
       ],
+      "tags": [
+        "role:queue"
+      ],
+      "attrs": {
+        "engine": "kafka",
+        "family": "queue"
+      },
       "notes": [
         {
           "aspect": "why",
@@ -1960,7 +1957,7 @@
         "service": "kafka"
       },
       "metrics": {
-        "loc": 25
+        "loc": 20
       },
       "owners": [
         {
@@ -1968,27 +1965,6 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "attrs": {
-        "engine": "kafka",
-        "family": "queue"
-      },
-      "x-prov": {
-        "attrs.engine": {
-          "tier": "propose",
-          "source": "rule:store-token"
-        },
-        "attrs.family": {
-          "tier": "propose",
-          "source": "rule:engine-family"
-        },
-        "tags.role": {
-          "tier": "propose",
-          "source": "engine:kafka"
-        }
-      },
-      "tags": [
-        "role:queue"
       ]
     },
     {
@@ -2006,13 +1982,16 @@
           "source": "shop",
           "path": "compose.yaml",
           "lines": [
-            707,
-            725
+            712,
+            731
           ],
           "x-quote": "# Flagd, feature flagging service"
         }
       ],
       "origin": "external",
+      "tags": [
+        "role:config"
+      ],
       "notes": [
         {
           "aspect": "how",
@@ -2022,8 +2001,8 @@
               "source": "shop",
               "path": "compose.yaml",
               "lines": [
-                725,
-                725
+                731,
+                731
               ],
               "x-quote": "\"file:./etc/flagd/demo.flagd.json\""
             }
@@ -2071,6 +2050,12 @@
           "path": "src/flagd"
         }
       ],
+      "tags": [
+        "role:config"
+      ],
+      "attrs": {
+        "engine": "json file"
+      },
       "notes": [
         {
           "aspect": "how",
@@ -2095,8 +2080,8 @@
               "source": "shop",
               "path": "compose.yaml",
               "lines": [
-                731,
-                731
+                737,
+                737
               ],
               "x-quote": "- ./src/flagd:/etc/flagd"
             }
@@ -2112,17 +2097,7 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "attrs": {},
-      "tags": [
-        "role:storage"
-      ],
-      "x-prov": {
-        "tags.role": {
-          "tier": "propose",
-          "source": "kind:datastore"
-        }
-      }
+      ]
     },
     {
       "id": "shop/flags/flagd-ui",
@@ -2140,6 +2115,9 @@
           "source": "shop",
           "path": "src/flagd-ui"
         }
+      ],
+      "tags": [
+        "role:ui"
       ],
       "notes": [
         {
@@ -2162,7 +2140,7 @@
         "service": "flagd-ui"
       },
       "metrics": {
-        "loc": 3438
+        "loc": 3285
       },
       "owners": [
         {
@@ -2170,16 +2148,7 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "tags": [
-        "role:ui"
-      ],
-      "x-prov": {
-        "tags.role": {
-          "tier": "propose",
-          "source": "keyword:ui"
-        }
-      }
+      ]
     },
     {
       "id": "shop/ai/chatbot",
@@ -2196,6 +2165,9 @@
           "source": "shop",
           "path": "src/chatbot"
         }
+      ],
+      "tags": [
+        "role:ui"
       ],
       "notes": [
         {
@@ -2218,7 +2190,7 @@
         "service": "chatbot"
       },
       "metrics": {
-        "loc": 2007
+        "loc": 2070
       },
       "owners": [
         {
@@ -2244,6 +2216,9 @@
           "source": "shop",
           "path": "src/agent"
         }
+      ],
+      "tags": [
+        "role:agent"
       ],
       "notes": [
         {
@@ -2303,7 +2278,7 @@
         ]
       },
       "metrics": {
-        "loc": 5388
+        "loc": 4598
       },
       "owners": [
         {
@@ -2311,16 +2286,7 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "tags": [
-        "role:agent"
-      ],
-      "x-prov": {
-        "tags.role": {
-          "tier": "propose",
-          "source": "keyword:agent"
-        }
-      }
+      ]
     },
     {
       "id": "shop/ai/mcp",
@@ -2337,6 +2303,9 @@
           "source": "shop",
           "path": "src/mcp"
         }
+      ],
+      "tags": [
+        "role:tools"
       ],
       "notes": [
         {
@@ -2362,7 +2331,7 @@
         "service": "mcp"
       },
       "metrics": {
-        "loc": 3543
+        "loc": 3430
       },
       "owners": [
         {
@@ -2370,16 +2339,7 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "tags": [
-        "role:tools"
-      ],
-      "x-prov": {
-        "tags.role": {
-          "tier": "propose",
-          "source": "keyword:mcp"
-        }
-      }
+      ]
     },
     {
       "id": "shop/ai/tools",
@@ -2396,6 +2356,9 @@
           "source": "shop",
           "path": "src/shared"
         }
+      ],
+      "tags": [
+        "role:tools"
       ],
       "notes": [
         {
@@ -2438,16 +2401,7 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "tags": [
-        "role:tools"
-      ],
-      "x-prov": {
-        "tags.role": {
-          "tier": "propose",
-          "source": "keyword:tools"
-        }
-      }
+      ]
     },
     {
       "id": "shop/ai/llm",
@@ -2459,6 +2413,9 @@
         "openai api"
       ],
       "origin": "external",
+      "tags": [
+        "role:model"
+      ],
       "notes": [
         {
           "aspect": "risk",
@@ -2475,16 +2432,7 @@
             }
           ]
         }
-      ],
-      "tags": [
-        "role:model"
-      ],
-      "x-prov": {
-        "tags.role": {
-          "tier": "propose",
-          "source": "keyword:llm"
-        }
-      }
+      ]
     },
     {
       "id": "shop/telemetry/collector",
@@ -2505,6 +2453,10 @@
       "layout": {
         "importance": 1
       },
+      "tags": [
+        "role:telemetry",
+        "telemetry"
+      ],
       "notes": [
         {
           "aspect": "why",
@@ -2529,10 +2481,10 @@
               "source": "shop",
               "path": "src/otel-collector/otelcol-config.yml",
               "lines": [
-                334,
-                334
+                365,
+                365
               ],
-              "x-quote": "receivers: [docker_stats, http_check/frontend-proxy, host_metrics, nginx, otlp, redis, postgresql, prometheus/ad, span_metrics]"
+              "x-quote": "receivers: [docker_stats, http_check/frontend-proxy, host_metrics, nginx, otlp, redis, postgresql, prometheus/ad, prometheus/flagd, span_metrics]"
             }
           ]
         },
@@ -2544,8 +2496,8 @@
               "source": "shop",
               "path": "src/otel-collector/otelcol-config.yml",
               "lines": [
-                296,
-                296
+                327,
+                327
               ],
               "x-quote": "transform/redact_sensitive_data:"
             }
@@ -2571,7 +2523,7 @@
         "service": "otelcol-contrib"
       },
       "metrics": {
-        "loc": 498
+        "loc": 529
       },
       "owners": [
         {
@@ -2579,17 +2531,7 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "tags": [
-        "telemetry",
-        "role:telemetry"
-      ],
-      "x-prov": {
-        "tags.role": {
-          "tier": "propose",
-          "source": "keyword:otel"
-        }
-      }
+      ]
     },
     {
       "id": "shop/telemetry/jaeger",
@@ -2606,6 +2548,12 @@
           "path": "src/jaeger"
         }
       ],
+      "tags": [
+        "role:storage"
+      ],
+      "attrs": {
+        "engine": "jaeger"
+      },
       "notes": [
         {
           "aspect": "when",
@@ -2632,17 +2580,7 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "attrs": {},
-      "tags": [
-        "role:storage"
-      ],
-      "x-prov": {
-        "tags.role": {
-          "tier": "propose",
-          "source": "kind:datastore"
-        }
-      }
+      ]
     },
     {
       "id": "shop/telemetry/prometheus",
@@ -2659,6 +2597,13 @@
           "path": "src/prometheus"
         }
       ],
+      "tags": [
+        "role:storage"
+      ],
+      "attrs": {
+        "engine": "prometheus",
+        "family": "analytics"
+      },
       "notes": [
         {
           "aspect": "how",
@@ -2685,27 +2630,6 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "attrs": {
-        "engine": "prometheus",
-        "family": "analytics"
-      },
-      "x-prov": {
-        "attrs.engine": {
-          "tier": "propose",
-          "source": "rule:store-token"
-        },
-        "attrs.family": {
-          "tier": "propose",
-          "source": "rule:engine-family"
-        },
-        "tags.role": {
-          "tier": "propose",
-          "source": "kind:datastore"
-        }
-      },
-      "tags": [
-        "role:storage"
       ]
     },
     {
@@ -2723,6 +2647,13 @@
           "path": "src/opensearch"
         }
       ],
+      "tags": [
+        "role:search"
+      ],
+      "attrs": {
+        "engine": "opensearch",
+        "family": "search"
+      },
       "notes": [
         {
           "aspect": "how",
@@ -2749,27 +2680,6 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "attrs": {
-        "engine": "opensearch",
-        "family": "search"
-      },
-      "x-prov": {
-        "attrs.engine": {
-          "tier": "propose",
-          "source": "rule:store-token"
-        },
-        "attrs.family": {
-          "tier": "propose",
-          "source": "rule:engine-family"
-        },
-        "tags.role": {
-          "tier": "propose",
-          "source": "engine:opensearch"
-        }
-      },
-      "tags": [
-        "role:search"
       ]
     },
     {
@@ -2786,6 +2696,9 @@
           "source": "shop",
           "path": "src/grafana"
         }
+      ],
+      "tags": [
+        "role:ui"
       ],
       "notes": [
         {
@@ -2805,7 +2718,7 @@
         }
       ],
       "metrics": {
-        "loc": 22060
+        "loc": 1896
       },
       "owners": [
         {
@@ -2831,6 +2744,9 @@
           "path": "src/opamp-server"
         }
       ],
+      "tags": [
+        "role:telemetry"
+      ],
       "notes": [
         {
           "aspect": "why",
@@ -2849,7 +2765,7 @@
         }
       ],
       "metrics": {
-        "loc": 42
+        "loc": 31
       },
       "owners": [
         {
@@ -2874,6 +2790,9 @@
           "source": "shop",
           "path": "telemetry-schema"
         }
+      ],
+      "tags": [
+        "role:schema"
       ],
       "notes": [
         {
@@ -2923,7 +2842,7 @@
         }
       ],
       "metrics": {
-        "loc": 785
+        "loc": 770
       },
       "owners": [
         {
@@ -2931,16 +2850,7 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "tags": [
-        "role:telemetry"
-      ],
-      "x-prov": {
-        "tags.role": {
-          "tier": "propose",
-          "source": "keyword:telemetry"
-        }
-      }
+      ]
     },
     {
       "id": "shop/telemetry/docs",
@@ -2958,6 +2868,9 @@
           "source": "shop",
           "path": "src/telemetry-docs"
         }
+      ],
+      "tags": [
+        "role:tooling"
       ],
       "notes": [
         {
@@ -2980,7 +2893,7 @@
         "service": "telemetry-docs"
       },
       "metrics": {
-        "loc": 1115
+        "loc": 990
       },
       "owners": [
         {
@@ -3006,8 +2919,12 @@
         }
       ],
       "tags": [
+        "role:tooling",
         "entry-point"
       ],
+      "attrs": {
+        "trigger": "person"
+      },
       "notes": [
         {
           "aspect": "when",
@@ -3049,16 +2966,7 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "attrs": {
-        "trigger": "pipeline"
-      },
-      "x-prov": {
-        "attrs.trigger": {
-          "tier": "propose",
-          "source": "rule:trigger:pipeline"
-        }
-      }
+      ]
     },
     {
       "id": "shop/build/compose",
@@ -3097,7 +3005,7 @@
       ],
       "tags": [
         "tooling",
-        "role:telemetry"
+        "role:tooling"
       ],
       "notes": [
         {
@@ -3108,8 +3016,8 @@
               "source": "shop",
               "path": "compose.full.yaml",
               "lines": [
-                138,
-                138
+                139,
+                139
               ],
               "x-quote": "# Patch checkout to add Kafka dependency in full mode"
             }
@@ -3132,7 +3040,7 @@
         }
       ],
       "metrics": {
-        "loc": 1744
+        "loc": 1754
       },
       "owners": [
         {
@@ -3140,13 +3048,7 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "x-prov": {
-        "tags.role": {
-          "tier": "propose",
-          "source": "keyword:otel"
-        }
-      }
+      ]
     },
     {
       "id": "shop/build/images",
@@ -3167,6 +3069,9 @@
           ],
           "x-quote": "IMAGE_NAME=ghcr.io/open-telemetry/demo"
         }
+      ],
+      "tags": [
+        "role:tooling"
       ],
       "notes": [
         {
@@ -3197,7 +3102,7 @@
       "id": "shop/build/ci",
       "kind": "package",
       "name": "GitHub workflows",
-      "summary": "Nineteen workflows: checks, image builds, trace-based tests, releases and repository hygiene.",
+      "summary": "Eighteen workflows: checks, image builds, trace-based tests, releases and repository hygiene.",
       "parent": "shop/build",
       "tech": [
         "github actions"
@@ -3210,8 +3115,12 @@
       ],
       "tags": [
         "ci",
+        "role:tooling",
         "entry-point"
       ],
+      "attrs": {
+        "trigger": "pipeline"
+      },
       "notes": [
         {
           "aspect": "when",
@@ -3245,7 +3154,7 @@
         }
       ],
       "metrics": {
-        "loc": 2310
+        "loc": 2226
       },
       "owners": [
         {
@@ -3253,8 +3162,7 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "attrs": {}
+      ]
     },
     {
       "id": "shop/build/tools",
@@ -3315,7 +3223,7 @@
       ],
       "tags": [
         "tooling",
-        "role:tools"
+        "role:tooling"
       ],
       "notes": [
         {
@@ -3335,7 +3243,7 @@
         }
       ],
       "metrics": {
-        "loc": 709
+        "loc": 944
       },
       "owners": [
         {
@@ -3343,13 +3251,7 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "x-prov": {
-        "tags.role": {
-          "tier": "propose",
-          "source": "keyword:tools"
-        }
-      }
+      ]
     },
     {
       "id": "shop/build/trace-tests",
@@ -3404,7 +3306,7 @@
         }
       ],
       "metrics": {
-        "loc": 1066
+        "loc": 951
       },
       "owners": [
         {
@@ -3412,13 +3314,7 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "x-prov": {
-        "tags.role": {
-          "tier": "propose",
-          "source": "place:tests"
-        }
-      }
+      ]
     },
     {
       "id": "shop/edge/frontend/pages",
@@ -3443,6 +3339,9 @@
           "source": "shop",
           "path": "src/frontend/pages/product"
         }
+      ],
+      "tags": [
+        "role:ui"
       ],
       "notes": [
         {
@@ -3473,16 +3372,7 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "tags": [
-        "role:ui"
-      ],
-      "x-prov": {
-        "tags.role": {
-          "tier": "propose",
-          "source": "keyword:pages"
-        }
-      }
+      ]
     },
     {
       "id": "shop/edge/frontend/ui",
@@ -3513,6 +3403,9 @@
           "path": "src/frontend/types"
         }
       ],
+      "tags": [
+        "role:ui"
+      ],
       "notes": [
         {
           "aspect": "how",
@@ -3539,16 +3432,7 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "tags": [
-        "role:ui"
-      ],
-      "x-prov": {
-        "tags.role": {
-          "tier": "propose",
-          "source": "keyword:ui"
-        }
-      }
+      ]
     },
     {
       "id": "shop/edge/frontend/client-gateway",
@@ -3572,6 +3456,9 @@
           "source": "shop",
           "path": "src/frontend/utils/Request.ts"
         }
+      ],
+      "tags": [
+        "role:client"
       ],
       "notes": [
         {
@@ -3599,16 +3486,7 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "tags": [
-        "role:gateway"
-      ],
-      "x-prov": {
-        "tags.role": {
-          "tier": "propose",
-          "source": "keyword:gateway"
-        }
-      }
+      ]
     },
     {
       "id": "shop/edge/frontend/api",
@@ -3628,6 +3506,13 @@
       ],
       "layout": {
         "importance": 1
+      },
+      "tags": [
+        "role:gateway"
+      ],
+      "attrs": {
+        "trigger": "request",
+        "protocol": "http"
       },
       "notes": [
         {
@@ -3699,16 +3584,7 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "attrs": {
-        "trigger": "request"
-      },
-      "x-prov": {
-        "attrs.trigger": {
-          "tier": "propose",
-          "source": "rule:trigger:request"
-        }
-      }
+      ]
     },
     {
       "id": "shop/edge/frontend/rpc-gateways",
@@ -3733,6 +3609,9 @@
           "source": "shop",
           "path": "src/frontend/services"
         }
+      ],
+      "tags": [
+        "role:client"
       ],
       "notes": [
         {
@@ -3817,6 +3696,9 @@
           "path": "src/frontend/.*"
         }
       ],
+      "tags": [
+        "role:telemetry"
+      ],
       "notes": [
         {
           "aspect": "how",
@@ -3850,7 +3732,7 @@
         }
       ],
       "metrics": {
-        "loc": 626
+        "loc": 623
       },
       "owners": [
         {
@@ -3858,16 +3740,7 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "tags": [
-        "role:telemetry"
-      ],
-      "x-prov": {
-        "tags.role": {
-          "tier": "propose",
-          "source": "keyword:telemetry"
-        }
-      }
+      ]
     },
     {
       "id": "shop/edge/frontend/protos",
@@ -3890,6 +3763,9 @@
         }
       ],
       "origin": "generated",
+      "tags": [
+        "role:schema"
+      ],
       "notes": [
         {
           "aspect": "rule",
@@ -3916,16 +3792,7 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "tags": [
-        "role:schema"
-      ],
-      "x-prov": {
-        "tags.role": {
-          "tier": "propose",
-          "source": "keyword:protos"
-        }
-      }
+      ]
     },
     {
       "id": "shop/edge/frontend/e2e",
@@ -3981,13 +3848,7 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "x-prov": {
-        "tags.role": {
-          "tier": "propose",
-          "source": "keyword:tests"
-        }
-      }
+      ]
     },
     {
       "id": "shop/services/checkout/main",
@@ -4006,6 +3867,7 @@
       ],
       "tags": [
         "hub",
+        "role:none",
         "pii",
         "payment"
       ],
@@ -4063,7 +3925,7 @@
         ]
       },
       "metrics": {
-        "loc": 630
+        "loc": 626
       },
       "owners": [
         {
@@ -4088,6 +3950,9 @@
           "source": "shop",
           "path": "src/checkout/kafka"
         }
+      ],
+      "tags": [
+        "role:queue"
       ],
       "notes": [
         {
@@ -4115,16 +3980,7 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "tags": [
-        "role:queue"
-      ],
-      "x-prov": {
-        "tags.role": {
-          "tier": "propose",
-          "source": "keyword:kafka"
-        }
-      }
+      ]
     },
     {
       "id": "shop/services/checkout/money",
@@ -4140,6 +3996,9 @@
           "source": "shop",
           "path": "src/checkout/money"
         }
+      ],
+      "tags": [
+        "role:none"
       ],
       "notes": [
         {
@@ -4190,6 +4049,9 @@
         }
       ],
       "origin": "generated",
+      "tags": [
+        "role:config"
+      ],
       "notes": [
         {
           "aspect": "how",
@@ -4235,6 +4097,9 @@
         }
       ],
       "origin": "generated",
+      "tags": [
+        "role:schema"
+      ],
       "notes": [
         {
           "aspect": "rule",
@@ -4297,7 +4162,7 @@
         }
       ],
       "metrics": {
-        "loc": 669
+        "loc": 687
       },
       "owners": [
         {
@@ -4305,13 +4170,7 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "x-prov": {
-        "tags.role": {
-          "tier": "propose",
-          "source": "place:tests"
-        }
-      }
+      ]
     },
     {
       "id": "shop/services/cart/program",
@@ -4335,6 +4194,9 @@
           "source": "shop",
           "path": "src/cart/src/Log.cs"
         }
+      ],
+      "tags": [
+        "role:config"
       ],
       "notes": [
         {
@@ -4367,16 +4229,7 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "tags": [
-        "role:client"
-      ],
-      "x-prov": {
-        "tags.role": {
-          "tier": "propose",
-          "source": "keyword:client"
-        }
-      }
+      ]
     },
     {
       "id": "shop/services/cart/service",
@@ -4397,6 +4250,9 @@
           "source": "shop",
           "path": "src/cart/src/services/HealthCheckService.cs"
         }
+      ],
+      "tags": [
+        "role:none"
       ],
       "notes": [
         {
@@ -4450,6 +4306,9 @@
           "path": "src/cart/src/cartstore"
         }
       ],
+      "tags": [
+        "role:storage"
+      ],
       "notes": [
         {
           "aspect": "how",
@@ -4499,9 +4358,12 @@
         }
       ],
       "tags": [
-        "entry-point",
-        "role:cache"
+        "role:worker",
+        "entry-point"
       ],
+      "attrs": {
+        "trigger": "timer"
+      },
       "notes": [
         {
           "aspect": "when",
@@ -4543,14 +4405,7 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "attrs": {},
-      "x-prov": {
-        "tags.role": {
-          "tier": "propose",
-          "source": "keyword:valkey"
-        }
-      }
+      ]
     },
     {
       "id": "shop/services/cart/tests",
@@ -4590,7 +4445,7 @@
         }
       ],
       "metrics": {
-        "loc": 1039
+        "loc": 447
       },
       "owners": [
         {
@@ -4598,13 +4453,7 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "x-prov": {
-        "tags.role": {
-          "tier": "propose",
-          "source": "keyword:tests"
-        }
-      }
+      ]
     },
     {
       "id": "shop/services/product-catalog/main",
@@ -4620,6 +4469,9 @@
           "source": "shop",
           "path": "src/product-catalog/main.go"
         }
+      ],
+      "tags": [
+        "role:none"
       ],
       "notes": [
         {
@@ -4674,7 +4526,7 @@
         ]
       },
       "metrics": {
-        "loc": 477
+        "loc": 473
       },
       "owners": [
         {
@@ -4708,6 +4560,9 @@
         }
       ],
       "origin": "generated",
+      "tags": [
+        "role:schema"
+      ],
       "notes": [
         {
           "aspect": "rule",
@@ -4751,6 +4606,10 @@
           "path": "src/payment/charge.js"
         }
       ],
+      "tags": [
+        "role:none",
+        "payment"
+      ],
       "notes": [
         {
           "aspect": "risk",
@@ -4760,8 +4619,8 @@
               "source": "shop",
               "path": "src/payment/charge.js",
               "lines": [
-                64,
-                64
+                67,
+                67
               ],
               "x-quote": "throw new Error('Payment request failed. Invalid token. demo.user_context.loyalty_level=gold');"
             }
@@ -4775,8 +4634,8 @@
               "source": "shop",
               "path": "src/payment/charge.js",
               "lines": [
-                106,
-                106
+                109,
+                109
               ],
               "x-quote": "// Do not charge synthetic requests."
             }
@@ -4790,8 +4649,8 @@
               "source": "shop",
               "path": "src/payment/charge.js",
               "lines": [
-                99,
-                99
+                102,
+                102
               ],
               "x-quote": "Only VISA or MasterCard is accepted."
             }
@@ -4804,7 +4663,7 @@
         ]
       },
       "metrics": {
-        "loc": 108
+        "loc": 111
       },
       "owners": [
         {
@@ -4812,9 +4671,6 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "tags": [
-        "payment"
       ]
     },
     {
@@ -4831,6 +4687,9 @@
           "source": "shop",
           "path": "src/ad/src/main/java/oteldemo/problempattern"
         }
+      ],
+      "tags": [
+        "role:none"
       ],
       "notes": [
         {
@@ -4905,7 +4764,7 @@
         }
       ],
       "metrics": {
-        "loc": 247
+        "loc": 308
       },
       "owners": [
         {
@@ -4913,13 +4772,7 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "x-prov": {
-        "tags.role": {
-          "tier": "propose",
-          "source": "keyword:test"
-        }
-      }
+      ]
     },
     {
       "id": "shop/services/accounting/consumer",
@@ -4941,9 +4794,12 @@
         }
       ],
       "tags": [
-        "entry-point",
-        "role:worker"
+        "role:worker",
+        "entry-point"
       ],
+      "attrs": {
+        "trigger": "event"
+      },
       "notes": [
         {
           "aspect": "how",
@@ -4978,20 +4834,7 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "attrs": {
-        "trigger": "event"
-      },
-      "x-prov": {
-        "attrs.trigger": {
-          "tier": "propose",
-          "source": "rule:trigger:event"
-        },
-        "tags.role": {
-          "tier": "propose",
-          "source": "keyword:consumer"
-        }
-      }
+      ]
     },
     {
       "id": "shop/services/accounting/tests",
@@ -5031,7 +4874,7 @@
         }
       ],
       "metrics": {
-        "loc": 839
+        "loc": 212
       },
       "owners": [
         {
@@ -5039,13 +4882,7 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "x-prov": {
-        "tags.role": {
-          "tier": "propose",
-          "source": "keyword:tests"
-        }
-      }
+      ]
     },
     {
       "id": "shop/services/fraud-detection/main",
@@ -5067,8 +4904,12 @@
         }
       ],
       "tags": [
+        "role:worker",
         "entry-point"
       ],
+      "attrs": {
+        "trigger": "event"
+      },
       "notes": [
         {
           "aspect": "how",
@@ -5095,8 +4936,7 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "attrs": {}
+      ]
     },
     {
       "id": "shop/services/fraud-detection/tests",
@@ -5145,13 +4985,7 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "x-prov": {
-        "tags.role": {
-          "tier": "propose",
-          "source": "keyword:test"
-        }
-      }
+      ]
     },
     {
       "id": "shop/data/postgres/products",
@@ -5172,6 +5006,9 @@
           ],
           "x-quote": "CREATE TABLE catalog.products ("
         }
+      ],
+      "tags": [
+        "role:storage"
       ],
       "notes": [
         {
@@ -5218,6 +5055,9 @@
           "x-quote": "CREATE TABLE accounting.\"order\" ("
         }
       ],
+      "tags": [
+        "role:storage"
+      ],
       "notes": [
         {
           "aspect": "how",
@@ -5262,6 +5102,9 @@
           ],
           "x-quote": "CREATE TABLE accounting.orderitem ("
         }
+      ],
+      "tags": [
+        "role:storage"
       ],
       "notes": [
         {
@@ -5308,6 +5151,10 @@
           "x-quote": "CREATE TABLE accounting.shipping ("
         }
       ],
+      "tags": [
+        "role:storage",
+        "pii"
+      ],
       "notes": [
         {
           "aspect": "how",
@@ -5331,9 +5178,6 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "tags": [
-        "pii"
       ]
     },
     {
@@ -5350,11 +5194,14 @@
           "source": "shop",
           "path": ".env",
           "lines": [
-            161,
-            161
+            163,
+            163
           ],
           "x-quote": "KAFKA_TOPIC=orders"
         }
+      ],
+      "tags": [
+        "role:queue"
       ],
       "notes": [
         {
@@ -5405,6 +5252,13 @@
           "path": "src/flagd-ui/assets"
         }
       ],
+      "tags": [
+        "role:ui"
+      ],
+      "attrs": {
+        "trigger": "person",
+        "protocol": "http"
+      },
       "notes": [
         {
           "aspect": "when",
@@ -5431,22 +5285,6 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "attrs": {
-        "trigger": "person"
-      },
-      "x-prov": {
-        "attrs.trigger": {
-          "tier": "propose",
-          "source": "rule:trigger:person"
-        },
-        "tags.role": {
-          "tier": "propose",
-          "source": "keyword:ui"
-        }
-      },
-      "tags": [
-        "role:ui"
       ]
     },
     {
@@ -5496,6 +5334,9 @@
           "path": "src/flagd-ui/.*"
         }
       ],
+      "tags": [
+        "role:storage"
+      ],
       "notes": [
         {
           "aspect": "rule",
@@ -5522,16 +5363,7 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "tags": [
-        "role:ui"
-      ],
-      "x-prov": {
-        "tags.role": {
-          "tier": "propose",
-          "source": "keyword:ui"
-        }
-      }
+      ]
     },
     {
       "id": "shop/flags/flagd-ui/scheduler",
@@ -5549,9 +5381,12 @@
         }
       ],
       "tags": [
-        "entry-point",
-        "role:scheduler"
+        "role:scheduler",
+        "entry-point"
       ],
+      "attrs": {
+        "trigger": "timer"
+      },
       "notes": [
         {
           "aspect": "when",
@@ -5593,14 +5428,7 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "attrs": {},
-      "x-prov": {
-        "tags.role": {
-          "tier": "propose",
-          "source": "keyword:scheduler"
-        }
-      }
+      ]
     },
     {
       "id": "shop/flags/flagd-ui/tests",
@@ -5648,13 +5476,7 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "x-prov": {
-        "tags.role": {
-          "tier": "propose",
-          "source": "keyword:test"
-        }
-      }
+      ]
     },
     {
       "id": "shop/telemetry/collector/otlp",
@@ -5676,6 +5498,13 @@
           "x-quote": "endpoint: ${env:OTEL_COLLECTOR_HOST}:${env:OTEL_COLLECTOR_PORT_GRPC}"
         }
       ],
+      "tags": [
+        "role:telemetry"
+      ],
+      "attrs": {
+        "trigger": "event",
+        "protocol": "grpc"
+      },
       "notes": [
         {
           "aspect": "when",
@@ -5688,17 +5517,7 @@
           "share": 1.0,
           "origin": "codeowners"
         }
-      ],
-      "attrs": {},
-      "tags": [
-        "role:config"
-      ],
-      "x-prov": {
-        "tags.role": {
-          "tier": "propose",
-          "source": "keyword:config"
-        }
-      }
+      ]
     }
   ],
   "relationships": [
@@ -5714,7 +5533,8 @@
           "lines": [
             6,
             6
-          ]
+          ],
+          "x-quote": "import * as S from '../styles/Error.styled';"
         },
         {
           "source": "shop",
@@ -5722,7 +5542,8 @@
           "lines": [
             6,
             6
-          ]
+          ],
+          "x-quote": "import * as S from '../styles/Error.styled';"
         }
       ]
     },
@@ -5738,7 +5559,8 @@
           "lines": [
             5,
             5
-          ]
+          ],
+          "x-quote": "import CartGateway from '../../gateways/rpc/Cart.gateway';"
         },
         {
           "source": "shop",
@@ -5746,7 +5568,8 @@
           "lines": [
             9,
             9
-          ]
+          ],
+          "x-quote": "import CheckoutGateway from '../../gateways/rpc/Checkout.gateway';"
         }
       ]
     },
@@ -5762,7 +5585,8 @@
           "lines": [
             9,
             9
-          ]
+          ],
+          "x-quote": "import InstrumentationMiddleware from '../../utils/telemetry/InstrumentationMiddleware';"
         },
         {
           "source": "shop",
@@ -5770,7 +5594,8 @@
           "lines": [
             7,
             7
-          ]
+          ],
+          "x-quote": "import InstrumentationMiddleware from '../../utils/telemetry/InstrumentationMiddleware';"
         }
       ]
     },
@@ -5786,7 +5611,8 @@
           "lines": [
             4,
             4
-          ]
+          ],
+          "x-quote": "import { Address, CartItem, GetQuoteResponse } from '../../protos/demo';"
         },
         {
           "source": "shop",
@@ -5794,7 +5620,8 @@
           "lines": [
             5,
             5
-          ]
+          ],
+          "x-quote": "import { AdResponse, AdServiceClient } from '../../protos/demo';"
         }
       ]
     },
@@ -5810,7 +5637,8 @@
           "lines": [
             9,
             9
-          ]
+          ],
+          "x-quote": "import SessionGateway from '../../gateways/Session.gateway';"
         },
         {
           "source": "shop",
@@ -5818,7 +5646,8 @@
           "lines": [
             6,
             6
-          ]
+          ],
+          "x-quote": "import ApiGateway from '../../gateways/Api.gateway';"
         }
       ]
     },
@@ -5834,7 +5663,8 @@
           "lines": [
             12,
             12
-          ]
+          ],
+          "x-quote": "import FrontendTracer from '../utils/telemetry/FrontendTracer';"
         },
         {
           "source": "shop",
@@ -5842,7 +5672,8 @@
           "lines": [
             12,
             12
-          ]
+          ],
+          "x-quote": "import { CypressFields } from '../utils/enums/CypressFields';"
         }
       ]
     },
@@ -5858,7 +5689,8 @@
           "lines": [
             124,
             124
-          ]
+          ],
+          "x-quote": "app.MapGrpcService<CartService>();"
         }
       ]
     },
@@ -5874,7 +5706,8 @@
           "lines": [
             40,
             40
-          ]
+          ],
+          "x-quote": "pb \"github.com/opentelemetry/opentelemetry-demo/src/product-catalog/genproto/oteldemo\""
         }
       ]
     },
@@ -5890,7 +5723,8 @@
           "lines": [
             19,
             19
-          ]
+          ],
+          "x-quote": "COPY src/shared/tools.py src/agents"
         }
       ]
     },
@@ -5906,7 +5740,8 @@
           "lines": [
             19,
             19
-          ]
+          ],
+          "x-quote": "COPY src/shared/tools.py src/mcp_server"
         }
       ]
     },
@@ -5922,7 +5757,8 @@
           "lines": [
             53,
             53
-          ]
+          ],
+          "x-quote": "builder.Services.AddHostedService<ValkeyMemoryPressureService>();"
         }
       ]
     },
@@ -5938,7 +5774,8 @@
           "lines": [
             46,
             46
-          ]
+          ],
+          "x-quote": "flags \"github.com/open-telemetry/opentelemetry-demo/src/checkout/flags\""
         }
       ]
     },
@@ -5954,7 +5791,8 @@
           "lines": [
             47,
             47
-          ]
+          ],
+          "x-quote": "pb \"github.com/open-telemetry/opentelemetry-demo/src/checkout/genproto/oteldemo\""
         }
       ]
     },
@@ -5970,7 +5808,8 @@
           "lines": [
             48,
             48
-          ]
+          ],
+          "x-quote": "\"github.com/open-telemetry/opentelemetry-demo/src/checkout/kafka\""
         }
       ]
     },
@@ -5986,7 +5825,8 @@
           "lines": [
             49,
             49
-          ]
+          ],
+          "x-quote": "\"github.com/open-telemetry/opentelemetry-demo/src/checkout/money\""
         }
       ]
     },
@@ -6624,8 +6464,8 @@
           "source": "shop",
           "path": "src/load-generator/locustfile.py",
           "lines": [
-            234,
-            234
+            233,
+            233
           ],
           "x-quote": "f\"http://{agent_endpoint}:{agent_port}/prompt\","
         }
@@ -6831,8 +6671,8 @@
           "source": "shop",
           "path": "src/checkout/main_test.go",
           "lines": [
-            30,
-            30
+            32,
+            32
           ],
           "x-quote": "func Test"
         }
@@ -7200,8 +7040,8 @@
           "source": "shop",
           "path": "src/payment/charge.js",
           "lines": [
-            56,
-            56
+            59,
+            59
           ],
           "x-quote": "await OpenFeature.getClient().getNumberValue(\"paymentFailure\", 0);"
         }
@@ -7271,8 +7111,8 @@
           "source": "shop",
           "path": "src/email/email_server.rb",
           "lines": [
-            86,
-            86
+            87,
+            87
           ],
           "x-quote": "flag_key: \"emailMemoryLeak\""
         }
@@ -7431,8 +7271,8 @@
           "source": "shop",
           "path": "compose.yaml",
           "lines": [
-            725,
-            725
+            731,
+            731
           ],
           "x-quote": "\"file:./etc/flagd/demo.flagd.json\""
         }
@@ -7568,8 +7408,8 @@
           "source": "shop",
           "path": "src/chatbot/src/chat_interface/chat_interface.py",
           "lines": [
-            151,
-            151
+            158,
+            158
           ],
           "x-quote": "agentBaseUrl=f\"http://{os.getenv('AGENT_ENDPOINT', '0.0.0.0')}:{os.getenv('AGENT_PORT', '8010')}/prompt\","
         }
@@ -7713,8 +7553,8 @@
           "source": "shop",
           "path": "src/otel-collector/otelcol-config.yml",
           "lines": [
-            330,
-            330
+            361,
+            361
           ],
           "x-quote": "receivers: [otlp]"
         }
@@ -8080,8 +7920,8 @@
           "source": "shop",
           "path": "src/recommendation/build.gradle",
           "lines": [
-            61,
-            61
+            65,
+            65
           ],
           "x-quote": "// Default protoSourceDir is in /opentelemetry-demo/pb."
         }
@@ -8733,8 +8573,8 @@
               "source": "shop",
               "path": "compose.full.yaml",
               "lines": [
-                138,
-                138
+                139,
+                139
               ],
               "x-quote": "# Patch checkout to add Kafka dependency in full mode"
             }
@@ -8842,13 +8682,12 @@
               ],
               "x-quote": "stat_prefix: ingress_http"
             }
-          ]
+          ],
+          "why": "Every tool shares one port, so something has to pick a service."
         },
         {
           "at": "shop/edge/frontend/pages",
           "caption": "Next.js serves the home page.",
-          "asks": "the home page",
-          "gives": "the page shell",
           "via": "shop/proxy-routes-frontend",
           "evidence": [
             {
@@ -8860,12 +8699,16 @@
               ],
               "x-quote": "route: { cluster: frontend }"
             }
-          ]
+          ],
+          "asks": "the home page",
+          "gives": "the page shell",
+          "why": "The browser needs the page before it can ask for data."
         },
         {
           "at": "shop/edge/frontend/ui",
           "caption": "The page mounts its providers and product list.",
-          "via": "shop/pages-use-ui"
+          "via": "shop/pages-use-ui",
+          "why": "What the visitor sees is drawn in the browser."
         },
         {
           "at": "shop/edge/frontend/client-gateway",
@@ -8881,7 +8724,8 @@
               ],
               "x-quote": "queryFn: () => ApiGateway.listProducts(selectedCurrency),"
             }
-          ]
+          ],
+          "why": "One wrapper per route keeps every browser call alike."
         },
         {
           "at": "shop/edge/frontend/api",
@@ -8897,7 +8741,8 @@
               ],
               "x-quote": "await ProductCatalogService.listProducts(currencyCode as string);"
             }
-          ]
+          ],
+          "why": "The browser speaks REST, the services speak gRPC."
         },
         {
           "at": "shop/edge/frontend/rpc-gateways",
@@ -8913,13 +8758,12 @@
               ],
               "x-quote": "client.listProducts("
             }
-          ]
+          ],
+          "why": "Each service has one small client that knows its address."
         },
         {
           "at": "shop/services/product-catalog/main",
           "caption": "The handler runs one query for every product.",
-          "asks": "the product list",
-          "gives": "every product",
           "via": "shop/gateway-calls-catalog",
           "evidence": [
             {
@@ -8931,7 +8775,10 @@
               ],
               "x-quote": "func (p *productCatalog) ListProducts(ctx context.Context, req *pb.Empty) (*pb.ListProductsResponse, error) {"
             }
-          ]
+          ],
+          "asks": "the product list",
+          "gives": "every product",
+          "why": "The catalogue is the only service that reads products."
         },
         {
           "at": "shop/data/postgres/products",
@@ -8948,13 +8795,12 @@
               "x-quote": "// Query all products with categories"
             }
           ],
-          "carries": "the product list"
+          "carries": "the product list",
+          "why": "The products live in PostgreSQL."
         },
         {
           "at": "shop/services/currency",
           "caption": "Each price is converted, one call per product.",
-          "asks": "prices in their currency",
-          "gives": "prices converted",
           "via": "shop/gateway-calls-currency",
           "evidence": [
             {
@@ -8967,7 +8813,10 @@
               "x-quote": "? await CurrencyGateway.convert(price, currencyCode)"
             }
           ],
-          "condition": "Only when the shopper's currency is not USD."
+          "condition": "Only when the shopper's currency is not USD.",
+          "asks": "prices in their currency",
+          "gives": "prices converted",
+          "why": "Prices are stored in dollars, and the visitor may want another currency."
         }
       ]
     },
@@ -9006,13 +8855,12 @@
               ],
               "x-quote": "client.getProduct("
             }
-          ]
+          ],
+          "why": "The catalogue speaks gRPC, not REST."
         },
         {
           "at": "shop/services/product-catalog/main",
           "caption": "The handler checks the failure flag for this product id, then queries.",
-          "asks": "this product",
-          "gives": "name, price, picture",
           "via": "shop/gateway-calls-catalog",
           "evidence": [
             {
@@ -9024,7 +8872,10 @@
               ],
               "x-quote": "// GetProduct will fail on a specific product when feature flag is enabled"
             }
-          ]
+          ],
+          "asks": "this product",
+          "gives": "name, price, picture",
+          "why": "Only the catalogue knows a product's details."
         },
         {
           "at": "shop/data/postgres/products",
@@ -9041,7 +8892,8 @@
               "x-quote": "// Query single product by ID"
             }
           ],
-          "carries": "one product"
+          "carries": "one product",
+          "why": "The details are a row in PostgreSQL."
         }
       ]
     },
@@ -9080,13 +8932,12 @@
               ],
               "x-quote": "client.listRecommendations("
             }
-          ]
+          ],
+          "why": "Recommendations are another service, reached over gRPC."
         },
         {
           "at": "shop/services/recommendation",
           "caption": "The service reads the cache flag, then takes product ids from cache or catalogue.",
-          "asks": "what else to show",
-          "gives": "product ids",
           "via": "shop/gateway-calls-recommendation",
           "evidence": [
             {
@@ -9098,13 +8949,14 @@
               ],
               "x-quote": "public void listRecommendations("
             }
-          ]
+          ],
+          "asks": "what else to show",
+          "gives": "product ids",
+          "why": "Choosing what else to show is this service's one job."
         },
         {
           "at": "shop/services/product-catalog/main",
           "caption": "On a cache miss the whole catalogue is listed.",
-          "asks": "details for those ids",
-          "gives": "products to show",
           "via": "shop/recommendation-calls-catalog",
           "evidence": [
             {
@@ -9117,13 +8969,17 @@
               "x-quote": ".listProducts(Empty.getDefaultInstance()).getProductsList().stream()"
             }
           ],
-          "condition": "Only on a cache miss."
+          "condition": "Only on a cache miss.",
+          "asks": "details for those ids",
+          "gives": "products to show",
+          "why": "It can only suggest products that exist."
         },
         {
           "at": "shop/data/postgres/products",
           "caption": "The product rows are read.",
           "via": "shop/catalog-reads-products",
-          "carries": "product ids"
+          "carries": "product ids",
+          "why": "The catalogue keeps no copy of its own."
         }
       ]
     },
@@ -9162,13 +9018,12 @@
               ],
               "x-quote": "client.getAds("
             }
-          ]
+          ],
+          "why": "Ads are another service, reached over gRPC."
         },
         {
           "at": "shop/services/ad",
           "caption": "Ads are picked by category, or at random with no category.",
-          "asks": "ads for this category",
-          "gives": "two ads",
           "via": "shop/gateway-calls-ad",
           "evidence": [
             {
@@ -9181,7 +9036,10 @@
               "x-quote": "public void getAds(AdRequest req, StreamObserver<AdResponse> responseObserver) {"
             }
           ],
-          "carries": "two ads"
+          "carries": "two ads",
+          "asks": "ads for this category",
+          "gives": "two ads",
+          "why": "The product's categories decide which ads fit."
         },
         {
           "at": "shop/flags/flagd",
@@ -9197,7 +9055,8 @@
               ],
               "x-quote": "cpuload.execute(ffClient.getBooleanValue(AD_HIGH_CPU_FEATURE_FLAG, false, evaluationContext));"
             }
-          ]
+          ],
+          "why": "Each fault can be switched on while the demo runs."
         }
       ]
     },
@@ -9236,13 +9095,12 @@
               ],
               "x-quote": "client.addItem("
             }
-          ]
+          ],
+          "why": "The cart service speaks gRPC, not REST."
         },
         {
           "at": "shop/services/cart/service",
           "caption": "The handler passes the item to the store.",
-          "asks": "the item put in the cart",
-          "gives": "cart updated",
           "via": "shop/gateway-calls-cart",
           "evidence": [
             {
@@ -9254,7 +9112,10 @@
               ],
               "x-quote": "await _cartStore.AddItemAsync(request.UserId, request.Item.ProductId, request.Item.Quantity);"
             }
-          ]
+          ],
+          "asks": "the item put in the cart",
+          "gives": "cart updated",
+          "why": "One service owns every cart."
         },
         {
           "at": "shop/services/cart/store",
@@ -9270,13 +9131,12 @@
               ],
               "x-quote": "await db.HashGetAsync(userId, CartFieldName);"
             }
-          ]
+          ],
+          "why": "A cart is stored whole, so a change means reading it first."
         },
         {
           "at": "shop/data/valkey",
           "caption": "The cart is written back and its 60 minute expiry renewed.",
-          "asks": "the cart remembered",
-          "gives": "saved for 60 minutes",
           "via": "shop/cart-writes-valkey",
           "evidence": [
             {
@@ -9289,7 +9149,10 @@
               "x-quote": "await db.HashSetAsync(userId, [new HashEntry(CartFieldName, cart.ToByteArray())]);"
             }
           ],
-          "carries": "the cart as protobuf"
+          "carries": "the cart as protobuf",
+          "asks": "the cart remembered",
+          "gives": "saved for 60 minutes",
+          "why": "A cart has to outlive a page load, but not for ever."
         }
       ]
     },
@@ -9328,7 +9191,8 @@
               ],
               "x-quote": "const response = await fetch(`${SHIPPING_ADDR}/get-quote`, {"
             }
-          ]
+          ],
+          "why": "Shipping is the one service that is called over HTTP."
         },
         {
           "at": "shop/services/shipping",
@@ -9344,13 +9208,12 @@
               ],
               "x-quote": "#[post(\"/get-quote\")]"
             }
-          ]
+          ],
+          "why": "The price depends on how many items there are."
         },
         {
           "at": "shop/services/quote",
           "caption": "The quote service prices the shipment by item count.",
-          "asks": "a shipping cost",
-          "gives": "quote in dollars",
           "via": "shop/shipping-calls-quote",
           "evidence": [
             {
@@ -9363,13 +9226,14 @@
               "x-quote": "$quote = round($costPerItem * $numberOfItems, 2);"
             }
           ],
-          "carries": "a cost in USD"
+          "carries": "a cost in USD",
+          "asks": "a shipping cost",
+          "gives": "quote in dollars",
+          "why": "Shipping leaves the sum to a service of its own."
         },
         {
           "at": "shop/services/currency",
           "caption": "The cost is converted to the shopper's currency.",
-          "asks": "the cost in their currency",
-          "gives": "quote converted",
           "via": "shop/gateway-calls-currency",
           "evidence": [
             {
@@ -9381,7 +9245,10 @@
               ],
               "x-quote": "await CurrencyGateway.convert(costUsd!, currencyCode as string);"
             }
-          ]
+          ],
+          "asks": "the cost in their currency",
+          "gives": "quote converted",
+          "why": "Quotes come in dollars."
         }
       ]
     },
@@ -9410,7 +9277,8 @@
               ],
               "x-quote": "stat_prefix: ingress_http"
             }
-          ]
+          ],
+          "why": "Every tool shares one port, so something has to pick a service."
         },
         {
           "at": "shop/edge/frontend/api",
@@ -9426,7 +9294,8 @@
               ],
               "x-quote": "placeOrderResponse = await CheckoutGateway.placeOrder(orderData);"
             }
-          ]
+          ],
+          "why": "The browser speaks REST, the services speak gRPC."
         },
         {
           "at": "shop/edge/frontend/rpc-gateways",
@@ -9443,13 +9312,12 @@
               "x-quote": "client.placeOrder("
             }
           ],
-          "carries": "address, card and session id"
+          "carries": "address, card and session id",
+          "why": "One call places the whole order, so the page need not know the steps."
         },
         {
           "at": "shop/services/checkout/main",
           "caption": "PlaceOrder starts and gives the order an id.",
-          "asks": "an order to fill in",
-          "gives": "order id",
           "via": "shop/gateway-calls-checkout",
           "evidence": [
             {
@@ -9461,13 +9329,14 @@
               ],
               "x-quote": "orderID, err := uuid.NewUUID()"
             }
-          ]
+          ],
+          "asks": "an order to fill in",
+          "gives": "order id",
+          "why": "Checkout is the only service that knows every step of an order."
         },
         {
           "at": "shop/services/cart/service",
           "caption": "The shopper's cart is fetched.",
-          "asks": "what is in the cart",
-          "gives": "the items",
           "via": "shop/checkout-calls-cart",
           "evidence": [
             {
@@ -9479,13 +9348,14 @@
               ],
               "x-quote": "func (cs *checkout) getUserCart(ctx context.Context, userID string) ([]*pb.CartItem, error) {"
             }
-          ]
+          ],
+          "asks": "what is in the cart",
+          "gives": "the items",
+          "why": "Only the cart service knows what is being bought."
         },
         {
           "at": "shop/services/product-catalog/main",
           "caption": "Each item's price is looked up.",
-          "asks": "each item's price",
-          "gives": "prices",
           "via": "shop/checkout-calls-catalog",
           "evidence": [
             {
@@ -9497,13 +9367,14 @@
               ],
               "x-quote": "func (cs *checkout) prepOrderItems(ctx context.Context, items []*pb.CartItem, userCurrency string) ([]*pb.OrderItem, error) {"
             }
-          ]
+          ],
+          "asks": "each item's price",
+          "gives": "prices",
+          "why": "The price is looked up again, never taken from the browser."
         },
         {
           "at": "shop/services/currency",
           "caption": "Prices are converted to the shopper's currency.",
-          "asks": "prices in their currency",
-          "gives": "converted total",
           "via": "shop/checkout-calls-currency",
           "evidence": [
             {
@@ -9515,7 +9386,10 @@
               ],
               "x-quote": "func (cs *checkout) convertCurrency(ctx context.Context, from *pb.Money, toCurrency string) (*pb.Money, error) {"
             }
-          ]
+          ],
+          "asks": "prices in their currency",
+          "gives": "converted total",
+          "why": "The card is charged in the currency the shopper picked."
         },
         {
           "at": "shop/services/shipping",
@@ -9531,13 +9405,12 @@
               ],
               "x-quote": "cs.shippingSvcAddr+\"/get-quote\""
             }
-          ]
+          ],
+          "why": "The total includes shipping."
         },
         {
           "at": "shop/services/quote",
           "caption": "The quote service prices the shipment.",
-          "asks": "a shipping cost",
-          "gives": "shipping quote",
           "via": "shop/shipping-calls-quote",
           "evidence": [
             {
@@ -9549,13 +9422,14 @@
               ],
               "x-quote": "\"/getquote\""
             }
-          ]
+          ],
+          "asks": "a shipping cost",
+          "gives": "shipping quote",
+          "why": "Shipping leaves the sum to a service of its own."
         },
         {
           "at": "shop/services/payment/charge",
           "caption": "The card is validated and a transaction id returned.",
-          "asks": "the card charged",
-          "gives": "transaction id",
           "via": "shop/checkout-calls-payment",
           "evidence": [
             {
@@ -9568,13 +9442,14 @@
               "x-quote": "txID, err := cs.chargeCard(ctx, total, req.CreditCard)"
             }
           ],
-          "carries": "card details and the total"
+          "carries": "card details and the total",
+          "asks": "the card charged",
+          "gives": "transaction id",
+          "why": "Nothing ships before the money is in."
         },
         {
           "at": "shop/services/shipping",
           "caption": "The order is shipped and gets a tracking id.",
-          "asks": "the parcel sent",
-          "gives": "tracking id",
           "via": "shop/checkout-calls-shipping",
           "evidence": [
             {
@@ -9587,13 +9462,14 @@
               "x-quote": "cs.shippingSvcAddr+\"/ship-order\""
             }
           ],
-          "carries": "a tracking id"
+          "carries": "a tracking id",
+          "asks": "the parcel sent",
+          "gives": "tracking id",
+          "why": "The order is paid for, so it can go."
         },
         {
           "at": "shop/services/cart/service",
           "caption": "The cart is emptied. A failure here is ignored.",
-          "asks": "the cart emptied",
-          "gives": "empty cart",
           "via": "shop/checkout-calls-cart",
           "evidence": [
             {
@@ -9605,13 +9481,14 @@
               ],
               "x-quote": "_ = cs.emptyUserCart(ctx, req.UserId)"
             }
-          ]
+          ],
+          "asks": "the cart emptied",
+          "gives": "empty cart",
+          "why": "The items are bought, so they leave the cart."
         },
         {
           "at": "shop/services/email",
           "caption": "A confirmation email is rendered and logged.",
-          "asks": "a confirmation",
-          "gives": "email sent",
           "via": "shop/checkout-calls-email",
           "evidence": [
             {
@@ -9623,7 +9500,10 @@
               ],
               "x-quote": "cs.emailSvcAddr+\"/send_order_confirmation\""
             }
-          ]
+          ],
+          "asks": "a confirmation",
+          "gives": "email sent",
+          "why": "The shopper needs proof of the order."
         },
         {
           "at": "shop/services/checkout/kafka",
@@ -9640,13 +9520,12 @@
               "x-quote": "cs.sendToPostProcessor(ctx, orderResult)"
             }
           ],
-          "condition": "Only when KAFKA_ADDR is set: the full stack."
+          "condition": "Only when KAFKA_ADDR is set: the full stack.",
+          "why": "Others need to hear of the order, and checkout should not wait for them."
         },
         {
           "at": "shop/data/kafka/orders",
           "caption": "The order lands on the orders topic and the request returns.",
-          "asks": "the order passed on",
-          "gives": "on the orders topic",
           "via": "shop/checkout-publishes-order",
           "evidence": [
             {
@@ -9659,7 +9538,10 @@
               "x-quote": "case cs.KafkaProducerClient.Input() <- &msg:"
             }
           ],
-          "carries": "OrderResult protobuf"
+          "carries": "OrderResult protobuf",
+          "asks": "the order passed on",
+          "gives": "on the orders topic",
+          "why": "A topic keeps the order until each consumer has read it."
         }
       ]
     },
@@ -9672,8 +9554,6 @@
         {
           "at": "shop/services/checkout/main",
           "caption": "The charge error stops the order before anything ships.",
-          "asks": "the card charged",
-          "gives": "declined",
           "via": "shop/checkout-calls-payment",
           "evidence": [
             {
@@ -9685,18 +9565,19 @@
               ],
               "x-quote": "return nil, status.Errorf(codes.Internal, \"failed to charge card: %+v\", err)"
             }
-          ]
+          ],
+          "asks": "the card charged",
+          "gives": "declined"
         },
         {
           "at": "shop/edge/frontend/rpc-gateways",
           "caption": "The gRPC error travels back to the frontend.",
-          "via": "shop/gateway-calls-checkout"
+          "via": "shop/gateway-calls-checkout",
+          "why": "The caller must learn that no order was placed."
         },
         {
           "at": "shop/edge/frontend/api",
           "caption": "The route recognises a declined card and answers 422 PAYMENT_FAILED.",
-          "asks": "the shopper told",
-          "gives": "card error page",
           "via": "shop/api-uses-rpc-gateways",
           "evidence": [
             {
@@ -9708,7 +9589,10 @@
               ],
               "x-quote": "code: 'PAYMENT_FAILED',"
             }
-          ]
+          ],
+          "asks": "the shopper told",
+          "gives": "card error page",
+          "why": "A declined card is the shopper's to fix, not a server fault."
         }
       ],
       "forks": {
@@ -9741,8 +9625,6 @@
         {
           "at": "shop/data/kafka/orders",
           "caption": "The next order message is taken from the topic.",
-          "asks": "the next order",
-          "gives": "order read from the topic",
           "via": "shop/accounting-reads-orders",
           "evidence": [
             {
@@ -9755,13 +9637,14 @@
               "x-quote": "_consumer.Subscribe(TopicName);"
             }
           ],
-          "carries": "OrderResult protobuf"
+          "carries": "OrderResult protobuf",
+          "asks": "the next order",
+          "gives": "order read from the topic",
+          "why": "Orders wait on the topic until somebody reads them."
         },
         {
           "at": "shop/data/postgres/order",
           "caption": "The order row is added.",
-          "asks": "the order kept for good",
-          "gives": "order, items and shipping rows",
           "via": "shop/accounting-writes-order",
           "evidence": [
             {
@@ -9773,7 +9656,10 @@
               ],
               "x-quote": "dbContext.Add(orderEntity);"
             }
-          ]
+          ],
+          "asks": "the order kept for good",
+          "gives": "order, items and shipping rows",
+          "why": "The ledger must hold every order."
         },
         {
           "at": "shop/data/postgres/orderitem",
@@ -9789,7 +9675,8 @@
               ],
               "x-quote": "dbContext.Add(orderItem);"
             }
-          ]
+          ],
+          "why": "Each product bought is a row, so sales can be counted."
         },
         {
           "at": "shop/data/postgres/shipping",
@@ -9805,7 +9692,8 @@
               ],
               "x-quote": "dbContext.SaveChanges();"
             }
-          ]
+          ],
+          "why": "All three are saved together, so no half order is stored."
         }
       ]
     },
@@ -9833,8 +9721,6 @@
         {
           "at": "shop/data/kafka/orders",
           "caption": "A batch of order messages is taken.",
-          "asks": "the next orders",
-          "gives": "orders read from the topic",
           "via": "shop/fraud-reads-orders",
           "evidence": [
             {
@@ -9847,7 +9733,10 @@
               "x-quote": "val orders = OrderResult.parseFrom(record.value())"
             }
           ],
-          "carries": "OrderResult protobuf"
+          "carries": "OrderResult protobuf",
+          "asks": "the next orders",
+          "gives": "orders read from the topic",
+          "why": "Orders wait on the topic until somebody reads them."
         },
         {
           "at": "shop/flags/flagd",
@@ -9863,13 +9752,12 @@
               ],
               "x-quote": "val intValue = client.getIntegerValue(ff, 0)"
             }
-          ]
+          ],
+          "why": "Both faults have to be possible while the demo runs."
         },
         {
           "at": "shop/telemetry/collector/otlp",
           "caption": "Order and sales metrics leave for the collector.",
-          "asks": "a record of the check",
-          "gives": "metrics for the order",
           "via": "shop/services-export-otlp",
           "evidence": [
             {
@@ -9882,7 +9770,10 @@
               "x-quote": "val orderMetrics = OrderMetrics(GlobalOpenTelemetry.get())"
             }
           ],
-          "carries": "demo.business.orders"
+          "carries": "demo.business.orders",
+          "asks": "a record of the check",
+          "gives": "metrics for the order",
+          "why": "The numbers are this service's only result."
         }
       ]
     },
@@ -9895,8 +9786,6 @@
         {
           "at": "shop/flags/flagd-ui/web",
           "caption": "The dashboard receives the flag and the chosen variant.",
-          "asks": "a flag switched on",
-          "gives": "the new variant",
           "via": "shop/operator-opens-flag-ui",
           "evidence": [
             {
@@ -9908,7 +9797,9 @@
               ],
               "x-quote": "GenServer.cast(Storage, {:write, target, variant})"
             }
-          ]
+          ],
+          "asks": "a flag switched on",
+          "gives": "the new variant"
         },
         {
           "at": "shop/flags/flagd-ui/storage",
@@ -9924,13 +9815,12 @@
               ],
               "x-quote": "def handle_cast({:write, flag_name, flag_value}, state) do"
             }
-          ]
+          ],
+          "why": "One process owns the file, so two edits cannot collide."
         },
         {
           "at": "shop/flags/flag-file",
           "caption": "The whole file is rewritten through a temporary file and a rename.",
-          "asks": "the change kept",
-          "gives": "flag file rewritten",
           "via": "shop/storage-writes-file",
           "evidence": [
             {
@@ -9943,43 +9833,48 @@
               "x-quote": "File.rename!(tmp_path, @file_path)"
             }
           ],
-          "carries": "the flag file"
+          "carries": "the flag file",
+          "asks": "the change kept",
+          "gives": "flag file rewritten",
+          "why": "The file is what flagd reads."
         },
         {
           "at": "shop/flags/flagd",
           "caption": "flagd sees the file change and reloads its flags.",
-          "asks": "the new flags loaded",
-          "gives": "flags reloaded",
           "via": "shop/flagd-reads-file",
           "evidence": [
             {
               "source": "shop",
               "path": "compose.yaml",
               "lines": [
-                725,
-                725
+                731,
+                731
               ],
               "x-quote": "\"file:./etc/flagd/demo.flagd.json\""
             }
-          ]
+          ],
+          "asks": "the new flags loaded",
+          "gives": "flags reloaded",
+          "why": "Services ask flagd, never the file."
         },
         {
           "at": "shop/services/payment/charge",
           "caption": "The next charge evaluates paymentFailure and may now fail.",
-          "asks": "whether to fail the charge",
-          "gives": "payment now fails",
           "via": "shop/payment-reads-flags",
           "evidence": [
             {
               "source": "shop",
               "path": "src/payment/charge.js",
               "lines": [
-                56,
-                56
+                59,
+                59
               ],
               "x-quote": "await OpenFeature.getClient().getNumberValue(\"paymentFailure\", 0);"
             }
-          ]
+          ],
+          "asks": "whether to fail the charge",
+          "gives": "payment now fails",
+          "why": "A flag is read on each request, so nothing restarts."
         }
       ]
     },
@@ -10007,8 +9902,6 @@
         {
           "at": "shop/flags/flagd-ui/storage",
           "caption": "Each chosen flag is switched on, and a revert timer is set.",
-          "asks": "a fault switched on",
-          "gives": "flag on, revert timer set",
           "via": "shop/scheduler-uses-storage",
           "evidence": [
             {
@@ -10020,21 +9913,26 @@
               ],
               "x-quote": "revert_timer = Process.send_after(self(), {:revert, epoch, flag}, duration_ms)"
             }
-          ]
+          ],
+          "asks": "a fault switched on",
+          "gives": "flag on, revert timer set",
+          "why": "One process owns the file, so two edits cannot collide."
         },
         {
           "at": "shop/flags/flag-file",
           "caption": "The file is rewritten with the flag on.",
+          "via": "shop/storage-writes-file",
           "asks": "the change kept",
           "gives": "flag file rewritten",
-          "via": "shop/storage-writes-file"
+          "why": "The file is what flagd reads."
         },
         {
           "at": "shop/flags/flagd",
           "caption": "flagd reloads. Services see the fault until the revert timer turns it off.",
+          "via": "shop/flagd-reads-file",
           "asks": "the new flags loaded",
           "gives": "fault live until reverted",
-          "via": "shop/flagd-reads-file"
+          "why": "Services ask flagd, never the file."
         }
       ]
     },
@@ -10074,38 +9972,42 @@
               "x-quote": "self.client.get(\"/api/cart\")"
             }
           ],
-          "carries": "baggage synthetic_request=true"
+          "carries": "baggage synthetic_request=true",
+          "why": "Simulated shoppers use the same door as real ones."
         },
         {
           "at": "shop/edge/proxy",
           "caption": "Envoy routes it to the frontend.",
-          "via": "shop/front-door-to-proxy"
+          "via": "shop/front-door-to-proxy",
+          "why": "Every tool shares one port, so something has to pick a service."
         },
         {
           "at": "shop/edge/frontend/api",
           "caption": "The same /api routes a real shopper uses do the work.",
+          "via": "shop/proxy-routes-frontend",
           "asks": "a shopper's request served",
           "gives": "the same pages and data",
-          "via": "shop/proxy-routes-frontend"
+          "why": "Real routes give real traces."
         },
         {
           "at": "shop/ai/agent",
           "caption": "One task posts a question straight to the agent.",
-          "asks": "an answer from the assistant",
-          "gives": "a chat reply",
           "via": "shop/loadgen-calls-agent",
           "evidence": [
             {
               "source": "shop",
               "path": "src/load-generator/locustfile.py",
               "lines": [
-                234,
-                234
+                233,
+                233
               ],
               "x-quote": "f\"http://{agent_endpoint}:{agent_port}/prompt\","
             }
           ],
-          "condition": "Only in the agentic stack."
+          "condition": "Only in the agentic stack.",
+          "asks": "an answer from the assistant",
+          "gives": "a chat reply",
+          "why": "The assistant needs traffic too."
         }
       ]
     },
@@ -10134,7 +10036,8 @@
               ],
               "x-quote": "stat_prefix: ingress_http"
             }
-          ]
+          ],
+          "why": "Every tool shares one port, so something has to pick a service."
         },
         {
           "at": "shop/ai/chatbot",
@@ -10145,18 +10048,17 @@
               "source": "shop",
               "path": "src/chatbot/src/chat_interface/chat_interface.py",
               "lines": [
-                39,
-                39
+                41,
+                41
               ],
               "x-quote": "def chat_with_agent(self, message, history, request: gr.Request):"
             }
-          ]
+          ],
+          "why": "The chat page is a small app of its own."
         },
         {
           "at": "shop/ai/agent",
           "caption": "The message is posted to /prompt and a ReAct agent is built for it.",
-          "asks": "an answer to the question",
-          "gives": "an agent working on it",
           "via": "shop/chatbot-calls-agent",
           "evidence": [
             {
@@ -10168,25 +10070,29 @@
               ],
               "x-quote": "self.app.post(\"/prompt\")(self.handle_prompt)"
             }
-          ]
+          ],
+          "asks": "an answer to the question",
+          "gives": "an agent working on it",
+          "why": "The page only shows the chat, the agent does the thinking."
         },
         {
           "at": "shop/ai/llm",
           "caption": "The model decides whether to answer or call a tool.",
-          "asks": "what to do next",
-          "gives": "a tool to call",
           "via": "shop/agent-calls-llm",
           "evidence": [
             {
               "source": "shop",
               "path": "src/agent/src/agents/agents.py",
               "lines": [
-                101,
-                101
+                102,
+                102
               ],
               "x-quote": "result = await agent.ainvoke("
             }
-          ]
+          ],
+          "asks": "what to do next",
+          "gives": "a tool to call",
+          "why": "A model picks the next step, not fixed code."
         },
         {
           "at": "shop/ai/mcp",
@@ -10203,7 +10109,8 @@
               "x-quote": "return await self.mcp_server.list_tools()"
             }
           ],
-          "condition": "Only when MCP_ENABLED is True. Otherwise the tool runs inside the agent."
+          "condition": "Only when MCP_ENABLED is True. Otherwise the tool runs inside the agent.",
+          "why": "The model can only act through the tools it is offered."
         },
         {
           "at": "shop/ai/tools",
@@ -10219,13 +10126,12 @@
               ],
               "x-quote": "self.mcp.tool(\"add_to_cart\")(tools.add_to_cart)"
             }
-          ]
+          ],
+          "why": "A tool is an ordinary function behind the protocol."
         },
         {
           "at": "shop/edge/frontend/api",
           "caption": "The shop API is called exactly as a browser would call it.",
-          "asks": "products that match",
-          "gives": "matching products",
           "via": "shop/tools-call-api",
           "evidence": [
             {
@@ -10237,7 +10143,10 @@
               ],
               "x-quote": "url = f\"http://{BASE_URL}/api/checkout\""
             }
-          ]
+          ],
+          "asks": "products that match",
+          "gives": "matching products",
+          "why": "The assistant gets no back door: it shops like a browser."
         }
       ]
     },
@@ -10266,26 +10175,25 @@
         {
           "at": "shop/telemetry/collector",
           "caption": "Spans are sanitised and redacted, and span metrics are derived from them.",
-          "asks": "the batch cleaned up",
-          "gives": "redacted spans, span metrics",
           "via": "shop/otlp-feeds-collector",
           "evidence": [
             {
               "source": "shop",
               "path": "src/otel-collector/otelcol-config.yml",
               "lines": [
-                331,
-                331
+                362,
+                362
               ],
               "x-quote": "processors: [resource_detection, memory_limiter, transform/sanitize_spans, gen_ai_normalizer, transform/redact_sensitive_data, redaction]"
             }
-          ]
+          ],
+          "asks": "the batch cleaned up",
+          "gives": "redacted spans, span metrics",
+          "why": "Private data must be gone before anything is stored."
         },
         {
           "at": "shop/telemetry/jaeger",
           "caption": "Traces are sent to Jaeger.",
-          "asks": "traces kept",
-          "gives": "traces in Jaeger",
           "via": "shop/collector-writes-jaeger",
           "evidence": [
             {
@@ -10299,13 +10207,14 @@
             }
           ],
           "carries": "traces",
-          "condition": "Only with the observability stack."
+          "condition": "Only with the observability stack.",
+          "asks": "traces kept",
+          "gives": "traces in Jaeger",
+          "why": "Each signal has the store that suits it."
         },
         {
           "at": "shop/telemetry/prometheus",
           "caption": "Metrics are pushed to Prometheus.",
-          "asks": "metrics kept",
-          "gives": "metrics in Prometheus",
           "via": "shop/collector-writes-prometheus",
           "evidence": [
             {
@@ -10318,13 +10227,14 @@
               "x-quote": "endpoint: \"http://prometheus:9090/api/v1/otlp\""
             }
           ],
-          "carries": "metrics"
+          "carries": "metrics",
+          "asks": "metrics kept",
+          "gives": "metrics in Prometheus",
+          "why": "Each signal has the store that suits it."
         },
         {
           "at": "shop/telemetry/opensearch",
           "caption": "Logs are indexed in OpenSearch.",
-          "asks": "logs kept",
-          "gives": "logs in OpenSearch",
           "via": "shop/collector-writes-opensearch",
           "evidence": [
             {
@@ -10337,13 +10247,14 @@
               "x-quote": "endpoint: \"http://opensearch:9200\""
             }
           ],
-          "carries": "logs"
+          "carries": "logs",
+          "asks": "logs kept",
+          "gives": "logs in OpenSearch",
+          "why": "Each signal has the store that suits it."
         },
         {
           "at": "shop/telemetry/grafana",
           "caption": "Dashboards query all three and link them to each other.",
-          "asks": "one place to look",
-          "gives": "linked dashboards",
           "via": "shop/grafana-reads-prometheus",
           "evidence": [
             {
@@ -10355,7 +10266,10 @@
               ],
               "x-quote": "url: http://prometheus:9090"
             }
-          ]
+          ],
+          "asks": "one place to look",
+          "gives": "linked dashboards",
+          "why": "A problem shows in more than one signal."
         }
       ]
     },
@@ -10383,8 +10297,6 @@
         {
           "at": "shop/services/cart/store",
           "caption": "The store reads the flag and compares it with what it last applied.",
-          "asks": "the store reconciled",
-          "gives": "flag compared with last time",
           "via": "shop/cart-pressure-uses-store",
           "evidence": [
             {
@@ -10396,20 +10308,22 @@
               ],
               "x-quote": "await ValkeyMemoryPressure.ReconcileAsync("
             }
-          ]
+          ],
+          "asks": "the store reconciled",
+          "gives": "flag compared with last time",
+          "why": "Only the store talks to Valkey."
         },
         {
           "at": "shop/flags/flagd",
           "caption": "valkeyMemoryPressure is evaluated.",
+          "via": "shop/cart-store-reads-flags",
           "asks": "whether to starve Valkey",
           "gives": "valkeyMemoryPressure on",
-          "via": "shop/cart-store-reads-flags"
+          "why": "The fault must start and stop with its flag."
         },
         {
           "at": "shop/data/valkey",
           "caption": "maxmemory is set just under current use with no eviction, so cart writes fail.",
-          "asks": "memory squeezed",
-          "gives": "cart writes now fail",
           "via": "shop/cart-writes-valkey",
           "evidence": [
             {
@@ -10421,7 +10335,10 @@
               ],
               "x-quote": "var setPolicy = transaction.ExecuteAsync(\"CONFIG\", \"SET\", \"maxmemory-policy\", \"noeviction\");"
             }
-          ]
+          ],
+          "asks": "memory squeezed",
+          "gives": "cart writes now fail",
+          "why": "This is how a full cache looks from the outside."
         }
       ]
     },
@@ -10461,19 +10378,22 @@
               ],
               "x-quote": "// The Android emulator has a special loopback for localhost"
             }
-          ]
+          ],
+          "why": "The app has no backend of its own."
         },
         {
           "at": "shop/edge/proxy",
           "caption": "Envoy routes it to the frontend.",
-          "via": "shop/front-door-to-proxy"
+          "via": "shop/front-door-to-proxy",
+          "why": "Every tool shares one port, so something has to pick a service."
         },
         {
           "at": "shop/edge/frontend/api",
           "caption": "The same /api routes answer.",
+          "via": "shop/proxy-routes-frontend",
           "asks": "the product list",
           "gives": "products for the app",
-          "via": "shop/proxy-routes-frontend"
+          "why": "The app and the web shop share one API."
         }
       ]
     },
@@ -10486,8 +10406,6 @@
         {
           "at": "shop/build/make",
           "caption": "The start target picks its compose files.",
-          "asks": "the stack started",
-          "gives": "compose files picked",
           "via": "shop/operator-runs-make",
           "evidence": [
             {
@@ -10499,31 +10417,32 @@
               ],
               "x-quote": "DOCKER_COMPOSE_FILES_FULL=$(DOCKER_COMPOSE_FILES_CORE) -f compose.full.yaml"
             }
-          ]
+          ],
+          "asks": "the stack started",
+          "gives": "compose files picked"
         },
         {
           "at": "shop/build/compose",
           "caption": "docker compose merges the files into one stack.",
-          "asks": "one stack from the files",
-          "gives": "merged stack",
           "via": "shop/make-runs-compose",
           "evidence": [
             {
               "source": "shop",
               "path": "compose.full.yaml",
               "lines": [
-                138,
-                138
+                139,
+                139
               ],
               "x-quote": "# Patch checkout to add Kafka dependency in full mode"
             }
-          ]
+          ],
+          "asks": "one stack from the files",
+          "gives": "merged stack",
+          "why": "Each file adds a layer, so a small machine can run less."
         },
         {
           "at": "shop/build/images",
           "caption": "Images are pulled from ghcr.io, or built locally first.",
-          "asks": "the images",
-          "gives": "pulled or built",
           "via": "shop/compose-consumes-images",
           "evidence": [
             {
@@ -10535,13 +10454,14 @@
               ],
               "x-quote": "IMAGE_NAME=ghcr.io/open-telemetry/demo"
             }
-          ]
+          ],
+          "asks": "the images",
+          "gives": "pulled or built",
+          "why": "Every service runs in a container."
         },
         {
           "at": "shop/edge/front-door",
           "caption": "Envoy starts last, once the frontend and the tools it routes to are healthy.",
-          "asks": "the shop reachable",
-          "gives": "shop on port 8080",
           "via": "shop/compose-starts-front-door",
           "evidence": [
             {
@@ -10553,7 +10473,10 @@
               ],
               "x-quote": "# Frontend Proxy (Envoy)"
             }
-          ]
+          ],
+          "asks": "the shop reachable",
+          "gives": "shop on port 8080",
+          "why": "Nobody should reach the shop before it can answer."
         }
       ]
     },
@@ -10582,8 +10505,6 @@
         {
           "at": "shop/telemetry/schema",
           "caption": "Weaver checks the telemetry registry.",
-          "asks": "the telemetry registry checked",
-          "gives": "registry valid",
           "via": "shop/ci-checks-schema",
           "evidence": [
             {
@@ -10595,13 +10516,14 @@
               ],
               "x-quote": "weaver-check:"
             }
-          ]
+          ],
+          "asks": "the telemetry registry checked",
+          "gives": "registry valid",
+          "why": "A wrong name is cheapest to catch before anything is built."
         },
         {
           "at": "shop/build/images",
           "caption": "Images are built for the services the change touches.",
-          "asks": "images for the change",
-          "gives": "built images",
           "via": "shop/ci-builds-images",
           "evidence": [
             {
@@ -10613,13 +10535,14 @@
               ],
               "x-quote": "/.github/workflows/component-build-images.yml"
             }
-          ]
+          ],
+          "asks": "images for the change",
+          "gives": "built images",
+          "why": "The tests need the changed services, not last week's."
         },
         {
           "at": "shop/build/make",
           "caption": "Once a maintainer approves, CI starts the full stack.",
-          "asks": "the full stack running",
-          "gives": "stack up",
           "via": "shop/ci-runs-make",
           "evidence": [
             {
@@ -10631,13 +10554,14 @@
               ],
               "x-quote": "\"$REVIEW_STATE\" == \"approved\""
             }
-          ]
+          ],
+          "asks": "the full stack running",
+          "gives": "stack up",
+          "why": "Only a running stack sends real telemetry."
         },
         {
           "at": "shop/build/trace-tests",
           "caption": "The pytest container runs against the live stack.",
-          "asks": "the tests run",
-          "gives": "pytest results",
           "via": "shop/make-runs-trace-tests",
           "evidence": [
             {
@@ -10649,13 +10573,14 @@
               ],
               "x-quote": "run-telemetry-tests: start"
             }
-          ]
+          ],
+          "asks": "the tests run",
+          "gives": "pytest results",
+          "why": "The tests ask what each service really sent."
         },
         {
           "at": "shop/telemetry/jaeger",
           "caption": "Tests read back traces and assert each service sent what it should.",
-          "asks": "proof each service reported",
-          "gives": "traces asserted",
           "via": "shop/trace-tests-read-jaeger",
           "evidence": [
             {
@@ -10667,7 +10592,10 @@
               ],
               "x-quote": "f\"{jaeger_url}/jaeger/ui/api/v3/traces\","
             }
-          ]
+          ],
+          "asks": "proof each service reported",
+          "gives": "traces asserted",
+          "why": "The traces are the proof."
         }
       ]
     },
@@ -10685,8 +10613,6 @@
         {
           "at": "shop/build/tools",
           "caption": "make docker-generate-protobuf runs protoc in containers.",
-          "asks": "code from the contract",
-          "gives": "protoc run in containers",
           "via": "shop/tools-consume-proto",
           "evidence": [
             {
@@ -10698,20 +10624,22 @@
               ],
               "x-quote": "gen_proto_go checkout"
             }
-          ]
+          ],
+          "asks": "code from the contract",
+          "gives": "protoc run in containers",
+          "why": "Code in every language comes from this one file."
         },
         {
           "at": "shop/services/checkout/genproto",
           "caption": "Go stubs for checkout are rewritten.",
+          "via": "shop/tools-generate-checkout-stubs",
           "asks": "Go stubs for checkout",
           "gives": "stubs rewritten",
-          "via": "shop/tools-generate-checkout-stubs"
+          "why": "Checkout calls six services through these stubs."
         },
         {
           "at": "shop/services/product-catalog/generated",
           "caption": "Go stubs for the catalogue are rewritten.",
-          "asks": "Go stubs for the catalogue",
-          "gives": "stubs rewritten",
           "via": "shop/tools-generate-catalog-stubs",
           "evidence": [
             {
@@ -10723,13 +10651,14 @@
               ],
               "x-quote": "gen_proto_go product-catalog"
             }
-          ]
+          ],
+          "asks": "Go stubs for the catalogue",
+          "gives": "stubs rewritten",
+          "why": "The catalogue answers through these stubs."
         },
         {
           "at": "shop/edge/frontend/protos",
           "caption": "TypeScript types for the frontend are rewritten.",
-          "asks": "TypeScript types",
-          "gives": "types rewritten",
           "via": "shop/tools-generate-frontend-stubs",
           "evidence": [
             {
@@ -10741,7 +10670,10 @@
               ],
               "x-quote": "gen_proto_ts frontend"
             }
-          ]
+          ],
+          "asks": "TypeScript types",
+          "gives": "types rewritten",
+          "why": "The frontend calls every service through these types."
         }
       ]
     }
@@ -10883,8 +10815,8 @@
                   "source": "shop",
                   "path": "compose.full.yaml",
                   "lines": [
-                    97,
-                    97
+                    98,
+                    98
                   ],
                   "x-quote": "# Kafka used by Checkout, Accounting, and Fraud Detection services"
                 }
@@ -11582,8 +11514,8 @@
       "source": "shop",
       "entity": "shop/build/ci",
       "health": {
-        "files": 19,
-        "follow": 19,
+        "files": 18,
+        "follow": 18,
         "outliers": [],
         "why": {}
       }

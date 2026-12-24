@@ -142,17 +142,36 @@ ROLE_TAGS: tuple[str, ...] = (
     "role:none",
 )
 
-#: Role tag -> path/name token hints (checked in order; more specific roles first).
+#: Role tag -> the words that say it in a name. Where a name holds several, its last one counts
+#: (a ``queue worker`` is a worker), so a word belongs to one role only.
 ROLE_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("role:tests", ("test", "tests", "testing", "e2e", "spec", "specs", "cypress", "playwright")),
-    ("role:auth", ("auth", "oauth", "oidc", "jwt", "rbac", "acl", "login", "sso")),
+    (
+        "role:tests",
+        ("test", "tests", "testing", "e2e", "spec", "specs", "cypress", "playwright", "fixtures"),
+    ),
+    (
+        "role:auth",
+        (
+            *("auth", "oauth", "oidc", "jwt", "rbac", "acl", "login", "sso"),
+            *("authentication", "authorization", "permissions", "identity"),
+        ),
+    ),
     ("role:migration", ("migration", "migrations", "migrate", "alembic", "flyway", "liquibase")),
     (
         "role:telemetry",
-        ("telemetry", "metrics", "tracing", "otel", "opentelemetry", "observability", "opamp"),
+        (
+            *("telemetry", "metrics", "tracing", "otel", "opentelemetry", "observability", "opamp"),
+            *("logging", "logger", "monitoring", "healthcheck", "healthchecks"),
+        ),
     ),
     ("role:scheduler", ("scheduler", "cron", "schedule", "beat", "ticker")),
-    ("role:worker", ("worker", "workers", "consumer", "consumers", "celery", "bullmq", "sidekiq")),
+    (
+        "role:worker",
+        (
+            *("worker", "workers", "consumer", "consumers", "celery", "bullmq", "sidekiq"),
+            *("job", "jobs"),
+        ),
+    ),
     ("role:queue", ("queue", "broker", "kafka", "rabbitmq", "nats", "pubsub", "amqp")),
     ("role:cache", ("cache", "cached", "redis", "valkey", "memcached")),
     ("role:search", ("search", "indexer", "elasticsearch", "opensearch", "solr", "meilisearch")),
@@ -161,28 +180,94 @@ ROLE_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
         ("notify", "notification", "notifications", "mailer", "email", "mail", "sms", "webhook"),
     ),
     ("role:gateway", ("gateway", "gateways", "proxy", "ingress", "bff", "envoy", "nginx")),
-    ("role:ui", ("ui", "frontend", "pages", "screens", "views", "components", "web")),
+    (
+        "role:ui",
+        (
+            *("ui", "frontend", "pages", "screens", "views", "components", "web"),
+            *(
+                "page",
+                "screen",
+                "component",
+                "widgets",
+                "dashboard",
+                "dashboards",
+                "styles",
+                "css",
+                "scss",
+            ),
+        ),
+    ),
     ("role:bot", ("bot", "discord", "slack", "telegram")),
     ("role:agent", ("agent", "agents", "orchestrator", "swarm")),
-    ("role:tools", ("tools", "mcp")),
+    ("role:tools", ("mcp",)),
     ("role:prompts", ("prompt", "prompts")),
-    ("role:model", ("inference", "training", "llm", "llms", "embed", "embeddings")),
+    ("role:model", ("inference", "training", "llm", "llms", "embedding", "embeddings")),
     ("role:capture", ("capture", "recorder", "recording", "webcam", "audio", "video")),
     ("role:driver", ("driver", "drivers", "hardware", "device", "serial", "gpio")),
-    ("role:plugin", ("plugin", "plugins", "extension", "extensions", "addon")),
+    ("role:plugin", ("plugin", "plugins", "extension", "extensions", "addon", "addons")),
     (
         "role:schema",
-        ("schema", "schemas", "proto", "protos", "protobuf", "openapi", "dto", "contract"),
+        (
+            *("schema", "schemas", "proto", "protos", "protobuf", "openapi", "dto", "contract"),
+            *("dtos", "contracts", "types", "genproto", "vocabulary"),
+        ),
     ),
-    ("role:config", ("config", "configs", "settings", "feature_flags", "flagd", "wiring")),
+    (
+        "role:config",
+        (
+            *("config", "configs", "settings", "feature_flags", "flagd", "wiring"),
+            *("configuration", "flags"),
+        ),
+    ),
     (
         "role:storage",
-        ("storage", "persistence", "repository", "repo", "dao", "database", "db", "blob"),
+        (
+            *("storage", "persistence", "repository", "repo", "dao", "database", "db", "blob"),
+            "repositories",
+        ),
     ),
-    ("role:client", ("client", "clients", "adapter", "adapters", "connector")),
-    ("role:library", ("lib", "library", "shared", "common", "utils", "util", "helpers")),
+    ("role:client", ("client", "clients", "adapter", "adapters", "connector", "connectors", "sdk")),
+    (
+        "role:library",
+        ("lib", "library", "shared", "common", "utils", "util", "helpers", "helper", "utilities"),
+    ),
+    (
+        "role:tooling",
+        (
+            *("script", "scripts", "tooling", "makefile", "docker", "dockerfile"),
+            *("ci", "workflows", "devtools", "benchmarks"),
+        ),
+    ),
     ("role:core", ("core", "domain", "kernel", "engine")),
 )
+
+#: The rules turned round: word -> role.
+ROLE_WORDS: dict[str, str] = {word: role for role, words in ROLE_RULES for word in words}
+
+#: Tags that are a role already, said without the prefix.
+TAG_ROLES: dict[str, str] = {
+    "tests": "role:tests",
+    "tooling": "role:tooling",
+    "ci": "role:tooling",
+}
+
+#: ``tools`` beside one of these is what an agent may call. Anywhere else it is a folder of
+#: scripts for developers.
+AGENT_WORDS = frozenset({"agent", "agents", "ai", "llm", "mcp", "assistant"})
+
+
+def role_word(text: str, near: frozenset[str] = frozenset()) -> tuple[str, str] | None:
+    """The role a name says and the word that says it: the last one, since names end in what the
+    thing is (``telemetry-schema``, ``flagd-ui tests``). ``near`` is the words of
+    its id. Of ``telemetry and utils`` the first counts."""
+    words = tokens_of(text.split(" and ")[0])
+    for word in reversed(words):
+        if word in ("tools", "tool"):
+            return ("role:tools" if AGENT_WORDS & {*words, *near} else "role:tooling"), word
+        if word in ROLE_WORDS:
+            return ROLE_WORDS[word], word
+    return None
+
 
 #: Words in a thing's own name that say it plays no runtime part: it gets no role.
 NO_ROLE_WORDS = frozenset({"docs", "doc", "documentation", "readme", "example", "examples"})

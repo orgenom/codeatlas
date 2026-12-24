@@ -89,6 +89,7 @@ When reading every file would cost too much, use [lazy exploration](lazy.md).
 | Gate | Passes when |
 |---|---|
 | `valid` | No errors. |
+| `description` | `meta.description` says what the whole system is. |
 | `sources` | Every source has a local folder, and every cited path and line exists. |
 | `entry-points` | At least one entry point is marked, there are flows, and every entry point appears in one. |
 | `flow-starts` | Every flow's first step is at an entry point. |

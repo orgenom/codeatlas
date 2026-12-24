@@ -228,3 +228,18 @@ def test_a_role_comes_from_the_things_own_words_not_its_parents() -> None:
     assert role("todo/server/models", "server/models.py", kind="module") is None
     assert role("shop/ai/llm", kind="external_service") == "role:model"
     assert role("shop/telemetry/collector", "src/otel-collector") == "role:telemetry"
+    # A name ends in what the thing is, and says more than the name of a file in it.
+    assert role("shop/telemetry/telemetry-schema", "telemetry-schema") == "role:schema"
+    assert role("shop/orders/queue-worker", "src/queue") == "role:worker"
+    assert role("shop/flags/flagd-ui/storage", "src/flagd-ui/lib/ui/storage.ex") == "role:storage"
+    # Tools are an agent's to call only where there is an agent. Elsewhere they are scripts.
+    assert role("shop/build/tools", "tools") == "role:tooling"
+    assert role("shop/ai/tools", "src/tools.py", kind="module") == "role:tools"
+
+
+def test_a_tag_that_says_a_role_is_that_role() -> None:
+    from codeatlas.explore.propose.builtin import _infer_role
+
+    for tag, role in {"tests": "role:tests", "ci": "role:tooling"}.items():
+        part = {"id": "shop/checks", "name": "Checks", "kind": "package", "tags": [tag]}
+        assert _infer_role(part) == (role, f"tag:{tag}")

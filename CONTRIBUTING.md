@@ -51,9 +51,18 @@ A pull request runs all of it on Linux, and tries the README's install line when
 
 `tests/test_docs.py` checks the last two, that links between the docs work, and that the README installs the current version.
 
+## The maps CodeAtlas ships
+
+`codeatlas demo` opens a map of this repository, and `examples/otel-demo` maps somebody else's. Each is assembled from fragments (`examples/showcase/work/`, `examples/otel-demo/work/fragments/`) that quote the code they describe. The checks fail when a quoted phrase is gone or the map says something else than its fragments. Then:
+
+1. Correct the fragments the message names: the quote, and what is said about it if that changed too. Never edit the atlas.
+2. Run `uv run python scripts/refresh_maps.py showcase` and commit what it wrote.
+
+Code that only moved needs nothing. A new folder or a new way in deserves a part, a flow step or a note there.
+
 ## Releases
 
-1. In one pull request, set the version in `pyproject.toml`, `src/codeatlas/__init__.py`, `viewer/package.json` and the README's install line, run `uv lock`, `npm install` in `viewer/` and the generators the checks name, and turn **Unreleased** in the changelog into `## <version>, <date>`. Take the README's picture again with `npm run build` and `node scripts/readme-picture.mjs` in `viewer/`, and drop any "arrives with the next release" from the README.
+1. In one pull request, set the version in `pyproject.toml`, `src/codeatlas/__init__.py`, `viewer/package.json` and the README's install line, run `uv lock`, `npm install` in `viewer/` and the generators the checks name, and turn **Unreleased** in the changelog into `## <version>, <date>`. Take the README's picture again with `npm run build` and `node scripts/readme-picture.mjs` in `viewer/`, and drop any "arrives with the next release" from the README. Then make the shipped maps again (above), as the last commit.
 2. Merge it, then push the tag `v<version>` straight away, because until then the README points at a file that is not there.
 
 `.github/workflows/release.yml` builds the viewer, the wheel (which carries the viewer, so users need no Node), the sdist and [`CodeAtlas-windows.zip`](launch/README.md), publishes them, then installs from the README's own line on Linux, macOS and Windows.

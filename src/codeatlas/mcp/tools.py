@@ -57,7 +57,7 @@ def overview(atlas: AtlasFile) -> str:
     knows. Call this first in a codebase you have not worked in."""
     graph = atlas.graph
     out = Answer(atlas.title, "overview", True)
-    out.then = [s for s in (atlas.doc.get("meta", {}).get("summary"),) if s]
+    out.then = [s for s in (atlas.doc.get("meta", {}).get("description"),) if s]
     top = [i for i, e in graph.entities.items() if not e.get("parent")]
     # Open the frames until there is something to choose between.
     while len(top) == 1 and graph.children.get(top[0]):

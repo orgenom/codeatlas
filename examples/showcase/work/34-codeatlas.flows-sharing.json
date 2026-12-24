@@ -1,0 +1,314 @@
+{
+  "flows": [
+    {
+      "id": "codeatlas/instant-map",
+      "name": "A map is made in seconds, with no model",
+      "tags": [
+        "exploration"
+      ],
+      "trigger": "Someone runs codeatlas map in a repository.",
+      "summary": "Scripts settle the parts, links and regions, take a sentence for each from the code itself, and open the result.",
+      "steps": [
+        {
+          "at": "codeatlas/py/cli",
+          "via": "codeatlas/newcomer-runs-cli",
+          "caption": "codeatlas map takes a folder, or the one it is run in.",
+          "asks": "a map of this repository",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/instant.py",
+              "find": "p.add_argument(\"path\", nargs=\"?\", default=\".\", help=\"The repository. Defaults to this folder.\")"
+            }
+          ]
+        },
+        {
+          "at": "codeatlas/py/explore/instant",
+          "via": "codeatlas/cli-starts-instant",
+          "caption": "If somebody has already worked on the map there, it is opened as it is. Otherwise a fresh one is built.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/instant.py",
+              "find": "if (work := worked_on(place)) is not None:"
+            }
+          ],
+          "why": "A map somebody worked on must never be lost."
+        },
+        {
+          "at": "codeatlas/py/explore/survey",
+          "via": "codeatlas/instant-calls-survey",
+          "caption": "The repository is measured: files, lines, languages, build units and where programs start.",
+          "asks": "what is in the folder",
+          "gives": "files, sizes, starts",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/instant.py",
+              "find": "survey = survey_source(source, repo, ignore=STANDARD_IGNORE)"
+            }
+          ],
+          "why": "Everything after this needs the facts about the files."
+        },
+        {
+          "at": "codeatlas/py/explore/scaffold",
+          "via": "codeatlas/instant-calls-scaffold",
+          "caption": "Folders and build units become parts, imports and addresses become links, and linked parts are grouped into regions.",
+          "asks": "which parts, which links",
+          "gives": "a first fragment",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/instant.py",
+              "find": "write_scaffold(work, source)"
+            }
+          ],
+          "why": "A person thinks in parts, not in files."
+        },
+        {
+          "at": "codeatlas/work/fragments",
+          "via": "codeatlas/scaffold-writes-fragment",
+          "caption": "The scaffold is an ordinary fragment, so an agent can carry on from it later.",
+          "carries": "scaffold fragment",
+          "why": "The quick map is a start, not a dead end."
+        },
+        {
+          "at": "codeatlas/py/explore/assemble",
+          "via": "codeatlas/instant-calls-assemble",
+          "caption": "The fragment is merged and given settled ids, kinds and roles.",
+          "asks": "one atlas",
+          "why": "Two runs over the same code must give the same map."
+        },
+        {
+          "at": "codeatlas/py/explore/propose",
+          "via": "codeatlas/instant-calls-words",
+          "caption": "Each part gets a sentence from its README, docstring or header comment, or a count when it has none.",
+          "asks": "a sentence per part",
+          "gives": "words from the code",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/instant.py",
+              "find": "run_proposers(ctx, only=(\"words\",))"
+            }
+          ],
+          "why": "A name alone does not say what a part is for."
+        },
+        {
+          "at": "codeatlas/py/validate",
+          "via": "codeatlas/instant-validates",
+          "caption": "The map is checked against the code before anyone sees it: one that is not valid is never opened.",
+          "asks": "is every line real",
+          "gives": "yes, or stop",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/instant.py",
+              "find": "print(f\"The map is not valid, so it was not opened: {result.atlas}. This is a fault in \""
+            }
+          ],
+          "why": "A wrong map is worse than none."
+        },
+        {
+          "at": "codeatlas/py/view-server",
+          "via": "codeatlas/instant-serves",
+          "caption": "A local server starts and the browser opens on the new map.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/instant.py",
+              "find": "return serve(ViewOptions("
+            }
+          ],
+          "why": "A browser needs somewhere to load the map from."
+        },
+        {
+          "at": "codeatlas/viewer/page",
+          "via": "codeatlas/view-server-opens-page",
+          "caption": "The newcomer sees the regions, the parts and what uses what.",
+          "why": "This is what the newcomer came for."
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/agent-asks",
+      "name": "A coding agent asks before it edits",
+      "tags": [
+        "questions"
+      ],
+      "trigger": "The agent is about to change a file and calls atlas_impact with its path.",
+      "summary": "One call answers what would take many searches: who calls the part, which flows cross it, which tests cover it.",
+      "steps": [
+        {
+          "at": "codeatlas/py/mcp-api",
+          "via": "codeatlas/agent-asks-map",
+          "caption": "The agent's client passes the call to codeatlas mcp over standard input.",
+          "asks": "what does this edit reach",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/mcp/server.py",
+              "find": "build(atlas).run(\"stdio\")"
+            }
+          ]
+        },
+        {
+          "at": "codeatlas/py/mcp",
+          "via": "codeatlas/mcp-api-calls-tools",
+          "caption": "The tool finds the part each path belongs to.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/mcp/tools.py",
+              "find": "hit = match(atlas.doc, text)"
+            }
+          ],
+          "why": "Agents think in file paths, the map in parts."
+        },
+        {
+          "at": "codeatlas/contracts/atlas",
+          "via": "codeatlas/mcp-reads-atlas",
+          "caption": "The atlas is read again if the file changed since the last question.",
+          "asks": "the latest map",
+          "gives": "parts, links, flows",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/mcp/atlas.py",
+              "find": "if self._graph is None or stamp != self._stamp:"
+            }
+          ],
+          "why": "The answer must match the map as it is now."
+        },
+        {
+          "at": "codeatlas/py/team/ask",
+          "via": "codeatlas/mcp-asks",
+          "caption": "Links and flows are followed outwards from the part, skipping nothing that a change could reach.",
+          "asks": "who would notice",
+          "gives": "callers, flows, tests, rules",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/mcp/tools.py",
+              "find": "out = ask.impact_of(graph, found, lost=when == \"down\", limit=_limit(full))"
+            }
+          ],
+          "why": "A break travels along whatever uses the part."
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/map-published",
+      "name": "A map is shared as one link or one file",
+      "tags": [
+        "sharing"
+      ],
+      "trigger": "Someone runs codeatlas publish <atlas> --out site, or a workflow does.",
+      "summary": "The viewer and the map become static files, so a team can open them with nothing running.",
+      "steps": [
+        {
+          "at": "codeatlas/py/cli",
+          "via": "codeatlas/newcomer-runs-cli",
+          "caption": "codeatlas publish takes an atlas and where to write.",
+          "asks": "a link for the team"
+        },
+        {
+          "at": "codeatlas/py/publish",
+          "via": "codeatlas/cli-starts-publish",
+          "caption": "The atlas is validated first: one with errors is not published unless --force says so.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/publish.py",
+              "find": "\"The atlas has errors, so it was not published (pass --force to publish anyway):\\n  \""
+            }
+          ],
+          "why": "A broken map should not reach other people."
+        },
+        {
+          "at": "codeatlas/contracts/atlas",
+          "via": "codeatlas/publish-reads-atlas",
+          "caption": "The atlas, the atlases it links to, its overlay and its saved layout are gathered.",
+          "asks": "the map and what goes with it",
+          "gives": "atlas and overlays",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/publish.py",
+              "find": "for child in _children(atlas, doc, {atlas}):"
+            }
+          ],
+          "why": "The map is more than its one file."
+        },
+        {
+          "at": "codeatlas/contracts/viewer-dist",
+          "via": "codeatlas/publish-copies-viewer",
+          "caption": "The built viewer is copied, without its example maps.",
+          "asks": "the viewer",
+          "gives": "static files",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/publish.py",
+              "find": "if item.name in (\"examples\", \"site.json\", \"one\"):"
+            }
+          ],
+          "why": "The site must work with no server and no install."
+        },
+        {
+          "at": "codeatlas/contracts/site",
+          "via": "codeatlas/publish-writes-site",
+          "caption": "A folder is written, or with --one-file a single page that opens with a double-click.",
+          "carries": "site",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/publish.py",
+              "find": "if options.one_file:"
+            }
+          ],
+          "why": "A folder suits a host, one file suits a mail or a chat."
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/question-typed",
+      "name": "A question is typed into Find",
+      "tags": [
+        "questions",
+        "viewer"
+      ],
+      "trigger": "The reader types a question, such as what uses the hub, into Find.",
+      "steps": [
+        {
+          "at": "codeatlas/viewer/ui/chrome",
+          "via": "codeatlas/newcomer-asks-find",
+          "caption": "Find is one box for names, filters and questions.",
+          "asks": "what uses the hub",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/ui/answers.ts",
+              "find": "question (\"Where does a new icon go?\"), answered above the names"
+            }
+          ]
+        },
+        {
+          "at": "codeatlas/viewer/team/ask",
+          "via": "codeatlas/find-asks",
+          "caption": "The words are matched to a kind of question, then the answer is worked out from the open map alone.",
+          "asks": "who links to it",
+          "gives": "parts, flows and an owner",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/team/answer.ts",
+              "find": "render: (api, text, done) => answerCard(api, answer(api.world, text), done),"
+            }
+          ],
+          "why": "The answer is worked out in the page, so nothing typed leaves it."
+        }
+      ]
+    }
+  ]
+}

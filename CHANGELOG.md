@@ -9,6 +9,9 @@ The long version of every entry up to 0.5.0, with measurements and causes, is in
 - **The viewer says when the code has moved on** since the map was made, by how many commits, and shows where.
 - **Story scenes are easier to read.** Requests run along the wires on the board, cards and answers no longer cover each other or the names of parts, and the camera fills more of the space above the dock.
 - **A map from a newer CodeAtlas still opens** from this release on. What the older version does not know is left out, and it says so. A map it cannot read says only to update. 0.5.0 and older still refuse newer maps. [The rule](docs/atlas-format.md#versioning).
+- **The maps that come with CodeAtlas are up to date.** `codeatlas demo` shows this version, with a story about the first minute and links to the code on GitHub. The OpenTelemetry map follows the demo of 22 December 2026 and says why each step happens.
+- **`codeatlas check` asks every map to say what the system is**, in a sentence or two beside its title. Coding agents read it first.
+- **Parts get their role from the last word of their name**, so a queue worker is drawn as a worker and a telemetry schema as a schema.
 - **Coding agents can ask the map**: `codeatlas mcp` tells an agent what a part does, what a change reaches and how something happens, with the files to open. [Set it up](docs/agents.md).
 - **The map answers more questions**, in Find and `codeatlas ask`: how something works, what breaks if it goes down or changes, where to start, what is untested, where sensitive data is. Each line goes to what it names.
 - **"What uses X" counts what is inside X**, so it no longer misses links to a part's files.

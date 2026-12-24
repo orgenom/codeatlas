@@ -55,6 +55,8 @@ Goal: a work folder, a survey of each codebase, and agreement with yourself on w
 
    Give each an `id`, `kind`, `name` and `tech` now. Summaries and notes come later.
 
+   In the same file, say what the whole thing is: `"meta": {"description": "..."}`. One or two short sentences for somebody who has never heard of it: what it does and for whom, in the README's words but without its adverts. The first sentence stands beside the title on the map and is what a coding agent reads first, so it has to make sense alone.
+
 ## Running again
 
 When an atlas of these codebases already exists, keep what it settled:

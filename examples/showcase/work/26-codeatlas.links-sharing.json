@@ -1,0 +1,499 @@
+{
+  "relationships": [
+    {
+      "id": "codeatlas/cli-starts-instant",
+      "kind": "calls",
+      "from": "codeatlas/py/cli",
+      "to": "codeatlas/py/explore/instant",
+      "label": "subcommand",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/commands.py",
+          "find": "(\"map\", \"codeatlas.explore.instant:register\"),"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/cli-starts-team",
+      "kind": "calls",
+      "from": "codeatlas/py/cli",
+      "to": "codeatlas/py/team",
+      "label": "subcommand",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/commands.py",
+          "find": "(\"team\", \"codeatlas.team.cli:register\"),"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/cli-starts-explore",
+      "kind": "calls",
+      "from": "codeatlas/py/cli",
+      "to": "codeatlas/py/explore/commands",
+      "label": "subcommand",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/commands.py",
+          "find": "(\"explore\", \"codeatlas.explore.cli:register\"),"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/cli-starts-live",
+      "kind": "calls",
+      "from": "codeatlas/py/cli",
+      "to": "codeatlas/py/live/commands",
+      "label": "subcommand",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/commands.py",
+          "find": "(\"live\", \"codeatlas.live.cli:register\"),"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/cli-starts-skill",
+      "kind": "calls",
+      "from": "codeatlas/py/cli",
+      "to": "codeatlas/py/skill/render",
+      "label": "subcommand",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/commands.py",
+          "find": "(\"skill\", \"codeatlas.skill.cli:register\"),"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/cli-starts-evaluate",
+      "kind": "calls",
+      "from": "codeatlas/py/cli",
+      "to": "codeatlas/py/evaluate",
+      "label": "subcommand",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/commands.py",
+          "find": "(\"eval\", \"codeatlas.evaluate.cli:register\"),"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/cli-starts-mcp",
+      "kind": "calls",
+      "from": "codeatlas/py/cli",
+      "to": "codeatlas/py/mcp",
+      "label": "subcommand",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/commands.py",
+          "find": "(\"mcp\", \"codeatlas.mcp.cli:register\"),"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/agent-asks-map",
+      "kind": "calls",
+      "from": "codeatlas/outside/agent",
+      "to": "codeatlas/py/mcp-api",
+      "label": "MCP",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/mcp/__init__.py",
+          "find": "The server speaks the Model Context Protocol over standard input and output, so any client that"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/mcp-api-calls-tools",
+      "kind": "calls",
+      "from": "codeatlas/py/mcp-api",
+      "to": "codeatlas/py/mcp",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/mcp/server.py",
+          "find": "for name, tool in TOOLS.items():"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/mcp-reads-atlas",
+      "kind": "consumes",
+      "from": "codeatlas/py/mcp",
+      "to": "codeatlas/contracts/atlas",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/mcp/atlas.py",
+          "find": "self._graph = Graph(self._read())"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/mcp-asks",
+      "kind": "calls",
+      "from": "codeatlas/py/mcp",
+      "to": "codeatlas/py/team/ask",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/mcp/tools.py",
+          "find": "return _say(atlas, ask.answer(atlas.doc, question, _limit(full)))"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/instant-calls-survey",
+      "kind": "calls",
+      "from": "codeatlas/py/explore/instant",
+      "to": "codeatlas/py/explore/survey",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/explore/instant.py",
+          "find": "survey = survey_source(source, repo, ignore=STANDARD_IGNORE)"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/instant-calls-scaffold",
+      "kind": "calls",
+      "from": "codeatlas/py/explore/instant",
+      "to": "codeatlas/py/explore/scaffold",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/explore/instant.py",
+          "find": "write_scaffold(work, source)"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/scaffold-writes-fragment",
+      "kind": "writes",
+      "from": "codeatlas/py/explore/scaffold",
+      "to": "codeatlas/work/fragments",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/explore/scaffold.py",
+          "find": "target.write_text(json.dumps(scaffold.fragment(), indent=2) + \"\\n\", encoding=\"utf-8\")"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/instant-calls-assemble",
+      "kind": "calls",
+      "from": "codeatlas/py/explore/instant",
+      "to": "codeatlas/py/explore/assemble",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/explore/instant.py",
+          "find": "_mark(doc, work, {source: survey}, title)"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/instant-calls-words",
+      "kind": "calls",
+      "from": "codeatlas/py/explore/instant",
+      "to": "codeatlas/py/explore/propose",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/explore/instant.py",
+          "find": "run_proposers(ctx, only=(\"words\",))"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/instant-validates",
+      "kind": "calls",
+      "from": "codeatlas/py/explore/instant",
+      "to": "codeatlas/py/validate",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/explore/instant.py",
+          "find": "report = validate_file(atlas, options=Options(roots=work.roots, check_sources=True))"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/instant-serves",
+      "kind": "calls",
+      "from": "codeatlas/py/explore/instant",
+      "to": "codeatlas/py/view-server",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/explore/instant.py",
+          "find": "return serve(ViewOptions("
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/publish-reads-atlas",
+      "kind": "consumes",
+      "from": "codeatlas/py/publish",
+      "to": "codeatlas/contracts/atlas",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/publish.py",
+          "find": "files[f\"atlas/{atlas.name}\"] = atlas"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/publish-copies-viewer",
+      "kind": "consumes",
+      "from": "codeatlas/py/publish",
+      "to": "codeatlas/contracts/viewer-dist",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/publish.py",
+          "find": "viewer = find_viewer_dir(options.viewer_dir)"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/publish-writes-site",
+      "kind": "generates",
+      "from": "codeatlas/py/publish",
+      "to": "codeatlas/contracts/site",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/publish.py",
+          "find": "return Published(out, written, _behind(files), problems)"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/host-serves-site",
+      "kind": "consumes",
+      "from": "codeatlas/outside/static-host",
+      "to": "codeatlas/contracts/site",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/publish.py",
+          "find": "serve (GitHub Pages, an internal web server, a shared drive opened in a browser"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/newcomer-opens-site",
+      "kind": "calls",
+      "from": "codeatlas/outside/newcomer",
+      "to": "codeatlas/outside/static-host",
+      "label": "one link",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/publish.py",
+          "find": "through a local server). The whole team opens one link; nothing runs on a server."
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/release-publishes-demo",
+      "kind": "calls",
+      "from": "codeatlas/ci/release",
+      "to": "codeatlas/py/cli",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": ".github/workflows/demo.yml",
+          "find": "uv run codeatlas publish \"$ATLAS\" --out site"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/release-reads-otel",
+      "kind": "consumes",
+      "from": "codeatlas/ci/release",
+      "to": "codeatlas/examples/otel-demo",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": ".github/workflows/demo.yml",
+          "find": "ATLAS: examples/otel-demo/otel-demo.atlas.json"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/release-deploys",
+      "kind": "calls",
+      "from": "codeatlas/ci/release",
+      "to": "codeatlas/outside/static-host",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": ".github/workflows/demo.yml",
+          "find": "url: ${{ steps.deploy.outputs.page_url }}"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/demo-serves",
+      "kind": "calls",
+      "from": "codeatlas/py/demo",
+      "to": "codeatlas/py/view-server",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/demo.py",
+          "find": "return serve(options)"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/cli-starts-demo",
+      "kind": "calls",
+      "from": "codeatlas/py/cli",
+      "to": "codeatlas/py/demo",
+      "label": "subcommand",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/cli.py",
+          "find": "return run_demo("
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/cli-starts-publish",
+      "kind": "calls",
+      "from": "codeatlas/py/cli",
+      "to": "codeatlas/py/publish",
+      "label": "subcommand",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/team/cli.py",
+          "find": "\"publish\", help=\"Write a static site of the viewer and an atlas for the team.\""
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/showcase-fills-demo",
+      "kind": "generates",
+      "from": "codeatlas/examples/showcase",
+      "to": "codeatlas/py/demo",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/showcase/README.md",
+          "find": "`examples/showcase/work/`: change those, never the atlas"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/launcher-runs-cli",
+      "kind": "calls",
+      "from": "codeatlas/launch",
+      "to": "codeatlas/py/cli",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "launch/codeatlas.sh",
+          "find": "# 3. Runs \"codeatlas demo\", or \"codeatlas view FILE\"."
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/newcomer-double-clicks",
+      "kind": "calls",
+      "from": "codeatlas/outside/newcomer",
+      "to": "codeatlas/launch",
+      "label": "double-click",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "launch/README.md",
+          "find": "One-step starters for people who do not develop software. Each one makes sure"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/find-asks",
+      "kind": "calls",
+      "from": "codeatlas/viewer/ui/chrome",
+      "to": "codeatlas/viewer/team/ask",
+      "summary": "Text typed into Find that reads as a question is answered above the names that match.",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/team/answer.ts",
+          "find": "findAnswers.register(\"team-ask\", {"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/newcomer-asks-find",
+      "kind": "calls",
+      "from": "codeatlas/outside/newcomer",
+      "to": "codeatlas/viewer/ui/chrome",
+      "label": "types",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/ui/answers.ts",
+          "find": "question (\"Where does a new icon go?\"), answered above the names"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/dock-opens-stage",
+      "kind": "calls",
+      "from": "codeatlas/viewer/story/dock",
+      "to": "codeatlas/viewer/story/stage",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/story/dock.ts",
+          "find": "stage.open(next, route, personOf());"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/stage-asks-app",
+      "kind": "calls",
+      "from": "codeatlas/viewer/story/stage",
+      "to": "codeatlas/viewer/shell/app",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/story/stage.ts",
+          "find": "if (api.frameFill) api.frameFill(ids, SCENES.steepest);"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/chrome-opens-dock",
+      "kind": "calls",
+      "from": "codeatlas/viewer/ui/chrome",
+      "to": "codeatlas/viewer/story/dock",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/ui/chrome.ts",
+          "find": "if (storiesOpen) dock.close();"
+        }
+      ]
+    }
+  ]
+}

@@ -847,7 +847,7 @@
         "entity": "shop/build/make"
        },
        {
-        "text": "GitHub workflows: Nineteen workflows: checks, image builds, trace-based tests, releases and repository hygiene.",
+        "text": "GitHub workflows: Eighteen workflows: checks, image builds, trace-based tests, releases and repository hygiene.",
         "entity": "shop/build/ci"
        },
        {

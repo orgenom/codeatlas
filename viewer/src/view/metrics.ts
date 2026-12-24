@@ -54,6 +54,8 @@ export interface ComprehensionReport {
   layoutHash: string;
   grammar: {
     entryLeftShare: number;
+    /** Of the people alone. They come from outside every area, so no area can take one to the right. */
+    peopleLeftShare: number;
     externalRightShare: number;
     storePlacedShare: number;
   };
@@ -218,6 +220,8 @@ export function evaluateComprehension(
   const midX = (minX + maxX) / 2;
   let entryTotal = 0;
   let entryLeft = 0;
+  let people = 0;
+  let peopleLeft = 0;
   let extTotal = 0;
   let extRight = 0;
   let storeTotal = 0;
@@ -228,7 +232,12 @@ export function evaluateComprehension(
     const isEntry = raw.kind === "interface" || raw.kind === "actor" || (raw.tags ?? []).includes("entry-point");
     if (isEntry) {
       entryTotal++;
-      if (n.center[0] <= midX + spanX * 0.1) entryLeft++;
+      const left = n.center[0] <= midX + spanX * 0.1;
+      if (left) entryLeft++;
+      if (raw.kind === "actor") {
+        people++;
+        if (left) peopleLeft++;
+      }
     }
     if (raw.kind === "external_service") {
       extTotal++;
@@ -289,6 +298,7 @@ export function evaluateComprehension(
     layoutHash: sortedPos,
     grammar: {
       entryLeftShare: entryTotal ? entryLeft / entryTotal : 1,
+      peopleLeftShare: people ? peopleLeft / people : 1,
       externalRightShare: extTotal ? extRight / extTotal : 1,
       storePlacedShare: storeTotal ? storePlaced / storeTotal : 1,
     },

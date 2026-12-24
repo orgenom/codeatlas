@@ -1,7 +1,7 @@
 # The OpenTelemetry Demo, mapped
 
 An atlas of [open-telemetry/opentelemetry-demo](https://github.com/open-telemetry/opentelemetry-demo)
-(the "Astronomy Shop") at commit `bc82e79`: 15 services in 11 languages behind
+(the "Astronomy Shop") at commit `312df1f`: 15 services in 11 languages behind
 one Envoy front door, with Postgres, Valkey, Kafka, a feature-flag service, an
 LLM agent and a full telemetry stack. It was made by the exploration skill, not
 by hand, and every link cites the line it was read from.
@@ -13,8 +13,8 @@ by hand, and every link cites the line it was read from.
 | `otel-demo.sim.json` | Simulated traffic shaped like the demo's load generator. |
 | `otel-demo.live.json` | The live file: an OTLP source, a rule that drops health checks, redaction of card numbers and email addresses, store limits. |
 | `otelcol-config-extras.yml` | Drop-in collector config that sends the running demo's telemetry to CodeAtlas. |
-| `work/` | The skill run's fragments and team proposals. |
-| `build/` | The scripts the run wrote its fragments with, so the run can be repeated. |
+| `work/` | The fragments the atlas is assembled from, and team proposals. Change these, not the atlas. |
+| `build/` | The settings behind the simulated traffic, the demo's own service map to compare with, and a sender of demo-like spans. |
 
 ## Look at it
 
@@ -23,7 +23,7 @@ uv run codeatlas view examples/otel-demo/otel-demo.atlas.json
 ```
 
 That runs on simulated traffic. To open source previews as well, clone the demo,
-check out `bc82e79` and add `--root shop=<path to the clone>`.
+check out `312df1f` and add `--root shop=<path to the clone>`.
 
 ## Watch the real demo on the map
 
@@ -84,27 +84,27 @@ with `make start-agentic`, so the load generator's calls to it fail.
 - Step times are estimates, not measurements. `codeatlas live snapshot` on a
   real run gives real ones.
 
-## Run it again
+## Bring it up to date
+
+From the root of this repository:
 
 ```
-git clone https://github.com/open-telemetry/opentelemetry-demo && git -C opentelemetry-demo checkout bc82e79
-uv run codeatlas init work --title "OpenTelemetry Demo" --root shop=opentelemetry-demo
-cp -r examples/otel-demo/work/team work/
-export OTEL_DEMO_WORK=work
-python examples/otel-demo/build/gen_entities.py
-python examples/otel-demo/build/gen_links.py
-python examples/otel-demo/build/gen_flows.py
-uv run codeatlas assemble work -o out/otel-demo.atlas.json
-uv run codeatlas live hints out/otel-demo.atlas.json --work work --out work/fragments/90-system.runtime.json
-uv run codeatlas assemble work -o out/otel-demo.atlas.json
-python examples/otel-demo/build/tune_sim.py out/otel-demo.sim.json
-uv run codeatlas check out/otel-demo.atlas.json --work work
-uv run codeatlas edges work --expect examples/otel-demo/build/edges.txt
-uv run codeatlas history out/otel-demo.atlas.json --work work --counts-only
+git clone https://github.com/open-telemetry/opentelemetry-demo ../opentelemetry-demo
+uv run python scripts/refresh_maps.py otel-demo --root shop=../opentelemetry-demo
 ```
 
-The generators check that every quoted phrase still occurs exactly once in the
-file it cites, so on a newer commit of the demo they list what moved.
+The fragments in `work/fragments/` cite the demo's code by quoted phrases, so
+the script finds each one again in whatever commit the clone is at, and lists
+the ones that are gone. Correct those fragments, and what they say, then run it
+again. It writes nothing until every quote is found and the atlas is valid.
+
+Afterwards, compare the calls between services with the demo's own list, and
+write the viewer's test fixtures again:
+
+```
+uv run codeatlas edges examples/otel-demo/otel-demo.atlas.json --expect examples/otel-demo/build/edges.txt
+npm run gen --prefix viewer
+```
 
 The [OpenTelemetry Demo](https://github.com/open-telemetry/opentelemetry-demo) is
 copyright the OpenTelemetry Authors and licensed under

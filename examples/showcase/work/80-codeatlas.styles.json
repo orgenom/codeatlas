@@ -1,7 +1,39 @@
 {
   "styles": [
-    {"match": {"kind": "symbol", "tags": "class"}, "visual": {"params": {"symbol": "class", "public": true}}},
-    {"applies_to": "groups", "match": {"kind": "layer"}, "visual": {"params": {"terrace": true}}},
-    {"applies_to": "groups", "match": {"kind": "process", "tags": "short-lived"}, "visual": {"params": {"wall": "dashed"}}}
+    {
+      "match": {
+        "kind": "symbol",
+        "tags": "class"
+      },
+      "visual": {
+        "params": {
+          "symbol": "class",
+          "public": true
+        }
+      }
+    },
+    {
+      "applies_to": "groups",
+      "match": {
+        "kind": "layer"
+      },
+      "visual": {
+        "params": {
+          "terrace": true
+        }
+      }
+    },
+    {
+      "applies_to": "groups",
+      "match": {
+        "kind": "process",
+        "tags": "short-lived"
+      },
+      "visual": {
+        "params": {
+          "wall": "dashed"
+        }
+      }
+    }
   ]
 }

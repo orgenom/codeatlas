@@ -21,6 +21,7 @@ Goal: an atlas that passes the checker, with nothing edited by hand in the atlas
 | Gate | Open means | Fix |
 |---|---|---|
 | `valid` | An error: an unknown field or kind, a dangling id, a bad reference. Each has a code, a JSON pointer and usually a hint. | Fix exactly what the message says. The allowed names are in {{reference}}. |
+| `description` | Nothing says what the system is. | Write `"meta": {"description": "..."}` in `05-system.json`, as in phase 1: one or two sentences for somebody new. |
 | `sources` | A cited path does not exist, or a line range runs past the end of the file. | You cited something you did not check. Open the file and correct the citation, or remove it. Never adjust a number to make the error go away without reading the file. |
 | `entry-points` | An entry point is in no flow, or none is marked. | Write the missing flow, or remove a tag that should not be there. |
 | `flow-starts` | A flow starts somewhere that is not an entry point. | Start it where work enters, and tag that entity. |

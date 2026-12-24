@@ -28,7 +28,10 @@
        "find": "_consumer.Subscribe(TopicName);"
       }
      ],
-     "carries": "OrderResult protobuf"
+     "carries": "OrderResult protobuf",
+     "asks": "the next order",
+     "gives": "order read from the topic",
+     "why": "Orders wait on the topic until somebody reads them."
     },
     {
      "at": "shop/data/postgres/order",
@@ -40,7 +43,10 @@
        "path": "src/accounting/Consumer.cs",
        "find": "dbContext.Add(orderEntity);"
       }
-     ]
+     ],
+     "asks": "the order kept for good",
+     "gives": "order, items and shipping rows",
+     "why": "The ledger must hold every order."
     },
     {
      "at": "shop/data/postgres/orderitem",
@@ -52,7 +58,8 @@
        "path": "src/accounting/Consumer.cs",
        "find": "dbContext.Add(orderItem);"
       }
-     ]
+     ],
+     "why": "Each product bought is a row, so sales can be counted."
     },
     {
      "at": "shop/data/postgres/shipping",
@@ -64,7 +71,8 @@
        "path": "src/accounting/Consumer.cs",
        "find": "dbContext.SaveChanges();"
       }
-     ]
+     ],
+     "why": "All three are saved together, so no half order is stored."
     }
    ]
   },
@@ -97,7 +105,10 @@
        "find": "val orders = OrderResult.parseFrom(record.value())"
       }
      ],
-     "carries": "OrderResult protobuf"
+     "carries": "OrderResult protobuf",
+     "asks": "the next orders",
+     "gives": "orders read from the topic",
+     "why": "Orders wait on the topic until somebody reads them."
     },
     {
      "at": "shop/flags/flagd",
@@ -109,7 +120,8 @@
        "path": "src/fraud-detection/src/main/kotlin/frauddetection/main.kt",
        "find": "val intValue = client.getIntegerValue(ff, 0)"
       }
-     ]
+     ],
+     "why": "Both faults have to be possible while the demo runs."
     },
     {
      "at": "shop/telemetry/collector/otlp",
@@ -122,7 +134,10 @@
        "find": "val orderMetrics = OrderMetrics(GlobalOpenTelemetry.get())"
       }
      ],
-     "carries": "demo.business.orders"
+     "carries": "demo.business.orders",
+     "asks": "a record of the check",
+     "gives": "metrics for the order",
+     "why": "The numbers are this service's only result."
     }
    ]
   },
@@ -142,7 +157,9 @@
        "path": "src/flagd-ui/lib/flagd_ui_web/live/dashboard.ex",
        "find": "GenServer.cast(Storage, {:write, target, variant})"
       }
-     ]
+     ],
+     "asks": "a flag switched on",
+     "gives": "the new variant"
     },
     {
      "at": "shop/flags/flagd-ui/storage",
@@ -154,7 +171,8 @@
        "path": "src/flagd-ui/lib/flagd_ui/storage.ex",
        "find": "def handle_cast({:write, flag_name, flag_value}, state) do"
       }
-     ]
+     ],
+     "why": "One process owns the file, so two edits cannot collide."
     },
     {
      "at": "shop/flags/flag-file",
@@ -167,7 +185,10 @@
        "find": "File.rename!(tmp_path, @file_path)"
       }
      ],
-     "carries": "the flag file"
+     "carries": "the flag file",
+     "asks": "the change kept",
+     "gives": "flag file rewritten",
+     "why": "The file is what flagd reads."
     },
     {
      "at": "shop/flags/flagd",
@@ -179,7 +200,10 @@
        "path": "compose.yaml",
        "find": "\"file:./etc/flagd/demo.flagd.json\""
       }
-     ]
+     ],
+     "asks": "the new flags loaded",
+     "gives": "flags reloaded",
+     "why": "Services ask flagd, never the file."
     },
     {
      "at": "shop/services/payment/charge",
@@ -191,7 +215,10 @@
        "path": "src/payment/charge.js",
        "find": "await OpenFeature.getClient().getNumberValue(\"paymentFailure\", 0);"
       }
-     ]
+     ],
+     "asks": "whether to fail the charge",
+     "gives": "payment now fails",
+     "why": "A flag is read on each request, so nothing restarts."
     }
    ]
   },
@@ -222,17 +249,26 @@
        "path": "src/flagd-ui/lib/flagd_ui/scheduler.ex",
        "find": "revert_timer = Process.send_after(self(), {:revert, epoch, flag}, duration_ms)"
       }
-     ]
+     ],
+     "asks": "a fault switched on",
+     "gives": "flag on, revert timer set",
+     "why": "One process owns the file, so two edits cannot collide."
     },
     {
      "at": "shop/flags/flag-file",
      "caption": "The file is rewritten with the flag on.",
-     "via": "shop/storage-writes-file"
+     "via": "shop/storage-writes-file",
+     "asks": "the change kept",
+     "gives": "flag file rewritten",
+     "why": "The file is what flagd reads."
     },
     {
      "at": "shop/flags/flagd",
      "caption": "flagd reloads. Services see the fault until the revert timer turns it off.",
-     "via": "shop/flagd-reads-file"
+     "via": "shop/flagd-reads-file",
+     "asks": "the new flags loaded",
+     "gives": "fault live until reverted",
+     "why": "Services ask flagd, never the file."
     }
    ]
   },
@@ -264,17 +300,22 @@
        "find": "self.client.get(\"/api/cart\")"
       }
      ],
-     "carries": "baggage synthetic_request=true"
+     "carries": "baggage synthetic_request=true",
+     "why": "Simulated shoppers use the same door as real ones."
     },
     {
      "at": "shop/edge/proxy",
      "caption": "Envoy routes it to the frontend.",
-     "via": "shop/front-door-to-proxy"
+     "via": "shop/front-door-to-proxy",
+     "why": "Every tool shares one port, so something has to pick a service."
     },
     {
      "at": "shop/edge/frontend/api",
      "caption": "The same /api routes a real shopper uses do the work.",
-     "via": "shop/proxy-routes-frontend"
+     "via": "shop/proxy-routes-frontend",
+     "asks": "a shopper's request served",
+     "gives": "the same pages and data",
+     "why": "Real routes give real traces."
     },
     {
      "at": "shop/ai/agent",
@@ -287,7 +328,10 @@
        "find": "f\"http://{agent_endpoint}:{agent_port}/prompt\","
       }
      ],
-     "condition": "Only in the agentic stack."
+     "condition": "Only in the agentic stack.",
+     "asks": "an answer from the assistant",
+     "gives": "a chat reply",
+     "why": "The assistant needs traffic too."
     }
    ]
   },
@@ -312,7 +356,8 @@
        "path": "src/frontend-proxy/envoy.tmpl.yaml",
        "find": "stat_prefix: ingress_http"
       }
-     ]
+     ],
+     "why": "Every tool shares one port, so something has to pick a service."
     },
     {
      "at": "shop/ai/chatbot",
@@ -324,7 +369,8 @@
        "path": "src/chatbot/src/chat_interface/chat_interface.py",
        "find": "def chat_with_agent(self, message, history, request: gr.Request):"
       }
-     ]
+     ],
+     "why": "The chat page is a small app of its own."
     },
     {
      "at": "shop/ai/agent",
@@ -336,7 +382,10 @@
        "path": "src/agent/src/agents/agents.py",
        "find": "self.app.post(\"/prompt\")(self.handle_prompt)"
       }
-     ]
+     ],
+     "asks": "an answer to the question",
+     "gives": "an agent working on it",
+     "why": "The page only shows the chat, the agent does the thinking."
     },
     {
      "at": "shop/ai/llm",
@@ -348,7 +397,10 @@
        "path": "src/agent/src/agents/agents.py",
        "find": "result = await agent.ainvoke("
       }
-     ]
+     ],
+     "asks": "what to do next",
+     "gives": "a tool to call",
+     "why": "A model picks the next step, not fixed code."
     },
     {
      "at": "shop/ai/mcp",
@@ -361,7 +413,8 @@
        "find": "return await self.mcp_server.list_tools()"
       }
      ],
-     "condition": "Only when MCP_ENABLED is True. Otherwise the tool runs inside the agent."
+     "condition": "Only when MCP_ENABLED is True. Otherwise the tool runs inside the agent.",
+     "why": "The model can only act through the tools it is offered."
     },
     {
      "at": "shop/ai/tools",
@@ -373,7 +426,8 @@
        "path": "src/mcp/src/mcp_server/astronomy_shop_mcp_server.py",
        "find": "self.mcp.tool(\"add_to_cart\")(tools.add_to_cart)"
       }
-     ]
+     ],
+     "why": "A tool is an ordinary function behind the protocol."
     },
     {
      "at": "shop/edge/frontend/api",
@@ -385,7 +439,10 @@
        "path": "src/shared/tools.py",
        "find": "url = f\"http://{BASE_URL}/api/checkout\""
       }
-     ]
+     ],
+     "asks": "products that match",
+     "gives": "matching products",
+     "why": "The assistant gets no back door: it shops like a browser."
     }
    ]
   },
@@ -417,7 +474,10 @@
        "path": "src/otel-collector/otelcol-config.yml",
        "find": "processors: [resource_detection, memory_limiter, transform/sanitize_spans, gen_ai_normalizer, transform/redact_sensitive_data, redaction]"
       }
-     ]
+     ],
+     "asks": "the batch cleaned up",
+     "gives": "redacted spans, span metrics",
+     "why": "Private data must be gone before anything is stored."
     },
     {
      "at": "shop/telemetry/jaeger",
@@ -431,7 +491,10 @@
       }
      ],
      "carries": "traces",
-     "condition": "Only with the observability stack."
+     "condition": "Only with the observability stack.",
+     "asks": "traces kept",
+     "gives": "traces in Jaeger",
+     "why": "Each signal has the store that suits it."
     },
     {
      "at": "shop/telemetry/prometheus",
@@ -444,7 +507,10 @@
        "find": "endpoint: \"http://prometheus:9090/api/v1/otlp\""
       }
      ],
-     "carries": "metrics"
+     "carries": "metrics",
+     "asks": "metrics kept",
+     "gives": "metrics in Prometheus",
+     "why": "Each signal has the store that suits it."
     },
     {
      "at": "shop/telemetry/opensearch",
@@ -457,7 +523,10 @@
        "find": "endpoint: \"http://opensearch:9200\""
       }
      ],
-     "carries": "logs"
+     "carries": "logs",
+     "asks": "logs kept",
+     "gives": "logs in OpenSearch",
+     "why": "Each signal has the store that suits it."
     },
     {
      "at": "shop/telemetry/grafana",
@@ -469,7 +538,10 @@
        "path": "src/grafana/provisioning/datasources/default.yaml",
        "find": "url: http://prometheus:9090"
       }
-     ]
+     ],
+     "asks": "one place to look",
+     "gives": "linked dashboards",
+     "why": "A problem shows in more than one signal."
     }
    ]
   },
@@ -500,12 +572,18 @@
        "path": "src/cart/src/cartstore/ValkeyCartStore.cs",
        "find": "await ValkeyMemoryPressure.ReconcileAsync("
       }
-     ]
+     ],
+     "asks": "the store reconciled",
+     "gives": "flag compared with last time",
+     "why": "Only the store talks to Valkey."
     },
     {
      "at": "shop/flags/flagd",
      "caption": "valkeyMemoryPressure is evaluated.",
-     "via": "shop/cart-store-reads-flags"
+     "via": "shop/cart-store-reads-flags",
+     "asks": "whether to starve Valkey",
+     "gives": "valkeyMemoryPressure on",
+     "why": "The fault must start and stop with its flag."
     },
     {
      "at": "shop/data/valkey",
@@ -517,7 +595,10 @@
        "path": "src/cart/src/cartstore/ValkeyMemoryPressure.cs",
        "find": "var setPolicy = transaction.ExecuteAsync(\"CONFIG\", \"SET\", \"maxmemory-policy\", \"noeviction\");"
       }
-     ]
+     ],
+     "asks": "memory squeezed",
+     "gives": "cart writes now fail",
+     "why": "This is how a full cache looks from the outside."
     }
    ]
   },
@@ -549,17 +630,22 @@
        "path": "src/react-native-app/utils/Localhost.ts",
        "find": "// The Android emulator has a special loopback for localhost"
       }
-     ]
+     ],
+     "why": "The app has no backend of its own."
     },
     {
      "at": "shop/edge/proxy",
      "caption": "Envoy routes it to the frontend.",
-     "via": "shop/front-door-to-proxy"
+     "via": "shop/front-door-to-proxy",
+     "why": "Every tool shares one port, so something has to pick a service."
     },
     {
      "at": "shop/edge/frontend/api",
      "caption": "The same /api routes answer.",
-     "via": "shop/proxy-routes-frontend"
+     "via": "shop/proxy-routes-frontend",
+     "asks": "the product list",
+     "gives": "products for the app",
+     "why": "The app and the web shop share one API."
     }
    ]
   },
@@ -579,7 +665,9 @@
        "path": "Makefile",
        "find": "DOCKER_COMPOSE_FILES_FULL=$(DOCKER_COMPOSE_FILES_CORE) -f compose.full.yaml"
       }
-     ]
+     ],
+     "asks": "the stack started",
+     "gives": "compose files picked"
     },
     {
      "at": "shop/build/compose",
@@ -591,7 +679,10 @@
        "path": "compose.full.yaml",
        "find": "# Patch checkout to add Kafka dependency in full mode"
       }
-     ]
+     ],
+     "asks": "one stack from the files",
+     "gives": "merged stack",
+     "why": "Each file adds a layer, so a small machine can run less."
     },
     {
      "at": "shop/build/images",
@@ -603,7 +694,10 @@
        "path": ".env",
        "find": "IMAGE_NAME=ghcr.io/open-telemetry/demo"
       }
-     ]
+     ],
+     "asks": "the images",
+     "gives": "pulled or built",
+     "why": "Every service runs in a container."
     },
     {
      "at": "shop/edge/front-door",
@@ -615,7 +709,10 @@
        "path": "compose.yaml",
        "find": "# Frontend Proxy (Envoy)"
       }
-     ]
+     ],
+     "asks": "the shop reachable",
+     "gives": "shop on port 8080",
+     "why": "Nobody should reach the shop before it can answer."
     }
    ]
   },
@@ -648,7 +745,10 @@
        "find": "weaver-check:",
        "nth": 1
       }
-     ]
+     ],
+     "asks": "the telemetry registry checked",
+     "gives": "registry valid",
+     "why": "A wrong name is cheapest to catch before anything is built."
     },
     {
      "at": "shop/build/images",
@@ -660,7 +760,10 @@
        "path": ".github/workflows/build-images.yml",
        "find": "/.github/workflows/component-build-images.yml"
       }
-     ]
+     ],
+     "asks": "images for the change",
+     "gives": "built images",
+     "why": "The tests need the changed services, not last week's."
     },
     {
      "at": "shop/build/make",
@@ -672,7 +775,10 @@
        "path": ".github/workflows/run-telemetry-tests.yml",
        "find": "\"$REVIEW_STATE\" == \"approved\""
       }
-     ]
+     ],
+     "asks": "the full stack running",
+     "gives": "stack up",
+     "why": "Only a running stack sends real telemetry."
     },
     {
      "at": "shop/build/trace-tests",
@@ -684,7 +790,10 @@
        "path": "Makefile",
        "find": "run-telemetry-tests: start"
       }
-     ]
+     ],
+     "asks": "the tests run",
+     "gives": "pytest results",
+     "why": "The tests ask what each service really sent."
     },
     {
      "at": "shop/telemetry/jaeger",
@@ -696,7 +805,10 @@
        "path": "test/telemetry/conftest.py",
        "find": "f\"{jaeger_url}/jaeger/ui/api/v3/traces\","
       }
-     ]
+     ],
+     "asks": "proof each service reported",
+     "gives": "traces asserted",
+     "why": "The traces are the proof."
     }
    ]
   },
@@ -721,12 +833,18 @@
        "path": "docker-gen-proto.sh",
        "find": "gen_proto_go checkout"
       }
-     ]
+     ],
+     "asks": "code from the contract",
+     "gives": "protoc run in containers",
+     "why": "Code in every language comes from this one file."
     },
     {
      "at": "shop/services/checkout/genproto",
      "caption": "Go stubs for checkout are rewritten.",
-     "via": "shop/tools-generate-checkout-stubs"
+     "via": "shop/tools-generate-checkout-stubs",
+     "asks": "Go stubs for checkout",
+     "gives": "stubs rewritten",
+     "why": "Checkout calls six services through these stubs."
     },
     {
      "at": "shop/services/product-catalog/generated",
@@ -738,7 +856,10 @@
        "path": "docker-gen-proto.sh",
        "find": "gen_proto_go product-catalog"
       }
-     ]
+     ],
+     "asks": "Go stubs for the catalogue",
+     "gives": "stubs rewritten",
+     "why": "The catalogue answers through these stubs."
     },
     {
      "at": "shop/edge/frontend/protos",
@@ -750,7 +871,10 @@
        "path": "docker-gen-proto.sh",
        "find": "gen_proto_ts frontend"
       }
-     ]
+     ],
+     "asks": "TypeScript types",
+     "gives": "types rewritten",
+     "why": "The frontend calls every service through these types."
     }
    ]
   }

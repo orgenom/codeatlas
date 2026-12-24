@@ -17,13 +17,14 @@ from .rules import (
     ENGINE_FAMILY,
     NO_ROLE_WORDS,
     PROVIDER_SDKS,
-    ROLE_RULES,
     ROLE_TAGS,
+    TAG_ROLES,
     TRIGGERS,
     ProposeContext,
     engine_family,
     normalize_engine,
     proposer,
+    role_word,
     run_proposers,
     set_prov,
     tokens_of,
@@ -481,6 +482,10 @@ def _infer_role(entity: dict[str, Any]) -> tuple[str | None, str]:
             return "role:queue", f"engine:{eng}"
         return "role:storage", "kind:datastore"
 
+    for tag, role in TAG_ROLES.items():
+        if tag in entity.get("tags", []):
+            return role, f"tag:{tag}"
+
     paths = [normalise(str(r.get("path", ""))) for r in entity.get("source", []) if r.get("path")]
     places = {place_of(p) for p in paths if p not in ("", ".")}
     if places == {"tests"}:
@@ -488,20 +493,20 @@ def _infer_role(entity: dict[str, Any]) -> tuple[str | None, str]:
     if places and places <= {"tooling", "examples"}:
         return "role:tooling", "place:tooling"
 
-    # Only the thing's own words: its name, the last part of its id and of each folder or file it
-    # covers. Its parents' words describe the parents (everything under shop/telemetry is not
-    # telemetry code; a frontend's end-to-end tests are tests, not UI).
+    # Only the thing's own words: its name, the last part of its id, then the last part of each
+    # folder or file it covers. Its parents' words describe the parents (everything under
+    # shop/telemetry is not telemetry code; a frontend's end-to-end tests are tests, not UI).
     own = [str(entity.get("name", "")), str(entity.get("id", "")).rsplit("/", 1)[-1]]
     # The tests that go with a file say nothing about it (``context.go``, ``context_test.go``).
     about = [p for p in paths if place_of(p) != "tests"] or paths
-    own += [p.rstrip("/").rsplit("/", 1)[-1].split(".", 1)[0] for p in about]
-    bag = {token for text in own for token in tokens_of(text)}
-    if bag & NO_ROLE_WORDS:
+    files = [p.rstrip("/").rsplit("/", 1)[-1].split(".", 1)[0] for p in about]
+    if NO_ROLE_WORDS & {token for text in own + files for token in tokens_of(text)}:
         return None, ""
-    for role, keywords in ROLE_RULES:
-        for kw in keywords:
-            if kw in bag:
-                return role, f"keyword:{kw}"
+    # What it is called says more than what one of its files is called.
+    near = frozenset(tokens_of(str(entity.get("id", ""))))
+    for text in own + files:
+        if (found := role_word(text, near)) is not None:
+            return found[0], f"keyword:{found[1]}"
     return None, ""
 
 

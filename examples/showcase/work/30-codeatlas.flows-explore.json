@@ -1,106 +1,538 @@
 {
   "flows": [
-    {"id": "codeatlas/skill-installed", "name": "The skill is installed for an agent", "tags": ["exploration"],
-     "trigger": "Someone runs codeatlas skill install --profile claude in the folder their agent works in.",
-     "summary": "The model-neutral instructions are rendered for one agent host and written where it looks for skills.",
-     "steps": [
-       {"at": "codeatlas/py/cli", "via": "codeatlas/newcomer-runs-cli", "caption": "codeatlas skill install starts with a profile, a target and the CLI the agent should call.",
-        "evidence": [{"source": "codeatlas", "path": "src/codeatlas/skill/cli.py", "find": "k = sub.add_parser(\"skill\", help=\"Install the exploration skill for an agent host.\")"}]},
-       {"at": "codeatlas/py/skill/render", "via": "codeatlas/py/cli-uses-codeatlas/py/skill/render", "caption": "The claude profile is loaded: its templates and what the host calls its tools.",
-        "evidence": [{"source": "codeatlas", "path": "src/codeatlas/skill/cli.py", "find": "profile = load_profile(args.profile)"}]},
-       {"at": "codeatlas/py/skill/instructions", "via": "codeatlas/skill-reads-instructions", "caption": "The procedure, the phase files and the reference are read and their templates filled.", "carries": "phase templates"},
-       {"at": "codeatlas/contracts/installed-skill", "via": "codeatlas/skill-installs", "caption": "SKILL.md and one file per phase are written to .claude/skills/codeatlas/.", "carries": "rendered skill",
-        "evidence": [{"source": "codeatlas", "path": "src/codeatlas/skill/profile.py", "find": "path.write_text(item.text, encoding=\"utf-8\")"}]}
-     ]},
-
-    {"id": "codeatlas/codebase-surveyed", "name": "A codebase is surveyed", "tags": ["exploration"],
-     "trigger": "The agent runs codeatlas init <work> --root <id>=<folder> for each codebase.",
-     "summary": "Everything a script can know for certain about a codebase, measured once and kept in the work folder.",
-     "steps": [
-       {"at": "codeatlas/py/cli", "via": "codeatlas/agent-runs-cli", "caption": "codeatlas init starts with a title and one --root per codebase."},
-       {"at": "codeatlas/py/explore/commands", "via": "codeatlas/py/cli-uses-codeatlas/py/explore/commands", "caption": "init records the title and each folder in the work folder.",
-        "evidence": [{"source": "codeatlas", "path": "src/codeatlas/explore/cli.py", "find": "def cmd_init(args: argparse.Namespace) -> int:"}]},
-       {"at": "codeatlas/work/workspace", "via": "codeatlas/commands-write-workspace", "caption": "workspace.json keeps the local folders; it is never shared.", "carries": "local roots"},
-       {"at": "codeatlas/py/explore/survey", "via": "codeatlas/py/explore/commands-uses-codeatlas/py/explore/survey", "caption": "Files are listed the way git lists them, counted and sorted by language.",
-        "evidence": [{"source": "codeatlas", "path": "src/codeatlas/explore/cli.py", "find": "result = survey_source(source_id, root, ignore=before.get(\"ignore\"),"}]},
-       {"at": "codeatlas/outside/git", "via": "codeatlas/survey-reads-git", "caption": "The revision, branch and remote are read straight from .git, without the git program."},
-       {"at": "codeatlas/py/explore/ecosystems", "via": "codeatlas/py/explore/survey-uses-codeatlas/py/explore/ecosystems", "caption": "Each pack whose marker files are present proposes units, entry points and guidance.",
-        "evidence": [{"source": "codeatlas", "path": "src/codeatlas/explore/survey.py", "find": "from .ecosystems import run"}]},
-       {"at": "codeatlas/work/survey", "via": "codeatlas/commands-write-survey", "caption": "The survey is written to survey/<id>.json for every later command.", "carries": "the survey"},
-       {"at": "codeatlas/work/fragments", "via": "codeatlas/commands-write-sources", "caption": "A first 00-sources.json fragment names the source; the agent sets ignores and depth.", "carries": "sources fragment"}
-     ]},
-
-    {"id": "codeatlas/refs-proposed", "name": "References become candidate links", "tags": ["exploration"],
-     "trigger": "The agent runs codeatlas refs <work> once its entities are written.",
-     "summary": "Imports, includes and loads the survey saw are lifted onto the agent's own entities, ready to keep or drop.",
-     "steps": [
-       {"at": "codeatlas/py/cli", "via": "codeatlas/agent-runs-cli", "caption": "codeatlas refs starts for each source in the work folder."},
-       {"at": "codeatlas/py/explore/commands", "via": "codeatlas/py/cli-uses-codeatlas/py/explore/commands", "caption": "The fragments so far are merged, so references land on today's entities."},
-       {"at": "codeatlas/work/survey", "via": "codeatlas/refs-read-survey", "caption": "Every file-to-file reference the survey recorded is loaded.", "carries": "file references"},
-       {"at": "codeatlas/py/explore/refs", "via": "codeatlas/py/explore/commands-uses-codeatlas/py/explore/refs", "caption": "Each file goes to the entity whose source names it most precisely; pairs become weighted links.",
-        "evidence": [{"source": "codeatlas", "path": "src/codeatlas/explore/cli.py", "find": "candidates, orphans = fold(refs, doc, source_id)"}]},
-       {"at": "codeatlas/py/explore/ecosystems", "via": "codeatlas/py/explore/refs-uses-codeatlas/py/explore/ecosystems", "caption": "Pack resolvers turn module names and aliases into files.",
-        "evidence": [{"source": "codeatlas", "path": "src/codeatlas/explore/refs.py", "find": "from .ecosystems import Ecosystem, resolvers, scoped"}]},
-       {"at": "codeatlas/outside/agent", "via": "codeatlas/agent-runs-cli", "caption": "Candidates print with a weight and a basis; the agent keeps, drops or re-kinds each.", "carries": "candidate links"}
-     ]},
-
-    {"id": "codeatlas/atlas-assembled", "name": "Fragments become a checked atlas", "tags": ["exploration"],
-     "trigger": "The agent runs codeatlas assemble <work> -o <atlas>, then codeatlas check <atlas> --work <work>.",
-     "summary": "The merge and the gates: nothing is edited by hand in the atlas, and only the checker says it is finished.",
-     "steps": [
-       {"at": "codeatlas/py/cli", "via": "codeatlas/agent-runs-cli", "caption": "codeatlas assemble starts on the work folder."},
-       {"at": "codeatlas/py/explore/commands", "via": "codeatlas/py/cli-uses-codeatlas/py/explore/commands", "caption": "The assemble command loads the work folder and hands it on."},
-       {"at": "codeatlas/py/explore/assemble", "via": "codeatlas/py/explore/commands-uses-codeatlas/py/explore/assemble", "caption": "Assembling begins: sources, entities, links, groups, flows and stories, in a fixed order.",
-        "evidence": [{"source": "codeatlas", "path": "src/codeatlas/explore/cli.py", "find": "doc = assemble(work, model=args.model, profile=args.profile,"}]},
-       {"at": "codeatlas/work/fragments", "via": "codeatlas/assemble-reads-fragments", "caption": "Fragments merge by id in file-name order; two different values for one field stop it.", "carries": "fragments"},
-       {"at": "codeatlas/py/explore/cite", "via": "codeatlas/py/explore/assemble-uses-codeatlas/py/explore/cite", "caption": "Every quoted phrase becomes line numbers, so no citation is counted by hand.",
-        "evidence": [{"source": "codeatlas", "path": "src/codeatlas/explore/assemble.py", "find": "from .cite import resolve_quotes"}]},
-       {"at": "codeatlas/py/team", "via": "codeatlas/py/explore/assemble-uses-codeatlas/py/team", "caption": "CODEOWNERS and the team file give entities their owners.",
-        "evidence": [{"source": "codeatlas", "path": "src/codeatlas/explore/assemble.py", "find": "from ..team import apply as apply_team"}]},
-       {"at": "codeatlas/work/survey", "via": "codeatlas/assemble-reads-survey", "caption": "Line counts come from the survey, never from the agent.", "carries": "line counts"},
-       {"at": "codeatlas/contracts/atlas", "via": "codeatlas/assemble-writes-atlas", "caption": "The atlas is written, the default stylesheet first so the agent's own styles win.", "carries": "the atlas"},
-       {"at": "codeatlas/py/explore/check", "via": "codeatlas/check-reads-atlas", "caption": "codeatlas check validates it, measures coverage and runs every gate.",
-        "evidence": [{"source": "codeatlas", "path": "src/codeatlas/explore/check.py", "find": "result.gates = [fn(ctx) for fn in gates().values()]"}]},
-       {"at": "codeatlas/py/validate", "via": "codeatlas/py/explore/check-uses-codeatlas/py/validate", "caption": "Schema, reference, vocabulary, lint and source passes report coded findings.",
-        "evidence": [{"source": "codeatlas", "path": "src/codeatlas/explore/check.py", "find": "report = validate_file(file, registry=registry, options=options)"}]},
-       {"at": "codeatlas/py/health", "via": "codeatlas/py/explore/check-uses-codeatlas/py/health", "caption": "The health gate looks for loops, links against the layers and broken constraints.",
-        "evidence": [{"source": "codeatlas", "path": "src/codeatlas/explore/gates.py", "find": "from ..health import check"}]}
-     ]},
-    {"id": "codeatlas/gate-open", "name": "A gate stays open", "tags": ["exploration"],
-     "trigger": "check prints OPEN beside a gate, with what to do under it.",
-     "forks": {"flow": "codeatlas/atlas-assembled", "after": 9, "when": "A gate is open."},
-     "rejoins": {"flow": "codeatlas/atlas-assembled", "at": 3},
-     "steps": [
-       {"at": "codeatlas/outside/agent", "via": "codeatlas/agent-runs-cli", "caption": "The agent reads the first open gate and the todo lines under it.", "carries": "open gates",
-        "evidence": [{"source": "codeatlas", "path": "src/codeatlas/explore/check.py", "find": "state = \"OPEN\" if not result.passed else \"WARN\" if result.warnings else \"PASS\""}]},
-       {"at": "codeatlas/work/fragments", "via": "codeatlas/agent-writes-fragments", "caption": "It fixes the fragment, never the atlas file, then assembles again.",
-        "evidence": [{"source": "codeatlas", "path": "src/codeatlas/skill/core/8-finish.md", "find": "`check` prints one line per gate. Work on the first one that says `OPEN`, fix the **fragments**"}]}
-     ]},
-
-    {"id": "codeatlas/overlays-written", "name": "History and metrics overlays are written", "tags": ["exploration", "history"],
-     "trigger": "The agent runs codeatlas metrics, then codeatlas history, on the finished atlas.",
-     "summary": "Facts that go stale faster than the atlas are kept beside it, where the viewer finds them by name.",
-     "steps": [
-       {"at": "codeatlas/py/cli", "via": "codeatlas/agent-runs-cli", "caption": "codeatlas metrics <atlas> --work <work> starts."},
-       {"at": "codeatlas/py/metrics", "via": "codeatlas/py/cli-uses-codeatlas/py/metrics", "caption": "Each entity's files are measured: lines, branches, TODOs, symbols and test share.",
-        "evidence": [{"source": "codeatlas", "path": "src/codeatlas/cli.py", "find": "overlay = build_metrics(atlas, measure_sources(atlas, roots), now=now)"}]},
-       {"at": "codeatlas/beside/overlays", "via": "codeatlas/metrics-writes-overlay", "caption": "<name>.metrics.overlay.json is written beside the atlas.", "carries": "metrics overlay"},
-       {"at": "codeatlas/py/history", "via": "codeatlas/py/cli-uses-codeatlas/py/history", "caption": "codeatlas history starts, reading today's line counts from the metrics overlay.",
-        "evidence": [{"source": "codeatlas", "path": "src/codeatlas/cli.py", "find": "# Today's line counts let the timeline work sizes out backwards."}]},
-       {"at": "codeatlas/outside/git", "via": "codeatlas/history-calls-git", "caption": "git log says which files each commit touched; --counts-only leaves author names out."},
-       {"at": "codeatlas/beside/overlays", "via": "codeatlas/history-writes-overlay", "caption": "<name>.overlay.json holds churn, a dated timeline and things that change together.", "carries": "history overlay"}
-     ]},
-
-    {"id": "codeatlas/hints-read", "name": "Runtime names are read from the code", "tags": ["exploration", "live"],
-     "trigger": "The agent runs codeatlas live hints once the atlas passes valid.",
-     "summary": "So live data can find each box later, the names the code will use at run time are written into the atlas.",
-     "steps": [
-       {"at": "codeatlas/py/cli", "via": "codeatlas/agent-runs-cli", "caption": "codeatlas live hints <atlas> --work <work> --out <fragment> starts."},
-       {"at": "codeatlas/py/live/commands", "via": "codeatlas/py/cli-uses-codeatlas/py/live/commands", "caption": "The live commands take the roots from the work folder."},
-       {"at": "codeatlas/py/live/hints", "via": "codeatlas/py/live/commands-uses-codeatlas/py/live/hints", "caption": "Logger names, routes and span names are read from each entity's files.",
-        "evidence": [{"source": "codeatlas", "path": "src/codeatlas/live/hints.py", "find": "resolver = Resolver(atlas)"}]},
-       {"at": "codeatlas/py/live/resolve", "via": "codeatlas/py/live/hints-uses-codeatlas/py/live/resolve", "caption": "Each file is placed by path with the same resolver live data will use."},
-       {"at": "codeatlas/work/fragments", "via": "codeatlas/hints-write-fragment", "caption": "The hints are written as a fragment, to be assembled with the rest.", "carries": "runtime hints"}
-     ]}
+    {
+      "id": "codeatlas/skill-installed",
+      "name": "The skill is installed for an agent",
+      "tags": [
+        "exploration"
+      ],
+      "trigger": "Someone runs codeatlas skill install --profile claude in the folder their agent works in.",
+      "summary": "The model-neutral instructions are rendered for one agent host and written where it looks for skills.",
+      "steps": [
+        {
+          "at": "codeatlas/py/cli",
+          "via": "codeatlas/newcomer-runs-cli",
+          "caption": "codeatlas skill install starts with a profile, a target and the CLI the agent should call.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/skill/cli.py",
+              "find": "k = sub.add_parser(\"skill\", help=\"Install the exploration skill for an agent host.\")"
+            }
+          ],
+          "asks": "the skill for my agent"
+        },
+        {
+          "at": "codeatlas/py/skill/render",
+          "via": "codeatlas/cli-starts-skill",
+          "caption": "The claude profile is loaded: its templates and what the host calls its tools.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/skill/cli.py",
+              "find": "profile = load_profile(args.profile)"
+            }
+          ],
+          "asks": "how does this host want it",
+          "gives": "names for its tools",
+          "why": "Each agent host is different, so a renderer fills the instructions for this one."
+        },
+        {
+          "at": "codeatlas/py/skill/instructions",
+          "via": "codeatlas/skill-reads-instructions",
+          "caption": "The procedure, the phase files and the reference are read and their templates filled.",
+          "carries": "phase templates",
+          "asks": "the procedure",
+          "gives": "phase files, filled in",
+          "why": "The renderer's templates are the phase instructions."
+        },
+        {
+          "at": "codeatlas/contracts/installed-skill",
+          "via": "codeatlas/skill-installs",
+          "caption": "SKILL.md and one file per phase are written to .claude/skills/codeatlas/.",
+          "carries": "rendered skill",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/skill/profile.py",
+              "find": "path.write_text(item.text, encoding=\"utf-8\")"
+            }
+          ],
+          "gives": "a skill the agent can read",
+          "why": "The filled templates are written where the agent looks for skills."
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/codebase-surveyed",
+      "name": "A codebase is surveyed",
+      "tags": [
+        "exploration"
+      ],
+      "trigger": "The agent runs codeatlas init <work> --root <id>=<folder> for each codebase.",
+      "summary": "Everything a script can know for certain about a codebase, measured once and kept in the work folder.",
+      "steps": [
+        {
+          "at": "codeatlas/py/cli",
+          "via": "codeatlas/agent-runs-cli",
+          "caption": "codeatlas init starts with a title and one --root per codebase.",
+          "asks": "a work folder for this code"
+        },
+        {
+          "at": "codeatlas/py/explore/commands",
+          "via": "codeatlas/cli-starts-explore",
+          "caption": "init records the title and each folder in the work folder.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/cli.py",
+              "find": "def cmd_init(args: argparse.Namespace) -> int:"
+            }
+          ],
+          "why": "init is one of the exploration commands."
+        },
+        {
+          "at": "codeatlas/work/workspace",
+          "via": "codeatlas/commands-write-workspace",
+          "caption": "workspace.json keeps the local folders; it is never shared.",
+          "carries": "local roots",
+          "why": "The local folders have to be remembered for every later command."
+        },
+        {
+          "at": "codeatlas/py/explore/survey",
+          "via": "codeatlas/py/explore/commands-uses-codeatlas/py/explore/survey",
+          "caption": "Files are listed the way git lists them, counted and sorted by language.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/cli.py",
+              "find": "result = survey_source(source_id, root, ignore=ignore,"
+            }
+          ],
+          "asks": "what is in the folder",
+          "gives": "files, sizes, languages",
+          "why": "With the folders known, the survey can list their files."
+        },
+        {
+          "at": "codeatlas/outside/git",
+          "via": "codeatlas/survey-reads-git",
+          "caption": "The revision, branch and remote are read straight from .git, without the git program.",
+          "asks": "which revision is this",
+          "gives": "commit, branch, remote",
+          "why": "The survey stamps the revision, read straight from .git."
+        },
+        {
+          "at": "codeatlas/py/explore/ecosystems",
+          "via": "codeatlas/py/explore/survey-uses-codeatlas/py/explore/ecosystems",
+          "caption": "Each pack whose marker files are present proposes units, entry points and guidance.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/survey.py",
+              "find": "from .ecosystems import run"
+            }
+          ],
+          "asks": "what kind of code is it",
+          "gives": "units, starts, guidance",
+          "why": "Packs know each ecosystem's layout better than a file list does."
+        },
+        {
+          "at": "codeatlas/work/survey",
+          "via": "codeatlas/commands-write-survey",
+          "caption": "The survey is written to survey/<id>.json for every later command.",
+          "carries": "the survey",
+          "gives": "facts for every later step",
+          "why": "Every later command reads the survey, so it's saved."
+        },
+        {
+          "at": "codeatlas/work/fragments",
+          "via": "codeatlas/commands-write-sources",
+          "caption": "A first 00-sources.json fragment names the source; the agent sets ignores and depth.",
+          "carries": "sources fragment",
+          "gives": "a first fragment",
+          "why": "The atlas is built from fragments, and the first one names the source."
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/refs-proposed",
+      "name": "References become candidate links",
+      "tags": [
+        "exploration"
+      ],
+      "trigger": "The agent runs codeatlas refs <work> once its entities are written.",
+      "summary": "Imports, includes and loads the survey saw are lifted onto the agent's own entities, ready to keep or drop.",
+      "steps": [
+        {
+          "at": "codeatlas/py/cli",
+          "via": "codeatlas/agent-runs-cli",
+          "caption": "codeatlas refs starts for each source in the work folder.",
+          "asks": "what uses what"
+        },
+        {
+          "at": "codeatlas/py/explore/commands",
+          "via": "codeatlas/cli-starts-explore",
+          "caption": "The fragments so far are merged, so references land on today's entities.",
+          "why": "refs is one of the exploration commands."
+        },
+        {
+          "at": "codeatlas/work/survey",
+          "via": "codeatlas/refs-read-survey",
+          "caption": "Every file-to-file reference the survey recorded is loaded.",
+          "carries": "file references",
+          "asks": "which file names which",
+          "gives": "every reference",
+          "why": "Candidate links come from what the survey recorded."
+        },
+        {
+          "at": "codeatlas/py/explore/refs",
+          "via": "codeatlas/py/explore/commands-uses-codeatlas/py/explore/refs",
+          "caption": "Each file goes to the entity whose source names it most precisely; pairs become weighted links.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/cli.py",
+              "find": "candidates, orphans = fold(refs, doc, source_id)"
+            }
+          ],
+          "asks": "which parts do they join",
+          "gives": "weighted links",
+          "why": "Raw file references have to be lifted to entities."
+        },
+        {
+          "at": "codeatlas/py/explore/ecosystems",
+          "via": "codeatlas/py/explore/refs-uses-codeatlas/py/explore/ecosystems",
+          "caption": "Pack resolvers turn module names and aliases into files.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/refs.py",
+              "find": "from .ecosystems import Ecosystem, PackError, resolvers, scoped"
+            }
+          ],
+          "asks": "what does this import mean",
+          "gives": "a file",
+          "why": "Some references are module names that only a pack can turn into files."
+        },
+        {
+          "at": "codeatlas/outside/agent",
+          "via": "codeatlas/agent-runs-cli",
+          "caption": "Candidates print with a weight and a basis; the agent keeps, drops or re-kinds each.",
+          "carries": "candidate links",
+          "asks": "which of these are real",
+          "gives": "keep, drop or re-kind",
+          "why": "Only the agent can judge which candidates are real links."
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/atlas-assembled",
+      "name": "Fragments become a checked atlas",
+      "tags": [
+        "exploration"
+      ],
+      "trigger": "The agent runs codeatlas assemble <work> -o <atlas>, then codeatlas check <atlas> --work <work>.",
+      "summary": "The merge and the gates: nothing is edited by hand in the atlas, and only the checker says it is finished.",
+      "steps": [
+        {
+          "at": "codeatlas/py/cli",
+          "via": "codeatlas/agent-runs-cli",
+          "caption": "codeatlas assemble starts on the work folder.",
+          "asks": "one atlas from the pieces"
+        },
+        {
+          "at": "codeatlas/py/explore/commands",
+          "via": "codeatlas/cli-starts-explore",
+          "caption": "The assemble command loads the work folder and hands it on.",
+          "why": "assemble is one of the exploration commands."
+        },
+        {
+          "at": "codeatlas/py/explore/assemble",
+          "via": "codeatlas/py/explore/commands-uses-codeatlas/py/explore/assemble",
+          "caption": "Assembling begins: sources, entities, links, groups, flows and stories, in a fixed order.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/cli.py",
+              "find": "doc = assemble(work, model=args.model, profile=args.profile,"
+            }
+          ],
+          "why": "The assembler does the merging."
+        },
+        {
+          "at": "codeatlas/work/fragments",
+          "via": "codeatlas/assemble-reads-fragments",
+          "caption": "Fragments merge by id in file-name order; two different values for one field stop it.",
+          "carries": "fragments",
+          "asks": "every fragment",
+          "gives": "parts, links, flows, notes",
+          "why": "The atlas is made of the fragments the agent wrote."
+        },
+        {
+          "at": "codeatlas/py/explore/cite",
+          "via": "codeatlas/py/explore/assemble-uses-codeatlas/py/explore/cite",
+          "caption": "Every quoted phrase becomes line numbers, so no citation is counted by hand.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/assemble.py",
+              "find": "from .cite import resolve_quotes"
+            }
+          ],
+          "asks": "where is this phrase now",
+          "gives": "line numbers",
+          "why": "Fragments quote code; the line numbers are worked out here."
+        },
+        {
+          "at": "codeatlas/py/team",
+          "via": "codeatlas/py/explore/assemble-uses-codeatlas/py/team",
+          "caption": "CODEOWNERS and the team file give entities their owners.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/assemble.py",
+              "find": "from ..team import apply as apply_team"
+            }
+          ],
+          "asks": "who looks after it",
+          "gives": "owners",
+          "why": "Owners come from the team's own files, not from the agent."
+        },
+        {
+          "at": "codeatlas/work/survey",
+          "via": "codeatlas/assemble-reads-survey",
+          "caption": "Line counts come from the survey, never from the agent.",
+          "carries": "line counts",
+          "why": "Line counts must be measured, so they come from the survey."
+        },
+        {
+          "at": "codeatlas/contracts/atlas",
+          "via": "codeatlas/assemble-writes-atlas",
+          "caption": "The atlas is written, the default stylesheet first so the agent's own styles win.",
+          "carries": "the atlas",
+          "gives": "the atlas",
+          "why": "Everything is merged, so the atlas file can be written."
+        },
+        {
+          "at": "codeatlas/py/explore/check",
+          "via": "codeatlas/check-reads-atlas",
+          "caption": "codeatlas check validates it, measures coverage and runs every gate.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/check.py",
+              "find": "result.gates = [fn(ctx) for fn in gates().values()]"
+            }
+          ],
+          "asks": "is it finished",
+          "gives": "each gate: passed or open",
+          "why": "A written atlas still has to pass check."
+        },
+        {
+          "at": "codeatlas/py/validate",
+          "via": "codeatlas/py/explore/check-uses-codeatlas/py/validate",
+          "caption": "Schema, reference, vocabulary, lint and source passes report coded findings.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/check.py",
+              "find": "report = validate_file(file, registry=registry, options=options)"
+            }
+          ],
+          "asks": "is it valid",
+          "gives": "coded findings",
+          "why": "check starts with the validator's passes."
+        },
+        {
+          "at": "codeatlas/py/health",
+          "via": "codeatlas/py/explore/check-uses-codeatlas/py/health",
+          "caption": "The health gate looks for loops, links against the layers and broken constraints.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/gates.py",
+              "find": "from ..health import check"
+            }
+          ],
+          "asks": "does it keep its own rules",
+          "gives": "loops, broken rules",
+          "why": "A valid atlas can still be unhealthy, so the health gate runs too."
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/gate-open",
+      "name": "A gate stays open",
+      "tags": [
+        "exploration"
+      ],
+      "trigger": "check prints OPEN beside a gate, with what to do under it.",
+      "forks": {
+        "flow": "codeatlas/atlas-assembled",
+        "after": 9,
+        "when": "A gate is open."
+      },
+      "rejoins": {
+        "flow": "codeatlas/atlas-assembled",
+        "at": 3
+      },
+      "steps": [
+        {
+          "at": "codeatlas/outside/agent",
+          "via": "codeatlas/agent-runs-cli",
+          "caption": "The agent reads the first open gate and the todo lines under it.",
+          "carries": "open gates",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/explore/check.py",
+              "find": "state = \"OPEN\" if not result.passed else \"WARN\" if result.warnings else \"PASS\""
+            }
+          ],
+          "asks": "what is still open",
+          "gives": "the first gate to close"
+        },
+        {
+          "at": "codeatlas/work/fragments",
+          "via": "codeatlas/agent-writes-fragments",
+          "caption": "It fixes the fragment, never the atlas file, then assembles again.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/skill/core/8-finish.md",
+              "find": "`check` prints one line per gate. Work on the first one that says `OPEN`, fix the **fragments**"
+            }
+          ],
+          "gives": "a fixed fragment",
+          "why": "The atlas is generated, so the fix belongs in a fragment."
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/overlays-written",
+      "name": "History and metrics overlays are written",
+      "tags": [
+        "exploration",
+        "history"
+      ],
+      "trigger": "The agent runs codeatlas metrics, then codeatlas history, on the finished atlas.",
+      "summary": "Facts that go stale faster than the atlas are kept beside it, where the viewer finds them by name.",
+      "steps": [
+        {
+          "at": "codeatlas/py/cli",
+          "via": "codeatlas/agent-runs-cli",
+          "caption": "codeatlas metrics <atlas> --work <work> starts.",
+          "asks": "numbers and history"
+        },
+        {
+          "at": "codeatlas/py/metrics",
+          "via": "codeatlas/py/cli-uses-codeatlas/py/metrics",
+          "caption": "Each entity's files are measured: lines, branches, TODOs, symbols and test share.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/measure.py",
+              "find": "overlay = build_metrics(atlas, measure_sources(atlas, roots), now=now)"
+            }
+          ],
+          "asks": "how big, how tangled",
+          "gives": "lines, branches, test share",
+          "why": "Metrics are measured per entity's files."
+        },
+        {
+          "at": "codeatlas/beside/overlays",
+          "via": "codeatlas/metrics-writes-overlay",
+          "caption": "<name>.metrics.overlay.json is written beside the atlas.",
+          "carries": "metrics overlay",
+          "why": "The numbers go in an overlay, beside the atlas, not in it."
+        },
+        {
+          "at": "codeatlas/py/history",
+          "via": "codeatlas/py/cli-uses-codeatlas/py/history",
+          "caption": "codeatlas history starts, reading today's line counts from the metrics overlay.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/history.py",
+              "find": "# Today's line counts let the timeline work sizes out backwards."
+            }
+          ],
+          "asks": "what changes together",
+          "gives": "churn and pairs",
+          "why": "History needs today's line counts, which the metrics overlay has."
+        },
+        {
+          "at": "codeatlas/outside/git",
+          "via": "codeatlas/history-calls-git",
+          "caption": "git log says which files each commit touched; --counts-only leaves author names out.",
+          "asks": "which files, when",
+          "gives": "every commit",
+          "why": "Which files changed together is git's history."
+        },
+        {
+          "at": "codeatlas/beside/overlays",
+          "via": "codeatlas/history-writes-overlay",
+          "caption": "<name>.overlay.json holds churn, a dated timeline and things that change together.",
+          "carries": "history overlay",
+          "gives": "an overlay for the viewer",
+          "why": "History gets its own overlay."
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/hints-read",
+      "name": "Runtime names are read from the code",
+      "tags": [
+        "exploration",
+        "live"
+      ],
+      "trigger": "The agent runs codeatlas live hints once the atlas passes valid.",
+      "summary": "So live data can find each box later, the names the code will use at run time are written into the atlas.",
+      "steps": [
+        {
+          "at": "codeatlas/py/cli",
+          "via": "codeatlas/agent-runs-cli",
+          "caption": "codeatlas live hints <atlas> --work <work> --out <fragment> starts.",
+          "asks": "names live data will use"
+        },
+        {
+          "at": "codeatlas/py/live/commands",
+          "via": "codeatlas/cli-starts-live",
+          "caption": "The live commands take the roots from the work folder.",
+          "why": "hints is one of the live commands."
+        },
+        {
+          "at": "codeatlas/py/live/hints",
+          "via": "codeatlas/py/live/commands-uses-codeatlas/py/live/hints",
+          "caption": "Logger names, routes and span names are read from each entity's files.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/live/hints.py",
+              "find": "resolver = Resolver(atlas)"
+            }
+          ],
+          "asks": "which loggers and routes",
+          "gives": "names from the code",
+          "why": "Runtime names are in the code: loggers, routes, spans."
+        },
+        {
+          "at": "codeatlas/py/live/resolve",
+          "via": "codeatlas/py/live/hints-uses-codeatlas/py/live/resolve",
+          "caption": "Each file is placed by path with the same resolver live data will use.",
+          "asks": "whose file is this",
+          "gives": "a part",
+          "why": "Each name has to land on an entity, as live data will."
+        },
+        {
+          "at": "codeatlas/work/fragments",
+          "via": "codeatlas/hints-write-fragment",
+          "caption": "The hints are written as a fragment, to be assembled with the rest.",
+          "carries": "runtime hints",
+          "gives": "hints for live data",
+          "why": "Hints join the atlas the way everything does: as a fragment."
+        }
+      ]
+    }
   ]
 }

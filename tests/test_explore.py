@@ -829,3 +829,24 @@ def test_a_rules_file_over_ignored_files_says_so() -> None:
     root, docs = uncited_rules(atlas, {"s": survey})
     assert root.startswith("No `rule` note cites s:AGENTS.md") and "ignored" not in root
     assert "Every file in docs/site/ is ignored" in docs and "report" in docs
+
+
+def test_the_description_gate_asks_what_the_system_is() -> None:
+    from codeatlas.explore.gates import GateContext, Thresholds, description
+    from codeatlas.model import Atlas
+    from codeatlas.validate import Report
+
+    doc = {
+        "atlas_version": "0.2.0",
+        "meta": {"title": "Shop"},
+        "entities": [{"id": "shop", "kind": "repository", "name": "Shop"}],
+    }
+
+    def gate():
+        return description(GateContext(Atlas.model_validate(doc), Report(), [], {}, Thresholds()))
+
+    assert not gate().passed and "meta" in gate().todo[0]
+    doc["meta"]["description"] = " "
+    assert not gate().passed
+    doc["meta"]["description"] = "Sells things to people nearby."
+    assert gate().passed

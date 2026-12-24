@@ -33,7 +33,10 @@
    ],
    "layout": {
     "importance": 1
-   }
+   },
+   "tags": [
+    "role:core"
+   ]
   },
   {
    "id": "shop/services/checkout/main",
@@ -51,7 +54,8 @@
     }
    ],
    "tags": [
-    "hub"
+    "hub",
+    "role:none"
    ]
   },
   {
@@ -69,6 +73,9 @@
      "source": "shop",
      "path": "src/checkout/kafka"
     }
+   ],
+   "tags": [
+    "role:queue"
    ]
   },
   {
@@ -85,6 +92,9 @@
      "source": "shop",
      "path": "src/checkout/money"
     }
+   ],
+   "tags": [
+    "role:none"
    ]
   },
   {
@@ -107,7 +117,10 @@
      "path": "src/checkout/flags.json"
     }
    ],
-   "origin": "generated"
+   "origin": "generated",
+   "tags": [
+    "role:config"
+   ]
   },
   {
    "id": "shop/services/checkout/genproto",
@@ -125,7 +138,10 @@
      "path": "src/checkout/genproto"
     }
    ],
-   "origin": "generated"
+   "origin": "generated",
+   "tags": [
+    "role:schema"
+   ]
   },
   {
    "id": "shop/services/checkout/tests",
@@ -151,7 +167,8 @@
     }
    ],
    "tags": [
-    "tests"
+    "tests",
+    "role:tests"
    ]
   },
   {
@@ -170,6 +187,9 @@
      "source": "shop",
      "path": "src/cart"
     }
+   ],
+   "tags": [
+    "role:none"
    ]
   },
   {
@@ -194,6 +214,9 @@
      "source": "shop",
      "path": "src/cart/src/Log.cs"
     }
+   ],
+   "tags": [
+    "role:config"
    ]
   },
   {
@@ -215,6 +238,9 @@
      "source": "shop",
      "path": "src/cart/src/services/HealthCheckService.cs"
     }
+   ],
+   "tags": [
+    "role:none"
    ]
   },
   {
@@ -232,6 +258,9 @@
      "source": "shop",
      "path": "src/cart/src/cartstore"
     }
+   ],
+   "tags": [
+    "role:storage"
    ]
   },
   {
@@ -248,7 +277,13 @@
      "source": "shop",
      "path": "src/cart/src/services/ValkeyMemoryPressureService.cs"
     }
-   ]
+   ],
+   "tags": [
+    "role:worker"
+   ],
+   "attrs": {
+    "trigger": "timer"
+   }
   },
   {
    "id": "shop/services/cart/tests",
@@ -267,7 +302,8 @@
     }
    ],
    "tags": [
-    "tests"
+    "tests",
+    "role:tests"
    ]
   },
   {
@@ -286,6 +322,9 @@
      "source": "shop",
      "path": "src/product-catalog"
     }
+   ],
+   "tags": [
+    "role:none"
    ]
   },
   {
@@ -302,6 +341,9 @@
      "source": "shop",
      "path": "src/product-catalog/main.go"
     }
+   ],
+   "tags": [
+    "role:none"
    ]
   },
   {
@@ -327,7 +369,10 @@
      "path": "src/product-catalog/genproto"
     }
    ],
-   "origin": "generated"
+   "origin": "generated",
+   "tags": [
+    "role:schema"
+   ]
   },
   {
    "id": "shop/services/currency",
@@ -344,6 +389,9 @@
      "source": "shop",
      "path": "src/currency"
     }
+   ],
+   "tags": [
+    "role:none"
    ]
   },
   {
@@ -362,6 +410,9 @@
      "source": "shop",
      "path": "src/payment"
     }
+   ],
+   "tags": [
+    "role:none"
    ]
   },
   {
@@ -378,6 +429,9 @@
      "source": "shop",
      "path": "src/payment/charge.js"
     }
+   ],
+   "tags": [
+    "role:none"
    ]
   },
   {
@@ -395,6 +449,9 @@
      "source": "shop",
      "path": "src/shipping"
     }
+   ],
+   "tags": [
+    "role:none"
    ]
   },
   {
@@ -412,6 +469,9 @@
      "source": "shop",
      "path": "src/quote"
     }
+   ],
+   "tags": [
+    "role:none"
    ]
   },
   {
@@ -429,6 +489,9 @@
      "source": "shop",
      "path": "src/email"
     }
+   ],
+   "tags": [
+    "role:notify"
    ]
   },
   {
@@ -446,6 +509,9 @@
      "source": "shop",
      "path": "src/ad"
     }
+   ],
+   "tags": [
+    "role:none"
    ]
   },
   {
@@ -462,6 +528,9 @@
      "source": "shop",
      "path": "src/ad/src/main/java/oteldemo/problempattern"
     }
+   ],
+   "tags": [
+    "role:none"
    ]
   },
   {
@@ -480,6 +549,9 @@
      "source": "shop",
      "path": "src/recommendation"
     }
+   ],
+   "tags": [
+    "role:none"
    ]
   },
   {
@@ -499,7 +571,8 @@
     }
    ],
    "tags": [
-    "tests"
+    "tests",
+    "role:tests"
    ]
   },
   {
@@ -519,6 +592,9 @@
      "source": "shop",
      "path": "src/accounting"
     }
+   ],
+   "tags": [
+    "role:worker"
    ]
   },
   {
@@ -539,7 +615,13 @@
      "source": "shop",
      "path": "src/accounting/Entities.cs"
     }
-   ]
+   ],
+   "tags": [
+    "role:worker"
+   ],
+   "attrs": {
+    "trigger": "event"
+   }
   },
   {
    "id": "shop/services/accounting/tests",
@@ -558,7 +640,8 @@
     }
    ],
    "tags": [
-    "tests"
+    "tests",
+    "role:tests"
    ]
   },
   {
@@ -577,6 +660,9 @@
      "source": "shop",
      "path": "src/fraud-detection"
     }
+   ],
+   "tags": [
+    "role:worker"
    ]
   },
   {
@@ -597,7 +683,13 @@
      "source": "shop",
      "path": "src/fraud-detection/src/main/java"
     }
-   ]
+   ],
+   "tags": [
+    "role:worker"
+   ],
+   "attrs": {
+    "trigger": "event"
+   }
   },
   {
    "id": "shop/services/fraud-detection/tests",
@@ -617,7 +709,8 @@
     }
    ],
    "tags": [
-    "tests"
+    "tests",
+    "role:tests"
    ]
   },
   {
@@ -634,7 +727,14 @@
      "source": "shop",
      "path": "src/postgresql"
     }
-   ]
+   ],
+   "tags": [
+    "role:storage"
+   ],
+   "attrs": {
+    "engine": "postgresql",
+    "family": "relational"
+   }
   },
   {
    "id": "shop/data/postgres/products",
@@ -651,6 +751,9 @@
      "path": "src/postgresql/init.sql",
      "find": "CREATE TABLE catalog.products ("
     }
+   ],
+   "tags": [
+    "role:storage"
    ]
   },
   {
@@ -668,6 +771,9 @@
      "path": "src/postgresql/init.sql",
      "find": "CREATE TABLE accounting.\"order\" ("
     }
+   ],
+   "tags": [
+    "role:storage"
    ]
   },
   {
@@ -685,6 +791,9 @@
      "path": "src/postgresql/init.sql",
      "find": "CREATE TABLE accounting.orderitem ("
     }
+   ],
+   "tags": [
+    "role:storage"
    ]
   },
   {
@@ -702,6 +811,9 @@
      "path": "src/postgresql/init.sql",
      "find": "CREATE TABLE accounting.shipping ("
     }
+   ],
+   "tags": [
+    "role:storage"
    ]
   },
   {
@@ -720,7 +832,14 @@
      "find": "# Valkey used by Cart service",
      "until": "image: ${VALKEY_IMAGE}"
     }
-   ]
+   ],
+   "tags": [
+    "role:cache"
+   ],
+   "attrs": {
+    "engine": "valkey",
+    "family": "kv"
+   }
   },
   {
    "id": "shop/data/kafka",
@@ -736,7 +855,14 @@
      "source": "shop",
      "path": "src/kafka"
     }
-   ]
+   ],
+   "tags": [
+    "role:queue"
+   ],
+   "attrs": {
+    "engine": "kafka",
+    "family": "queue"
+   }
   },
   {
    "id": "shop/data/kafka/orders",
@@ -753,6 +879,9 @@
      "path": ".env",
      "find": "KAFKA_TOPIC=orders"
     }
+   ],
+   "tags": [
+    "role:queue"
    ]
   }
  ]

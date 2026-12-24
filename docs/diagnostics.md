@@ -118,7 +118,7 @@ Fix it by setting `atlas_version` to the version the message names; `codeatlas a
 
 ## Gates (`codeatlas check`)
 
-`codeatlas check` runs everything above and then evaluates the gates: `valid`, `sources`, `entry-points`, `flow-starts`, `stories`, `coverage`, `evidence`, `joined`, `connected`, `health`, `behaviour` and `team`.
+`codeatlas check` runs everything above and then evaluates the gates: `valid`, `description`, `sources`, `entry-points`, `flow-starts`, `stories`, `coverage`, `evidence`, `joined`, `connected`, `health`, `behaviour` and `team`.
 Its exit code is 0 only when every gate passes. See [the skill](skill.md#finished-means-the-gates-pass).
 
 ## Overlay files

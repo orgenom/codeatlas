@@ -5,7 +5,10 @@
    "kind": "cluster",
    "name": "People",
    "summary": "Everyone who uses or runs the shop.",
-   "parent": "shop"
+   "parent": "shop",
+   "tags": [
+    "edge:people"
+   ]
   },
   {
    "id": "shop/edge",
@@ -60,6 +63,13 @@
    ],
    "layout": {
     "importance": 1
+   },
+   "tags": [
+    "role:gateway"
+   ],
+   "attrs": {
+    "trigger": "request",
+    "protocol": "http"
    }
   },
   {
@@ -77,6 +87,9 @@
      "source": "shop",
      "path": "src/frontend-proxy"
     }
+   ],
+   "tags": [
+    "role:gateway"
    ]
   },
   {
@@ -98,7 +111,10 @@
    ],
    "layout": {
     "importance": 1
-   }
+   },
+   "tags": [
+    "role:ui"
+   ]
   },
   {
    "id": "shop/edge/frontend/pages",
@@ -123,6 +139,9 @@
      "source": "shop",
      "path": "src/frontend/pages/product"
     }
+   ],
+   "tags": [
+    "role:ui"
    ]
   },
   {
@@ -153,6 +172,9 @@
      "source": "shop",
      "path": "src/frontend/types"
     }
+   ],
+   "tags": [
+    "role:ui"
    ]
   },
   {
@@ -177,6 +199,9 @@
      "source": "shop",
      "path": "src/frontend/utils/Request.ts"
     }
+   ],
+   "tags": [
+    "role:client"
    ]
   },
   {
@@ -197,6 +222,13 @@
    ],
    "layout": {
     "importance": 1
+   },
+   "tags": [
+    "role:gateway"
+   ],
+   "attrs": {
+    "trigger": "request",
+    "protocol": "http"
    }
   },
   {
@@ -222,6 +254,9 @@
      "source": "shop",
      "path": "src/frontend/services"
     }
+   ],
+   "tags": [
+    "role:client"
    ]
   },
   {
@@ -263,6 +298,9 @@
      "source": "shop",
      "path": "src/frontend/.*"
     }
+   ],
+   "tags": [
+    "role:telemetry"
    ]
   },
   {
@@ -285,7 +323,10 @@
      "path": "src/frontend/genproto"
     }
    ],
-   "origin": "generated"
+   "origin": "generated",
+   "tags": [
+    "role:schema"
+   ]
   },
   {
    "id": "shop/edge/frontend/e2e",
@@ -312,7 +353,8 @@
     }
    ],
    "tags": [
-    "tests"
+    "tests",
+    "role:tests"
    ]
   },
   {
@@ -329,6 +371,9 @@
      "source": "shop",
      "path": "src/image-provider"
     }
+   ],
+   "tags": [
+    "role:storage"
    ]
   },
   {
@@ -347,7 +392,13 @@
      "source": "shop",
      "path": "src/react-native-app"
     }
-   ]
+   ],
+   "tags": [
+    "role:ui"
+   ],
+   "attrs": {
+    "trigger": "person"
+   }
   },
   {
    "id": "shop/edge/load-generator",
@@ -365,7 +416,13 @@
      "source": "shop",
      "path": "src/load-generator"
     }
-   ]
+   ],
+   "tags": [
+    "role:tests"
+   ],
+   "attrs": {
+    "trigger": "lifecycle"
+   }
   },
   {
    "id": "shop/proto",
@@ -384,6 +441,12 @@
    ],
    "layout": {
     "importance": 1
+   },
+   "tags": [
+    "role:schema"
+   ],
+   "attrs": {
+    "trigger": "request"
    }
   }
  ]

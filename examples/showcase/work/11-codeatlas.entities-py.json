@@ -1,864 +1,1332 @@
 {
- "entities": [
-  {
-   "id": "codeatlas/py",
-   "kind": "package",
-   "name": "CodeAtlas (Python)",
-   "parent": "codeatlas",
-   "summary": "The Python package: the format's models, the validator, the exploration tools, live data and the server behind codeatlas view.",
-   "tech": [
-    "python",
-    "pydantic"
-   ],
-   "source": [
+  "entities": [
     {
-     "source": "codeatlas",
-     "path": "src/codeatlas"
-    }
-   ],
-   "layout": {
-    "importance": 1
-   }
-  },
-  {
-   "id": "codeatlas/py/cli",
-   "kind": "interface",
-   "name": "codeatlas command",
-   "parent": "codeatlas/py",
-   "summary": "One command with a subcommand per job: validate, view, init, survey, assemble, check, history, metrics, live, skill and more.",
-   "tech": [
-    "python",
-    "argparse"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/cli.py"
+      "id": "codeatlas/py",
+      "kind": "package",
+      "name": "CodeAtlas (Python)",
+      "parent": "codeatlas",
+      "summary": "The Python package: the format's models, the validator, the exploration tools, live data and the server behind codeatlas view.",
+      "tech": [
+        "python",
+        "pydantic"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas"
+        }
+      ],
+      "layout": {
+        "importance": 1
+      },
+      "tags": [
+        "role:core"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "pyproject.toml",
-     "lines": [
-      15,
-      15
-     ],
-     "x-quote": "codeatlas = \"codeatlas.cli:main\""
-    }
-   ],
-   "layout": {
-    "importance": 1
-   }
-  },
-  {
-   "id": "codeatlas/py/core",
-   "kind": "cluster",
-   "name": "Format core",
-   "parent": "codeatlas/py",
-   "summary": "The atlas format itself: models, vocabulary, the style cascade and the validator, which every other part builds on."
-  },
-  {
-   "id": "codeatlas/py/model",
-   "kind": "package",
-   "name": "Models",
-   "parent": "codeatlas/py/core",
-   "summary": "Pydantic models of the atlas and overlay documents: entities, links, groups, flows, stories, lifecycles, constraints, teams.",
-   "tech": [
-    "python",
-    "pydantic"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/model"
-    }
-   ],
-   "layout": {
-    "importance": 1
-   }
-  },
-  {
-   "id": "codeatlas/py/model/atlas",
-   "kind": "symbol",
-   "name": "Atlas",
-   "parent": "codeatlas/py/model",
-   "summary": "The root model of an atlas document; its JSON Schema is what schema/ holds.",
-   "tech": [
-    "python"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/model/atlas.py",
-     "lines": [
-      42,
-      42
-     ],
-     "x-quote": "class Atlas(AtlasModel):"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/validate",
-   "kind": "package",
-   "name": "Validator",
-   "parent": "codeatlas/py/core",
-   "summary": "Passes over an atlas (schema, references, vocabulary, lint, sources) that report coded diagnostics with JSON pointers and hints.",
-   "tech": [
-    "python"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/validate"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/vocab",
-   "kind": "package",
-   "name": "Vocabulary",
-   "parent": "codeatlas/py/core",
-   "summary": "Loads vocabulary packs (kinds, aspects, shapes) into one registry with a single way to look a name up.",
-   "tech": [
-    "python"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/vocab"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/core-pack",
-   "kind": "artifact",
-   "name": "Core pack",
-   "parent": "codeatlas/py/core",
-   "summary": "The built-in vocabulary as data: entity, link and group kinds, note aspects, and 17 parametric shapes.",
-   "tech": [
-    "json"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/packs"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/style",
-   "kind": "module",
-   "name": "Style cascade",
-   "parent": "codeatlas/py/core",
-   "summary": "StyleResolver: the reference style cascade, from kind defaults through style rules to a thing's own visual.",
-   "tech": [
-    "python"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/style.py"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/exports",
-   "kind": "module",
-   "name": "Exports",
-   "parent": "codeatlas/py/core",
-   "summary": "Writes what other tools take from the package: the JSON Schemas, the vocabulary bundle, resolved looks, the vocabulary doc.",
-   "tech": [
-    "python"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/schema_export.py"
+      "id": "codeatlas/py/cli",
+      "kind": "interface",
+      "name": "codeatlas command",
+      "parent": "codeatlas/py",
+      "summary": "One command with a subcommand per job: map, demo, view, validate, ask, mcp, publish, init, assemble, check, history, live, skill and more.",
+      "tech": [
+        "python",
+        "argparse"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/cli.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "pyproject.toml",
+          "find": "codeatlas = \"codeatlas.cli:main\""
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/commands.py"
+        }
+      ],
+      "layout": {
+        "importance": 1
+      },
+      "attrs": {
+        "protocol": "cli",
+        "trigger": "person"
+      },
+      "tags": [
+        "role:none"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "src/codeatlas/export.py"
+      "id": "codeatlas/py/core",
+      "kind": "cluster",
+      "name": "Format core",
+      "parent": "codeatlas/py",
+      "summary": "The atlas format itself: models, vocabulary, the style cascade and the validator, which every other part builds on."
     },
     {
-     "source": "codeatlas",
-     "path": "src/codeatlas/docs.py"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/files",
-   "kind": "module",
-   "name": "Files and coverage",
-   "parent": "codeatlas/py/core",
-   "summary": "Which files a source has, how a source path matches them, which entity owns each file, and what is left uncovered.",
-   "tech": [
-    "python"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/files.py"
+      "id": "codeatlas/py/model",
+      "kind": "package",
+      "name": "Models",
+      "parent": "codeatlas/py/core",
+      "summary": "Pydantic models of the atlas and overlay documents: entities, links, groups, flows, stories, lifecycles, constraints, teams.",
+      "tech": [
+        "python",
+        "pydantic"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/model"
+        }
+      ],
+      "layout": {
+        "importance": 1
+      },
+      "tags": [
+        "role:schema"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "src/codeatlas/paths.py"
+      "id": "codeatlas/py/model/atlas",
+      "kind": "symbol",
+      "name": "Atlas",
+      "parent": "codeatlas/py/model",
+      "summary": "The root model of an atlas document; its JSON Schema is what schema/ holds.",
+      "tech": [
+        "python"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/model/atlas.py",
+          "find": "class Atlas("
+        }
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "src/codeatlas/ownership.py"
+      "id": "codeatlas/py/validate",
+      "kind": "package",
+      "name": "Validator",
+      "parent": "codeatlas/py/core",
+      "summary": "Passes over an atlas (schema, references, vocabulary, lint, sources) that report coded diagnostics with JSON pointers and hints.",
+      "tech": [
+        "python"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/validate"
+        }
+      ],
+      "tags": [
+        "role:core"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "src/codeatlas/coverage.py"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/explore",
-   "kind": "package",
-   "name": "Exploration tools",
-   "parent": "codeatlas/py",
-   "summary": "The deterministic half of writing an atlas: survey, references, citing, merging fragments and the gates that say it is done.",
-   "tech": [
-    "python"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/explore"
-    }
-   ],
-   "layout": {
-    "importance": 1
-   }
-  },
-  {
-   "id": "codeatlas/py/explore/commands",
-   "kind": "module",
-   "name": "Exploration commands",
-   "parent": "codeatlas/py/explore",
-   "summary": "init, survey, refs, cite, cite-migrate, outline, assemble, guide and check: the commands an exploring agent runs.",
-   "tech": [
-    "python"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/explore/cli.py"
+      "id": "codeatlas/py/vocab",
+      "kind": "package",
+      "name": "Vocabulary",
+      "parent": "codeatlas/py/core",
+      "summary": "Loads vocabulary packs (kinds, aspects, shapes) into one registry with a single way to look a name up.",
+      "tech": [
+        "python"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/vocab"
+        }
+      ],
+      "tags": [
+        "role:library"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "src/codeatlas/explore/outline.py"
+      "id": "codeatlas/py/core-pack",
+      "kind": "artifact",
+      "name": "Core pack",
+      "parent": "codeatlas/py/core",
+      "summary": "The built-in vocabulary as data: entity, link and group kinds, note aspects, and 17 parametric shapes.",
+      "tech": [
+        "json"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/packs"
+        }
+      ],
+      "tags": [
+        "role:schema"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "src/codeatlas/explore/__init__.py"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/explore/survey",
-   "kind": "module",
-   "name": "Survey",
-   "parent": "codeatlas/py/explore",
-   "summary": "Measures a source: files, lines, languages, build units, entry candidates and guidance, printed within a reading budget.",
-   "tech": [
-    "python"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/explore/survey.py"
+      "id": "codeatlas/py/style",
+      "kind": "module",
+      "name": "Style cascade",
+      "parent": "codeatlas/py/core",
+      "summary": "StyleResolver: the reference style cascade, from kind defaults through style rules to a thing's own visual.",
+      "tech": [
+        "python"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/style.py"
+        }
+      ],
+      "tags": [
+        "role:library"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "src/codeatlas/explore/surveytext.py"
+      "id": "codeatlas/py/exports",
+      "kind": "module",
+      "name": "Exports",
+      "parent": "codeatlas/py/core",
+      "summary": "Writes what other tools take from the package: the JSON Schemas with a record of which version added each field, the vocabulary, resolved looks and docs.",
+      "tech": [
+        "python"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/schema_export.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/export.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/docs.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/schema_fields.py"
+        }
+      ],
+      "tags": [
+        "role:tooling"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "src/codeatlas/explore/gitinfo.py"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/explore/ecosystems",
-   "kind": "package",
-   "name": "Ecosystem packs",
-   "parent": "codeatlas/py/explore",
-   "summary": "Over 100 packs, one folder per stack (Python, .NET, Node, Godot, Kubernetes...), each saying what its files mean.",
-   "tech": [
-    "python",
-    "toml"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/explore/ecosystems"
+      "id": "codeatlas/py/files",
+      "kind": "module",
+      "name": "Files and coverage",
+      "parent": "codeatlas/py/core",
+      "summary": "Which files a source has, how a source path matches them, which entity owns each file, and what is left uncovered.",
+      "tech": [
+        "python"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/files.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/paths.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/ownership.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/coverage.py"
+        }
+      ],
+      "tags": [
+        "role:library"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "src/codeatlas/explore/detectors"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/explore/refs",
-   "kind": "module",
-   "name": "References",
-   "parent": "codeatlas/py/explore",
-   "summary": "Finds which file names which other file, in any language with a rule, and lifts them onto entities as candidate links.",
-   "tech": [
-    "python"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/explore/refs.py"
+      "id": "codeatlas/py/explore",
+      "kind": "package",
+      "name": "Exploration tools",
+      "parent": "codeatlas/py",
+      "summary": "Everything that writes an atlas without a model: survey, scaffold, references, proposals, merging, and the gates that say it is done.",
+      "tech": [
+        "python"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/explore"
+        }
+      ],
+      "layout": {
+        "importance": 1
+      },
+      "tags": [
+        "role:core"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "src/codeatlas/explore/lexical.py"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/explore/cite",
-   "kind": "module",
-   "name": "Cite",
-   "parent": "codeatlas/py/explore",
-   "summary": "Turns a quoted phrase into line numbers, and moves old citations to where their text is now on a re-run.",
-   "tech": [
-    "python"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/explore/cite.py"
+      "id": "codeatlas/py/explore/commands",
+      "kind": "module",
+      "name": "Exploration commands",
+      "parent": "codeatlas/py/explore",
+      "summary": "The commands an exploring agent runs: init, survey, scaffold, regions, refs, propose, cite, outline, assemble, guide, check and lazy.",
+      "tech": [
+        "python"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/explore/cli.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/explore/outline.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/explore/__init__.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/explore/ecosystem_cli.py"
+        }
+      ],
+      "tags": [
+        "role:none"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "src/codeatlas/explore/rerun.py"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/explore/assemble",
-   "kind": "module",
-   "name": "Assemble",
-   "parent": "codeatlas/py/explore",
-   "summary": "Merges fragments by id, resolves quotes, adds line counts, owners and the default stylesheet, and writes the atlas.",
-   "tech": [
-    "python"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/explore/assemble.py"
+      "id": "codeatlas/py/explore/survey",
+      "kind": "module",
+      "name": "Survey",
+      "parent": "codeatlas/py/explore",
+      "summary": "Measures a source: files, lines, languages, build units, entry candidates and guidance, printed within a reading budget.",
+      "tech": [
+        "python"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/explore/survey.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/explore/surveytext.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/explore/gitinfo.py"
+        }
+      ],
+      "tags": [
+        "role:none"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "src/codeatlas/explore/fragments.py"
+      "id": "codeatlas/py/explore/ecosystems",
+      "kind": "package",
+      "name": "Ecosystem packs",
+      "parent": "codeatlas/py/explore",
+      "summary": "Over 100 packs, one folder per stack (Python, .NET, Node, Godot, Kubernetes...), each saying what its files mean.",
+      "tech": [
+        "python",
+        "toml"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/explore/ecosystems"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/explore/detectors"
+        }
+      ],
+      "tags": [
+        "role:plugin"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "src/codeatlas/explore/stylesheet.py"
+      "id": "codeatlas/py/explore/refs",
+      "kind": "module",
+      "name": "References",
+      "parent": "codeatlas/py/explore",
+      "summary": "Finds which file names which other file, in any language with a rule or by the names they define, and lifts them onto entities as candidate links.",
+      "tech": [
+        "python"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/explore/refs.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/explore/lexical.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/explore/symbols.py"
+        }
+      ],
+      "tags": [
+        "role:library"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "src/codeatlas/explore/workspace.py"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/explore/check",
-   "kind": "module",
-   "name": "Check and gates",
-   "parent": "codeatlas/py/explore",
-   "summary": "Validation, source checks, coverage and every gate in one run; exit code 0 only when every gate passes.",
-   "tech": [
-    "python"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/explore/check.py"
+      "id": "codeatlas/py/explore/cite",
+      "kind": "module",
+      "name": "Cite",
+      "parent": "codeatlas/py/explore",
+      "summary": "Turns a quoted phrase into line numbers, and moves old citations to where their text is now on a re-run.",
+      "tech": [
+        "python"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/explore/cite.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/explore/rerun.py"
+        }
+      ],
+      "tags": [
+        "role:library"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "src/codeatlas/explore/gates.py"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/skill",
-   "kind": "package",
-   "name": "Exploration skill",
-   "parent": "codeatlas/py",
-   "summary": "The exploration skill: model-neutral phase instructions and the profiles that package them for an agent host.",
-   "tech": [
-    "python",
-    "markdown"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/skill"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/skill/instructions",
-   "kind": "artifact",
-   "name": "Phase instructions",
-   "parent": "codeatlas/py/skill",
-   "summary": "The procedure, ten phase files from scope to finish, and a reference, written once for any agent.",
-   "tech": [
-    "markdown"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/skill/core"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/skill/profiles",
-   "kind": "artifact",
-   "name": "Profiles",
-   "parent": "codeatlas/py/skill",
-   "summary": "One folder per agent host (claude, generic): an entry template and what that host calls its tools.",
-   "tech": [
-    "toml",
-    "markdown"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/skill/profiles"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/skill/render",
-   "kind": "module",
-   "name": "Renderer",
-   "parent": "codeatlas/py/skill",
-   "summary": "Fills the instruction templates for a profile (tool names, the CLI to call, vocabulary tables) and writes them out.",
-   "tech": [
-    "python"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/skill/render.py"
+      "id": "codeatlas/py/explore/assemble",
+      "kind": "module",
+      "name": "Assemble",
+      "parent": "codeatlas/py/explore",
+      "summary": "Merges fragments by id, settles ids and kinds by rule, resolves quotes, adds line counts and owners, and writes the atlas.",
+      "tech": [
+        "python"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/explore/assemble.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/explore/fragments.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/explore/stylesheet.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/explore/workspace.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/explore/canonical.py"
+        }
+      ],
+      "tags": [
+        "role:core"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "src/codeatlas/skill/profile.py"
+      "id": "codeatlas/py/explore/check",
+      "kind": "module",
+      "name": "Check and gates",
+      "parent": "codeatlas/py/explore",
+      "summary": "Validation, source checks, coverage and every gate in one run; exit code 0 only when every gate passes. Also compares links with a map the repository keeps.",
+      "tech": [
+        "python"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/explore/check.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/explore/gates.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/explore/edges.py"
+        }
+      ],
+      "tags": [
+        "role:none"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "src/codeatlas/skill/cli.py"
+      "id": "codeatlas/py/skill",
+      "kind": "package",
+      "name": "Exploration skill",
+      "parent": "codeatlas/py",
+      "summary": "The exploration skill: model-neutral phase instructions and the profiles that package them for an agent host.",
+      "tech": [
+        "python",
+        "markdown"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/skill"
+        }
+      ],
+      "tags": [
+        "role:prompts"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "src/codeatlas/skill/__init__.py"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/evaluate",
-   "kind": "package",
-   "name": "Skill evaluation",
-   "parent": "codeatlas/py",
-   "summary": "codeatlas eval: scores an atlas against an expectations file, with recall and precision per category.",
-   "tech": [
-    "python"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/evaluate"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/team",
-   "kind": "package",
-   "name": "Team knowledge",
-   "parent": "codeatlas/py",
-   "summary": "Reads CODEOWNERS the way GitHub does and the team file, and folds teams, owners, links and run commands into an atlas.",
-   "tech": [
-    "python"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/team"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/analysis",
-   "kind": "cluster",
-   "name": "Overlays and reports",
-   "parent": "codeatlas/py",
-   "summary": "What is worked out about an atlas after it is written: git history, code metrics, dependency health, text diagrams."
-  },
-  {
-   "id": "codeatlas/py/history",
-   "kind": "module",
-   "name": "History",
-   "parent": "codeatlas/py/analysis",
-   "summary": "Mines git log into the history overlay: churn, hotspots, a dated timeline, and things that change together.",
-   "tech": [
-    "python",
-    "git"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/history.py"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/metrics",
-   "kind": "module",
-   "name": "Metrics",
-   "parent": "codeatlas/py/analysis",
-   "summary": "Code metrics read straight off the files: lines, branches, TODOs, symbols, test share, for the metrics overlay and X-ray.",
-   "tech": [
-    "python"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/measure.py"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/health",
-   "kind": "module",
-   "name": "Health",
-   "parent": "codeatlas/py/analysis",
-   "summary": "Dependency loops, links against the layers, and links that break the atlas's own constraints.",
-   "tech": [
-    "python"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/health.py"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/textexport",
-   "kind": "module",
-   "name": "Text diagrams",
-   "parent": "codeatlas/py/analysis",
-   "summary": "The atlas as text for a README or a review: Mermaid diagrams of structure, a flow or a lifecycle, or Structurizr.",
-   "tech": [
-    "python",
-    "mermaid"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/textexport.py"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/view-server",
-   "kind": "module",
-   "name": "View server",
-   "parent": "codeatlas/py",
-   "summary": "codeatlas view: a standard-library HTTP server for the built viewer and one atlas, on 127.0.0.1 only.",
-   "tech": [
-    "python",
-    "http.server"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/viewer.py"
-    }
-   ],
-   "layout": {
-    "importance": 1
-   }
-  },
-  {
-   "id": "codeatlas/py/http-api",
-   "kind": "interface",
-   "name": "Local HTTP API",
-   "parent": "codeatlas/py",
-   "summary": "/api/config, /api/vocab, /api/layout, /api/open, /api/source, /atlas/ and /plugins/: what the page asks the server.",
-   "tech": [
-    "http",
-    "json"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/viewer.py",
-     "lines": [
-      273,
-      307
-     ],
-     "x-quote": "def do_GET(self) -> None:"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/live",
-   "kind": "package",
-   "name": "Live data",
-   "parent": "codeatlas/py",
-   "summary": "Live data on the map: receives or polls traces, logs, errors and metrics, places them on entities and streams the sums.",
-   "tech": [
-    "python",
-    "opentelemetry"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/live"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/live/otlp-in",
-   "kind": "interface",
-   "name": "OTLP receiver",
-   "parent": "codeatlas/py/live",
-   "summary": "OTLP/HTTP on 127.0.0.1:4318 (and on the viewer's own port): /v1/traces, /v1/logs and /v1/metrics, JSON or protobuf.",
-   "tech": [
-    "otlp",
-    "http"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/live/adapters/otlp.py",
-     "lines": [
-      29,
-      40
-     ],
-     "x-quote": "class OtlpReceiver(Adapter):"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/live/live-api",
-   "kind": "interface",
-   "name": "Live API",
-   "parent": "codeatlas/py/live",
-   "summary": "/api/live/*: a server-sent event stream of ticks and states, plus calls for a trace, a flow's traces, the past and unplaced names.",
-   "tech": [
-    "sse",
-    "http"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/live/serve.py",
-     "lines": [
-      76,
-      85
-     ],
-     "x-quote": "def endpoints(token: str) -> dict[str, str]:"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/live/adapters",
-   "kind": "package",
-   "name": "Adapters",
-   "parent": "codeatlas/py/live",
-   "summary": "One adapter per source (otlp, tail, tempo, prometheus, loki, sentry, grafana, demo), each turning what it reads into Events.",
-   "tech": [
-    "python"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/live/adapters"
+      "id": "codeatlas/py/skill/instructions",
+      "kind": "artifact",
+      "name": "Phase instructions",
+      "parent": "codeatlas/py/skill",
+      "summary": "The procedure, ten phase files from scope to finish, and a reference, written once for any agent.",
+      "tech": [
+        "markdown"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/skill/core"
+        }
+      ],
+      "tags": [
+        "role:prompts"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "src/codeatlas/live/demo.py"
+      "id": "codeatlas/py/skill/profiles",
+      "kind": "artifact",
+      "name": "Profiles",
+      "parent": "codeatlas/py/skill",
+      "summary": "One folder per agent host (claude, generic): an entry template and what that host calls its tools.",
+      "tech": [
+        "toml",
+        "markdown"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/skill/profiles"
+        }
+      ],
+      "tags": [
+        "role:prompts"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "src/codeatlas/live/http.py"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/live/otlp",
-   "kind": "module",
-   "name": "OTLP decoder",
-   "parent": "codeatlas/py/live",
-   "summary": "Decodes OTLP export requests (JSON, or protobuf when opentelemetry-proto is installed) into Events.",
-   "tech": [
-    "python",
-    "otlp"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/live/otlp.py"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/live/hub",
-   "kind": "module",
-   "name": "Hub",
-   "parent": "codeatlas/py/live",
-   "tags": [
-    "hub"
-   ],
-   "summary": "Runs the adapters in threads, places and sums every event, ticks twice a second and streams to every open page.",
-   "tech": [
-    "python",
-    "threading"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/live/hub.py"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/live/resolve",
-   "kind": "module",
-   "name": "Placing",
-   "parent": "codeatlas/py/live",
-   "summary": "Finds the entity a runtime name belongs to: service, route, span, logger or file path, by hints and rules.",
-   "tech": [
-    "python"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/live/resolve.py"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/live/aggregate",
-   "kind": "module",
-   "name": "Rolling sums",
-   "parent": "codeatlas/py/live",
-   "summary": "Rolling windows of rate, errors and latency per entity and link, and recent traces kept small for replay.",
-   "tech": [
-    "python"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/live/aggregate.py"
+      "id": "codeatlas/py/skill/render",
+      "kind": "module",
+      "name": "Renderer",
+      "parent": "codeatlas/py/skill",
+      "summary": "Fills the instruction templates for a profile (tool names, the CLI to call, vocabulary tables) and writes them out.",
+      "tech": [
+        "python"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/skill/render.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/skill/profile.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/skill/cli.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/skill/__init__.py"
+        }
+      ],
+      "tags": [
+        "role:none"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "src/codeatlas/live/traces.py"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/live/events",
-   "kind": "module",
-   "name": "Events",
-   "parent": "codeatlas/py/live",
-   "summary": "Event: the one shape every adapter produces (span, log, error or metric), whatever stack it came from.",
-   "tech": [
-    "python"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/live/events.py"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/live/config",
-   "kind": "module",
-   "name": "Live file reader",
-   "parent": "codeatlas/py/live",
-   "summary": "Reads <name>.live.json: sources, placing rules and thresholds. Secrets are named (env:, keyring:), never stored.",
-   "tech": [
-    "python"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/live/config.py"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/live/serve",
-   "kind": "module",
-   "name": "Live setup",
-   "parent": "codeatlas/py/live",
-   "summary": "Builds the hub for codeatlas view --live and answers the live HTTP calls and the event stream.",
-   "tech": [
-    "python"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/live/serve.py"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/live/hints",
-   "kind": "module",
-   "name": "Runtime hints",
-   "parent": "codeatlas/py/live",
-   "summary": "codeatlas live hints: reads logger names, routes and span names from the code into each entity's runtime hints.",
-   "tech": [
-    "python"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/live/hints.py"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/py/live/commands",
-   "kind": "module",
-   "name": "Live commands",
-   "parent": "codeatlas/py/live",
-   "summary": "codeatlas live check, unplaced, snapshot, hints and demo; snapshot freezes a window into <name>.runtime.json.",
-   "tech": [
-    "python"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "src/codeatlas/live/cli.py"
+      "id": "codeatlas/py/evaluate",
+      "kind": "package",
+      "name": "Skill evaluation",
+      "parent": "codeatlas/py",
+      "summary": "How good a map is: against an expectations file (eval), by what it explains (score), and how alike two runs are (repeat).",
+      "tech": [
+        "python"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/evaluate"
+        }
+      ],
+      "tags": [
+        "role:telemetry"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "src/codeatlas/live/snapshot.py"
+      "id": "codeatlas/py/team",
+      "kind": "package",
+      "name": "Team knowledge",
+      "parent": "codeatlas/py",
+      "summary": "What a team knows about the code (owners, words, decisions, homes, tours), folded into the atlas and used to answer questions.",
+      "tech": [
+        "python"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/team"
+        }
+      ],
+      "tags": [
+        "role:none"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "src/codeatlas/live/__init__.py"
+      "id": "codeatlas/py/analysis",
+      "kind": "cluster",
+      "name": "Overlays and reports",
+      "parent": "codeatlas/py",
+      "summary": "What is worked out about an atlas after it is written: git history, code metrics, dependency health, text diagrams."
+    },
+    {
+      "id": "codeatlas/py/history",
+      "kind": "module",
+      "name": "History",
+      "parent": "codeatlas/py/analysis",
+      "summary": "Mines git log into the history overlay: churn, hotspots, a dated timeline, and things that change together.",
+      "tech": [
+        "python",
+        "git"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/history.py"
+        }
+      ],
+      "tags": [
+        "role:telemetry"
+      ]
+    },
+    {
+      "id": "codeatlas/py/metrics",
+      "kind": "module",
+      "name": "Metrics",
+      "parent": "codeatlas/py/analysis",
+      "summary": "Code metrics read straight off the files: lines, branches, TODOs, symbols, test share, for the metrics overlay and X-ray.",
+      "tech": [
+        "python"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/measure.py"
+        }
+      ],
+      "tags": [
+        "role:telemetry"
+      ]
+    },
+    {
+      "id": "codeatlas/py/health",
+      "kind": "module",
+      "name": "Health",
+      "parent": "codeatlas/py/analysis",
+      "summary": "Dependency loops, links against the layers, and links that break the atlas's own constraints.",
+      "tech": [
+        "python"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/health.py"
+        }
+      ],
+      "tags": [
+        "role:telemetry"
+      ]
+    },
+    {
+      "id": "codeatlas/py/textexport",
+      "kind": "module",
+      "name": "Text diagrams",
+      "parent": "codeatlas/py/analysis",
+      "summary": "The atlas as text for a README or a review: Mermaid diagrams of structure, a flow or a lifecycle, or Structurizr.",
+      "tech": [
+        "python",
+        "mermaid"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/textexport.py"
+        }
+      ],
+      "tags": [
+        "role:tooling"
+      ]
+    },
+    {
+      "id": "codeatlas/py/view-server",
+      "kind": "module",
+      "name": "View server",
+      "parent": "codeatlas/py/serving",
+      "summary": "codeatlas view: a standard-library HTTP server for the built viewer and one atlas, on 127.0.0.1 only.",
+      "tech": [
+        "python",
+        "http.server"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/viewer.py"
+        }
+      ],
+      "layout": {
+        "importance": 1
+      },
+      "tags": [
+        "role:gateway"
+      ]
+    },
+    {
+      "id": "codeatlas/py/http-api",
+      "kind": "interface",
+      "name": "Local HTTP API",
+      "parent": "codeatlas/py/serving",
+      "summary": "/api/config, /api/vocab, /api/layout, /api/open, /api/source, /atlas/ and /plugins/: what the page asks the server.",
+      "tech": [
+        "http",
+        "json"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/viewer.py",
+          "find": "def do_GET(self) -> None:"
+        }
+      ],
+      "attrs": {
+        "protocol": "http",
+        "trigger": "request"
+      },
+      "tags": [
+        "role:gateway"
+      ]
+    },
+    {
+      "id": "codeatlas/py/live",
+      "kind": "package",
+      "name": "Live data",
+      "parent": "codeatlas/py",
+      "summary": "Live data on the map: receives or polls traces, logs, errors and metrics, places them on entities and streams the sums.",
+      "tech": [
+        "python",
+        "opentelemetry"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/live"
+        }
+      ],
+      "tags": [
+        "role:telemetry"
+      ]
+    },
+    {
+      "id": "codeatlas/py/live/otlp-in",
+      "kind": "interface",
+      "name": "OTLP receiver",
+      "parent": "codeatlas/py/live",
+      "summary": "OTLP/HTTP on 127.0.0.1:4318 (and on the viewer's own port): /v1/traces, /v1/logs and /v1/metrics, JSON or protobuf.",
+      "tech": [
+        "otlp",
+        "http"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/live/adapters/otlp.py",
+          "find": "class OtlpReceiver(Adapter):",
+          "until": "self.emit: Emit | None = None"
+        }
+      ],
+      "attrs": {
+        "protocol": "http",
+        "trigger": "request"
+      },
+      "tags": [
+        "role:telemetry"
+      ]
+    },
+    {
+      "id": "codeatlas/py/live/live-api",
+      "kind": "interface",
+      "name": "Live API",
+      "parent": "codeatlas/py/live",
+      "summary": "/api/live/*: a server-sent event stream of ticks and states, plus calls for a trace, a flow's traces, the past and unplaced names.",
+      "tech": [
+        "sse",
+        "http"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/live/serve.py",
+          "find": "def endpoints(token: str) -> dict[str, str]:",
+          "until": "\"otlp\": \"/v1/\","
+        }
+      ],
+      "attrs": {
+        "protocol": "sse",
+        "trigger": "request"
+      },
+      "tags": [
+        "role:telemetry"
+      ]
+    },
+    {
+      "id": "codeatlas/py/live/adapters",
+      "kind": "package",
+      "name": "Adapters",
+      "parent": "codeatlas/py/live",
+      "summary": "One adapter per source (otlp, tail, tempo, prometheus, loki, sentry, grafana, demo), each turning what it reads into Events.",
+      "tech": [
+        "python"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/live/adapters"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/live/http.py"
+        }
+      ],
+      "attrs": {
+        "trigger": "timer"
+      },
+      "tags": [
+        "role:client"
+      ]
+    },
+    {
+      "id": "codeatlas/py/live/otlp",
+      "kind": "module",
+      "name": "OTLP decoder",
+      "parent": "codeatlas/py/live",
+      "summary": "Decodes OTLP export requests (JSON, or protobuf when opentelemetry-proto is installed) into Events.",
+      "tech": [
+        "python",
+        "otlp"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/live/otlp.py"
+        }
+      ],
+      "tags": [
+        "role:library"
+      ]
+    },
+    {
+      "id": "codeatlas/py/live/hub",
+      "kind": "module",
+      "name": "Hub",
+      "parent": "codeatlas/py/live",
+      "tags": [
+        "hub",
+        "role:worker"
+      ],
+      "summary": "Runs the adapters in threads, places and sums every event, ticks twice a second and streams to every open page.",
+      "tech": [
+        "python",
+        "threading"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/live/hub.py"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/live/resolve",
+      "kind": "module",
+      "name": "Placing",
+      "parent": "codeatlas/py/live",
+      "summary": "Finds the entity a runtime name belongs to: service, route, span, logger or file path, by hints and rules.",
+      "tech": [
+        "python"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/live/resolve.py"
+        }
+      ],
+      "tags": [
+        "role:library"
+      ]
+    },
+    {
+      "id": "codeatlas/py/live/aggregate",
+      "kind": "module",
+      "name": "Rolling sums",
+      "parent": "codeatlas/py/live",
+      "summary": "Rolling windows of rate, errors and latency per entity and link, and recent traces kept small for replay.",
+      "tech": [
+        "python"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/live/aggregate.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/live/traces.py"
+        }
+      ],
+      "tags": [
+        "role:cache"
+      ]
+    },
+    {
+      "id": "codeatlas/py/live/events",
+      "kind": "module",
+      "name": "Events",
+      "parent": "codeatlas/py/live",
+      "summary": "Event: the one shape every adapter produces (span, log, error or metric), whatever stack it came from.",
+      "tech": [
+        "python"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/live/events.py"
+        }
+      ],
+      "tags": [
+        "role:schema"
+      ]
+    },
+    {
+      "id": "codeatlas/py/live/config",
+      "kind": "module",
+      "name": "Live file reader",
+      "parent": "codeatlas/py/live",
+      "summary": "Reads <name>.live.json: sources, placing rules and thresholds. Secrets are named (env:, keyring:), never stored.",
+      "tech": [
+        "python"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/live/config.py"
+        }
+      ],
+      "tags": [
+        "role:config"
+      ]
+    },
+    {
+      "id": "codeatlas/py/live/serve",
+      "kind": "module",
+      "name": "Live setup",
+      "parent": "codeatlas/py/live",
+      "summary": "Builds the hub for codeatlas view --live and answers the live HTTP calls and the event stream.",
+      "tech": [
+        "python"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/live/serve.py"
+        }
+      ],
+      "tags": [
+        "role:gateway"
+      ]
+    },
+    {
+      "id": "codeatlas/py/live/hints",
+      "kind": "module",
+      "name": "Runtime hints",
+      "parent": "codeatlas/py/live",
+      "summary": "codeatlas live hints: reads logger names, routes and span names from the code into each entity's runtime hints.",
+      "tech": [
+        "python"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/live/hints.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/live/pyroutes.py"
+        }
+      ],
+      "tags": [
+        "role:none"
+      ]
+    },
+    {
+      "id": "codeatlas/py/live/commands",
+      "kind": "module",
+      "name": "Live commands",
+      "parent": "codeatlas/py/live",
+      "summary": "codeatlas live check, unplaced, snapshot, hints and demo; snapshot freezes a window into <name>.runtime.json.",
+      "tech": [
+        "python"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/live/cli.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/live/snapshot.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/live/__init__.py"
+        }
+      ],
+      "tags": [
+        "role:none"
+      ]
+    },
+    {
+      "id": "codeatlas/py/explore/instant",
+      "kind": "module",
+      "name": "Instant map",
+      "parent": "codeatlas/py/explore",
+      "summary": "codeatlas map: surveys, scaffolds, assembles and checks any repository in seconds with no model, then opens the map.",
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/explore/instant.py"
+        }
+      ],
+      "tags": [
+        "minor-entry",
+        "role:none"
+      ],
+      "attrs": {
+        "trigger": "person"
+      }
+    },
+    {
+      "id": "codeatlas/py/explore/scaffold",
+      "kind": "module",
+      "name": "Scaffold",
+      "parent": "codeatlas/py/explore",
+      "summary": "The parts, links, regions, landmarks and flow starts a script can settle, written as a fragment to begin from.",
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/explore/scaffold.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/explore/parts.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/explore/archetype.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/explore/regionnames.py"
+        }
+      ],
+      "tags": [
+        "role:core"
+      ]
+    },
+    {
+      "id": "codeatlas/py/explore/propose",
+      "kind": "package",
+      "name": "Proposers",
+      "parent": "codeatlas/py/explore",
+      "summary": "Rules that read the survey and files to fill in roles, engines, protocols, triggers, stores and first sentences.",
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/explore/propose"
+        }
+      ],
+      "tags": [
+        "role:none"
+      ]
+    },
+    {
+      "id": "codeatlas/py/explore/lazy",
+      "kind": "package",
+      "name": "Lazy exploration",
+      "parent": "codeatlas/py/explore",
+      "summary": "For codebases too big to read: a skeleton map first, then one small question per folder, in order of importance, within a token budget.",
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/explore/lazy"
+        }
+      ],
+      "tags": [
+        "role:none"
+      ]
+    },
+    {
+      "id": "codeatlas/py/registry",
+      "kind": "module",
+      "name": "Registries",
+      "parent": "codeatlas/py/core",
+      "summary": "One class for everything looked up by name: checks, gates, packs, adapters, exporters, commands. Installed packages add to it.",
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/registry.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/plugins.py"
+        }
+      ],
+      "tags": [
+        "role:library"
+      ]
+    },
+    {
+      "id": "codeatlas/py/team/ask",
+      "kind": "module",
+      "name": "Answers",
+      "parent": "codeatlas/py/team",
+      "summary": "Answers plain questions from the atlas alone: where to start, what uses a part, what breaks if it goes down, how it works.",
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/team/ask.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/team/find.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/team/graph.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/team/grammar.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/team/questions.json"
+        }
+      ],
+      "tags": [
+        "role:search"
+      ]
+    },
+    {
+      "id": "codeatlas/py/team/file",
+      "kind": "module",
+      "name": "Team file",
+      "parent": "codeatlas/py/team",
+      "summary": "Reads .codeatlas/team.toml and CODEOWNERS, and folds owners, words, decisions, tours and run commands into the atlas.",
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/team/teamfile.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/team/knowledge.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/team/resolve.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/team/codeowners.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/team/componentowners.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/team/tomlout.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/team/homes.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/team/glossary.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/team/adr.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/team/tours.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/team/diff.py"
+        }
+      ],
+      "tags": [
+        "role:config"
+      ]
+    },
+    {
+      "id": "codeatlas/py/team/scan",
+      "kind": "module",
+      "name": "Team scan",
+      "parent": "codeatlas/py/team",
+      "summary": "Lists what a team might want to write down: homes for new files, repeated words, decisions, assets, unowned code, risky files.",
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/team/scan.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/team/assets.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/team/cochange.py"
+        }
+      ],
+      "tags": [
+        "role:none"
+      ]
+    },
+    {
+      "id": "codeatlas/py/live/sim",
+      "kind": "module",
+      "name": "Traffic simulator",
+      "parent": "codeatlas/py/live/adapters",
+      "summary": "Makes up traffic along the atlas's own flows, so a map moves before anything real is connected.",
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/live/sim.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/live/demo.py"
+        }
+      ],
+      "tags": [
+        "role:tooling"
+      ]
+    },
+    {
+      "id": "codeatlas/py/serving",
+      "kind": "cluster",
+      "name": "Serving and sharing",
+      "parent": "codeatlas/py",
+      "summary": "How a finished map reaches somebody: a local server, a static site or single file, the bundled demo, and tools for coding agents."
+    },
+    {
+      "id": "codeatlas/py/publish",
+      "kind": "module",
+      "name": "Publish",
+      "parent": "codeatlas/py/serving",
+      "summary": "codeatlas publish: writes the viewer, the atlas and its overlays as a folder for any static host, or as one HTML file.",
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/publish.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/templates"
+        }
+      ],
+      "tags": [
+        "role:tooling"
+      ]
+    },
+    {
+      "id": "codeatlas/py/demo",
+      "kind": "module",
+      "name": "Demo",
+      "parent": "codeatlas/py/serving",
+      "summary": "codeatlas demo: opens this very map from inside the installed package, with made-up traffic on it.",
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/demo.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/showcase"
+        }
+      ],
+      "tags": [
+        "minor-entry",
+        "role:tooling"
+      ],
+      "attrs": {
+        "trigger": "person"
+      }
+    },
+    {
+      "id": "codeatlas/py/mcp",
+      "kind": "package",
+      "name": "Agent tools",
+      "parent": "codeatlas/py/serving",
+      "summary": "What a coding agent can ask a map: an overview, a part, what a change reaches, where something is, how it works.",
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/mcp"
+        }
+      ],
+      "tags": [
+        "role:tools"
+      ]
+    },
+    {
+      "id": "codeatlas/py/mcp-api",
+      "kind": "interface",
+      "name": "MCP server",
+      "parent": "codeatlas/py/serving",
+      "summary": "codeatlas mcp: the Model Context Protocol over standard input and output, started by the agent's own client.",
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/mcp/server.py"
+        }
+      ],
+      "attrs": {
+        "protocol": "mcp",
+        "trigger": "request"
+      },
+      "tags": [
+        "role:tools"
+      ]
     }
-   ]
-  }
- ]
+  ]
 }

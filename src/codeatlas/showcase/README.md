@@ -4,9 +4,16 @@
 anyone who installs CodeAtlas can see a map without writing one first.
 
 The atlas maps CodeAtlas itself: the Python package, the viewer, the skill and the
-live and team layers, with flows, three stories, a git history overlay (counts only,
-no author names) and a code metrics overlay. Its fragments are in
-`examples/showcase/work/` for re-runs.
+live and team layers, with flows, four stories, a git history overlay (counts only,
+no author names) and a code metrics overlay. It is assembled from the fragments in
+`examples/showcase/work/`: change those, never the atlas, then run
+
+```
+uv run python scripts/refresh_maps.py showcase
+```
+
+`scripts/check.py` fails when the fragments quote code that is gone, or when the atlas
+was not made again after they changed.
 
 ## Replacing the showcase
 

@@ -1,833 +1,1166 @@
 {
- "entities": [
-  {
-   "id": "codeatlas/viewer",
-   "kind": "package",
-   "name": "Viewer",
-   "parent": "codeatlas",
-   "summary": "The Three.js viewer: a static web app that draws any valid atlas as a 3D scene, built with Vite.",
-   "tech": [
-    "typescript",
-    "three.js",
-    "vite"
-   ],
-   "source": [
+  "entities": [
     {
-     "source": "codeatlas",
-     "path": "viewer"
-    }
-   ],
-   "layout": {
-    "importance": 1
-   }
-  },
-  {
-   "id": "codeatlas/viewer/page",
-   "kind": "interface",
-   "name": "Viewer page",
-   "parent": "codeatlas/viewer",
-   "summary": "index.html: the page a browser opens, served by codeatlas view or any static host with ?atlas=<address>.",
-   "tech": [
-    "html"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "viewer/index.html"
-    }
-   ],
-   "layout": {
-    "importance": 1
-   }
-  },
-  {
-   "id": "codeatlas/viewer/shell",
-   "kind": "package",
-   "name": "App shell",
-   "parent": "codeatlas/viewer",
-   "summary": "Start-up, the host the page runs in, the app that wires state to scene and UI, and the registries everything extends.",
-   "tech": [
-    "typescript"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "viewer/src/*.ts"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/shell/main",
-   "kind": "module",
-   "name": "Start-up",
-   "parent": "codeatlas/viewer/shell",
-   "summary": "Detects the host, loads plugins before anything is drawn, then starts the app.",
-   "tech": [
-    "typescript"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "viewer/src/main.ts"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/shell/host",
-   "kind": "module",
-   "name": "Host",
-   "parent": "codeatlas/viewer/shell",
-   "summary": "Where the page runs: served by codeatlas view (save, open in editor, live) or as static files (drop a file, browser storage).",
-   "tech": [
-    "typescript"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "viewer/src/host.ts"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/shell/app",
-   "kind": "module",
-   "name": "App",
-   "parent": "codeatlas/viewer/shell",
-   "tags": [
-    "hub"
-   ],
-   "summary": "The app: opens an atlas and its overlays, keeps view state, composes a frame on every change and hands it to the scene.",
-   "tech": [
-    "typescript"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "viewer/src/app.ts"
-    }
-   ],
-   "layout": {
-    "importance": 1
-   }
-  },
-  {
-   "id": "codeatlas/viewer/shell/registry",
-   "kind": "module",
-   "name": "Registries",
-   "parent": "codeatlas/viewer/shell",
-   "summary": "Registry<T>: the named lookup behind shapes, layouts, layers, facets, settings and panels.",
-   "tech": [
-    "typescript"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "viewer/src/registry.ts"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/shell/plugin-api",
-   "kind": "interface",
-   "name": "Plugin API",
-   "parent": "codeatlas/viewer/shell",
-   "summary": "The `viewer` object a plugin's register() receives: shapes, layouts, layers, facets, describers, settings and more.",
-   "tech": [
-    "typescript",
-    "es-modules"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "viewer/src/plugin.ts"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/atlas",
-   "kind": "package",
-   "name": "Atlas loading",
-   "parent": "codeatlas/viewer",
-   "summary": "Turns JSON into an atlas the viewer can trust, merges every loaded document into one world, and applies overlays.",
-   "tech": [
-    "typescript",
-    "ajv"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "viewer/src/atlas"
+      "id": "codeatlas/viewer",
+      "kind": "package",
+      "name": "Viewer",
+      "parent": "codeatlas",
+      "summary": "The Three.js viewer: a static web app that draws any valid atlas as a 3D scene, built with Vite.",
+      "tech": [
+        "typescript",
+        "three.js",
+        "vite"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer"
+        }
+      ],
+      "layout": {
+        "importance": 1
+      },
+      "tags": [
+        "role:ui"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "viewer/src/vocab"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/atlas/load",
-   "kind": "module",
-   "name": "Loader",
-   "parent": "codeatlas/viewer/atlas",
-   "summary": "Checks an atlas against the JSON Schema, then repairs dangling references instead of rejecting, reporting each repair.",
-   "tech": [
-    "typescript",
-    "ajv"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "viewer/src/atlas/load.ts"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/atlas/world",
-   "kind": "module",
-   "name": "World",
-   "parent": "codeatlas/viewer/atlas",
-   "summary": "World: every loaded document merged into one set of lookups; child atlases are namespaced under their entity.",
-   "tech": [
-    "typescript"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "viewer/src/atlas/world.ts"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/atlas/overlay",
-   "kind": "module",
-   "name": "Overlay loader",
-   "parent": "codeatlas/viewer/atlas",
-   "summary": "Checks an overlay against its schema and its ids against the atlas; one that does not fit is left out with a reason.",
-   "tech": [
-    "typescript"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "viewer/src/atlas/overlay.ts"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/atlas/vocab",
-   "kind": "module",
-   "name": "Vocabulary bundle",
-   "parent": "codeatlas/viewer/atlas",
-   "summary": "Kinds, aspects and shape definitions exactly as the Python package exports them.",
-   "tech": [
-    "typescript"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "viewer/src/vocab/vocab.ts"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/atlas/generated",
-   "kind": "artifact",
-   "name": "Generated types and vocabulary",
-   "parent": "codeatlas/viewer/atlas",
-   "origin": "generated",
-   "summary": "Atlas and overlay types and schema copies, and the core vocabulary bundle, written by npm run gen from the Python package.",
-   "tech": [
-    "typescript",
-    "json"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "viewer/src/atlas/*.gen.ts"
+      "id": "codeatlas/viewer/page",
+      "kind": "interface",
+      "name": "Viewer page",
+      "parent": "codeatlas/viewer",
+      "summary": "index.html: the page a browser opens, served by codeatlas view or any static host with ?atlas=<address>.",
+      "tech": [
+        "html"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/index.html"
+        }
+      ],
+      "layout": {
+        "importance": 1
+      },
+      "attrs": {
+        "protocol": "http",
+        "trigger": "person"
+      },
+      "tags": [
+        "role:ui"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "viewer/src/atlas/*.schema.json"
+      "id": "codeatlas/viewer/shell",
+      "kind": "package",
+      "name": "App shell",
+      "parent": "codeatlas/viewer",
+      "summary": "Start-up, the host the page runs in, the app that wires state to scene and UI, and the registries everything extends.",
+      "tech": [
+        "typescript"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/*.ts"
+        }
+      ],
+      "tags": [
+        "role:core"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "viewer/src/vocab/core.vocab.json"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/style",
-   "kind": "package",
-   "name": "Style",
-   "parent": "codeatlas/viewer",
-   "summary": "The style cascade, scales and themes: from facts to plain param values a builder can draw, and skins per layout.",
-   "tech": [
-    "typescript"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "viewer/src/style"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/view",
-   "kind": "package",
-   "name": "View",
-   "parent": "codeatlas/viewer",
-   "summary": "View state and what follows from it: what is open, links lifted and bundled, facets, filter and trace, layers, the frame.",
-   "tech": [
-    "typescript"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "viewer/src/view"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/view/state",
-   "kind": "module",
-   "name": "View state",
-   "parent": "codeatlas/viewer/view",
-   "summary": "Everything about how the atlas is being looked at, saved in the address bar and the sidecar.",
-   "tech": [
-    "typescript"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "viewer/src/view/state.ts"
+      "id": "codeatlas/viewer/shell/main",
+      "kind": "module",
+      "name": "Start-up",
+      "parent": "codeatlas/viewer/shell",
+      "summary": "Detects the host, loads plugins before anything is drawn, then starts the app.",
+      "tech": [
+        "typescript"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/main.ts"
+        }
+      ],
+      "tags": [
+        "role:none"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "viewer/src/view/url.ts"
+      "id": "codeatlas/viewer/shell/host",
+      "kind": "module",
+      "name": "Host",
+      "parent": "codeatlas/viewer/shell",
+      "summary": "Where the page runs: served by codeatlas view (save, open in editor, live) or as static files (drop a file, browser storage).",
+      "tech": [
+        "typescript"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/host.ts"
+        }
+      ],
+      "tags": [
+        "role:client"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "viewer/src/view/history.ts"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/view/compose",
-   "kind": "module",
-   "name": "Frame composer",
-   "parent": "codeatlas/viewer/view",
-   "summary": "compose(): from view state to a frame, a plain description of exactly what is on screen, testable without a browser.",
-   "tech": [
-    "typescript"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "viewer/src/view/compose.ts"
+      "id": "codeatlas/viewer/shell/app",
+      "kind": "module",
+      "name": "App",
+      "parent": "codeatlas/viewer/shell",
+      "tags": [
+        "hub",
+        "role:core"
+      ],
+      "summary": "The app: opens an atlas and its overlays, keeps view state, composes a frame on every change and hands it to the scene.",
+      "tech": [
+        "typescript"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/app.ts"
+        }
+      ],
+      "layout": {
+        "importance": 1
+      }
     },
     {
-     "source": "codeatlas",
-     "path": "viewer/src/view/visible.ts"
+      "id": "codeatlas/viewer/shell/registry",
+      "kind": "module",
+      "name": "Registries",
+      "parent": "codeatlas/viewer/shell",
+      "summary": "Registry<T>: the named lookup behind shapes, layouts, layers, facets, settings and panels.",
+      "tech": [
+        "typescript"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/registry.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/knobs.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/keys.ts"
+        }
+      ],
+      "tags": [
+        "role:library"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "viewer/src/view/edges.ts"
+      "id": "codeatlas/viewer/shell/plugin-api",
+      "kind": "interface",
+      "name": "Plugin API",
+      "parent": "codeatlas/viewer/shell",
+      "summary": "The `viewer` object a plugin's register() receives: shapes, layouts, layers, facets, describers, settings and more.",
+      "tech": [
+        "typescript",
+        "es-modules"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/plugin.ts"
+        }
+      ],
+      "attrs": {
+        "protocol": "in-process",
+        "trigger": "lifecycle"
+      },
+      "tags": [
+        "role:plugin"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "viewer/src/view/layoutInput.ts"
-    }
-   ],
-   "layout": {
-    "importance": 1
-   }
-  },
-  {
-   "id": "codeatlas/viewer/view/facets",
-   "kind": "module",
-   "name": "Facets and filter",
-   "parent": "codeatlas/viewer/view",
-   "summary": "Facts an entity can show as colour, height or base, the Find box's key:value filter, and traces up or down the links.",
-   "tech": [
-    "typescript"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "viewer/src/view/facets.ts"
+      "id": "codeatlas/viewer/atlas",
+      "kind": "package",
+      "name": "Atlas loading",
+      "parent": "codeatlas/viewer",
+      "summary": "Turns JSON into an atlas the viewer can trust, merges every loaded document into one world, and applies overlays.",
+      "tech": [
+        "typescript",
+        "ajv"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/atlas"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/vocab"
+        }
+      ],
+      "tags": [
+        "role:core"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "viewer/src/view/filter.ts"
+      "id": "codeatlas/viewer/atlas/load",
+      "kind": "module",
+      "name": "Loader",
+      "parent": "codeatlas/viewer/atlas",
+      "summary": "Checks an atlas against the JSON Schema, then repairs dangling references instead of rejecting, reporting each repair.",
+      "tech": [
+        "typescript",
+        "ajv"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/atlas/load.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/atlas/formats.ts"
+        }
+      ],
+      "tags": [
+        "role:schema"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "viewer/src/view/formula.ts"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/view/layers",
-   "kind": "module",
-   "name": "Layers registry",
-   "parent": "codeatlas/viewer/view",
-   "summary": "Optional things drawn over the map, each a registry entry contributing extras, marks or belt colours to a frame.",
-   "tech": [
-    "typescript"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "viewer/src/view/layers.ts"
+      "id": "codeatlas/viewer/atlas/world",
+      "kind": "module",
+      "name": "World",
+      "parent": "codeatlas/viewer/atlas",
+      "summary": "World: every loaded document merged into one set of lookups; child atlases are namespaced under their entity.",
+      "tech": [
+        "typescript"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/atlas/world.ts"
+        }
+      ],
+      "tags": [
+        "role:core"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "viewer/src/view/marks.ts"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/layout",
-   "kind": "package",
-   "name": "Layout",
-   "parent": "codeatlas/viewer",
-   "summary": "A 3D box for each visible thing and a route for each link: circuit and factory layouts.",
-   "tech": [
-    "typescript"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "viewer/src/layout"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/layout/engine",
-   "kind": "module",
-   "name": "Layout engine",
-   "parent": "codeatlas/viewer/layout",
-   "summary": "Measures the tree bottom up and places it top down; each strategy only supplies arrangements and a router.",
-   "tech": [
-    "typescript"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "viewer/src/layout/engine.ts"
+      "id": "codeatlas/viewer/atlas/overlay",
+      "kind": "module",
+      "name": "Overlay loader",
+      "parent": "codeatlas/viewer/atlas",
+      "summary": "Checks an overlay against its schema and its ids against the atlas; one that does not fit is left out with a reason.",
+      "tech": [
+        "typescript"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/atlas/overlay.ts"
+        }
+      ],
+      "tags": [
+        "role:schema"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "viewer/src/layout/strategies.ts"
+      "id": "codeatlas/viewer/atlas/vocab",
+      "kind": "module",
+      "name": "Vocabulary bundle",
+      "parent": "codeatlas/viewer/atlas",
+      "summary": "Kinds, aspects and shape definitions exactly as the Python package exports them.",
+      "tech": [
+        "typescript"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/vocab/vocab.ts"
+        }
+      ],
+      "tags": [
+        "role:schema"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "viewer/src/layout/arrangements.ts"
+      "id": "codeatlas/viewer/atlas/generated",
+      "kind": "artifact",
+      "name": "Generated types and vocabulary",
+      "parent": "codeatlas/viewer/atlas",
+      "origin": "generated",
+      "summary": "Atlas and overlay types and schema copies, and the core vocabulary bundle, written by npm run gen from the Python package.",
+      "tech": [
+        "typescript",
+        "json"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/atlas/*.gen.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/atlas/*.schema.json"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/vocab/core.vocab.json"
+        }
+      ],
+      "tags": [
+        "role:schema"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "viewer/src/layout/line.ts"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/layout/routing",
-   "kind": "module",
-   "name": "Routers",
-   "parent": "codeatlas/viewer/layout",
-   "summary": "Grid routers that find belt paths around every station, in aisles and lanes of their own. Pure data.",
-   "tech": [
-    "typescript"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "viewer/src/layout/routing.ts"
+      "id": "codeatlas/viewer/style",
+      "kind": "package",
+      "name": "Style",
+      "parent": "codeatlas/viewer",
+      "summary": "The style cascade, scales and themes: from facts to plain param values a builder can draw, and skins per layout.",
+      "tech": [
+        "typescript"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/style"
+        }
+      ],
+      "tags": [
+        "role:library"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "viewer/src/layout/grid.ts"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/layout/worker",
-   "kind": "module",
-   "name": "Route worker",
-   "parent": "codeatlas/viewer/layout",
-   "summary": "Runs the built-in routers in a Web Worker, so an explode step shows at once and belts arrive a moment later.",
-   "tech": [
-    "typescript",
-    "web-worker"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "viewer/src/layout/routeWorker.ts"
+      "id": "codeatlas/viewer/view",
+      "kind": "package",
+      "name": "View",
+      "parent": "codeatlas/viewer",
+      "summary": "View state and what follows from it: what is open, links lifted and bundled, facets, filter and trace, layers, the frame.",
+      "tech": [
+        "typescript"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/view"
+        }
+      ],
+      "tags": [
+        "role:core"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "viewer/src/layout/routeService.ts"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/layout/circuit",
-   "kind": "package",
-   "name": "Circuit layout",
-   "parent": "codeatlas/viewer/layout",
-   "summary": "The atlas as electronics: boards, chips, traces and cables, added only through registries.",
-   "tech": [
-    "typescript"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "viewer/src/circuit"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/scene",
-   "kind": "package",
-   "name": "Scene",
-   "parent": "codeatlas/viewer",
-   "summary": "SceneView: the only part that draws. Keeps three.js objects in step with each frame, plus cameras and picking.",
-   "tech": [
-    "typescript",
-    "three.js"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "viewer/src/scene"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/shapes",
-   "kind": "package",
-   "name": "Shapes",
-   "parent": "codeatlas/viewer",
-   "summary": "The builder kit and the core builders: one file per shape (block, beacon, drum, gate, orb...), registered by name.",
-   "tech": [
-    "typescript",
-    "three.js"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "viewer/src/shapes"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/ui",
-   "kind": "package",
-   "name": "UI",
-   "parent": "codeatlas/viewer",
-   "summary": "The toolbar along the bottom, the trays, the detail panel, settings, hover cards and what each drawn thing says.",
-   "tech": [
-    "typescript",
-    "css"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "viewer/src/ui"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/ui/chrome",
-   "kind": "module",
-   "name": "Toolbar and controls",
-   "parent": "codeatlas/viewer/ui",
-   "summary": "Back and forward, Find, Explode, Colour, Layers, Stories, Outline, Matrix, Map, Fit and Settings, and the welcome screen.",
-   "tech": [
-    "typescript"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "viewer/src/ui/chrome.ts"
+      "id": "codeatlas/viewer/view/state",
+      "kind": "module",
+      "name": "View state",
+      "parent": "codeatlas/viewer/view",
+      "summary": "Everything about how the atlas is being looked at, saved in the address bar and the sidecar.",
+      "tech": [
+        "typescript"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/view/state.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/view/url.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/view/history.ts"
+        }
+      ],
+      "tags": [
+        "role:config"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "viewer/src/ui/dom.ts"
+      "id": "codeatlas/viewer/view/compose",
+      "kind": "module",
+      "name": "Frame composer",
+      "parent": "codeatlas/viewer/view",
+      "summary": "compose(): from view state to a frame, a plain description of exactly what is on screen, testable without a browser.",
+      "tech": [
+        "typescript"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/view/compose.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/view/visible.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/view/edges.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/view/layoutInput.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/view/zoomOpen.ts"
+        }
+      ],
+      "layout": {
+        "importance": 1
+      },
+      "tags": [
+        "role:core"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "viewer/src/ui/style.css"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/ui/panel",
-   "kind": "module",
-   "name": "Detail panel",
-   "parent": "codeatlas/viewer/ui",
-   "summary": "Notes by aspect, gauges, links, groups, flows and evidence for the selection, as registered sections.",
-   "tech": [
-    "typescript"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "viewer/src/ui/panel.ts"
+      "id": "codeatlas/viewer/view/facets",
+      "kind": "module",
+      "name": "Facets and filter",
+      "parent": "codeatlas/viewer/view",
+      "summary": "Facts an entity can show as colour, height or base, the Find box's key:value filter, and traces up or down the links.",
+      "tech": [
+        "typescript"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/view/facets.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/view/filter.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/view/formula.ts"
+        }
+      ],
+      "tags": [
+        "role:search"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "viewer/src/ui/describe.ts"
+      "id": "codeatlas/viewer/view/layers",
+      "kind": "module",
+      "name": "Layers registry",
+      "parent": "codeatlas/viewer/view",
+      "summary": "Optional things drawn over the map, each a registry entry contributing extras, marks or belt colours to a frame.",
+      "tech": [
+        "typescript"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/view/layers.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/view/marks.ts"
+        }
+      ],
+      "tags": [
+        "role:plugin"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "viewer/src/ui/settings.ts"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/ui/api",
-   "kind": "module",
-   "name": "UI API",
-   "parent": "codeatlas/viewer/ui",
-   "summary": "What the UI and plugins may ask the app to do; they never touch the scene or the world's internals.",
-   "tech": [
-    "typescript"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "viewer/src/ui/api.ts"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/features",
-   "kind": "cluster",
-   "name": "Layers and docks",
-   "parent": "codeatlas/viewer",
-   "summary": "Features mounted beside the core through registries: stories, structures, live data, team, time and X-ray."
-  },
-  {
-   "id": "codeatlas/viewer/story",
-   "kind": "package",
-   "name": "Stories dock",
-   "parent": "codeatlas/viewer/features",
-   "summary": "Steps through behaviour: a storyboard per story, one lane per codebase, loops, choices and things at once.",
-   "tech": [
-    "typescript"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "viewer/src/story"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/structures",
-   "kind": "package",
-   "name": "Structures",
-   "parent": "codeatlas/viewer/features",
-   "summary": "Layers borrowed from other diagrams: time pillars, lifecycle lamps, switches, health, the matrix, history arcs, mini-map.",
-   "tech": [
-    "typescript"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "viewer/src/structures"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/live",
-   "kind": "package",
-   "name": "Live layer",
-   "parent": "codeatlas/viewer/features",
-   "summary": "Live traffic on the map: belt glow, meters, error rings, moving beads, the Live bar, from the stream or a snapshot.",
-   "tech": [
-    "typescript"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "viewer/src/live"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/team",
-   "kind": "package",
-   "name": "Team",
-   "parent": "codeatlas/viewer/features",
-   "summary": "Who looks after the selection, read more, and run it: the Team facet, filter keys and panel sections.",
-   "tech": [
-    "typescript"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "viewer/src/team"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/time",
-   "kind": "package",
-   "name": "Timeline",
-   "parent": "codeatlas/viewer/features",
-   "summary": "One time strip for every clock: History walks the git timeline, Live scrubs the last 15 minutes.",
-   "tech": [
-    "typescript"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "viewer/src/time"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/xray",
-   "kind": "package",
-   "name": "X-ray",
-   "parent": "codeatlas/viewer/features",
-   "summary": "Pulls one station apart into a stack of floors, one per file, with its symbols, TODOs and cited lines.",
-   "tech": [
-    "typescript"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "viewer/src/xray"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/workbench",
-   "kind": "cluster",
-   "name": "Gallery and proposals",
-   "parent": "codeatlas/viewer",
-   "summary": "The second page of the build: every shape with live controls, and staged candidate shapes beside the ones they would replace."
-  },
-  {
-   "id": "codeatlas/viewer/gallery",
-   "kind": "module",
-   "name": "Shape gallery",
-   "parent": "codeatlas/viewer/workbench",
-   "summary": "gallery.html: every registered shape with live controls for its params, in both themes, on one WebGL context.",
-   "tech": [
-    "typescript",
-    "three.js"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "viewer/src/gallery.ts"
+      "id": "codeatlas/viewer/layout",
+      "kind": "package",
+      "name": "Layout",
+      "parent": "codeatlas/viewer",
+      "summary": "A 3D box for each visible thing and a route for each link, in circuit, factory and plainer layouts.",
+      "tech": [
+        "typescript"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/layout"
+        }
+      ],
+      "tags": [
+        "role:core"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "viewer/gallery.html"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/proposals",
-   "kind": "package",
-   "name": "Proposals view",
-   "parent": "codeatlas/viewer/workbench",
-   "summary": "gallery.html?proposals: candidate builders in their own registry, with the checks a candidate must pass to be promoted.",
-   "tech": [
-    "typescript"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "viewer/src/proposals"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/build",
-   "kind": "cluster",
-   "name": "Build and checks",
-   "parent": "codeatlas/viewer",
-   "summary": "What builds, generates, benchmarks and tests the viewer, apart from what ships."
-  },
-  {
-   "id": "codeatlas/viewer/tooling",
-   "kind": "package",
-   "name": "Viewer scripts",
-   "parent": "codeatlas/viewer/build",
-   "tags": [
-    "tooling"
-   ],
-   "summary": "gen (everything taken from Python), docs, smoke, perf and screenshot scripts, the compose benchmark and the Vite config.",
-   "tech": [
-    "javascript",
-    "node"
-   ],
-   "source": [
-    {
-     "source": "codeatlas",
-     "path": "viewer/scripts"
+      "id": "codeatlas/viewer/layout/engine",
+      "kind": "module",
+      "name": "Layout engine",
+      "parent": "codeatlas/viewer/layout",
+      "summary": "Measures the tree bottom up and places it top down; each strategy only supplies arrangements and a router.",
+      "tech": [
+        "typescript"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/layout/engine.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/layout/strategies.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/layout/arrangements.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/layout/line.ts"
+        }
+      ],
+      "tags": [
+        "role:core"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "viewer/bench"
+      "id": "codeatlas/viewer/layout/routing",
+      "kind": "module",
+      "name": "Routers",
+      "parent": "codeatlas/viewer/layout",
+      "summary": "Grid routers that find belt paths around every station, in aisles and lanes of their own. Pure data.",
+      "tech": [
+        "typescript"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/layout/routing.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/layout/grid.ts"
+        }
+      ],
+      "tags": [
+        "role:library"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "viewer/vite.config.ts"
+      "id": "codeatlas/viewer/layout/worker",
+      "kind": "module",
+      "name": "Route worker",
+      "parent": "codeatlas/viewer/layout",
+      "summary": "Runs the built-in routers in a Web Worker, so an explode step shows at once and belts arrive a moment later.",
+      "tech": [
+        "typescript",
+        "web-worker"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/layout/routeWorker.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/layout/routeService.ts"
+        }
+      ],
+      "tags": [
+        "role:worker"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "viewer/tsconfig.json"
+      "id": "codeatlas/viewer/layout/circuit",
+      "kind": "package",
+      "name": "Circuit layout",
+      "parent": "codeatlas/viewer/layout",
+      "summary": "The atlas as electronics: boards, chips, traces and cables, added only through registries.",
+      "tech": [
+        "typescript"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/circuit"
+        }
+      ],
+      "tags": [
+        "role:ui"
+      ]
     },
     {
-     "source": "codeatlas",
-     "path": "viewer/package.json"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/examples",
-   "kind": "artifact",
-   "name": "Bundled examples",
-   "parent": "codeatlas/viewer/build",
-   "origin": "generated",
-   "summary": "Copies of the example atlases and overlays, so the static build can show the tiny example with no server.",
-   "tech": [
-    "json"
-   ],
-   "source": [
+      "id": "codeatlas/viewer/scene",
+      "kind": "package",
+      "name": "Scene",
+      "parent": "codeatlas/viewer",
+      "summary": "SceneView: the only part that draws. Keeps three.js objects in step with each frame, plus cameras and picking.",
+      "tech": [
+        "typescript",
+        "three.js"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/scene"
+        }
+      ],
+      "tags": [
+        "role:ui"
+      ]
+    },
     {
-     "source": "codeatlas",
-     "path": "viewer/public"
-    }
-   ]
-  },
-  {
-   "id": "codeatlas/viewer/tests",
-   "kind": "package",
-   "name": "Viewer tests",
-   "parent": "codeatlas/viewer/build",
-   "tags": [
-    "tests"
-   ],
-   "summary": "vitest suites for the pipeline, layout, routing speed, health, stories, live, team, time and plugins, with no browser.",
-   "tech": [
-    "typescript",
-    "vitest"
-   ],
-   "source": [
+      "id": "codeatlas/viewer/shapes",
+      "kind": "package",
+      "name": "Shapes",
+      "parent": "codeatlas/viewer",
+      "summary": "The builder kit and the core builders: one file per shape (block, beacon, drum, gate, orb...), registered by name.",
+      "tech": [
+        "typescript",
+        "three.js"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/shapes"
+        }
+      ],
+      "tags": [
+        "role:ui"
+      ]
+    },
     {
-     "source": "codeatlas",
-     "path": "viewer/tests"
+      "id": "codeatlas/viewer/ui",
+      "kind": "package",
+      "name": "UI",
+      "parent": "codeatlas/viewer",
+      "summary": "The toolbar along the bottom, the trays, the detail panel, settings, hover cards and what each drawn thing says.",
+      "tech": [
+        "typescript",
+        "css"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/ui"
+        }
+      ],
+      "tags": [
+        "role:ui"
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/ui/chrome",
+      "kind": "module",
+      "name": "Toolbar and controls",
+      "parent": "codeatlas/viewer/ui",
+      "summary": "The bar along the bottom and its trays: back, Find, Depth, Layout, Colour, Show, Viewpoint, Stories, Outline, Matrix, Map, Fit and Settings.",
+      "tech": [
+        "typescript"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/ui/chrome.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/ui/dom.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/ui/style.css"
+        }
+      ],
+      "attrs": {
+        "trigger": "person"
+      },
+      "tags": [
+        "role:ui"
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/ui/panel",
+      "kind": "module",
+      "name": "Detail panel",
+      "parent": "codeatlas/viewer/ui",
+      "summary": "Notes by aspect, gauges, links, groups, flows and evidence for the selection, as registered sections.",
+      "tech": [
+        "typescript"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/ui/panel.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/ui/describe.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/ui/settings.ts"
+        }
+      ],
+      "attrs": {
+        "trigger": "person"
+      },
+      "tags": [
+        "role:ui"
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/ui/api",
+      "kind": "module",
+      "name": "UI API",
+      "parent": "codeatlas/viewer/ui",
+      "summary": "What the UI and plugins may ask the app to do; they never touch the scene or the world's internals.",
+      "tech": [
+        "typescript"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/ui/api.ts"
+        }
+      ],
+      "tags": [
+        "role:library"
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/features",
+      "kind": "cluster",
+      "name": "Layers and docks",
+      "parent": "codeatlas/viewer",
+      "summary": "Features mounted beside the core through registries: stories, structures, live data, team, time and X-ray."
+    },
+    {
+      "id": "codeatlas/viewer/story",
+      "kind": "package",
+      "name": "Stories dock",
+      "parent": "codeatlas/viewer/features",
+      "summary": "Flows and user stories in one dock: a story plays as a few short scenes, or step by step along its flows.",
+      "tech": [
+        "typescript"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/story"
+        }
+      ],
+      "tags": [
+        "role:ui"
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/structures",
+      "kind": "package",
+      "name": "Structures",
+      "parent": "codeatlas/viewer/features",
+      "summary": "Layers borrowed from other diagrams: time pillars, lifecycle lamps, switches, health, the matrix, history arcs, mini-map.",
+      "tech": [
+        "typescript"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/structures"
+        }
+      ],
+      "tags": [
+        "role:ui"
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/live",
+      "kind": "package",
+      "name": "Live layer",
+      "parent": "codeatlas/viewer/features",
+      "summary": "Live traffic on the map: belt glow, meters, error rings, moving beads, the Live bar, from the stream or a snapshot.",
+      "tech": [
+        "typescript"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/live"
+        }
+      ],
+      "tags": [
+        "role:telemetry"
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/team",
+      "kind": "package",
+      "name": "Team",
+      "parent": "codeatlas/viewer/features",
+      "summary": "What the team knows, on the map: owners, words, decisions, homes and tours, role-based views, and answers to questions.",
+      "tech": [
+        "typescript"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/team"
+        }
+      ],
+      "tags": [
+        "role:ui"
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/time",
+      "kind": "package",
+      "name": "Timeline",
+      "parent": "codeatlas/viewer/features",
+      "summary": "One time strip for every clock: History walks the git timeline, Live scrubs the last 15 minutes.",
+      "tech": [
+        "typescript"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/time"
+        }
+      ],
+      "tags": [
+        "role:ui"
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/xray",
+      "kind": "package",
+      "name": "X-ray",
+      "parent": "codeatlas/viewer/features",
+      "summary": "Pulls one station apart into a stack of floors, one per file, with its symbols, TODOs and cited lines.",
+      "tech": [
+        "typescript"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/xray"
+        }
+      ],
+      "tags": [
+        "role:ui"
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/workbench",
+      "kind": "cluster",
+      "name": "Gallery and proposals",
+      "parent": "codeatlas/viewer",
+      "summary": "Pages for working on the viewer: every shape with live controls, staged candidate shapes, and the look tuner."
+    },
+    {
+      "id": "codeatlas/viewer/gallery",
+      "kind": "module",
+      "name": "Shape gallery",
+      "parent": "codeatlas/viewer/workbench",
+      "summary": "gallery.html: every registered shape with live controls for its params, in both themes, on one WebGL context.",
+      "tech": [
+        "typescript",
+        "three.js"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/gallery.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/gallery.html"
+        }
+      ],
+      "attrs": {
+        "trigger": "person"
+      },
+      "tags": [
+        "role:tooling"
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/proposals",
+      "kind": "package",
+      "name": "Proposals view",
+      "parent": "codeatlas/viewer/workbench",
+      "summary": "gallery.html?proposals: candidate builders in their own registry, with the checks a candidate must pass to be promoted.",
+      "tech": [
+        "typescript"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/proposals"
+        }
+      ],
+      "tags": [
+        "role:tooling"
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/build",
+      "kind": "cluster",
+      "name": "Build and checks",
+      "parent": "codeatlas/viewer",
+      "summary": "What builds, generates, benchmarks and tests the viewer, apart from what ships."
+    },
+    {
+      "id": "codeatlas/viewer/tooling",
+      "kind": "package",
+      "name": "Viewer scripts",
+      "parent": "codeatlas/viewer/build",
+      "tags": [
+        "tooling",
+        "role:tooling"
+      ],
+      "summary": "gen (everything taken from Python), docs, smoke, perf and screenshot scripts, the compose benchmark and the Vite config.",
+      "tech": [
+        "javascript",
+        "node"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/scripts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/bench"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/vite.config.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/tsconfig.json"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/package.json"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/examples",
+      "kind": "artifact",
+      "name": "Bundled examples",
+      "parent": "codeatlas/viewer/build",
+      "origin": "generated",
+      "summary": "Copies of the example atlases and overlays, so the static build can show the tiny example with no server.",
+      "tech": [
+        "json"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/public"
+        }
+      ],
+      "tags": [
+        "role:tooling"
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/tests",
+      "kind": "package",
+      "name": "Viewer tests",
+      "parent": "codeatlas/viewer/build",
+      "tags": [
+        "tests",
+        "role:tests"
+      ],
+      "summary": "vitest suites for the pipeline, layout, routing speed, health, stories, live, team, time and plugins, with no browser.",
+      "tech": [
+        "typescript",
+        "vitest"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/tests"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/layout/factory",
+      "kind": "package",
+      "name": "Factory layout",
+      "parent": "codeatlas/viewer/layout",
+      "summary": "The atlas as a plant: a building per repository, machines for modules, belts and roller conveyors for links.",
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/factory"
+        }
+      ],
+      "tags": [
+        "role:ui"
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/scene/cameras",
+      "kind": "module",
+      "name": "Cameras",
+      "parent": "codeatlas/viewer/scene",
+      "summary": "How the mouse and keys move the view, and where the camera goes to frame a part or the whole board.",
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/scene/cameras.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/scene/framing.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/scene/eye.ts"
+        }
+      ],
+      "tags": [
+        "role:ui"
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/story/stage",
+      "kind": "module",
+      "name": "Story scenes",
+      "parent": "codeatlas/viewer/story",
+      "summary": "A story as a few short animations over the map: what each part is asked for, and what it answers.",
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/story/scenes.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/story/stage.ts"
+        }
+      ],
+      "tags": [
+        "role:ui"
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/team/ask",
+      "kind": "module",
+      "name": "Questions in Find",
+      "parent": "codeatlas/viewer/team",
+      "summary": "Answers a question typed into Find, above the names that match, with buttons that go to each part it names.",
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/team/ask.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/team/answer.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/team/find.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/team/graph.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/team/grammar.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/team/questions.json"
+        }
+      ],
+      "tags": [
+        "role:search"
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/ui/embed",
+      "kind": "module",
+      "name": "Embedding",
+      "parent": "codeatlas/viewer/ui",
+      "summary": "The map alone in a frame on another page, in that page's colours, steered by the frame's address.",
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/ui/embed.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/ui/embedLook.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/ui/pageTheme.ts"
+        }
+      ],
+      "tags": [
+        "role:ui"
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/ui/show",
+      "kind": "module",
+      "name": "Show tray and key",
+      "parent": "codeatlas/viewer/ui",
+      "summary": "One switch per kind of thing drawn, saved views, and a key that explains only the shapes on screen now.",
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/ui/show.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/ui/key.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/ui/presets.ts"
+        }
+      ],
+      "tags": [
+        "role:ui"
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/tuner",
+      "kind": "package",
+      "name": "Look tuner",
+      "parent": "codeatlas/viewer/workbench",
+      "summary": "The rows and live numbers behind the page where looks are compared side by side before one is picked.",
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/tuner"
+        }
+      ],
+      "tags": [
+        "role:tooling"
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/story/dock",
+      "kind": "module",
+      "name": "Stories dock",
+      "parent": "codeatlas/viewer/story",
+      "summary": "The one place to step through behaviour: stories by the people who live through them, chapters, and every single flow.",
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/story/dock.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/story/model.ts"
+        }
+      ],
+      "tags": [
+        "role:ui"
+      ]
     }
-   ]
-  }
- ]
+  ]
 }

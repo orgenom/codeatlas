@@ -9,18 +9,12 @@
     {
      "source": "shop",
      "path": "src/frontend/pages/404.tsx",
-     "lines": [
-      6,
-      6
-     ]
+     "find": "import * as S from '../styles/Error.styled';"
     },
     {
      "source": "shop",
      "path": "src/frontend/pages/500.tsx",
-     "lines": [
-      6,
-      6
-     ]
+     "find": "import * as S from '../styles/Error.styled';"
     }
    ]
   },
@@ -33,18 +27,12 @@
     {
      "source": "shop",
      "path": "src/frontend/pages/api/cart.ts",
-     "lines": [
-      5,
-      5
-     ]
+     "find": "import CartGateway from '../../gateways/rpc/Cart.gateway';"
     },
     {
      "source": "shop",
      "path": "src/frontend/pages/api/checkout.ts",
-     "lines": [
-      9,
-      9
-     ]
+     "find": "import CheckoutGateway from '../../gateways/rpc/Checkout.gateway';"
     }
    ]
   },
@@ -57,18 +45,12 @@
     {
      "source": "shop",
      "path": "src/frontend/pages/api/cart.ts",
-     "lines": [
-      9,
-      9
-     ]
+     "find": "import InstrumentationMiddleware from '../../utils/telemetry/InstrumentationMiddleware';"
     },
     {
      "source": "shop",
      "path": "src/frontend/pages/api/checkout.ts",
-     "lines": [
-      7,
-      7
-     ]
+     "find": "import InstrumentationMiddleware from '../../utils/telemetry/InstrumentationMiddleware';"
     }
    ]
   },
@@ -81,18 +63,12 @@
     {
      "source": "shop",
      "path": "src/frontend/gateways/http/Shipping.gateway.ts",
-     "lines": [
-      4,
-      4
-     ]
+     "find": "import { Address, CartItem, GetQuoteResponse } from '../../protos/demo';"
     },
     {
      "source": "shop",
      "path": "src/frontend/gateways/rpc/Ad.gateway.ts",
-     "lines": [
-      5,
-      5
-     ]
+     "find": "import { AdResponse, AdServiceClient } from '../../protos/demo';"
     }
    ]
   },
@@ -105,18 +81,12 @@
     {
      "source": "shop",
      "path": "src/frontend/components/Cart/CartDetail.tsx",
-     "lines": [
-      9,
-      9
-     ]
+     "find": "import SessionGateway from '../../gateways/Session.gateway';"
     },
     {
      "source": "shop",
      "path": "src/frontend/components/CartItems/CartItems.tsx",
-     "lines": [
-      6,
-      6
-     ]
+     "find": "import ApiGateway from '../../gateways/Api.gateway';"
     }
    ]
   },
@@ -129,18 +99,12 @@
     {
      "source": "shop",
      "path": "src/frontend/pages/_app.tsx",
-     "lines": [
-      12,
-      12
-     ]
+     "find": "import FrontendTracer from '../utils/telemetry/FrontendTracer';"
     },
     {
      "source": "shop",
      "path": "src/frontend/pages/index.tsx",
-     "lines": [
-      12,
-      12
-     ]
+     "find": "import { CypressFields } from '../utils/enums/CypressFields';"
     }
    ]
   },
@@ -153,10 +117,7 @@
     {
      "source": "shop",
      "path": "src/cart/src/Program.cs",
-     "lines": [
-      124,
-      124
-     ]
+     "find": "app.MapGrpcService<CartService>();"
     }
    ]
   },
@@ -169,10 +130,7 @@
     {
      "source": "shop",
      "path": "src/product-catalog/main.go",
-     "lines": [
-      40,
-      40
-     ]
+     "find": "pb \"github.com/opentelemetry/opentelemetry-demo/src/product-catalog/genproto/oteldemo\""
     }
    ]
   },
@@ -185,10 +143,7 @@
     {
      "source": "shop",
      "path": "src/agent/Dockerfile",
-     "lines": [
-      19,
-      19
-     ]
+     "find": "COPY src/shared/tools.py src/agents"
     }
    ]
   },
@@ -201,10 +156,7 @@
     {
      "source": "shop",
      "path": "src/mcp/Dockerfile",
-     "lines": [
-      19,
-      19
-     ]
+     "find": "COPY src/shared/tools.py src/mcp_server"
     }
    ]
   },
@@ -217,10 +169,7 @@
     {
      "source": "shop",
      "path": "src/cart/src/Program.cs",
-     "lines": [
-      53,
-      53
-     ]
+     "find": "builder.Services.AddHostedService<ValkeyMemoryPressureService>();"
     }
    ]
   },
@@ -233,10 +182,7 @@
     {
      "source": "shop",
      "path": "src/checkout/main.go",
-     "lines": [
-      46,
-      46
-     ]
+     "find": "flags \"github.com/open-telemetry/opentelemetry-demo/src/checkout/flags\""
     }
    ]
   },
@@ -249,10 +195,7 @@
     {
      "source": "shop",
      "path": "src/checkout/main.go",
-     "lines": [
-      47,
-      47
-     ]
+     "find": "pb \"github.com/open-telemetry/opentelemetry-demo/src/checkout/genproto/oteldemo\""
     }
    ]
   },
@@ -265,10 +208,7 @@
     {
      "source": "shop",
      "path": "src/checkout/main.go",
-     "lines": [
-      48,
-      48
-     ]
+     "find": "\"github.com/open-telemetry/opentelemetry-demo/src/checkout/kafka\""
     }
    ]
   },
@@ -281,10 +221,7 @@
     {
      "source": "shop",
      "path": "src/checkout/main.go",
-     "lines": [
-      49,
-      49
-     ]
+     "find": "\"github.com/open-telemetry/opentelemetry-demo/src/checkout/money\""
     }
    ]
   },
