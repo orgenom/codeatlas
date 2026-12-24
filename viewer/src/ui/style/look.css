@@ -1,0 +1,143 @@
+/* The Look tray: the docked legend, the shape key, saved views. */
+/* The legend of the colour in force, docked bottom left while the Look tray is closed. */
+.legend-dock {
+  position: absolute;
+  left: 12px;
+  bottom: calc(var(--bar-h, 56px) + 22px);
+  max-width: 280px;
+  max-height: 40vh;
+  overflow: auto;
+  padding: 6px 8px;
+  border-radius: calc(8px * var(--ui-round));
+  pointer-events: auto;
+  z-index: 2;
+}
+.has-outline .legend-dock {
+  left: 304px;
+}
+.legend-dock .legend {
+  margin-left: 0;
+}
+.legend-dock-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--ui-muted);
+  font-size: var(--ui-text-xs);
+  margin-bottom: 4px;
+}
+.legend-dock-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.legend-source {
+  margin-top: 6px;
+  font-size: var(--ui-text-xs);
+}
+.legend-dock-key {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--ui-border);
+}
+.tray.surface,
+.legend-dock.surface {
+  background: var(--ui-tray-bg);
+}
+.look-why {
+  margin: 4px 0 0;
+  font-size: var(--ui-text-sm);
+}
+.shape-key {
+  margin-top: 8px;
+  border-top: 1px solid var(--ui-border);
+  padding-top: 6px;
+}
+.shape-key > summary {
+  cursor: pointer;
+  font-size: var(--ui-text-sm);
+  color: var(--ui-muted);
+}
+.key-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}
+.key-row {
+  display: grid;
+  grid-template-columns: 16px auto 1fr;
+  align-items: baseline;
+  gap: 6px;
+  font-size: var(--ui-text-sm);
+}
+.key-row.is-link {
+  grid-template-columns: 26px auto 1fr;
+}
+.key-links {
+  margin-top: 8px;
+}
+.key-wire {
+  align-self: center;
+}
+.key-note {
+  margin: 6px 0 0;
+}
+/* The family's colour, as the map draws it. */
+.key-swatch {
+  width: 10px;
+  height: 10px;
+  justify-self: center;
+  align-self: center;
+  border-radius: calc(3px * var(--ui-round));
+}
+.key-count {
+  font-weight: 400;
+  color: var(--ui-muted);
+}
+/* Show: views as cards, the rest folded one line each. */
+.view-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.view-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 9px;
+  text-align: left;
+  border: 1px solid var(--ui-border);
+  border-radius: calc(7px * var(--ui-round));
+  background: none;
+  color: var(--ui-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.view-card span {
+  color: var(--ui-muted);
+  font-size: var(--ui-text-xs);
+  line-height: 1.35;
+}
+.view-card.is-on,
+.view-card:hover,
+.view-card:focus-visible {
+  border-color: var(--ui-accent);
+}
+.view-saved {
+  margin-bottom: 8px;
+}
+.show-fold {
+  border-top: 1px solid var(--ui-border);
+  padding: 5px 0;
+}
+.show-fold > summary {
+  cursor: pointer;
+}
+.show-fold > .chips {
+  margin-top: 6px;
+}
+.show-fold-name {
+  font-weight: 600;
+}

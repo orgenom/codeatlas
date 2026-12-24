@@ -1,0 +1,110 @@
+/* The hover card's readouts and the right-click menu. */
+/* The hover card's readouts and the right-click menu. */
+.card dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  margin: 6px 0 0;
+  font-size: var(--ui-text-xs);
+}
+.card dt {
+  color: var(--ui-muted);
+}
+.card dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.card .hint {
+  margin: 6px 0 0;
+  color: var(--ui-muted);
+  font-size: var(--ui-text-xs);
+}
+.menu {
+  position: absolute;
+  z-index: 30;
+  min-width: 190px;
+  max-width: 320px;
+  max-height: 70vh;
+  overflow: auto;
+  padding: 4px;
+  border-radius: calc(8px * var(--ui-round));
+  pointer-events: auto;
+}
+.menu-item {
+  display: block;
+  width: 100%;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: calc(5px * var(--ui-round));
+  background: none;
+  color: var(--ui-ink);
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.menu-item {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+}
+.menu-item > span:first-child {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.menu-key {
+  color: var(--ui-muted);
+  font-size: var(--ui-text-xs);
+}
+kbd.menu-key {
+  font-family: inherit;
+}
+.menu-group {
+  padding: 6px 10px 2px;
+  color: var(--ui-muted);
+  font-size: var(--ui-text-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.menu-back {
+  color: var(--ui-muted);
+}
+.menu-item:hover,
+.menu-item:focus-visible {
+  background: color-mix(in srgb, var(--ui-ink) 12%, transparent);
+}
+.note.is-pointed {
+  outline: 1px solid var(--ui-ink);
+  outline-offset: 4px;
+  border-radius: calc(4px * var(--ui-round));
+}
+.control-value {
+  grid-column: 2;
+  margin-top: -6px;
+  color: var(--ui-muted);
+  font-size: var(--ui-text-xs);
+  text-align: right;
+}
+.control select {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+}
+.keys {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 5px 14px;
+  margin: 0;
+}
+.keys dt {
+  color: var(--ui-ink);
+  white-space: nowrap;
+}
+.keys dd {
+  margin: 0;
+  color: var(--ui-muted);
+}

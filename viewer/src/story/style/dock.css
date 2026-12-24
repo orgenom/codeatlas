@@ -1,0 +1,88 @@
+/* The Stories dock: a storyboard along the bottom of the scene. */
+.stories-tab {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--bar-h, 0px) + 14px);
+  transform: translateX(-50%);
+  padding: 7px 16px;
+  border-radius: calc(18px * var(--ui-round));
+  font-weight: 600;
+  z-index: 2;
+}
+/* How much of the screen the open dock may take. Less on short screens, so the map keeps room. */
+:root {
+  --dock-h: 46%;
+}
+@media (max-height: 820px) {
+  :root {
+    --dock-h: 34%;
+  }
+}
+.stories {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: calc(var(--bar-h, 0px) + 12px);
+  max-height: var(--dock-h);
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  z-index: 2;
+  background: linear-gradient(var(--ui-panel), var(--ui-panel)), var(--ui-bg);
+}
+/* While the dock is open it shows the step, so the strip above the bar steps aside. */
+.stories-open .strip {
+  display: none !important;
+}
+/* The bar has a Stories button, so the dock needs no tab of its own. */
+.stories-tab {
+  display: none !important;
+}
+.stories-open .controls {
+  display: none;
+}
+.stories-open .panel {
+  bottom: calc(var(--dock-h) + 20px);
+}
+/* While the page draws the story (story/host.ts), the dock is out of the frame, so the panel keeps its place. */
+:root.stories-on-page .stories-open .panel {
+  bottom: calc(var(--bar-h) + 12px);
+}
+.stories-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--ui-border);
+}
+.stories-head .spacer {
+  flex: 1;
+}
+.stories-title {
+  font-size: var(--ui-text-md);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stories-progress {
+  color: var(--ui-muted);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--ui-text-xs);
+}
+.stories .play {
+  min-width: 82px;
+  font-weight: 600;
+}
+.stories .play[aria-pressed="true"] {
+  background: var(--warn);
+  border-color: var(--warn);
+  color: var(--ui-accent-ink);
+}
+.stories .muted {
+  color: var(--ui-muted);
+}
+.stories-body {
+  overflow: auto;
+  min-height: 0;
+  flex: 1;
+}

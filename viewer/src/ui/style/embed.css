@@ -1,0 +1,198 @@
+/* The viewer in someone else's page. */
+/* -- Embed mode (ui/embed.ts) --------------------------------------------------- */
+/* The map alone: no toolbar, breadcrumb or minimap. Cards, the details panel and a flow's strip stay. */
+.embed .bar,
+.embed .crumb,
+.embed .minimap {
+  display: none !important;
+}
+.embed-full {
+  position: fixed;
+  top: 10px;
+  right: 10px;
+  z-index: 6;
+  padding: 5px 10px;
+  font-size: var(--ui-text-xs);
+  color: var(--ui-ink);
+  text-decoration: none;
+  opacity: 0.85;
+}
+.embed-full:hover,
+.embed-full:focus-visible {
+  opacity: 1;
+}
+/* The depth control, which lives in the bar, stands in the top-left corner instead (ui/depth.ts). */
+.embed-depth {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  padding: 3px;
+  font-size: var(--ui-text-xs);
+  opacity: 0.85;
+}
+.embed-depth:hover,
+.embed-depth:focus-within {
+  opacity: 1;
+}
+.embed-depth[hidden] {
+  display: none;
+}
+/* The layout switch, which lives in the settings tray, stands in the top-right corner (ui/layoutSwitch.ts),
+   under the full-screen link when the frame shows one. */
+.embed-layout {
+  position: fixed;
+  top: 10px;
+  right: 10px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  padding: 3px;
+  font-size: var(--ui-text-xs);
+  opacity: 0.85;
+}
+.embed:has(.embed-full) .embed-layout {
+  top: 46px;
+}
+.embed-layout:hover,
+.embed-layout:focus-within {
+  opacity: 1;
+}
+.embed-layout[hidden] {
+  display: none;
+}
+/* A narrow frame has no room for both on one row: the switch goes under the depth control. */
+@media (max-width: 520px) {
+  .embed-layout,
+  .embed:has(.embed-full) .embed-layout {
+    top: 58px;
+    right: auto;
+    left: 10px;
+  }
+}
+
+/* -- An embed's frame (ui/embedFrame.ts, embed-on-phones round 20) --------------------------- */
+.embed-view {
+  display: contents;
+}
+.embed-view-button,
+.embed-note {
+  display: none;
+}
+/* Any frame: the card never wider than the frame (it was 360 px in a 341 px frame). */
+.embed .chrome .card {
+  max-width: min(360px, calc(100vw - 16px));
+}
+/* Details in a frame of 600 px and up: a drawer down the frame's right side, its full height, flush with the
+   frame's edges. (Without this, a frame under 900 px got the full-screen viewer's bottom strip: 42 % of a
+   450 px frame, about 170 px of text in its own scroller, with a separate "Hide" tab floating above it.)
+   The drawer's own × closes it, so the edge tab only shows while it is shut; the corner controls step left of it. */
+@media (min-width: 600px) {
+  .embed .panel {
+    --panel-w: clamp(300px, 42vw, 400px);
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: auto;
+    width: var(--panel-w);
+    height: auto;
+    max-width: calc(100vw - 120px);
+    border-radius: 0;
+    border-top: 0;
+    border-right: 0;
+    border-bottom: 0;
+    box-shadow: -10px 0 30px rgba(0, 0, 0, 0.3);
+  }
+  .embed .panel .panel-pin {
+    padding-top: 14px;
+  }
+  /* Four tabs in a 300 to 400 px drawer: they share the row, and scroll sideways rather than cut the last one off. */
+  .embed .panel-tabs {
+    flex-shrink: 0; /* overflow lets a flex item shrink to nothing in the scrolling panel */
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .embed .panel-tabs button {
+    flex: 1 0 auto;
+    padding: 6px 4px;
+  }
+  .embed .has-panel .details-tab {
+    display: none;
+  }
+  .embed .has-panel .embed-layout {
+    right: calc(clamp(300px, 42vw, 400px) + 10px);
+  }
+}
+@media (max-width: 599px) {
+  /* One View button top right; depth and layout in a small menu under it. */
+  .embed .embed-view {
+    display: block;
+    position: fixed;
+    top: 8px;
+    right: 8px;
+    z-index: 7;
+  }
+  .embed .embed-view[hidden] {
+    display: none;
+  }
+  .embed .embed-view-button {
+    display: block;
+    padding: 5px 10px;
+    font-size: var(--ui-text-xs);
+    color: var(--ui-ink);
+    opacity: 0.85;
+    cursor: pointer;
+  }
+  .embed .embed-view.is-open .embed-view-button {
+    opacity: 1;
+  }
+  .embed .embed-view:not(.is-open) > .embed-depth,
+  .embed .embed-view:not(.is-open) > .embed-layout {
+    display: none;
+  }
+  .embed .embed-view.is-open > .embed-depth,
+  .embed .embed-view.is-open > .embed-layout {
+    position: static;
+    margin-top: 6px;
+    opacity: 1;
+    justify-content: flex-end;
+  }
+  .embed .embed-full {
+    right: auto;
+    left: 8px;
+    top: 8px;
+  }
+  /* Details: the panel rises from the frame's foot; no tab on the edge. */
+  .embed .panel {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    max-width: none;
+    height: 78%;
+    border-radius: calc(14px * var(--ui-round)) calc(14px * var(--ui-round)) 0 0;
+    border-bottom: none;
+  }
+  .embed .details-tab {
+    display: none;
+  }
+}
+/* One finger on the canvas scrolls the page (scene/cameras.ts touchGestures). */
+.embed canvas {
+  touch-action: pan-x pan-y;
+}
+.embed-note:not([hidden]) {
+  display: block;
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 8;
+  padding: 10px 16px;
+  font-size: var(--ui-text-md);
+  color: var(--ui-ink);
+  pointer-events: none;
+}

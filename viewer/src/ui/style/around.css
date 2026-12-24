@@ -1,0 +1,137 @@
+/* What stands around the map: filters in force, the breadcrumb, the way into the panel. */
+/* Above the bar, on the left: what narrows the scene right now. */
+.in-force {
+  position: absolute;
+  left: 12px;
+  bottom: calc(var(--bar-h) + 10px);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: calc(100% - 360px);
+}
+.in-force-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 4px 3px 10px;
+  border-radius: calc(14px * var(--ui-round));
+  font-size: var(--ui-text-xs);
+}
+/* Where the page around an embed tells the story, the story's own filter ("Showing only what story 1 reaches")
+   steps aside while the story plays, and comes back on pause to say what the map is narrowed to. */
+.stories-on-page .chrome .in-force-chip.is-story-only {
+  transition: opacity 0.3s ease;
+}
+.stories-on-page .chrome.story-playing .in-force-chip.is-story-only {
+  opacity: 0;
+  pointer-events: none;
+}
+.in-force-chip code {
+  color: var(--ui-ink);
+}
+
+/* The flow being played: one line above the bar, centred. */
+.chrome .strip {
+  bottom: calc(var(--bar-h) + 10px);
+}
+.has-panel .strip {
+  max-width: calc(100% - 700px);
+}
+
+/* Top left: the atlas and where the selection sits. */
+.crumb {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  max-width: calc(100% - 380px);
+  overflow: hidden;
+  white-space: nowrap;
+  text-shadow: 0 1px 3px var(--ui-bg);
+}
+.crumb strong {
+  font-size: var(--ui-text-md);
+  margin-right: 4px;
+}
+.crumb button {
+  padding: 1px 5px;
+  color: var(--ui-muted);
+}
+.crumb button.is-here {
+  color: var(--ui-ink);
+  font-weight: 600;
+}
+.crumb .crumb-title {
+  color: var(--ui-ink);
+  padding-left: 0;
+}
+.crumb .crumb-hop {
+  padding: 1px 4px;
+  color: var(--ui-muted);
+}
+.crumb .crumb-hop:hover {
+  color: var(--ui-ink);
+}
+.crumb .crumb-title {
+  color: var(--ui-ink);
+  padding-left: 0;
+}
+.crumb-sep {
+  color: var(--ui-muted);
+}
+
+/* The mini-map and the matrix stand above the bar, clear of the outline and the panel. */
+.panel > .panel-pin + header {
+  margin-top: -6px;
+}
+
+/* Opening-up study, round 14. The click card's head carries Details as a real button (a reviewer: "how am I
+   supposed to know how to open the Detail"); onward moves sit along its foot. */
+.card .card-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0;
+}
+.card .card-head .card-details {
+  pointer-events: auto;
+  margin: 0 0 0 auto;
+  padding: 2px 8px;
+  font-size: var(--ui-text-xs);
+  border-radius: calc(6px * var(--ui-round));
+  border: 1px solid color-mix(in srgb, var(--ui-accent) 55%, transparent);
+  background: color-mix(in srgb, var(--ui-accent) 16%, transparent);
+  color: var(--ui-ink);
+  white-space: nowrap;
+  align-self: center;
+  margin-left: 12px;
+}
+.card .card-buttons {
+  pointer-events: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin-top: 7px;
+}
+/* The way into the panel while something is picked: a tab on the right edge, at the panel's edge while it is out. */
+.details-tab {
+  position: absolute;
+  right: 0;
+  top: 42%;
+  z-index: 4;
+  padding: 10px 6px;
+  writing-mode: vertical-rl;
+  border-radius: calc(8px * var(--ui-round)) 0 0 calc(8px * var(--ui-round));
+  border-right: none;
+  font-size: var(--ui-text-xs);
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  color: var(--ui-ink);
+}
+.details-tab:hover {
+  background: color-mix(in srgb, var(--ui-accent) 18%, var(--ui-panel));
+}
+.has-panel .details-tab {
+  right: calc(min(var(--panel-w, 360px), 100vw - 24px) + 12px);
+}

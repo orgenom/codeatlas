@@ -1,0 +1,98 @@
+/* Names pinned to things in the scene. */
+/* Pins: small labels on a thin stalk, anchored to a shape. */
+.pin {
+  pointer-events: auto;
+  cursor: pointer;
+  padding: 1px 7px 2px;
+  border-radius: calc(9px * var(--ui-round));
+  border: 1px solid var(--ui-border);
+  background: var(--ui-panel);
+  color: var(--ui-ink);
+  font-size: var(--ui-text-xs);
+  white-space: nowrap;
+  user-select: none;
+  margin-top: -14px;
+}
+.pin::after {
+  content: "";
+  position: absolute;
+  left: var(--stalk-x, 50%);
+  top: 100%;
+  width: 1px;
+  /* 13 px down to the anchor, plus the lines the name was moved up by to clear another (scene/pinSlots.ts). */
+  height: calc(13px + var(--stalk-lines, 0) * 1.7em);
+  background: var(--ui-muted);
+  opacity: 0.7;
+}
+/* A container's count after its name: click it to open (UI study, round 13). */
+.pin-more {
+  margin-left: 6px;
+  padding: 0 5px;
+  border: 0;
+  border-radius: calc(6px * var(--ui-round));
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--ui-ink);
+  font: inherit;
+  font-size: var(--ui-text-xs);
+  cursor: pointer;
+}
+.pin-more:hover,
+.pin-more:focus-visible {
+  background: var(--ui-accent);
+  color: #0a0e17;
+}
+/* A picked open container's way into its details, after its name (part card pick 13B). */
+.pin-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 8px;
+  padding: 1px 7px;
+  border: 1px solid var(--ui-accent);
+  border-radius: calc(6px * var(--ui-round));
+  background: var(--ui-accent);
+  color: var(--ui-accent-ink);
+  font: inherit;
+  font-size: var(--ui-text-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+.pin-tab kbd {
+  font: 500 var(--ui-text-xs)/1.4 var(--ui-mono);
+  border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+  border-radius: calc(3px * var(--ui-round));
+  padding: 0 3px;
+}
+.pin-tab:hover,
+.pin-tab:focus-visible {
+  background: color-mix(in srgb, var(--ui-accent) 85%, var(--ui-ink));
+}
+.pin.is-crowded {
+  visibility: hidden;
+}
+.pin.is-glass {
+  opacity: 0.35;
+}
+.pin.is-selected {
+  border-color: var(--ui-ink);
+  font-weight: 600;
+}
+.pin-enclosure {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ui-muted);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: var(--ui-text-xs);
+}
+.pin-enclosure::after {
+  display: none;
+}
+.pin-enclosure.is-selected {
+  color: var(--ui-ink);
+  border-color: var(--ui-border);
+}
+.pin-group {
+  font-style: italic;
+  text-transform: none;
+}

@@ -1,0 +1,296 @@
+/* The board: a card per step, the caption and the playback controls. */
+/* The board. */
+.story-stage {
+  display: grid;
+  grid-template-columns: 118px 1fr;
+}
+.story-lanes {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--ui-border);
+}
+.story-lane {
+  border: none;
+  background: none;
+  border-left: 4px solid var(--lane);
+  border-radius: 0;
+  margin-left: 8px;
+  padding: 0 8px;
+  text-align: left;
+  font-size: var(--ui-text-xs);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ui-ink);
+}
+.story-lane:disabled {
+  color: var(--ui-muted);
+  cursor: default;
+}
+.story-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.story-board {
+  display: block;
+  font: var(--ui-text-xs)/1 inherit;
+  user-select: none;
+}
+.story-board text {
+  fill: var(--ui-ink);
+  pointer-events: none;
+}
+.story-board .lane {
+  fill: color-mix(in srgb, var(--ui-ink) 3%, transparent);
+}
+.story-board .lane.odd {
+  fill: color-mix(in srgb, var(--ui-ink) 6%, transparent);
+}
+.story-board .rail {
+  fill: none;
+  stroke: var(--ui-muted);
+  stroke-width: 2.5;
+}
+.story-board .dim {
+  opacity: 0.38;
+}
+.story-board .rail.dim {
+  stroke-dasharray: 3 5;
+}
+.story-board [role="button"],
+.story-board .pip,
+.story-board .region-button,
+.story-board .region-glyph,
+.story-board .region-label,
+.story-board .open-title {
+  cursor: pointer;
+  pointer-events: all;
+}
+.story-board .region-label,
+.story-board .open-title {
+  cursor: help;
+}
+
+.beat .capsule {
+  fill: var(--lane);
+  stroke: transparent;
+  stroke-width: 2;
+}
+.beat .beat-label {
+  fill: var(--ui-bg, #0b0f18);
+  font-weight: 600;
+}
+.beat.moment .capsule {
+  fill: var(--ui-bg);
+  stroke: var(--ui-muted);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 3;
+}
+.beat.moment .beat-label {
+  fill: var(--ui-ink);
+  font-weight: 400;
+}
+.beat:hover .capsule,
+.beat:focus-visible .capsule,
+.beat.current .capsule {
+  stroke: var(--ui-ink);
+  stroke-dasharray: none;
+}
+.beat .touch {
+  fill: var(--lane);
+}
+.beat .touch-line {
+  stroke: var(--ui-muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 3;
+}
+
+.region-box {
+  fill: color-mix(in srgb, var(--region) 7%, transparent);
+  stroke: var(--region);
+  stroke-width: 1.2;
+  stroke-dasharray: 6 4;
+}
+.region.repeat {
+  --region: var(--good, #4ed38f);
+}
+.region.choice {
+  --region: var(--warn);
+}
+.region.together {
+  --region: var(--ui-accent);
+}
+.region.current .region-box {
+  stroke-dasharray: none;
+  stroke-width: 2;
+}
+.story-board .region-label,
+.story-board .region-glyph,
+.story-board .region-button {
+  fill: var(--region);
+  font-weight: 600;
+}
+.story-board .region-button {
+  font-size: var(--ui-text-md);
+}
+.pip {
+  fill: transparent;
+  stroke: var(--region);
+  stroke-width: 1.4;
+}
+.pip.done {
+  fill: color-mix(in srgb, var(--region) 45%, transparent);
+}
+.pip.on {
+  fill: var(--region);
+}
+.column-line {
+  stroke: var(--region);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+  opacity: 0.6;
+}
+.column-chip rect {
+  fill: var(--ui-bg);
+  stroke: var(--region);
+  stroke-width: 1;
+}
+.column-chip text {
+  fill: var(--region);
+}
+.column-chip.chosen rect {
+  fill: var(--region);
+}
+.column-chip.chosen text {
+  fill: var(--ui-bg, #0b0f18);
+  font-weight: 600;
+}
+.region.together .column-chip {
+  cursor: help;
+}
+
+.open-box {
+  fill: color-mix(in srgb, var(--lane) 10%, transparent);
+  stroke: var(--lane);
+  stroke-width: 1.6;
+}
+.story-board .open-title {
+  fill: var(--lane);
+  font-weight: 700;
+}
+.open-line {
+  fill: none;
+  stroke: var(--lane);
+  stroke-width: 2;
+}
+.dot circle {
+  fill: var(--ui-bg);
+  stroke: var(--lane);
+  stroke-width: 1.6;
+}
+.dot.conditional circle {
+  stroke-dasharray: 3 2;
+}
+.dot.done circle {
+  fill: color-mix(in srgb, var(--lane) 40%, var(--ui-bg));
+}
+.dot.current circle {
+  fill: var(--warn);
+  stroke: var(--warn);
+}
+.story-board .dot.current text {
+  fill: var(--ui-accent-ink);
+  font-weight: 700;
+}
+.dot:hover circle,
+.dot:focus-visible circle {
+  stroke: var(--ui-ink);
+}
+
+/* What is happening right now, in words. */
+.stories-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 12px 10px;
+  border-top: 1px solid var(--ui-border);
+}
+.story-where,
+.story-avenues,
+.story-branches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.story-caption {
+  font-size: var(--ui-text-lg);
+  line-height: 1.3;
+  margin: 0;
+}
+.stories-foot p {
+  margin: 0;
+}
+.chip.loop {
+  border-color: var(--good, #4ed38f);
+}
+.branch {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 6px 12px;
+  white-space: normal;
+  text-align: left;
+  max-width: 320px;
+}
+.branch[aria-pressed="true"] {
+  border-color: var(--warn);
+}
+.story-notes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: var(--ui-text-sm);
+}
+@media (max-width: 900px) {
+  :root:not(.stories-on-page) .stories-open .panel {
+    display: none;
+  }
+}
+
+/* Playback: speed, single steps, and the line that fills while a step is held. */
+.stories .speed {
+  min-width: 38px;
+  font-variant-numeric: tabular-nums;
+  font-size: var(--ui-text-xs);
+}
+.stories .step {
+  font-size: var(--ui-text-xl);
+  line-height: 1;
+  padding: 2px 9px 4px;
+}
+.stories-foot {
+  position: relative;
+}
+.story-countdown {
+  position: absolute;
+  left: 0;
+  top: -1px;
+  height: 2px;
+  width: 100%;
+  background: var(--warn);
+  transform-origin: left;
+  animation: story-countdown linear both;
+}
+@keyframes story-countdown {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}

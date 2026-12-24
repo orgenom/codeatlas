@@ -1,0 +1,120 @@
+/* The timeline, and the dock folded. */
+/* Folded: the board steps aside and the title row and caption stay, so the map has the screen. */
+.stories.is-folded .stories-body {
+  display: none;
+}
+
+/* The timeline: a column per stop, a lane per codebase, chapters named above. */
+.story-stage {
+  grid-template-columns: 124px 1fr;
+}
+.story-board .lane-line {
+  stroke: var(--ui-border);
+  stroke-width: 1;
+}
+.story-board .chapter {
+  cursor: pointer;
+}
+.story-board .chapter-band {
+  fill: var(--chapter);
+  opacity: 0.55;
+}
+.story-board .chapter.is-current .chapter-band {
+  opacity: 1;
+}
+.story-board .chapter-label {
+  fill: var(--ui-muted);
+  font-size: var(--ui-text-xs);
+}
+.story-board .chapter.is-current .chapter-label,
+.story-board .chapter:hover .chapter-label {
+  fill: var(--ui-ink);
+}
+.story-board .chapter-hit {
+  fill: transparent;
+}
+.story-board .rail {
+  fill: none;
+  stroke-width: 2;
+  opacity: 1;
+}
+.story-board .rail.dim {
+  opacity: 0.35;
+}
+.story-board .dot {
+  fill: var(--chapter);
+  stroke: var(--ui-panel);
+  stroke-width: 2;
+  cursor: pointer;
+}
+.story-board .dot.dim {
+  opacity: 0.55;
+}
+.story-board .dot.is-trigger {
+  fill: var(--ui-panel);
+  stroke: var(--chapter);
+}
+.story-board .dot.is-conditional {
+  stroke-dasharray: 2 2;
+  stroke: var(--ui-ink);
+}
+.story-board .dot.is-current {
+  stroke: var(--ui-ink);
+  stroke-width: 2.5;
+  opacity: 1;
+}
+.story-board .dot:hover {
+  stroke: var(--ui-ink);
+}
+.story-board .playhead {
+  stroke: var(--ui-ink);
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+.story-lane {
+  border-left: none;
+  margin-left: 4px;
+  font-size: var(--ui-text-xs);
+  color: var(--ui-muted);
+}
+.story-lane:not(:disabled):hover {
+  color: var(--ui-ink);
+}
+/* The step being read sits between the controls and the timeline. */
+.stories-foot {
+  border-top: 1px solid var(--ui-border);
+  border-bottom: 1px solid var(--ui-border);
+}
+.story-at {
+  font: var(--ui-text-xs)/1.2 var(--ui-mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ui-muted);
+  background: none;
+  border: none;
+  padding: 0;
+}
+button.story-at:hover {
+  color: var(--ui-ink);
+}
+.story-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.story-tags .tag {
+  font: var(--ui-text-xs)/1.3 var(--ui-mono);
+  border: 1px solid var(--ui-border);
+  border-radius: calc(999px * var(--ui-round));
+  padding: 2px 8px;
+}
+.stories .detail[aria-pressed="true"] {
+  background: var(--ui-accent);
+  color: var(--ui-accent-ink);
+}
+.stories .tiny {
+  padding: 0 5px;
+  margin-left: 4px;
+  line-height: 1.2;
+}

@@ -1,0 +1,455 @@
+/* The details panel. */
+/* The detail panel. 360 px by default; the left edge drags it wider (--panel-w). */
+.panel {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  bottom: calc(var(--bar-h) + 12px);
+  box-sizing: border-box;
+  width: var(--panel-w, 360px);
+  max-width: calc(100vw - 24px);
+  padding: 14px 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+/* The × stays in the corner while the panel scrolls. */
+.panel .close {
+  position: sticky;
+  top: -8px;
+  align-self: flex-end;
+  margin: -8px -10px -38px 0;
+  z-index: 3;
+  font-size: var(--ui-text-xl);
+  line-height: 1;
+  padding: 3px 8px;
+}
+/* The left edge widens the panel (see edgeDrag in panel.ts). */
+.panel.at-edge {
+  cursor: ew-resize;
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--ui-accent) 45%, transparent);
+}
+.panel header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+/* The trail and the name stay at the top while the rest scrolls under them. */
+.panel-pin {
+  position: sticky;
+  top: -14px;
+  z-index: 2;
+  margin: -14px -16px 0;
+  padding: 12px 40px 8px 16px;
+  background: linear-gradient(var(--ui-panel), var(--ui-panel)), var(--ui-bg);
+  box-shadow: 0 8px 8px -8px rgb(0 0 0 / 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.trail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  align-items: baseline;
+  font-size: var(--ui-text-xs);
+  color: var(--ui-muted);
+}
+.trail button {
+  padding: 0;
+  font-size: var(--ui-text-xs);
+  color: var(--ui-muted);
+}
+.trail button:hover {
+  color: var(--ui-ink);
+  background: transparent;
+  text-decoration: underline;
+}
+.name-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  align-items: baseline;
+}
+.name-row .kind {
+  color: var(--ui-muted);
+  font-size: var(--ui-text-xs);
+}
+.panel h2 {
+  font-size: var(--ui-text-xl);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.eyebrow,
+.actions {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.actions {
+  gap: 4px;
+}
+.actions button {
+  font-size: var(--ui-text-xs);
+  padding: 2px 7px;
+}
+.eyebrow .chip {
+  color: var(--ui-muted);
+}
+.summary {
+  font-size: var(--ui-text-md);
+}
+.lead-why {
+  border-left: 2px solid var(--ui-accent);
+  padding: 1px 0 1px 9px;
+  font-size: var(--ui-text-sm);
+  color: color-mix(in srgb, var(--ui-ink) 85%, var(--ui-muted));
+}
+.lead-why.inferred {
+  font-style: italic;
+}
+.lead-source {
+  white-space: nowrap;
+  color: var(--ui-muted);
+  font-size: var(--ui-text-xs);
+  margin-left: 6px;
+  font-style: normal;
+}
+.panel-section,
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.notes {
+  gap: 10px;
+}
+.panel h3,
+.panel h4 {
+  font-size: var(--ui-text-sm);
+  color: var(--ui-ink);
+  font-weight: 600;
+}
+.panel h4 {
+  font-size: var(--ui-text-xs);
+  color: var(--ui-muted);
+}
+.panel .flag,
+.glance-flags {
+  color: var(--warn);
+}
+
+/* Tabs under the glance. */
+.panel-tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--ui-border);
+  margin: 0 -6px -4px;
+}
+.panel-tabs button {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  padding: 6px 7px;
+  font-size: var(--ui-text-xs);
+  color: var(--ui-muted);
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+}
+.panel-tabs button:hover:not(:disabled) {
+  background: none;
+  color: var(--ui-ink);
+}
+.panel-tabs button[aria-selected="true"] {
+  color: var(--ui-ink);
+  border-bottom-color: var(--ui-accent);
+  background: none;
+}
+
+/* The glance: up to four tiles with a sparkline each, then one line of flags. */
+.glance {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.glance .tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.glance .tile {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  text-align: left;
+  border: 1px solid transparent;
+  border-radius: calc(8px * var(--ui-round));
+  padding: 6px 8px 4px;
+  background: color-mix(in srgb, var(--ui-ink) 5%, transparent);
+  font: inherit;
+  color: inherit;
+}
+.glance button.tile:hover {
+  border-color: var(--ui-border);
+  background: color-mix(in srgb, var(--ui-ink) 8%, transparent);
+}
+.glance button.tile[aria-expanded="true"] {
+  border-color: var(--ui-accent);
+}
+.tile-label {
+  font-size: var(--ui-text-xs);
+  color: var(--ui-muted);
+}
+.tile-value {
+  font-size: var(--ui-text-xl);
+  font-weight: 600;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.tile-value small {
+  font-size: var(--ui-text-xs);
+  font-weight: 400;
+  color: var(--ui-muted);
+  margin-left: 4px;
+}
+svg.spark {
+  display: block;
+  width: 100%;
+  height: 22px;
+}
+.glance-flags {
+  font-size: var(--ui-text-xs);
+}
+.panel button.link {
+  padding: 0;
+  color: inherit;
+  text-decoration: underline dotted;
+}
+
+/* Live detail, opened from a live tile: a line per signal. */
+.signal {
+  display: grid;
+  grid-template-columns: 74px 1fr 76px;
+  gap: 8px;
+  align-items: center;
+  font-size: var(--ui-text-xs);
+}
+.signal svg.spark {
+  height: 20px;
+}
+.signal-value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Notes: a tag, the sentence, sources on demand. */
+.note {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.aspect-tag {
+  align-self: flex-start;
+  font-size: var(--ui-text-xs);
+  font-weight: 600;
+  border-radius: calc(4px * var(--ui-round));
+  padding: 0 5px;
+  color: var(--ui-accent);
+  background: color-mix(in srgb, var(--ui-accent) 16%, transparent);
+}
+.aspect-tag.aspect-rule {
+  color: var(--accent-2);
+  background: color-mix(in srgb, var(--accent-2) 16%, transparent);
+}
+.aspect-tag.aspect-risk {
+  color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 16%, transparent);
+}
+.aspect-tag.aspect-when {
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 16%, transparent);
+}
+.aspect-tag.aspect-how {
+  color: var(--accent-3);
+  background: color-mix(in srgb, var(--accent-3) 16%, transparent);
+}
+.aspect-tag.aspect-history {
+  color: var(--ui-muted);
+  background: color-mix(in srgb, var(--ui-muted) 16%, transparent);
+}
+.note details.sources > summary {
+  cursor: pointer;
+  font-size: var(--ui-text-xs);
+  color: var(--ui-muted);
+  list-style-position: inside;
+}
+/* Marked inference: a note with no evidence looks different from one with it. */
+.note.inferred p,
+.link.inferred > p {
+  font-style: italic;
+  opacity: 0.85;
+}
+.mark {
+  align-self: flex-start;
+  border: 1px dashed var(--ui-muted);
+  border-radius: calc(8px * var(--ui-round));
+  padding: 0 6px;
+  font-size: var(--ui-text-xs);
+  color: var(--ui-muted);
+}
+.refs {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ref {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  font: var(--ui-text-xs) var(--ui-mono);
+}
+.ref-source {
+  color: var(--ui-muted);
+  flex: none;
+}
+/* Paths break after a slash, never inside a name. */
+code.path {
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+/* Measured: four lines, each with its rank. */
+.measures {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.measure {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 8px;
+  font-size: var(--ui-text-xs);
+  align-items: start;
+}
+.measure-label {
+  color: var(--ui-muted);
+}
+.measure .rank,
+.measure-note {
+  color: var(--ui-muted);
+  font-size: var(--ui-text-xs);
+}
+.measure svg.spark {
+  height: 18px;
+  margin-top: 3px;
+}
+.measure .flag {
+  display: block;
+  font-size: var(--ui-text-xs);
+}
+.gauges {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.gauge {
+  display: grid;
+  grid-template-columns: 110px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  font-size: var(--ui-text-xs);
+}
+.gauge-bar {
+  height: 6px;
+  border-radius: calc(3px * var(--ui-round));
+  background: color-mix(in srgb, var(--ui-ink) 12%, transparent);
+  overflow: hidden;
+}
+.gauge-bar i {
+  display: block;
+  height: 100%;
+  background: var(--ui-accent);
+  border-radius: calc(3px * var(--ui-round));
+}
+.gauge-value {
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-muted);
+}
+
+/* Connected to: the bow-tie, and the same links as a list. */
+svg.bowtie {
+  display: block;
+  width: 100%;
+}
+.bow-name {
+  fill: var(--ui-ink);
+  font-size: var(--ui-text-xs);
+  cursor: pointer;
+}
+.bow-name:hover,
+.bow-name:focus {
+  fill: var(--ui-accent);
+  outline: none;
+  text-decoration: underline;
+}
+.bow-self {
+  fill: color-mix(in srgb, var(--ui-accent) 22%, var(--ui-bg));
+  stroke: var(--ui-accent);
+}
+.bow-self-name {
+  fill: var(--ui-ink);
+  font-size: var(--ui-text-xs);
+  font-weight: 600;
+}
+.bow-key {
+  font-size: var(--ui-text-xs);
+}
+.bow-key span {
+  margin-right: 8px;
+  white-space: nowrap;
+}
+.bow-key i {
+  display: inline-block;
+  width: 10px;
+  height: 2px;
+  vertical-align: middle;
+  margin-right: 4px;
+}
+.link-list > summary {
+  cursor: pointer;
+  font-size: var(--ui-text-xs);
+  color: var(--ui-muted);
+}
+.link-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 6px;
+}
+.link-group b {
+  color: var(--ui-ink);
+}
+.rows {
+  display: flex;
+  flex-direction: column;
+}
+.row {
+  display: grid;
+  grid-template-columns: 14px 76px 1fr;
+  gap: 6px;
+  text-align: left;
+  background: transparent;
+  border-color: transparent;
+  padding: 2px 4px;
+}
+.row .kind,
+.row .dir {
+  color: var(--ui-muted);
+  font-size: var(--ui-text-xs);
+}
+.row .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

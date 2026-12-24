@@ -73,7 +73,7 @@ A field is worth having while there is more than one value to choose. When a des
 | The factory | `factory/knobs.ts` (`FACTORY`) |
 | Opened parts | `xray/fileList.ts`, `circuit/decap.ts` (`DECAP`), `factory/xray.ts` (`factoryDress`), the shared `xray/card.ts` |
 | How stories move and how long each stage lasts | `story/scenes.ts` (`SCENES`), `story/motion.ts` (`MOTION`), `story/pace.ts` (`PACE`) |
-| A map in a small frame | `ui/embedFrame.ts`, `ui/style.css` under `.embed` |
+| A map in a small frame | `ui/embedFrame.ts`, `ui/style/embed.css` |
 
 All paths are under `viewer/src/`. How each look was chosen, and the options it was compared with, is in [the guide as it was](https://github.com/orgenom/codeatlas/blob/a5a1e16523aab4dbb02f7a02495dcf1bd0b0a7a17aac94c304a71084d1b6d988/docs/viewer.md).
 

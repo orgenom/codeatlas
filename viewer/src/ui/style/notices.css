@@ -1,0 +1,158 @@
+/* What the viewer says over the map: the graphics notice, the toast, search and the welcome. */
+/* The map is drawn without the graphics card: one line at the top, steps only when asked for. */
+.graphics-notice {
+  position: absolute;
+  left: 50%;
+  top: 10px;
+  transform: translateX(-50%);
+  max-width: min(560px, calc(100% - 520px));
+  min-width: 320px;
+  padding: 6px 8px 6px 12px;
+  border-color: color-mix(in srgb, var(--warn) 55%, transparent);
+  z-index: 6;
+  font-size: var(--ui-text-sm);
+}
+.graphics-notice-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.graphics-notice-line > span:nth-child(2) {
+  flex: 1;
+}
+.graphics-mark {
+  color: var(--warn);
+}
+.graphics-how {
+  white-space: nowrap;
+  color: var(--warn);
+}
+.graphics-notice-body {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--ui-border);
+}
+.graphics-guide ol {
+  margin: 4px 0 6px;
+  padding-left: 20px;
+}
+.graphics-guide li {
+  margin: 3px 0;
+}
+/* The page when the browser cannot draw in 3D at all (app.ts, graphicsNotice.ts). */
+.graphics-unavailable p {
+  margin: 0 0 10px;
+}
+.graphics-notice code {
+  user-select: all;
+  padding: 1px 5px;
+  border-radius: calc(4px * var(--ui-round));
+  background: color-mix(in srgb, var(--ui-ink) 10%, transparent);
+}
+.graphics-others {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 4px 0;
+}
+/* The toast shares the top middle: it steps below the notice while both show. */
+.chrome:has(.graphics-notice) .toast {
+  top: 52px;
+}
+.search {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.3);
+  z-index: 4;
+}
+.search-box {
+  position: absolute;
+  left: 50%;
+  top: 16%;
+  transform: translateX(-50%);
+  width: min(520px, calc(100% - 40px));
+  padding: 10px;
+}
+.search-box input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border-radius: calc(7px * var(--ui-round));
+  border: 1px solid var(--ui-border);
+  background: color-mix(in srgb, var(--ui-ink) 8%, transparent);
+  font-size: var(--ui-text-lg);
+}
+.results {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.results li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 10px;
+  padding: 5px 8px;
+  border-radius: calc(6px * var(--ui-round));
+  cursor: pointer;
+}
+.results li.is-active,
+.results li:hover {
+  background: color-mix(in srgb, var(--ui-accent) 25%, transparent);
+}
+.results .kind,
+.results .path {
+  color: var(--ui-muted);
+  font-size: var(--ui-text-xs);
+}
+.results .path {
+  grid-column: 1 / -1;
+}
+.welcome {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 40%, var(--bg-edge), var(--ui-bg));
+  z-index: 6;
+}
+.welcome-box {
+  width: min(560px, calc(100% - 40px));
+  max-height: calc(100% - 60px);
+  overflow: auto;
+  padding: 26px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.welcome-box h1 {
+  margin: 0;
+  font-size: var(--ui-text-2xl);
+}
+
+@media (max-width: 900px) {
+  .panel {
+    top: auto;
+    height: 42%;
+    width: auto;
+    left: 12px;
+  }
+  /* The panel runs the frame's width here, so its tab sits on the panel's top edge, not across it. (:root outranks the wide frame's rule further down.) */
+  :root .has-panel .details-tab {
+    top: auto;
+    right: 24px;
+    bottom: calc(42% + var(--bar-h) + 12px);
+    padding: 5px 12px;
+    writing-mode: horizontal-tb;
+    border-radius: calc(8px * var(--ui-round)) calc(8px * var(--ui-round)) 0 0;
+    border-right: 1px solid var(--ui-border);
+    border-bottom: none;
+  }
+  .strip {
+    max-width: calc(100% - 24px);
+    min-width: 0;
+  }
+  .bar .bar-label {
+    display: none;
+  }
+}

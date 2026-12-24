@@ -1,0 +1,116 @@
+/* The bar along the bottom: the compass, the lenses. */
+/* The renderer gives each pinned name its own z-index. Keep those inside the scene, under the panels. */
+.scene {
+  isolation: isolate;
+  z-index: 0;
+}
+
+/* -- The bottom bar ------------------------------------------------------------ */
+.bar {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  height: 40px;
+  box-sizing: border-box;
+  padding: 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  z-index: 4;
+}
+.bar > button,
+.stepper > button {
+  /* Low, and still 24 px targets. */
+  height: 28px;
+  padding: 0 8px;
+  white-space: nowrap;
+  flex: none;
+}
+.bar .nav {
+  width: 30px;
+  font-size: var(--ui-text-xl);
+}
+.bar .icon {
+  width: 34px;
+  font-size: var(--ui-text-lg);
+}
+/* The compass (camera pick 11B): a needle whose red end points the way straight on is. */
+.bar .compass {
+  display: grid;
+  place-items: center;
+}
+.bar .compass .needle {
+  position: relative;
+  width: 6px;
+  height: 18px;
+  border-radius: calc(3px * var(--ui-round));
+  background: linear-gradient(var(--bad, #e5534b) 0 50%, var(--ui-muted) 50% 100%);
+  opacity: 0.55;
+}
+.bar .compass.is-turned .needle {
+  opacity: 1;
+}
+.bar .sep {
+  flex: none;
+  width: 1px;
+  height: 26px;
+  margin: 0 6px;
+  background: var(--ui-border);
+}
+.bar .spacer {
+  flex: 1;
+  min-width: 8px;
+}
+/* The depth switch keeps its width: when the bar runs short it becomes − and + (chrome.ts fitBar). */
+.bar > .segmented.depth {
+  flex: none;
+}
+.more-list {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 180px;
+}
+.more-list > .more-row {
+  justify-content: flex-start;
+  text-align: left;
+  min-height: 32px;
+}
+.bar-label {
+  font-size: var(--ui-text-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ui-muted);
+}
+/* Lenses: one click colours the map by a question. */
+.lenses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.lens {
+  padding: 4px 10px;
+  border-radius: calc(6px * var(--ui-round));
+  border: 1px solid var(--ui-border);
+  background: none;
+  color: var(--ui-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.lens[aria-pressed="true"] {
+  border-color: var(--ui-accent);
+  background: color-mix(in srgb, var(--ui-accent) 22%, transparent);
+}
+/* A preset the map has no values for (no owners, say): there, but quiet; a click says why. */
+.lens.is-empty {
+  color: var(--ui-muted);
+  border-style: dashed;
+}
+.channels > summary {
+  cursor: pointer;
+  margin: 4px 0 8px;
+}

@@ -14,7 +14,7 @@ export interface OutlineRow {
   depth: number;
 }
 
-/** A row's height in pixels. The same number is in ui/style.css (`.outline-row`). */
+/** A row's height in pixels. The same number is in ui/style/lists.css (`.outline-row`). */
 export const OUTLINE_ROW = 23;
 /** Rows kept above and below what is in view, so a scroll has rows to show at once. */
 export const OUTLINE_SPARE = 12;

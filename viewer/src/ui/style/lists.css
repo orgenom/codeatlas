@@ -1,0 +1,92 @@
+/* The outline, popovers and settings rows. */
+/* Outline, popover, hover card, toast, search, welcome. */
+.outline {
+  position: absolute;
+  top: 48px;
+  left: 12px;
+  bottom: calc(var(--bar-h) + 56px);
+  width: 280px;
+  overflow: auto;
+  padding: 8px;
+}
+/* One row per thing, each at its own place: only the rows in view are on the page (ui/outlineRows.ts). */
+.tree {
+  position: relative;
+}
+.outline-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 23px; /* OUTLINE_ROW in ui/outlineRows.ts */
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: calc(6px * var(--ui-round));
+}
+.outline-row.is-selected {
+  background: color-mix(in srgb, var(--ui-accent) 25%, transparent);
+}
+.outline-row button {
+  background: transparent;
+  border-color: transparent;
+  padding: 1px 4px;
+}
+.twist {
+  width: 20px;
+  flex: none;
+  color: var(--ui-muted);
+}
+.outline-name {
+  flex: 1;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.outline-kind {
+  color: var(--ui-muted);
+  font-size: var(--ui-text-xs);
+  padding-right: 4px;
+}
+.popover {
+  position: absolute;
+  top: 58px;
+  left: 12px;
+  width: 380px;
+  max-height: calc(100% - 90px);
+  overflow: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 3;
+}
+.popover h3 {
+  font-size: var(--ui-text-sm);
+}
+.setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.segmented {
+  display: flex;
+  gap: 3px;
+}
+.problems {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--ui-text-xs);
+}
+.problems .error::marker {
+  color: var(--bad);
+}
+.problems .warning::marker {
+  color: var(--warn);
+}

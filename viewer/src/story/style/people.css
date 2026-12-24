@@ -1,0 +1,132 @@
+/* Choosing a story by person, and how a story moves over the map (story/motion.ts). */
+/* Choosing a story: a row per person. */
+.person-row {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 10px;
+  align-items: start;
+}
+.person-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  font-size: var(--ui-text-sm);
+  padding-top: 8px;
+}
+.person-glyph {
+  color: var(--ui-accent);
+}
+.flow-singles summary {
+  cursor: pointer;
+  font-size: var(--ui-text-xs);
+  padding: 2px 0;
+}
+.flow-singles[open] summary {
+  margin-bottom: 6px;
+}
+.flow-singles .flow-group + .flow-group {
+  margin-top: 6px;
+}
+.story-stage {
+  grid-template-columns: 150px 1fr;
+}
+
+/* ---- Round 19: how a story moves (story/motion.ts) ---- */
+/* No name card until the marker lands. */
+.story-overlay.is-travelling .story-spot-name {
+  opacity: 0 !important;
+}
+.story-spot-name .said {
+  color: var(--ink, inherit);
+  font-size: var(--ui-text-xs);
+  white-space: normal;
+  max-width: 260px;
+}
+.story-spot-name .then {
+  font-style: italic;
+}
+/* A new chapter's name over the map, for a moment. */
+.story-title-card {
+  position: absolute;
+  left: 50%;
+  top: 22%;
+  transform: translate(-50%, -6px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 18px;
+  border-radius: calc(10px * var(--ui-round));
+  background: color-mix(in srgb, var(--ui-panel) 88%, transparent);
+  border-top: 3px solid var(--chapter, var(--warn));
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  pointer-events: none !important;
+  opacity: 0;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+.story-title-card.is-on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.story-title-card strong {
+  font-size: var(--ui-text-xl);
+}
+.story-title-card span {
+  font-size: var(--ui-text-xs);
+}
+
+/* An embed whose page draws the story (story/host.ts): the map plays it, the dock stays out of the frame. */
+.stories-on-page .stories,
+.stories-on-page .stories-tab {
+  display: none !important;
+}
+/* Why the story goes where it goes next (story/reason.ts): over the map while it travels, then long enough to read. */
+.story-why {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translate(-50%, -6px);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: min(440px, calc(100vw - 32px));
+  padding: 7px 14px 8px;
+  border-radius: calc(10px * var(--ui-round));
+  background: var(--ui-panel);
+  border: 1px solid var(--warn);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.35);
+  font-size: var(--ui-text-sm);
+  line-height: 1.35;
+  pointer-events: none !important;
+  opacity: 0;
+  transition:
+    opacity 0.35s ease,
+    transform 0.35s ease;
+}
+.story-why.is-on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.story-why:empty {
+  display: none;
+}
+.story-why strong {
+  color: var(--warn);
+  font-size: var(--ui-text-xs);
+}
+/* Said from the link rather than written by the atlas: quieter. */
+.story-why.is-said span {
+  color: var(--ui-muted);
+}
+/* An embed keeps its top corners for its controls (or, under 600px, the View button): a narrow frame has the card under them. */
+@media (max-width: 900px) {
+  .embed .story-why {
+    top: 58px;
+  }
+}
+.story-why-line {
+  margin: 0 0 2px;
+  color: var(--warn);
+  font-size: var(--ui-text-sm);
+}
