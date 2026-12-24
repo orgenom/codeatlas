@@ -29,6 +29,14 @@ example = "src/codeatlas/validate/checks/lint.py"
 summary = "A numbered finding with a hint, listed in docs/diagnostics.md."
 
 [[home]]
+id = "comparison"
+for = "comparison of two versions"
+aliases = ["change offer", "what to compare"]
+where = "src/codeatlas/changes/compare.py"
+example = "src/codeatlas/changes/compare.py"
+summary = "A function that names two points of the code, registered in COMPARISONS. The viewer offers it by itself."
+
+[[home]]
 id = "shape"
 for = "shape"
 aliases = ["3D part", "chip", "mesh"]

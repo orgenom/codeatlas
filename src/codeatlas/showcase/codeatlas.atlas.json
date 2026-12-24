@@ -4,7 +4,7 @@
   "meta": {
     "title": "CodeAtlas",
     "description": "CodeAtlas turns a codebase into a 3D map you can explore: its parts, what uses what, and how things happen step by step. This is the map of CodeAtlas itself.",
-    "generated_at": "2026-12-24T02:53:00Z",
+    "generated_at": "2026-12-24T02:58:09Z",
     "generator": {
       "name": "codeatlas-skill",
       "version": "0.5.0",
@@ -66,7 +66,7 @@
         "uv",
         "node 22"
       ],
-      "revision": "945742c"
+      "revision": "012f9ff"
     }
   ],
   "entities": [
@@ -355,7 +355,7 @@
         }
       ],
       "metrics": {
-        "loc": 25048
+        "loc": 25052
       }
     },
     {
@@ -531,7 +531,7 @@
         }
       ],
       "metrics": {
-        "loc": 157257
+        "loc": 159211
       }
     },
     {
@@ -1801,7 +1801,7 @@
         }
       ],
       "metrics": {
-        "loc": 11900
+        "loc": 12131
       }
     },
     {
@@ -1877,7 +1877,7 @@
       "kind": "interface",
       "name": "codeatlas command",
       "parent": "codeatlas/py",
-      "summary": "One command with a subcommand per job: map, demo, view, validate, ask, mcp, publish, init, assemble, check, history, live, skill and more.",
+      "summary": "One command with a subcommand per job: map, demo, view, validate, ask, changes, mcp, publish, init, assemble, check, history, live, skill and more.",
       "tech": [
         "python",
         "argparse"
@@ -5115,7 +5115,7 @@
         }
       ],
       "metrics": {
-        "loc": 92898
+        "loc": 94852
       }
     },
     {
@@ -7087,6 +7087,126 @@
           ]
         }
       ]
+    },
+    {
+      "id": "codeatlas/py/changes",
+      "kind": "package",
+      "name": "Changes",
+      "parent": "codeatlas/py/analysis",
+      "summary": "codeatlas changes: the parts a branch or a pull request touches, what that reaches, and whether a map is behind its code.",
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/changes"
+        }
+      ],
+      "tags": [
+        "role:core"
+      ],
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "A reviewer sees parts and what they reach instead of a list of files. A map behind its code is the same question, asked from the commit the map was made at.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/changes/__init__.py",
+              "lines": [
+                3,
+                3
+              ],
+              "x-quote": "It is also how a map knows it is out of date: what was committed since it was made is a change"
+            }
+          ]
+        },
+        {
+          "aspect": "how",
+          "text": "Each changed file goes to the part that claims it most tightly. Files no part claims are listed apart.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/changes/changeset.py",
+              "lines": [
+                3,
+                3
+              ],
+              "x-quote": "A changed file belongs to the part that claims it most tightly"
+            }
+          ]
+        },
+        {
+          "aspect": "rule",
+          "text": "A name somebody typed becomes a commit id before git sees it anywhere else, so it cannot be read as an option.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/changes/git.py",
+              "lines": [
+                4,
+                4
+              ],
+              "x-quote": "Names from outside (a branch somebody typed) are turned into commit ids first, by"
+            }
+          ]
+        }
+      ],
+      "metrics": {
+        "loc": 845
+      }
+    },
+    {
+      "id": "codeatlas/viewer/changes",
+      "kind": "package",
+      "name": "Changes on the map",
+      "parent": "codeatlas/viewer/features",
+      "summary": "A branch or a pull request on the map: parts coloured new, gone, changed or affected, with a list beside them.",
+      "tech": [
+        "typescript"
+      ],
+      "source": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/changes"
+        }
+      ],
+      "tags": [
+        "role:ui"
+      ],
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "The change is a fact about each part, so the colours, the legend and the filter in Find all come from the same place.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/changes/facet.ts",
+              "lines": [
+                1,
+                1
+              ],
+              "x-quote": "// The change on the map as a fact about each part, so it can colour the map, the legend"
+            }
+          ]
+        },
+        {
+          "aspect": "when",
+          "text": "One line at the top says when the code has moved on since the map was made. Put away, it stays away until the code moves again.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/changes/notice.ts",
+              "lines": [
+                1,
+                1
+              ],
+              "x-quote": "// One line at the top when the code has moved on since the map was made, with a way to see"
+            }
+          ]
+        }
+      ],
+      "metrics": {
+        "loc": 520
+      }
     },
     {
       "id": "codeatlas/py/model/atlas",
@@ -10023,43 +10143,6 @@
       ]
     },
     {
-      "id": "codeatlas/tests-uses-codeatlas/py",
-      "kind": "verifies",
-      "from": "codeatlas/tests",
-      "to": "codeatlas/py",
-      "weight": 6,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "tests/conftest.py",
-          "lines": [
-            11,
-            11
-          ],
-          "note": "names src/codeatlas/changes/__init__.py"
-        },
-        {
-          "source": "codeatlas",
-          "path": "tests/test_changes.py",
-          "lines": [
-            14,
-            14
-          ],
-          "note": "names src/codeatlas/changes/__init__.py"
-        },
-        {
-          "source": "codeatlas",
-          "path": "tests/test_team_knowledge.py",
-          "lines": [
-            12,
-            12
-          ],
-          "note": "names src/codeatlas/__init__.py"
-        }
-      ]
-    },
-    {
       "id": "codeatlas/tests-uses-codeatlas/py/explore/cite",
       "kind": "verifies",
       "from": "codeatlas/tests",
@@ -10812,6 +10895,43 @@
       ]
     },
     {
+      "id": "codeatlas/viewer/changes-uses-codeatlas/viewer/ui/api",
+      "kind": "depends_on",
+      "from": "codeatlas/viewer/changes",
+      "to": "codeatlas/viewer/ui/api",
+      "weight": 5,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/changes/index.ts",
+          "lines": [
+            10,
+            10
+          ],
+          "note": "names viewer/src/ui/api.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/changes/notice.ts",
+          "lines": [
+            3,
+            3
+          ],
+          "note": "names viewer/src/ui/api.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/changes/offers.ts",
+          "lines": [
+            4,
+            4
+          ],
+          "note": "names viewer/src/ui/api.ts"
+        }
+      ]
+    },
+    {
       "id": "codeatlas/viewer/layout/circuit-uses-codeatlas/viewer/view/layers",
       "kind": "depends_on",
       "from": "codeatlas/viewer/layout/circuit",
@@ -11091,6 +11211,25 @@
       ]
     },
     {
+      "id": "codeatlas/viewer/tests-uses-codeatlas/viewer/changes",
+      "kind": "verifies",
+      "from": "codeatlas/viewer/tests",
+      "to": "codeatlas/viewer/changes",
+      "weight": 5,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/tests/changes.test.ts",
+          "lines": [
+            4,
+            4
+          ],
+          "note": "names viewer/src/changes/facet.ts"
+        }
+      ]
+    },
+    {
       "id": "codeatlas/viewer/view/layers-uses-codeatlas/viewer/view/compose",
       "kind": "depends_on",
       "from": "codeatlas/viewer/view/layers",
@@ -11152,6 +11291,34 @@
             10
           ],
           "note": "names viewer/src/view/layers.ts"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/changes-uses-codeatlas/py/files",
+      "kind": "depends_on",
+      "from": "codeatlas/py/changes",
+      "to": "codeatlas/py/files",
+      "weight": 4,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/changes/changeset.py",
+          "lines": [
+            16,
+            16
+          ],
+          "note": "names src/codeatlas/files.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/changes/roots.py",
+          "lines": [
+            10,
+            10
+          ],
+          "note": "names src/codeatlas/paths.py"
         }
       ]
     },
@@ -11467,6 +11634,34 @@
             13
           ],
           "note": "names src/codeatlas/vocab/__init__.py"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/tests-uses-codeatlas/py/changes",
+      "kind": "verifies",
+      "from": "codeatlas/tests",
+      "to": "codeatlas/py/changes",
+      "weight": 4,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "tests/conftest.py",
+          "lines": [
+            11,
+            11
+          ],
+          "note": "names src/codeatlas/changes/__init__.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "tests/test_changes.py",
+          "lines": [
+            14,
+            14
+          ],
+          "note": "names src/codeatlas/changes/__init__.py"
         }
       ]
     },
@@ -12884,6 +13079,136 @@
       ]
     },
     {
+      "id": "codeatlas/viewer/changes-uses-codeatlas/viewer/atlas/world",
+      "kind": "depends_on",
+      "from": "codeatlas/viewer/changes",
+      "to": "codeatlas/viewer/atlas/world",
+      "weight": 3,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/changes/facet.ts",
+          "lines": [
+            3,
+            3
+          ],
+          "note": "names viewer/src/atlas/world.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/changes/model.ts",
+          "lines": [
+            4,
+            4
+          ],
+          "note": "names viewer/src/atlas/world.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/changes/offers.ts",
+          "lines": [
+            3,
+            3
+          ],
+          "note": "names viewer/src/atlas/world.ts"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/changes-uses-codeatlas/viewer/team/ask",
+      "kind": "depends_on",
+      "from": "codeatlas/viewer/changes",
+      "to": "codeatlas/viewer/team/ask",
+      "weight": 3,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/changes/model.ts",
+          "lines": [
+            5,
+            5
+          ],
+          "note": "names viewer/src/team/ask.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/changes/panel.ts",
+          "lines": [
+            3,
+            3
+          ],
+          "note": "names viewer/src/team/answer.ts"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/changes-uses-codeatlas/viewer/ui",
+      "kind": "depends_on",
+      "from": "codeatlas/viewer/changes",
+      "to": "codeatlas/viewer/ui",
+      "weight": 3,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/changes/panel.ts",
+          "lines": [
+            6,
+            6
+          ],
+          "note": "names viewer/src/ui/covers.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/changes/tray.ts",
+          "lines": [
+            2,
+            2
+          ],
+          "note": "names viewer/src/ui/answers.ts"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/changes-uses-codeatlas/viewer/ui/chrome",
+      "kind": "depends_on",
+      "from": "codeatlas/viewer/changes",
+      "to": "codeatlas/viewer/ui/chrome",
+      "weight": 3,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/changes/notice.ts",
+          "lines": [
+            4,
+            4
+          ],
+          "note": "names viewer/src/ui/dom.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/changes/panel.ts",
+          "lines": [
+            7,
+            7
+          ],
+          "note": "names viewer/src/ui/dom.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/changes/tray.ts",
+          "lines": [
+            3,
+            3
+          ],
+          "note": "names viewer/src/ui/dom.ts"
+        }
+      ]
+    },
+    {
       "id": "codeatlas/viewer/layout/factory-uses-codeatlas/viewer/atlas/world",
       "kind": "depends_on",
       "from": "codeatlas/viewer/layout/factory",
@@ -13769,10 +14094,10 @@
       ]
     },
     {
-      "id": "codeatlas/ci-uses-codeatlas/py",
+      "id": "codeatlas/ci-uses-codeatlas/py/changes",
       "kind": "depends_on",
       "from": "codeatlas/ci",
-      "to": "codeatlas/py",
+      "to": "codeatlas/py/changes",
       "weight": 2,
       "x-basis": "path",
       "evidence": [
@@ -13822,6 +14147,34 @@
             36
           ],
           "note": "names src/codeatlas/vocab/__init__.py"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/changes-uses-codeatlas/py/registry",
+      "kind": "depends_on",
+      "from": "codeatlas/py/changes",
+      "to": "codeatlas/py/registry",
+      "weight": 2,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/changes/compare.py",
+          "lines": [
+            29,
+            29
+          ],
+          "note": "names src/codeatlas/registry.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/changes/render.py",
+          "lines": [
+            8,
+            8
+          ],
+          "note": "names src/codeatlas/registry.py"
         }
       ]
     },
@@ -14612,6 +14965,34 @@
             12
           ],
           "note": "names src/codeatlas/style.py"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/tests-uses-codeatlas/py",
+      "kind": "verifies",
+      "from": "codeatlas/tests",
+      "to": "codeatlas/py",
+      "weight": 2,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "tests/test_team_knowledge.py",
+          "lines": [
+            12,
+            12
+          ],
+          "note": "names src/codeatlas/__init__.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "tests/test_versions.py",
+          "lines": [
+            9,
+            9
+          ],
+          "note": "names src/codeatlas/__init__.py"
         }
       ]
     },
@@ -17065,6 +17446,101 @@
       ]
     },
     {
+      "id": "codeatlas/py/changes-uses-codeatlas/py/cli",
+      "kind": "depends_on",
+      "from": "codeatlas/py/changes",
+      "to": "codeatlas/py/cli",
+      "weight": 1,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/changes/cli.py",
+          "lines": [
+            10,
+            10
+          ],
+          "note": "names src/codeatlas/commands.py"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/changes-uses-codeatlas/py/explore/ecosystems",
+      "kind": "depends_on",
+      "from": "codeatlas/py/changes",
+      "to": "codeatlas/py/explore/ecosystems",
+      "weight": 1,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/changes/__init__.py",
+          "lines": [
+            169,
+            169
+          ],
+          "note": "names src/codeatlas/explore/ecosystems/__init__.py"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/changes-uses-codeatlas/py/explore/survey",
+      "kind": "depends_on",
+      "from": "codeatlas/py/changes",
+      "to": "codeatlas/py/explore/survey",
+      "weight": 1,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/changes/roots.py",
+          "lines": [
+            9,
+            9
+          ],
+          "note": "names src/codeatlas/explore/gitinfo.py"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/changes-uses-codeatlas/py/history",
+      "kind": "depends_on",
+      "from": "codeatlas/py/changes",
+      "to": "codeatlas/py/history",
+      "weight": 1,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/changes/git.py",
+          "lines": [
+            16,
+            16
+          ],
+          "note": "names src/codeatlas/history.py"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/changes-uses-codeatlas/py/view-server",
+      "kind": "depends_on",
+      "from": "codeatlas/py/changes",
+      "to": "codeatlas/py/view-server",
+      "weight": 1,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/changes/cli.py",
+          "lines": [
+            44,
+            44
+          ],
+          "note": "names src/codeatlas/viewer.py"
+        }
+      ]
+    },
+    {
       "id": "codeatlas/py/cli-uses-codeatlas/py/explore/assemble",
       "kind": "depends_on",
       "from": "codeatlas/py/cli",
@@ -19383,6 +19859,44 @@
       ]
     },
     {
+      "id": "codeatlas/viewer/changes-uses-codeatlas/viewer/ui/panel",
+      "kind": "depends_on",
+      "from": "codeatlas/viewer/changes",
+      "to": "codeatlas/viewer/ui/panel",
+      "weight": 1,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/changes/panel.ts",
+          "lines": [
+            9,
+            9
+          ],
+          "note": "names viewer/src/ui/panel.ts"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/changes-uses-codeatlas/viewer/view/facets",
+      "kind": "depends_on",
+      "from": "codeatlas/viewer/changes",
+      "to": "codeatlas/viewer/view/facets",
+      "weight": 1,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/changes/facet.ts",
+          "lines": [
+            4,
+            4
+          ],
+          "note": "names viewer/src/view/facets.ts"
+        }
+      ]
+    },
+    {
       "id": "codeatlas/viewer/gallery-uses-codeatlas/viewer/atlas",
       "kind": "depends_on",
       "from": "codeatlas/viewer/gallery",
@@ -20236,6 +20750,25 @@
       ]
     },
     {
+      "id": "codeatlas/viewer/shell/app-uses-codeatlas/viewer/changes",
+      "kind": "depends_on",
+      "from": "codeatlas/viewer/shell/app",
+      "to": "codeatlas/viewer/changes",
+      "weight": 1,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/app.ts",
+          "lines": [
+            21,
+            21
+          ],
+          "note": "names viewer/src/changes/index.ts"
+        }
+      ]
+    },
+    {
       "id": "codeatlas/viewer/shell/app-uses-codeatlas/viewer/layout/engine",
       "kind": "depends_on",
       "from": "codeatlas/viewer/shell/app",
@@ -20460,6 +20993,25 @@
             13
           ],
           "note": "names viewer/src/vocab/vocab.ts"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/shell/host-uses-codeatlas/viewer/changes",
+      "kind": "depends_on",
+      "from": "codeatlas/viewer/shell/host",
+      "to": "codeatlas/viewer/changes",
+      "weight": 1,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/host.ts",
+          "lines": [
+            12,
+            12
+          ],
+          "note": "names viewer/src/changes/model.ts"
         }
       ]
     },
@@ -25475,6 +26027,164 @@
           "text": "The bar opens the dock through a small interface it is handed, and the dock uses the bar's DOM helpers: neither imports the other's insides."
         }
       ]
+    },
+    {
+      "id": "codeatlas/cli-starts-changes",
+      "kind": "calls",
+      "from": "codeatlas/py/cli",
+      "to": "codeatlas/py/changes",
+      "label": "subcommand",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/commands.py",
+          "lines": [
+            92,
+            92
+          ],
+          "x-quote": "(\"changes\", \"codeatlas.changes.cli:register\"),"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/changes-call-git",
+      "kind": "calls",
+      "from": "codeatlas/py/changes",
+      "to": "codeatlas/outside/git",
+      "label": "git diff",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/changes/git.py",
+          "lines": [
+            163,
+            163
+          ],
+          "x-quote": "text = self.run(\"diff\", \"--raw\""
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/changes-ask-reach",
+      "kind": "calls",
+      "from": "codeatlas/py/changes",
+      "to": "codeatlas/py/team/ask",
+      "label": "what it reaches",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/changes/changeset.py",
+          "lines": [
+            4,
+            4
+          ],
+          "x-quote": "What the changed parts reach is :func:`codeatlas.team.ask.impact_of`"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/changes-read-atlas",
+      "kind": "consumes",
+      "from": "codeatlas/py/changes",
+      "to": "codeatlas/contracts/atlas",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/changes/cli.py",
+          "lines": [
+            19,
+            19
+          ],
+          "x-quote": "doc = json.loads(atlas.read_text(encoding=\"utf-8\"))"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/view-server-finds-changes",
+      "kind": "calls",
+      "from": "codeatlas/py/view-server",
+      "to": "codeatlas/py/changes",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/viewer.py",
+          "lines": [
+            289,
+            289
+          ],
+          "x-quote": "self._changes = (stamp, Changes(doc, self.roots, self.atlas))"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/mcp-finds-changes",
+      "kind": "calls",
+      "from": "codeatlas/py/mcp",
+      "to": "codeatlas/py/changes",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/mcp/tools.py",
+          "lines": [
+            163,
+            163
+          ],
+          "x-quote": "return _say(atlas, made.of(what, fetch=False, limit=_limit(full)).answer)"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/publish-finds-changes",
+      "kind": "calls",
+      "from": "codeatlas/py/publish",
+      "to": "codeatlas/py/changes",
+      "label": "--changes",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/publish.py",
+          "lines": [
+            155,
+            155
+          ],
+          "x-quote": "made = Changes(doc, roots, atlas).of(options.changes)"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer-asks-for-changes",
+      "kind": "calls",
+      "from": "codeatlas/viewer/changes",
+      "to": "codeatlas/viewer/shell/host",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/changes/show.ts",
+          "lines": [
+            46,
+            46
+          ],
+          "x-quote": "const set = await api.host.changes!.of(spec);"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/host-gets-changes",
+      "kind": "calls",
+      "from": "codeatlas/viewer/shell/host",
+      "to": "codeatlas/py/http-api",
+      "label": "GET /api/changes",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/host.ts",
+          "lines": [
+            189,
+            189
+          ],
+          "x-quote": "of: async (spec) => (await get(`?of=${encodeURIComponent(spec)}`)) as unknown as ChangeSet,"
+        }
+      ]
     }
   ],
   "groups": [
@@ -25543,6 +26253,8 @@
         "codeatlas/py/core",
         "codeatlas/py/view-server",
         "codeatlas/py/http-api",
+        "codeatlas/py/changes",
+        "codeatlas/py/team/ask",
         "codeatlas/py/live/otlp-in",
         "codeatlas/py/live/live-api",
         "codeatlas/py/live/adapters",
@@ -25566,6 +26278,7 @@
         "codeatlas/py/cli",
         "codeatlas/py/mcp-api",
         "codeatlas/py/mcp",
+        "codeatlas/py/changes",
         "codeatlas/py/team/ask"
       ]
     },
@@ -25758,12 +26471,14 @@
       "id": "domain/questions",
       "kind": "domain",
       "name": "Questions",
-      "summary": "Asking a finished map: from the command line, from the Find box, and from a coding agent.",
+      "summary": "Asking a finished map what uses a part or what a branch changed: from the command line, the viewer and a coding agent.",
       "members": [
         "codeatlas/py/team/ask",
         "codeatlas/viewer/team/ask",
         "codeatlas/py/mcp",
-        "codeatlas/py/mcp-api"
+        "codeatlas/py/mcp-api",
+        "codeatlas/py/changes",
+        "codeatlas/viewer/changes"
       ]
     }
   ],
@@ -28121,6 +28836,134 @@
           "why": "The answer is worked out in the page, so nothing typed leaves it."
         }
       ]
+    },
+    {
+      "id": "codeatlas/change-shown",
+      "name": "A branch is shown on the map",
+      "tags": [
+        "questions",
+        "viewer"
+      ],
+      "trigger": "The reader opens Changes in the bar and picks this branch, or types a pull request's number.",
+      "summary": "Changed files become changed parts, and the map shows them with everything they reach.",
+      "steps": [
+        {
+          "at": "codeatlas/viewer/changes",
+          "caption": "Changes offers this branch and what is not committed yet, and takes the name of another.",
+          "asks": "what did this branch change",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/changes/tray.ts",
+              "lines": [
+                25,
+                25
+              ],
+              "x-quote": "placeholder: \"Branch, tag or #pull request\","
+            }
+          ]
+        },
+        {
+          "at": "codeatlas/viewer/shell/host",
+          "via": "codeatlas/viewer-asks-for-changes",
+          "caption": "The page asks whatever serves it: a local server, or the one change a published page was made with.",
+          "why": "A published page has no git to ask."
+        },
+        {
+          "at": "codeatlas/py/http-api",
+          "via": "codeatlas/host-gets-changes",
+          "caption": "The server answers only a page that holds its token.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/viewer.py",
+              "lines": [
+                437,
+                437
+              ],
+              "x-quote": "# Like the source: it reads local files, and a pull request is fetched."
+            }
+          ],
+          "why": "The answer comes from files on this machine."
+        },
+        {
+          "at": "codeatlas/py/view-server",
+          "via": "codeatlas/http-api-serves",
+          "caption": "One question at a time, because each one runs git a few times.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/viewer.py",
+              "lines": [
+                285,
+                285
+              ],
+              "x-quote": "with self._changes_lock: # One at a time: each call runs git a few times."
+            }
+          ]
+        },
+        {
+          "at": "codeatlas/py/changes",
+          "via": "codeatlas/view-server-finds-changes",
+          "caption": "The words are turned into two points of the code: where the branch left the default one, and now.",
+          "asks": "the parts that changed",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/changes/compare.py",
+              "lines": [
+                4,
+                4
+              ],
+              "x-quote": "this branch since it left the default one, with what is not committed"
+            }
+          ],
+          "why": "Work on the default branch since then is not this branch's doing."
+        },
+        {
+          "at": "codeatlas/outside/git",
+          "via": "codeatlas/changes-call-git",
+          "caption": "Git lists the files that differ. New files it does not track yet count too.",
+          "asks": "which files differ",
+          "gives": "changed files",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/changes/git.py",
+              "lines": [
+                151,
+                151
+              ],
+              "x-quote": "New files that git does not track yet count, unless git is told to ignore them."
+            }
+          ]
+        },
+        {
+          "at": "codeatlas/py/team/ask",
+          "via": "codeatlas/changes-ask-reach",
+          "caption": "Each file goes to its part, and links and flows are followed outwards from those parts.",
+          "asks": "who would notice",
+          "gives": "callers, flows, tests, rules",
+          "why": "The parts to check are often not the ones that changed."
+        },
+        {
+          "at": "codeatlas/viewer/changes",
+          "via": "codeatlas/viewer-asks-for-changes",
+          "caption": "The parts take the change's colours, and a list beside the map names their files.",
+          "gives": "new, gone, changed, affected",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/changes/show.ts",
+              "lines": [
+                1,
+                1
+              ],
+              "x-quote": "// Putting a change on the map and taking it off again: the parts take its colours, and the"
+            }
+          ]
+        }
+      ]
     }
   ],
   "stories": [
@@ -29021,6 +29864,26 @@
       "health": {
         "files": 5,
         "follow": 5,
+        "outliers": [],
+        "why": {}
+      }
+    },
+    {
+      "id": "comparison",
+      "for": "comparison of two versions",
+      "aliases": [
+        "change offer",
+        "what to compare"
+      ],
+      "where": "src/codeatlas/changes/compare.py",
+      "summary": "A function that names two points of the code, registered in COMPARISONS. The viewer offers it by itself.",
+      "example": "src/codeatlas/changes/compare.py",
+      "status": "proposed",
+      "source": "codeatlas",
+      "entity": "codeatlas/py/changes",
+      "health": {
+        "files": 0,
+        "follow": 0,
         "outliers": [],
         "why": {}
       }

@@ -61,6 +61,8 @@
         "codeatlas/py/core",
         "codeatlas/py/view-server",
         "codeatlas/py/http-api",
+        "codeatlas/py/changes",
+        "codeatlas/py/team/ask",
         "codeatlas/py/live/otlp-in",
         "codeatlas/py/live/live-api",
         "codeatlas/py/live/adapters",
@@ -84,6 +86,7 @@
         "codeatlas/py/cli",
         "codeatlas/py/mcp-api",
         "codeatlas/py/mcp",
+        "codeatlas/py/changes",
         "codeatlas/py/team/ask"
       ]
     },
@@ -265,12 +268,14 @@
       "id": "domain/questions",
       "kind": "domain",
       "name": "Questions",
-      "summary": "Asking a finished map: from the command line, from the Find box, and from a coding agent.",
+      "summary": "Asking a finished map what uses a part or what a branch changed: from the command line, the viewer and a coding agent.",
       "members": [
         "codeatlas/py/team/ask",
         "codeatlas/viewer/team/ask",
         "codeatlas/py/mcp",
-        "codeatlas/py/mcp-api"
+        "codeatlas/py/mcp-api",
+        "codeatlas/py/changes",
+        "codeatlas/viewer/changes"
       ]
     }
   ]

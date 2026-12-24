@@ -28,7 +28,7 @@
       "kind": "interface",
       "name": "codeatlas command",
       "parent": "codeatlas/py",
-      "summary": "One command with a subcommand per job: map, demo, view, validate, ask, mcp, publish, init, assemble, check, history, live, skill and more.",
+      "summary": "One command with a subcommand per job: map, demo, view, validate, ask, changes, mcp, publish, init, assemble, check, history, live, skill and more.",
       "tech": [
         "python",
         "argparse"
