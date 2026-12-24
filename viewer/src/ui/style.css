@@ -3,7 +3,7 @@
 
    UI tokens. Every panel, card, button and label reads these, never the scene's tokens directly, so a page
    that frames the viewer can restyle all of it with one stylesheet of its own (`?ui=<url>`, ui/pageTheme.ts;
-   docs/viewer.md "A page's own look"). Unset, each follows the scene's theme, which is CodeAtlas's own look.
+   docs/embed.md "Your page's look"). Unset, each follows the scene's theme, which is CodeAtlas's own look.
    The scene (shapes, prints on boards, the backdrop) never reads them. */
 :root {
   /* Type: body text, numbers and small labels, and names (a panel's or card's title). */

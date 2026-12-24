@@ -331,6 +331,12 @@ def _(doc: dict) -> None:
     doc["flows"][0]["steps"][1]["carries"] = "a job"
 
 
+@case("W104-from-a-later-patch")
+def _(doc: dict) -> None:
+    doc["atlas_version"] = "0.2.99"
+    doc["entities"][1]["mood"] = "calm"
+
+
 CASES["W103-deprecated-explode-by"] = setv("layout", {"explode": {"by": "layer"}})
 
 
@@ -424,6 +430,23 @@ def _(doc: dict) -> None:
 @case("I406-decision-affects-nothing")
 def _(doc: dict) -> None:
     doc["decisions"] = [{"id": "d1", "title": "Use SQLite", "status": "accepted"}]
+
+
+# -- the words behind the look: triggers and roles --------------------------------------
+
+
+@case("W482-unknown-trigger")
+def _(doc: dict) -> None:
+    doc["entities"][1]["attrs"] = {"trigger": "cronjob"}
+    doc["entities"][1]["tags"].append("role:gateway")
+    doc["entities"][2]["tags"] = ["role:none"]
+    doc["flows"][0]["steps"][1]["why"] = "A calls B."
+
+
+@case("W483-unknown-role")
+def _(doc: dict) -> None:
+    doc["entities"][1]["tags"].append("role:adapter")
+    doc["entities"][2]["tags"] = ["role:none"]
 
 
 if __name__ == "__main__":

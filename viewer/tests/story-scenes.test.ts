@@ -97,6 +97,9 @@ describe("a flow as a scene", () => {
     // A call whose next step does not go deeper comes straight back to the caller.
     const out = legs.find((l) => l.to === "shop/services/payment/charge" && !l.back)!;
     const home = legs.find((l) => l.from === "shop/services/payment/charge" && l.back)!;
+    // Both name the relationship they travel, so the stage can follow its wire: the way back runs along it backwards.
+    expect(out.via).not.toBeNull();
+    expect([home.via, home.reversed]).toEqual([out.via, !out.reversed]);
     expect(out.move).toBe("call");
     expect(home.to).toBe(out.from);
     expect(home.t0).toBeGreaterThanOrEqual(out.t1);

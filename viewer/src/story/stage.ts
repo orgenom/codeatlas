@@ -13,6 +13,7 @@
 import type { Api } from "../ui/api";
 import { add, clear, h } from "../ui/dom";
 import { nearestVisible } from "../view/visible";
+import { settle, tether, type Blocked, type Label, type Spot } from "./labels";
 import { componentOf, type Route, type Story } from "./model";
 import { pace } from "./pace";
 import { along, chainAt, leadAt, passAt, sceneSeconds, scenesOf, SCENES, type Leg, type Mark, type Need, type Scene } from "./scenes";
@@ -49,13 +50,15 @@ export interface Stage {
   reroute(): void;
   /** Take the scene's still shot again: the map changed under it. */
   reframe(): void;
+  /** The dock's height changed: a shot just taken is taken again for the space now free. Later on the camera is left alone. */
+  resized(): void;
   reading(): StageReading | null;
   /** The bar of scenes, one filling segment each. */
   drawBar(into: HTMLElement): void;
   /** The scene on: its sentence, the parts it passes through by name, and the list of its steps. */
   drawCard(into: HTMLElement): void;
   /** For tests, screenshots and tuners: the timeline and where it is, and a way to stand at a time. */
-  debug(): { scenes: Scene[]; index: number; t: number; started: boolean; ended: boolean; playing: boolean };
+  debug(): { scenes: Scene[]; index: number; t: number; started: boolean; ended: boolean; playing: boolean; places: { x: number; y: number }[]; wired: number; legs: number };
   seek(index: number, t: number): void;
 }
 
@@ -94,6 +97,8 @@ export function mountStage(root: HTMLElement, api: Api, hooks: StageHooks): Stag
   let ended = false;
   let raf = 0;
   let last = 0;
+  /** When the scene on was set up: for a moment after it the shot follows the dock's height (`resized`). */
+  let shotFor = 0;
   /** Elements the frame loop keeps up to date between redraws of the panel. */
   let fills: HTMLElement[] = [];
   let chainEls: HTMLElement[] = [];
@@ -128,7 +133,7 @@ export function mountStage(root: HTMLElement, api: Api, hooks: StageHooks): Stag
     const ids = [...new Set(sc.places.map((id) => nearestVisible(world, frame.visible, id)).filter((id): id is string => Boolean(id)))];
     if (!ids.length) return;
     api.cueStory?.(null);
-    if (api.frameFill) api.frameFill(ids);
+    if (api.frameFill) api.frameFill(ids, SCENES.steepest);
     else api.frameThings?.(ids);
   }
 
@@ -136,6 +141,8 @@ export function mountStage(root: HTMLElement, api: Api, hooks: StageHooks): Stag
 
   function buildWords(): void {
     clear(words);
+    spots.clear();
+    sizes.clear();
     cards = [];
     said = [];
     const sc = scene();
@@ -163,96 +170,159 @@ export function mountStage(root: HTMLElement, api: Api, hooks: StageHooks): Stag
     for (const s of said) words.append(s.el);
   }
 
-  const place = (el: HTMLElement, x: number, y: number): void => {
-    el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
-  };
-
-  function paintWords(sc: Scene): void {
-    const width = layer.clientWidth;
-    const rows = new Map<string, number>();
-    const taken: { x: number; y: number; w: number }[] = [];
-    for (const { need, card, pin } of cards) {
-      const p = pointOf(need.at);
-      const asked = t < need.tFill;
-      const age = t - need.tFill;
-      const live = Boolean(p) && started && t >= need.tShow && (asked || age < ANSWER_SECONDS);
-      card.classList.toggle("is-on", live);
-      card.classList.toggle("is-answered", !asked);
-      const pinned = Boolean(p) && started && !asked && age >= ANSWER_SECONDS - 0.3;
-      pin.classList.toggle("is-on", pinned);
-      if (!p) continue;
-      if (live) place(card, Math.max(110, Math.min(width - 110, p.x)), p.y - Math.min(40, p.r * 0.5) - 14);
-      if (pinned) {
-        const row = rows.get(p.seen) ?? 0;
-        rows.set(p.seen, row + 1);
-        // Chips of neighbouring parts step down past each other instead of overlapping.
-        const w = (pin.dataset.w ? Number(pin.dataset.w) : 0) || pin.offsetWidth || 90;
-        pin.dataset.w = String(w);
-        const x = Math.max(70, Math.min(width - 70, p.x));
-        let y = p.y + Math.min(40, p.r * 0.5) + 12 + row * 21;
-        for (let tries = 0; tries < 6 && taken.some((o) => Math.abs(o.x - x) < (o.w + w) / 2 + 4 && Math.abs(o.y - y) < 19); tries++) y += 21;
-        taken.push({ x, y, w });
-        place(pin, x, y);
-      }
+  /** Where each word on show stands (story/labels.ts), and how big each is, measured once. */
+  const spots = new Map<string, Spot>();
+  const sizes = new Map<HTMLElement, { w: number; h: number }>();
+  const sizeOf = (el: HTMLElement): { w: number; h: number } => {
+    let size = sizes.get(el);
+    if (!size) {
+      // A card's two faces differ in width: it is given room for the wider, so the flip covers nothing new.
+      const faces = [el, ...(el.children as unknown as HTMLElement[])].filter((e) => e === el || e.classList.contains("story-qa-face"));
+      size = { w: Math.max(...faces.map((e) => e.offsetWidth)), h: Math.max(...faces.map((e) => e.offsetHeight)) };
+      if (size.w) sizes.set(el, size);
     }
-    for (const { mark, el } of said) {
+    return size;
+  };
+  /** The map's own name pins, read a few times a second: the browser has to lay the page out to answer. */
+  let pins: Blocked[] = [];
+  let pinsRead = 0;
+  function readPins(now: number): void {
+    if (now - pinsRead < 200) return;
+    pinsRead = now;
+    pins = [];
+    for (const el of document.querySelectorAll<HTMLElement>(".pin")) {
+      if (el.style.display === "none") continue;
+      const r = el.getBoundingClientRect();
+      if (r.width) pins.push({ left: r.left - origin.left, top: r.top - origin.top, right: r.right - origin.left, bottom: r.bottom - origin.top, weight: 1 });
+    }
+  }
+
+  /** What each word on show belongs to, and where its element's own origin is: its bottom middle, or its top middle. */
+  function paintWords(): void {
+    const asked: { label: Label; el: HTMLElement; from: "top" | "bottom" }[] = [];
+    const ask = (id: string, el: HTMLElement, p: { x: number; y: number; r: number }, side: "above" | "below"): void => {
+      asked.push({ label: { id, x: p.x, y: p.y, gap: Math.min(40, p.r * 0.5) + 12, ...sizeOf(el), side }, el, from: side === "above" ? "bottom" : "top" });
+    };
+    const chips: (() => void)[] = [];
+    cards.forEach(({ need, card, pin }, i) => {
+      const p = pointOf(need.at);
+      const asks = t < need.tFill;
+      const age = t - need.tFill;
+      const live = Boolean(p) && started && t >= need.tShow && (asks || age < ANSWER_SECONDS);
+      card.classList.toggle("is-on", live);
+      card.classList.toggle("is-answered", !asks);
+      const pinned = Boolean(p) && started && !asks && age >= ANSWER_SECONDS;
+      pin.classList.toggle("is-on", pinned);
+      if (p && live) ask(`card ${i}`, card, p, "above");
+      if (p && pinned) chips.push(() => ask(`chip ${i}`, pin, p, "below"));
+    });
+    said.forEach(({ mark, el }, i) => {
       const p = mark.at ? pointOf(mark.at) : null;
       if (mark.type === "moment") {
         const on = started && t >= mark.t && t < mark.t + mark.seconds;
         el.classList.toggle("is-on", on);
         // Said by the person where the map draws them, else over the top of the map.
-        if (on) place(el, p ? Math.max(170, Math.min(width - 170, p.x)) : width / 2, p ? p.y - Math.min(40, p.r * 0.5) - 14 : 56);
+        if (on) ask(`said ${i}`, el, p ?? { x: layer.clientWidth / 2, y: 70, r: 0 }, "above");
       } else if (mark.type === "loop") {
         const on = Boolean(p) && started && t >= mark.t && t < mark.end + 1.2;
         el.classList.toggle("is-on", on);
-        if (on && p) {
-          const pass = passAt(mark, t);
-          el.textContent = `↻ ${pass} of ${mark.of} · ${mark.label}`;
-          el.classList.toggle("is-bump", mark.ticks.some((tick) => t >= tick && t < tick + 0.22));
-          place(el, Math.max(90, Math.min(width - 90, p.x)), p.y + Math.min(40, p.r * 0.5) + 12 + (rows.get(p.seen) ?? 0) * 21);
-        }
+        if (!on || !p) return;
+        el.textContent = `↻ ${passAt(mark, t)} of ${mark.of} · ${mark.label}`;
+        el.classList.toggle("is-bump", mark.ticks.some((tick) => t >= tick && t < tick + 0.22));
+        ask(`loop ${i}`, el, p, "below");
       } else if (mark.type === "way") {
         const on = Boolean(p) && started && t >= mark.t;
         el.classList.toggle("is-on", on);
-        if (on && p) place(el, Math.max(90, Math.min(width - 90, p.x)), p.y - Math.min(40, p.r * 0.5) - 12);
+        if (on && p) ask(`way ${i}`, el, p, "above");
       }
+    });
+    for (const chip of chips) chip();
+    const panel = root.querySelector(".stories")?.getBoundingClientRect();
+    const floor = panel?.height ? panel.top - origin.top : layer.clientHeight;
+    settle(asked.map((a) => a.label), pins, { left: 8, top: 8, right: layer.clientWidth - 8, bottom: floor - 8 }, spots);
+    for (const { label, el, from } of asked) {
+      const spot = spots.get(label.id);
+      if (spot) el.style.transform = `translate(${Math.round((spot.left + spot.right) / 2)}px, ${Math.round(from === "bottom" ? spot.bottom : spot.top)}px)`;
     }
-    void sc;
   }
 
   // -- movement over the map -------------------------------------------------------------
 
-  let colours = { main: "#ffb84d", good: "#4ed38f", road: "#ff7a6b", ink: "#ffffff" };
+  let colours = { main: "#ffb84d", good: "#4ed38f", road: "#ff7a6b", ink: "#ffffff", edge: "#0b0f14", trip: "#ffe7a3" };
   function readColours(): void {
     const style = getComputedStyle(layer);
     const read = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback;
-    colours = { main: read("--warn", "#ffb84d"), good: read("--good", "#4ed38f"), road: read("--bad", "#ff7a6b"), ink: read("--ui-ink", "#ffffff") };
+    colours = { main: read("--warn", "#ffb84d"), good: read("--good", "#4ed38f"), road: read("--bad", "#ff7a6b"), ink: read("--ui-ink", "#ffffff"), edge: "#0b0f14", trip: "#ffe7a3" };
   }
 
-  /** A leg's path on screen: a shallow curve, so there and back do not draw over each other. */
-  function curve(a: Point, b: Point): { cx: number; cy: number } {
-    const k = 0.16;
-    return { cx: (a.x + b.x) / 2 - (b.y - a.y) * k, cy: (a.y + b.y) / 2 + (b.x - a.x) * k };
+  /**
+   * A leg's path on screen, by share of its length. It runs along the wire the map draws between the two, when it
+   * draws one: from the part down to where its wire starts, along it, and up to the other part. Two parts with no
+   * wire between them get a shallow curve, so there and back do not draw over each other.
+   */
+  interface Track {
+    points: { x: number; y: number }[];
+    along: number[];
+    length: number;
   }
-  function pointOn(a: Point, b: Point, u: number): { x: number; y: number } {
-    const { cx, cy } = curve(a, b);
-    const v = 1 - u;
-    return { x: v * v * a.x + 2 * v * u * cx + u * u * b.x, y: v * v * a.y + 2 * v * u * cy + u * u * b.y };
+  const tracks = new Map<string, Track>();
+  function wireOf(leg: Leg, a: Point, b: Point): { x: number; y: number }[] | null {
+    const direct = api.linkOnScreen?.(a.seen, b.seen);
+    if (direct) return direct;
+    // The step names a finer place than its link does: the wire runs between the link's own ends.
+    const link = leg.via != null ? world.relationships[leg.via] : undefined;
+    const from = link && pointOf(leg.reversed ? link.to : link.from);
+    const to = link && pointOf(leg.reversed ? link.from : link.to);
+    return (from && to && api.linkOnScreen?.(from.seen, to.seen)) || null;
   }
-  function stroke(a: Point, b: Point, u0: number, u1: number, width: number, colour: string, alpha: number, dash: number[] | null): void {
+  function trackOf(leg: Leg, a: Point, b: Point): Track {
+    const key = `${leg.from}>${leg.to}>${leg.via}`;
+    const kept = tracks.get(key);
+    if (kept) return kept;
+    const wire = wireOf(leg, a, b);
+    let points: { x: number; y: number }[];
+    if (wire) {
+      points = [a, ...wire.map((p) => ({ x: p.x - origin.left, y: p.y - origin.top })), b].map(({ x, y }) => ({ x, y }));
+    } else {
+      const k = 0.16;
+      const cx = (a.x + b.x) / 2 - (b.y - a.y) * k;
+      const cy = (a.y + b.y) / 2 + (b.x - a.x) * k;
+      points = Array.from({ length: 23 }, (_, i) => {
+        const u = i / 22;
+        const v = 1 - u;
+        return { x: v * v * a.x + 2 * v * u * cx + u * u * b.x, y: v * v * a.y + 2 * v * u * cy + u * u * b.y };
+      });
+    }
+    const along = [0];
+    for (let i = 1; i < points.length; i++) along.push(along[i - 1]! + Math.hypot(points[i]!.x - points[i - 1]!.x, points[i]!.y - points[i - 1]!.y));
+    const track = { points, along, length: along[along.length - 1]! };
+    tracks.set(key, track);
+    return track;
+  }
+  function pointOn(track: Track, u: number): { x: number; y: number } {
+    const want = u * track.length;
+    let i = 1;
+    while (i < track.points.length - 1 && track.along[i]! < want) i++;
+    const a = track.points[i - 1]!;
+    const b = track.points[i]!;
+    const k = Math.min(1, Math.max(0, (want - track.along[i - 1]!) / Math.max(1e-6, track.along[i]! - track.along[i - 1]!)));
+    return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
+  }
+  function stroke(track: Track, u0: number, u1: number, width: number, colour: string, alpha: number, dash: number[] | null): void {
     if (!g || u1 <= u0) return;
     g.strokeStyle = colour;
     g.globalAlpha = alpha;
     g.lineWidth = width;
-    g.lineCap = "round";
+    g.lineCap = g.lineJoin = "round";
     g.setLineDash(dash ?? []);
     g.beginPath();
-    const n = Math.max(2, Math.ceil((u1 - u0) * 22));
-    for (let i = 0; i <= n; i++) {
-      const p = pointOn(a, b, u0 + ((u1 - u0) * i) / n);
-      if (i) g.lineTo(p.x, p.y);
-      else g.moveTo(p.x, p.y);
-    }
+    const start = pointOn(track, u0);
+    const end = pointOn(track, u1);
+    g.moveTo(start.x, start.y);
+    track.points.forEach((p, i) => {
+      if (track.along[i]! > u0 * track.length && track.along[i]! < u1 * track.length) g.lineTo(p.x, p.y);
+    });
+    g.lineTo(end.x, end.y);
     g.stroke();
     g.setLineDash([]);
     g.globalAlpha = 1;
@@ -297,10 +367,15 @@ export function mountStage(root: HTMLElement, api: Api, hooks: StageHooks): Stag
       if (!done && !leg.road) ring(b, Math.min(26, b.r * 0.5) * (0.5 + u), colours.main, (leg.ghost ? 0.4 : 0.9) * (1 - u), 2);
       return;
     }
-    if (leg.road) return stroke(a, b, 0, u, 1.6, colours.road, 0.6, [5, 6]);
-    if (leg.ghost) return stroke(a, b, 0, done ? 1 : u, done ? 1 : 1.3, colours.main, done ? 0.12 : 0.45, dash);
-    const width = leg.thin ? 1.5 : 3;
-    stroke(a, b, 0, done ? 1 : u, width, colours.main, done ? (leg.back || leg.thin ? 0.28 : 0.6) : 0.95, dash);
+    const track = trackOf(leg, a, b);
+    if (leg.road) return stroke(track, 0, u, 1.6, colours.road, 0.6, [5, 6]);
+    if (leg.ghost) return stroke(track, 0, done ? 1 : u, done ? 1 : 1.3, colours.main, done ? 0.12 : 0.45, dash);
+    // Home again along the wire it went out on, whose line is still there.
+    if (leg.back && done) return;
+    const width = leg.thin ? 1.8 : 3.5;
+    // A dark edge under a light line: the wires it runs along are as wide as it is, and calls are close to it in colour.
+    stroke(track, 0, done ? 1 : u, width + (leg.thin ? 2.5 : 5), colours.edge, done && leg.thin ? 0.4 : 0.8, null);
+    stroke(track, 0, done ? 1 : u, width, colours.trip, done ? (leg.thin ? 0.45 : 0.9) : 1, dash);
   }
 
   function paintHead(leg: Leg): void {
@@ -309,9 +384,10 @@ export function mountStage(root: HTMLElement, api: Api, hooks: StageHooks): Stag
     const b = pointOf(leg.to);
     if (!a || !b || same(a, b)) return;
     const u = along(leg, t);
-    const p = pointOn(a, b, u);
+    const track = trackOf(leg, a, b);
+    const p = pointOn(track, u);
     const radius = leg.ghost ? 3 : leg.thin ? 3.5 : 6;
-    stroke(a, b, Math.max(0, u - 0.3), u, radius * 0.9, colours.main, leg.ghost ? 0.25 : 0.5, null);
+    stroke(track, Math.max(0, u - 0.3), u, radius * 0.9, colours.main, leg.ghost ? 0.25 : 0.5, null);
     if (leg.ghost) return dot(p.x, p.y, radius, colours.main, 0.55);
     dot(p.x, p.y, radius, "#ffffff", 1);
     dot(p.x, p.y, radius * 0.6, leg.back ? colours.good : colours.main, 1);
@@ -333,6 +409,10 @@ export function mountStage(root: HTMLElement, api: Api, hooks: StageHooks): Stag
     g.setTransform(ratio, 0, 0, ratio, 0, 0);
     g.clearRect(0, 0, width, height);
     points.clear();
+    tracks.clear();
+    readPins(performance.now());
+    // Placed first: the lines from parts to their words are drawn under the movement.
+    paintWords();
     if (started) {
       for (const leg of sc.legs) paintLeg(leg);
       // A part the story has just reached rings once.
@@ -355,22 +435,22 @@ export function mountStage(root: HTMLElement, api: Api, hooks: StageHooks): Stag
           ring(p, r * (0.8 + u), colours.ink, 1 - u);
         }
       }
-      // The line from a part to the card that asks it.
-      for (const { need } of cards) {
-        const p = pointOf(need.at);
-        if (!p || t < need.tShow || t >= need.tFill + ANSWER_SECONDS) continue;
-        g.strokeStyle = t < need.tFill ? colours.ink : colours.good;
-        g.globalAlpha = 0.8;
-        g.lineWidth = 1.5;
+      // The line from a part to the card that asks it, and to any chip that had to stand away from its part.
+      for (const [id, spot] of spots) {
+        const card = id.startsWith("card") ? cards[Number(id.slice(5))] : null;
+        const end = tether(spot, card ? 6 : 34);
+        if (!end) continue;
+        g.strokeStyle = card && t < card.need.tFill ? colours.ink : id.startsWith("way") ? colours.road : id.startsWith("loop") ? colours.main : colours.good;
+        g.globalAlpha = card ? 0.8 : 0.45;
+        g.lineWidth = card ? 1.5 : 1;
         g.beginPath();
-        g.moveTo(p.x, p.y - 2);
-        g.lineTo(Math.max(110, Math.min(width - 110, p.x)), p.y - Math.min(40, p.r * 0.5) - 14);
+        g.moveTo(spot.x, spot.y - 2);
+        g.lineTo(end.x, end.y);
         g.stroke();
         g.globalAlpha = 1;
       }
       for (const leg of sc.legs) paintHead(leg);
     }
-    paintWords(sc);
     paintPanel(sc);
   }
 
@@ -421,6 +501,7 @@ export function mountStage(root: HTMLElement, api: Api, hooks: StageHooks): Stag
     t = 0;
     ended = false;
     buildWords();
+    shotFor = performance.now();
     shoot();
   }
   function take(path: string, branch: number): void {
@@ -431,7 +512,21 @@ export function mountStage(root: HTMLElement, api: Api, hooks: StageHooks): Stag
   function begin(): void {
     if (started) return;
     started = true;
+    // The card before Start and the one after differ in height, so the first scene's shot may be taken again.
+    shotFor = performance.now();
     hooks.starting?.();
+  }
+
+  /** How many of the scene's trips between two places run along a wire of the map. */
+  function wires(): { wired: number; legs: number } {
+    let [wired, legs] = [0, 0];
+    for (const leg of scene()?.legs ?? []) {
+      const [a, b] = [pointOf(leg.from), pointOf(leg.to)];
+      if (!a || !b || same(a, b)) continue;
+      legs++;
+      if (wireOf(leg, a, b)) wired++;
+    }
+    return { wired, legs };
   }
 
   const stage: Stage = {
@@ -522,6 +617,9 @@ export function mountStage(root: HTMLElement, api: Api, hooks: StageHooks): Stag
       hooks.changed();
     },
     reframe: () => shoot(),
+    resized() {
+      if (story && performance.now() - shotFor < 1000) shoot();
+    },
     reading() {
       const sc = scene();
       if (!story || !sc) return null;
@@ -614,7 +712,7 @@ export function mountStage(root: HTMLElement, api: Api, hooks: StageHooks): Stag
         started && steps,
       );
     },
-    debug: () => ({ scenes, index, t, started, ended, playing }),
+    debug: () => ({ scenes, index, t, started, ended, playing, ...wires(), places: (scene()?.places ?? []).flatMap((id) => pointOf(id) ?? []).map(({ x, y }) => ({ x, y })) }),
     seek(next, at) {
       begin();
       if (next !== index || !cards.length) setScene(next);

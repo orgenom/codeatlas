@@ -7,17 +7,23 @@ and warns when the atlas declares an older format than it needs (W102), since
 a reader of that older format would reject it. Deprecated fields are
 registered the same way and reported as W103.
 
+The numbers follow one rule (:mod:`codeatlas.model.formats`): a patch only adds what a
+reader can do without, and a minor changes what it has to know. ``codeatlas schema export``
+holds the models to it (:mod:`codeatlas.schema_fields`).
+
 A pack or plugin that adds to the format registers its own finders with
 :func:`feature` and :func:`deprecation`.
 """
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 
 from .. import ATLAS_VERSION
 from ..model import Atlas
+from ..model.formats import describe_left_out, version_key
 from .report import Diagnostic, info, warning
 
 #: Every format release, oldest first, with what it is. A file of any patch level
@@ -25,12 +31,13 @@ from .report import Diagnostic, info, warning
 RELEASES: dict[str, str] = {
     "0.1.0": "Structure, relationships, groups, flows, notes, visuals and layout hints.",
     "0.2.0": "Stories, constraints, lifecycles, flow forks and rejoins, step carries, state, "
-    "why, asks and gives, kinds actor, table, verifies and notifies, tags minor-entry and "
+    "why, kinds actor, table, verifies and notifies, tags minor-entry and "
     "standalone, "
     "teams and owners, links, run commands, runtime hints, constraint exceptions, "
     "evidence and notes, metric definitions' better, kind, source and formula, and team "
     "knowledge: homes, terms, lenses, guides with stop and edit beats, decisions, entity "
     "stage, kind asset_set, relationship kind loads and group kind stack.",
+    "0.2.1": "What a flow step asks and gives.",
 }
 
 Finder = Callable[[Atlas], Iterable[str]]
@@ -56,8 +63,11 @@ FEATURES: list[Feature] = []
 DEPRECATIONS: list[Deprecation] = []
 
 
-def _key(version: str) -> tuple[int, ...]:
-    return tuple(int(part) for part in version.split("."))
+def _key(version: str) -> tuple[int, int, int]:
+    key = version_key(version)
+    if key is None:
+        raise ValueError(f"not a format version: {version}")
+    return key
 
 
 def readable(version: str) -> bool:
@@ -109,13 +119,26 @@ def needed(atlas: Atlas) -> str:
     return max(versions, key=_key) if versions else next(iter(RELEASES))
 
 
+def left_out(what: Counter[str], pointer: str, theirs: str, ours: str) -> Diagnostic:
+    """W104: a file from a later patch holds fields this release does not know."""
+    return warning(
+        "W104",
+        pointer,
+        f"The file is format {theirs} and this release reads up to {ours}. Everything else is "
+        f"shown; what is newer was left out: {describe_left_out(what)}.",
+        "Update CodeAtlas to see it.",
+    )
+
+
 def _list(names: list[str]) -> str:
     return "; ".join(names)
 
 
 def diagnose(atlas: Atlas) -> list[Diagnostic]:
-    """I101 or W102 for the version, then W103 for each deprecated field in use."""
+    """I101, W102 or W104 for the version, then W103 for each deprecated field in use."""
     found: list[Diagnostic] = []
+    if atlas.left_out:
+        found.append(left_out(atlas.left_out, "/atlas_version", atlas.atlas_version, ATLAS_VERSION))
     used = uses(atlas)
     if used:
         need = needed(atlas)
@@ -181,7 +204,7 @@ def _forks(atlas: Atlas) -> Iterator[str]:
             yield f"/flows/{i}/rejoins"
 
 
-@feature("step carries, state, why, asks and gives", "0.2.0")
+@feature("step carries, state and why", "0.2.0")
 def _step_fields(atlas: Atlas) -> Iterator[str]:
     for i, flow in enumerate(atlas.flows):
         for j, step in enumerate(flow.steps):
@@ -191,10 +214,6 @@ def _step_fields(atlas: Atlas) -> Iterator[str]:
                 yield f"/flows/{i}/steps/{j}/state"
             if step.why is not None:
                 yield f"/flows/{i}/steps/{j}/why"
-            if step.asks is not None:
-                yield f"/flows/{i}/steps/{j}/asks"
-            if step.gives is not None:
-                yield f"/flows/{i}/steps/{j}/gives"
 
 
 def _kinds(*names: str) -> Finder:
@@ -308,6 +327,18 @@ def _guide_beats(atlas: Atlas) -> Iterator[str]:
 
 
 feature("kind asset_set and relationship kind loads", "0.2.0")(_kinds("asset_set", "loads"))
+
+
+# -- 0.2.1 --------------------------------------------------------------------------------
+
+
+@feature("step asks and gives", "0.2.1")
+def _asks_and_gives(atlas: Atlas) -> Iterator[str]:
+    for i, flow in enumerate(atlas.flows):
+        for j, step in enumerate(flow.steps):
+            for name in ("asks", "gives"):
+                if getattr(step, name) is not None:
+                    yield f"/flows/{i}/steps/{j}/{name}"
 
 
 @deprecation(

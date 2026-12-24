@@ -31,18 +31,21 @@ Three producers write overlays: ``codeatlas history`` (``kind: "history"``,
 ``<name>.metrics.overlay.json``) and ``codeatlas live snapshot`` (``kind: "runtime"``,
 ``<name>.runtime.json``). Each fills its own sections.
 
-Adding a section is a minor version bump of ``overlay_version``. Readers refuse
-a minor version they do not know, as they do for the atlas.
+A new optional section or fact is a new patch of ``overlay_version``: an older
+release opens the file and leaves the section out. Anything a reader has to know
+is a new minor, which an older release refuses. The atlas follows the same rule
+(:mod:`codeatlas.model.formats`).
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterator
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from .common import AtlasModel
+from .formats import VersionedModel
 from .visual import MetricDef
 
 #: Version of the overlay format this package reads and writes. Independent of the atlas's.
@@ -206,8 +209,11 @@ class LiveState(OpenFacts):
     revisions: list[LiveRevision] = Field(default_factory=list)
 
 
-class Overlay(AtlasModel):
+class Overlay(VersionedModel):
     """An overlay file. Only `overlay_version` and `kind` are required."""
+
+    version_field: ClassVar[str] = "overlay_version"
+    current_version: ClassVar[str] = OVERLAY_VERSION
 
     overlay_version: Version = Field(description="Overlay format version, `MAJOR.MINOR.PATCH`.")
     kind: str = Field(min_length=1, description="What wrote it, such as `history`.")

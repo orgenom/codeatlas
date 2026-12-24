@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://codeatlas.dev/schema/atlas/v0.2/atlas.schema.json",
   "title": "CodeAtlas atlas",
+  "version": "0.2.1",
   "$defs": {
     "Allowance": {
       "additionalProperties": false,

@@ -3,7 +3,8 @@
 It runs the steps an exploration starts with, then stands in for the parts a model would do:
 
 1. **survey** and **scaffold**, as ``init`` and ``scaffold`` do: the parts, links and regions.
-2. **assemble**, which names the repository and settles ids, kinds and roles.
+2. **assemble**, which names the repository and settles ids, kinds and roles. What a team file
+   says about parts of the team's own atlas is fitted to this one (:mod:`..team.fit`).
 3. **words** (:mod:`.propose.words`): a sentence for each part, taken from its README,
    manifest, docstring or header comment, or a plain count when it has none.
 4. **validate**, so a map that opens is a valid one.
@@ -60,6 +61,8 @@ class MapResult:
     loc: int = 0
     #: One line per problem. A map with problems is written, for a look at why, and not opened.
     problems: list[str] = field(default_factory=list)
+    #: What the team's files name and this map does not have, so nothing on it points there.
+    unplaced: list[str] = field(default_factory=list)
 
     def counts(self) -> dict[str, int]:
         entities = self.doc.get("entities", [])
@@ -185,6 +188,7 @@ def build_map(
     It goes in the work folder ``folder``, or in ``.codeatlas/map`` inside the repository.
     """
     from ..files import STANDARD_IGNORE
+    from ..team.fit import fit
     from ..validate import Options, validate_file
     from .assemble import assemble
     from .cli import SOURCES_FRAGMENT, source_entry
@@ -212,12 +216,14 @@ def build_map(
     write_scaffold(work, source)
     _note(work, building=False)
     doc = assemble(work)
+    unplaced = fit(doc)
     _mark(doc, work, {source: survey}, title)
     _write(atlas, doc)
     report = validate_file(atlas, options=Options(roots=work.roots, check_sources=True))
     result = MapResult(atlas, work, doc, files=survey["totals"]["files"],
                        loc=survey["totals"]["loc"],
-                       problems=[d.format() for d in report.errors])  # fmt: skip
+                       problems=[d.format() for d in report.errors],
+                       unplaced=unplaced)  # fmt: skip
     if report.ok:
         _overlays(atlas, work, history)
     result.seconds = time.monotonic() - begun
@@ -261,6 +267,11 @@ def describe(result: MapResult) -> str:
         "notes) takes an agent:",
         "  codeatlas skill install, then ask it to map this repository.",
     ]
+    if result.unplaced:
+        named = ", ".join(result.unplaced[:3])
+        more = f" and {len(result.unplaced) - 3} more" if len(result.unplaced) > 3 else ""
+        lines.insert(2, f"The team's files name things this map does not have: {named}{more}. "
+                        "Nothing on the map points to them.")  # fmt: skip
     return "\n".join(lines)
 
 

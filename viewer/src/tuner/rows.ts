@@ -596,6 +596,7 @@ export const KNOB_SETS: KnobSet[] = [
       amount("stagger", "Side by side", "Seconds after the track before it that a side-by-side track starts.", 0, 3, 0.1),
       amount("lead", "Before", "Seconds before a scene's first movement.", 0, 2, 0.05),
       amount("tail", "After", "Seconds after a scene's last movement.", 0, 2, 0.05),
+      amount("steepest", "Steepest view", "How steeply a scene's still shot may look down to fill the space above the dock, in degrees. 50 keeps the map's own tilt.", 50, 88, 1),
       pick("advance", "When a scene ends", "Wait for Next, or go on to the next scene by itself.", "wait:Wait for Next", "auto:Go on"),
     ],
   },

@@ -611,5 +611,5 @@ The kinds of question `codeatlas ask` and the viewer's Find box know are in `src
 ## Changing the format itself
 
 The pydantic models in `src/codeatlas/model/` are the source of truth.
-After changing them, run `codeatlas schema export`, then `npm run gen` in `viewer/` so the viewer's types and schema copy follow, and commit the results. Tests fail when either is stale.
+After changing them, run `codeatlas schema export` (it says when the change needs [a new format version](atlas-format.md#versioning)), then `npm run gen` in `viewer/` so the viewer's types and schema copy follow, and commit the results. Tests fail when either is stale.
 If the change affects the examples, edit `examples/tiny/build_tiny.py` or `examples/invalid/build_invalid.py` and run them again.

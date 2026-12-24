@@ -15,7 +15,9 @@ from codeatlas.model.story import EditBeat
 from codeatlas.team import adr, assets, cochange, glossary, homes, teamfile, tours
 from codeatlas.team.ask import answer, parse
 from codeatlas.team.diff import diff, render
+from codeatlas.team.fit import fit
 from codeatlas.team.resolve import apply
+from codeatlas.validate import validate
 
 from .conftest import EXAMPLES
 
@@ -389,3 +391,46 @@ def test_publish_prints_a_ci_template(capsys: pytest.CaptureFixture[str]) -> Non
     assert "actions/deploy-pages" in text
     # `codeatlas` on PyPI is another project: the workflow installs our own release.
     assert f'CODEATLAS: "{WHEEL_URL}"' in text and "@WHEEL_URL@" not in text
+
+
+def test_fit_takes_out_every_team_reference_validate_would_refuse() -> None:
+    """One of each reference, all to things that are not there. A new check needs a line here."""
+    ref = {"source": "gone", "path": "a.py"}
+    note = {"aspect": "why", "text": "Because.", "evidence": [ref]}
+    deep = [
+        {"kind": "stop", "at": "gone", "caption": "Look.", "show": ref, "notes": [note]},
+        {"kind": "flow", "flow": "gone"},
+        {"kind": "moment", "at": "gone", "caption": "Wait."},
+        {"kind": "edit", "at": "gone", "home": "gone", "caption": "Change.", "show": ref},
+    ]
+    doc = {
+        "atlas_version": "0.2.0",
+        "meta": {"title": "T"},
+        "sources": [{"id": "s"}],
+        "entities": [{"id": "s", "kind": "repository", "name": "S"}],
+        "relationships": [],
+        "owner_rules": [
+            {"origin": "team-file", "entity": "gone"},
+            {"origin": "team-file", "group": "gone"},
+            {"origin": "team-file", "entity": "s"},
+        ],
+        "terms": [{"term": "T", "means": "M", "maps": ["gone", "s"]}],
+        "homes": [{"id": "h", "for": "icon", "where": "a/", "source": "gone", "owner": "gone",
+                   "recipe": "gone"}],
+        "lenses": [{"id": "l", "from": "gone", "start": "gone"}],
+        "guides": [{"id": "g", "kind": "tour", "name": "G", "for": ["gone"], "beats": [
+            *json.loads(json.dumps(deep)),
+            {"kind": "repeat", "label": "daily", "beats": json.loads(json.dumps(deep))},
+            {"kind": "choice", "branches": [{"when": "a", "beats": json.loads(json.dumps(deep))},
+                                            {"when": "b"}]},
+        ]}],
+        "decisions": [{"id": "d", "title": "D", "affects": ["gone"], "superseded_by": "gone"}],
+    }  # fmt: skip
+    refused = {d.path.split("/")[1] for d in validate(doc).errors}
+    assert refused == {"owner_rules", "terms", "homes", "lenses", "guides", "decisions"}
+    assert fit(doc) == ["gone"]
+    assert validate(doc).ok, [d.format() for d in validate(doc).errors]
+    assert doc["terms"][0]["maps"] == ["s"]
+    assert doc["owner_rules"] == [{"origin": "team-file", "entity": "s"}]
+    assert "gone" not in json.dumps({**doc, "guides": []})
+    assert fit(doc) == []
