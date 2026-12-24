@@ -41,6 +41,12 @@ describe("overlays", () => {
     expect(loaded.problems.map((p) => p.code)).toEqual(["E101"]);
   });
 
+  it("reads a later patch of its format without what is new in it", () => {
+    const later = loadOverlay({ ...good(), overlay_version: "0.1.99", mood: { a: 1 } }, "x.overlay.json");
+    expect(later.problems.map((p) => p.code)).toEqual(["W104"]);
+    expect(later.overlay).toEqual({ ...good(), overlay_version: "0.1.99" });
+  });
+
   it("accepts the smallest overlay and x- keys, and rejects one with no kind", () => {
     expect(loadOverlay({ overlay_version: "0.1.0", kind: "coverage", "x-tool": 1 }, "o").overlay).not.toBeNull();
     expect(loadOverlay({ overlay_version: "0.1.0" }, "o").overlay).toBeNull();
