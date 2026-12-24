@@ -2,7 +2,7 @@
   "overlay_version": "0.1.0",
   "kind": "history",
   "atlas": "CodeAtlas",
-  "generated_at": "2026-12-23T19:46:59+00:00",
+  "generated_at": "2026-12-24T02:53:02+00:00",
   "metric_defs": {
     "churn": {
       "label": "Commits",
@@ -73,28 +73,28 @@
   "entities": {
     "codeatlas": {
       "metrics": {
-        "churn": 191,
-        "churn_90d": 191,
-        "churn_1y": 191,
+        "churn": 200,
+        "churn_90d": 200,
+        "churn_1y": 200,
         "authors": 2,
         "age_days": 0,
         "owner_share": 0.85,
         "first_days": 11,
-        "growth": 330470,
-        "hotspot": 1060.53
+        "growth": 381326,
+        "hotspot": 1111.37
       },
       "series": {
         "churn": [
           177,
-          191
+          200
         ],
         "churn_90d": [
           177,
-          191
+          200
         ],
         "churn_1y": [
           177,
-          191
+          200
         ],
         "authors": [
           2,
@@ -105,39 +105,39 @@
           0
         ],
         "hotspot": [
-          979.96,
-          1060.53
+          968.6,
+          1111.37
         ],
         "loc": [
-          343935,
-          356855
+          296675,
+          360451
         ]
       }
     },
     "codeatlas/ci": {
       "metrics": {
-        "churn": 17,
-        "churn_90d": 17,
-        "churn_1y": 17,
+        "churn": 18,
+        "churn_90d": 18,
+        "churn_1y": 18,
         "authors": 2,
         "age_days": 0,
-        "owner_share": 0.71,
+        "owner_share": 0.72,
         "first_days": 11,
-        "growth": 1079,
-        "hotspot": 50.68
+        "growth": 1113,
+        "hotspot": 53.85
       },
       "series": {
         "churn": [
           13,
-          17
+          18
         ],
         "churn_90d": [
           13,
-          17
+          18
         ],
         "churn_1y": [
           13,
-          17
+          18
         ],
         "authors": [
           2,
@@ -148,12 +148,12 @@
           0
         ],
         "hotspot": [
-          32.96,
-          50.68
+          32.79,
+          53.85
         ],
         "loc": [
-          333,
-          947
+          323,
+          971
         ]
       }
     },
@@ -374,28 +374,28 @@
     },
     "codeatlas/examples": {
       "metrics": {
-        "churn": 14,
-        "churn_90d": 14,
-        "churn_1y": 14,
+        "churn": 16,
+        "churn_90d": 16,
+        "churn_1y": 16,
         "authors": 2,
         "age_days": 0,
-        "owner_share": 0.79,
+        "owner_share": 0.75,
         "first_days": 11,
-        "growth": 64086,
-        "hotspot": 68.16
+        "growth": 74345,
+        "hotspot": 77.89
       },
       "series": {
         "churn": [
           11,
-          14
+          16
         ],
         "churn_90d": [
           11,
-          14
+          16
         ],
         "churn_1y": [
           11,
-          14
+          16
         ],
         "authors": [
           2,
@@ -406,12 +406,12 @@
           0
         ],
         "hotspot": [
-          53.7,
-          68.16
+          53.0,
+          77.89
         ],
         "loc": [
-          76151,
-          73909
+          65828,
+          73845
         ]
       }
     },
@@ -503,28 +503,28 @@
     },
     "codeatlas/examples/otel-demo": {
       "metrics": {
-        "churn": 8,
-        "churn_90d": 8,
-        "churn_1y": 8,
+        "churn": 9,
+        "churn_90d": 9,
+        "churn_1y": 9,
         "authors": 2,
         "age_days": 0,
-        "owner_share": 0.75,
-        "first_days": 10,
-        "growth": 31306,
-        "hotspot": 37.13
+        "owner_share": 0.67,
+        "first_days": 11,
+        "growth": 43755,
+        "hotspot": 41.77
       },
       "series": {
         "churn": [
           5,
-          8
+          9
         ],
         "churn_90d": [
           5,
-          8
+          9
         ],
         "churn_1y": [
           5,
-          8
+          9
         ],
         "authors": [
           1,
@@ -535,11 +535,11 @@
           0
         ],
         "hotspot": [
-          23.32,
-          37.13
+          22.64,
+          41.77
         ],
         "loc": [
-          46104,
+          33655,
           43705
         ]
       },
@@ -590,44 +590,44 @@
     },
     "codeatlas/examples/showcase": {
       "metrics": {
-        "churn": 2,
-        "churn_90d": 2,
-        "churn_1y": 2,
-        "authors": 1,
-        "age_days": 9,
-        "owner_share": 1.0,
+        "churn": 4,
+        "churn_90d": 4,
+        "churn_1y": 4,
+        "authors": 2,
+        "age_days": 0,
+        "owner_share": 0.75,
         "first_days": 11,
-        "growth": 14102,
-        "hotspot": 8.16
+        "growth": 11912,
+        "hotspot": 16.3
       },
       "series": {
         "churn": [
           2,
-          2
+          4
         ],
         "churn_90d": [
           2,
-          2
+          4
         ],
         "churn_1y": [
           2,
-          2
+          4
         ],
         "authors": [
           1,
-          1
+          2
         ],
         "age_days": [
           5,
-          9
+          0
         ],
         "hotspot": [
-          8.16,
-          8.16
+          8.3,
+          16.3
         ],
         "loc": [
-          11964,
-          11964
+          14090,
+          11900
         ]
       }
     },
@@ -766,7 +766,7 @@
         "churn_90d": 3,
         "churn_1y": 3,
         "authors": 1,
-        "age_days": 0,
+        "age_days": 1,
         "owner_share": 1.0,
         "first_days": 11,
         "growth": 827,
@@ -791,7 +791,7 @@
         ],
         "age_days": [
           6,
-          0
+          1
         ],
         "hotspot": [
           5.79,
@@ -809,7 +809,7 @@
         "churn_90d": 2,
         "churn_1y": 2,
         "authors": 1,
-        "age_days": 0,
+        "age_days": 1,
         "owner_share": 1.0,
         "first_days": 11,
         "growth": 53,
@@ -834,7 +834,7 @@
         ],
         "age_days": [
           7,
-          0
+          1
         ],
         "hotspot": [
           1.72,
@@ -891,28 +891,28 @@
     },
     "codeatlas/py": {
       "metrics": {
-        "churn": 55,
-        "churn_90d": 55,
-        "churn_1y": 55,
+        "churn": 59,
+        "churn_90d": 59,
+        "churn_1y": 59,
         "authors": 2,
         "age_days": 0,
-        "owner_share": 0.93,
+        "owner_share": 0.92,
         "first_days": 11,
-        "growth": 130974,
-        "hotspot": 285.61
+        "growth": 168791,
+        "hotspot": 306.56
       },
       "series": {
         "churn": [
           46,
-          55
+          59
         ],
         "churn_90d": [
           46,
-          55
+          59
         ],
         "churn_1y": [
           46,
-          55
+          59
         ],
         "authors": [
           2,
@@ -923,12 +923,12 @@
           0
         ],
         "hotspot": [
-          238.39,
-          285.61
+          232.87,
+          306.56
         ],
         "loc": [
-          152162,
-          155942
+          115427,
+          157024
         ]
       }
     },
@@ -938,7 +938,7 @@
         "churn_90d": 5,
         "churn_1y": 5,
         "authors": 1,
-        "age_days": 0,
+        "age_days": 1,
         "owner_share": 1.0,
         "first_days": 11,
         "growth": 1441,
@@ -963,7 +963,7 @@
         ],
         "age_days": [
           4,
-          0
+          1
         ],
         "hotspot": [
           12.34,
@@ -977,28 +977,28 @@
     },
     "codeatlas/py/cli": {
       "metrics": {
-        "churn": 12,
-        "churn_90d": 12,
-        "churn_1y": 12,
+        "churn": 13,
+        "churn_90d": 13,
+        "churn_1y": 13,
         "authors": 2,
         "age_days": 0,
         "owner_share": 0.92,
         "first_days": 11,
-        "growth": 662,
-        "hotspot": 33.11
+        "growth": 663,
+        "hotspot": 35.88
       },
       "series": {
         "churn": [
           9,
-          12
+          13
         ],
         "churn_90d": [
           9,
-          12
+          13
         ],
         "churn_1y": [
           9,
-          12
+          13
         ],
         "authors": [
           1,
@@ -1010,38 +1010,38 @@
         ],
         "hotspot": [
           24.98,
-          33.11
+          35.88
         ],
         "loc": [
           587,
-          564
+          565
         ]
       }
     },
     "codeatlas/py/core": {
       "metrics": {
-        "churn": 22,
-        "churn_90d": 22,
-        "churn_1y": 22,
+        "churn": 23,
+        "churn_90d": 23,
+        "churn_1y": 23,
         "authors": 2,
         "age_days": 0,
         "owner_share": 0.91,
         "first_days": 11,
-        "growth": 6919,
-        "hotspot": 83.04
+        "growth": 6921,
+        "hotspot": 86.82
       },
       "series": {
         "churn": [
           16,
-          22
+          23
         ],
         "churn_90d": [
           16,
-          22
+          23
         ],
         "churn_1y": [
           16,
-          22
+          23
         ],
         "authors": [
           2,
@@ -1053,11 +1053,11 @@
         ],
         "hotspot": [
           59.98,
-          83.04
+          86.82
         ],
         "loc": [
           5596,
-          5941
+          5943
         ]
       }
     },
@@ -1067,7 +1067,7 @@
         "churn_90d": 8,
         "churn_1y": 8,
         "authors": 1,
-        "age_days": 0,
+        "age_days": 1,
         "owner_share": 1.0,
         "first_days": 11,
         "growth": 1347,
@@ -1092,7 +1092,7 @@
         ],
         "age_days": [
           3,
-          0
+          1
         ],
         "hotspot": [
           18.78,
@@ -1106,28 +1106,28 @@
     },
     "codeatlas/py/demo": {
       "metrics": {
-        "churn": 6,
-        "churn_90d": 6,
-        "churn_1y": 6,
+        "churn": 8,
+        "churn_90d": 8,
+        "churn_1y": 8,
         "authors": 2,
-        "age_days": 7,
-        "owner_share": 0.83,
+        "age_days": 0,
+        "owner_share": 0.75,
         "first_days": 11,
-        "growth": 56339,
-        "hotspot": 29.81
+        "growth": 92920,
+        "hotspot": 39.75
       },
       "series": {
         "churn": [
           6,
-          6
+          8
         ],
         "churn_90d": [
           6,
-          6
+          8
         ],
         "churn_1y": [
           6,
-          6
+          8
         ],
         "authors": [
           2,
@@ -1135,15 +1135,15 @@
         ],
         "age_days": [
           3,
-          7
+          0
         ],
         "hotspot": [
-          29.81,
-          29.81
+          28.51,
+          39.75
         ],
         "loc": [
-          92898,
-          92898
+          56372,
+          92953
         ]
       }
     },
@@ -1153,7 +1153,7 @@
         "churn_90d": 9,
         "churn_1y": 9,
         "authors": 1,
-        "age_days": 0,
+        "age_days": 1,
         "owner_share": 1.0,
         "first_days": 11,
         "growth": 1552,
@@ -1178,7 +1178,7 @@
         ],
         "age_days": [
           3,
-          0
+          1
         ],
         "hotspot": [
           24.81,
@@ -1192,28 +1192,28 @@
     },
     "codeatlas/py/explore": {
       "metrics": {
-        "churn": 35,
-        "churn_90d": 35,
-        "churn_1y": 35,
+        "churn": 37,
+        "churn_90d": 37,
+        "churn_1y": 37,
         "authors": 2,
         "age_days": 0,
         "owner_share": 0.97,
         "first_days": 11,
-        "growth": 49785,
-        "hotspot": 161.7
+        "growth": 49810,
+        "hotspot": 170.95
       },
       "series": {
         "churn": [
           29,
-          35
+          37
         ],
         "churn_90d": [
           29,
-          35
+          37
         ],
         "churn_1y": [
           29,
-          35
+          37
         ],
         "authors": [
           1,
@@ -1225,11 +1225,11 @@
         ],
         "hotspot": [
           133.45,
-          161.7
+          170.95
         ],
         "loc": [
-          39962,
-          41671
+          39960,
+          41694
         ]
       }
     },
@@ -1239,7 +1239,7 @@
         "churn_90d": 15,
         "churn_1y": 15,
         "authors": 1,
-        "age_days": 0,
+        "age_days": 1,
         "owner_share": 1.0,
         "first_days": 11,
         "growth": 1216,
@@ -1264,7 +1264,7 @@
         ],
         "age_days": [
           2,
-          0
+          1
         ],
         "hotspot": [
           42.19,
@@ -1368,7 +1368,7 @@
         "churn_90d": 11,
         "churn_1y": 11,
         "authors": 1,
-        "age_days": 0,
+        "age_days": 1,
         "owner_share": 1.0,
         "first_days": 11,
         "growth": 888,
@@ -1393,7 +1393,7 @@
         ],
         "age_days": [
           2,
-          0
+          1
         ],
         "hotspot": [
           29.11,
@@ -1411,7 +1411,7 @@
         "churn_90d": 10,
         "churn_1y": 10,
         "authors": 1,
-        "age_days": 0,
+        "age_days": 1,
         "owner_share": 1.0,
         "first_days": 11,
         "growth": 37738,
@@ -1436,7 +1436,7 @@
         ],
         "age_days": [
           3,
-          0
+          1
         ],
         "hotspot": [
           40.45,
@@ -1450,28 +1450,28 @@
     },
     "codeatlas/py/explore/instant": {
       "metrics": {
-        "churn": 1,
-        "churn_90d": 1,
-        "churn_1y": 1,
+        "churn": 2,
+        "churn_90d": 2,
+        "churn_1y": 2,
         "authors": 1,
         "age_days": 0,
         "owner_share": 1.0,
-        "first_days": 0,
-        "growth": 315,
-        "hotspot": 2.43
+        "first_days": 1,
+        "growth": 326,
+        "hotspot": 4.9
       },
       "series": {
         "churn": [
           null,
-          1
+          2
         ],
         "churn_90d": [
           null,
-          1
+          2
         ],
         "churn_1y": [
           null,
-          1
+          2
         ],
         "authors": [
           null,
@@ -1483,11 +1483,11 @@
         ],
         "hotspot": [
           null,
-          2.43
+          4.9
         ],
         "loc": [
           0,
-          261
+          272
         ]
       },
       "born": "2026-12-23T01:33:44+00:00"
@@ -1498,7 +1498,7 @@
         "churn_90d": 8,
         "churn_1y": 8,
         "authors": 1,
-        "age_days": 0,
+        "age_days": 1,
         "owner_share": 1.0,
         "first_days": 11,
         "growth": 1956,
@@ -1523,7 +1523,7 @@
         ],
         "age_days": [
           4,
-          0
+          1
         ],
         "hotspot": [
           22.51,
@@ -1586,7 +1586,7 @@
         "churn_90d": 5,
         "churn_1y": 5,
         "authors": 1,
-        "age_days": 0,
+        "age_days": 1,
         "owner_share": 1.0,
         "first_days": 11,
         "growth": 640,
@@ -1611,7 +1611,7 @@
         ],
         "age_days": [
           2,
-          0
+          1
         ],
         "hotspot": [
           10.72,
@@ -1629,7 +1629,7 @@
         "churn_90d": 10,
         "churn_1y": 10,
         "authors": 1,
-        "age_days": 0,
+        "age_days": 1,
         "owner_share": 1.0,
         "first_days": 8,
         "growth": 2431,
@@ -1654,7 +1654,7 @@
         ],
         "age_days": [
           2,
-          0
+          1
         ],
         "hotspot": [
           25.73,
@@ -1669,28 +1669,28 @@
     },
     "codeatlas/py/explore/survey": {
       "metrics": {
-        "churn": 7,
-        "churn_90d": 7,
-        "churn_1y": 7,
+        "churn": 8,
+        "churn_90d": 8,
+        "churn_1y": 8,
         "authors": 1,
         "age_days": 0,
         "owner_share": 1.0,
         "first_days": 11,
-        "growth": 1142,
-        "hotspot": 20.89
+        "growth": 1156,
+        "hotspot": 23.92
       },
       "series": {
         "churn": [
           6,
-          7
+          8
         ],
         "churn_90d": [
           6,
-          7
+          8
         ],
         "churn_1y": [
           6,
-          7
+          8
         ],
         "authors": [
           1,
@@ -1702,11 +1702,11 @@
         ],
         "hotspot": [
           17.9,
-          20.89
+          23.92
         ],
         "loc": [
-          953,
-          956
+          951,
+          968
         ]
       }
     },
@@ -1759,7 +1759,7 @@
         "churn_90d": 4,
         "churn_1y": 4,
         "authors": 1,
-        "age_days": 0,
+        "age_days": 1,
         "owner_share": 1.0,
         "first_days": 11,
         "growth": 604,
@@ -1784,7 +1784,7 @@
         ],
         "age_days": [
           3,
-          0
+          1
         ],
         "hotspot": [
           8.07,
@@ -1845,7 +1845,7 @@
         "churn_90d": 4,
         "churn_1y": 4,
         "authors": 1,
-        "age_days": 0,
+        "age_days": 1,
         "owner_share": 1.0,
         "first_days": 11,
         "growth": 488,
@@ -1870,7 +1870,7 @@
         ],
         "age_days": [
           4,
-          0
+          1
         ],
         "hotspot": [
           7.79,
@@ -1888,7 +1888,7 @@
         "churn_90d": 10,
         "churn_1y": 10,
         "authors": 1,
-        "age_days": 0,
+        "age_days": 1,
         "owner_share": 1.0,
         "first_days": 11,
         "growth": 6585,
@@ -1913,7 +1913,7 @@
         ],
         "age_days": [
           3,
-          0
+          1
         ],
         "hotspot": [
           33.92,
@@ -1974,7 +1974,7 @@
         "churn_90d": 3,
         "churn_1y": 3,
         "authors": 1,
-        "age_days": 8,
+        "age_days": 9,
         "owner_share": 1.0,
         "first_days": 11,
         "growth": 587,
@@ -1999,7 +1999,7 @@
         ],
         "age_days": [
           4,
-          8
+          9
         ],
         "hotspot": [
           8.18,
@@ -2103,7 +2103,7 @@
         "churn_90d": 3,
         "churn_1y": 3,
         "authors": 1,
-        "age_days": 8,
+        "age_days": 9,
         "owner_share": 1.0,
         "first_days": 11,
         "growth": 236,
@@ -2128,7 +2128,7 @@
         ],
         "age_days": [
           4,
-          8
+          9
         ],
         "hotspot": [
           6.96,
@@ -2146,7 +2146,7 @@
         "churn_90d": 4,
         "churn_1y": 4,
         "authors": 1,
-        "age_days": 8,
+        "age_days": 9,
         "owner_share": 1.0,
         "first_days": 11,
         "growth": 673,
@@ -2171,7 +2171,7 @@
         ],
         "age_days": [
           4,
-          8
+          9
         ],
         "hotspot": [
           11.15,
@@ -2189,7 +2189,7 @@
         "churn_90d": 5,
         "churn_1y": 5,
         "authors": 1,
-        "age_days": 8,
+        "age_days": 9,
         "owner_share": 1.0,
         "first_days": 11,
         "growth": 742,
@@ -2214,7 +2214,7 @@
         ],
         "age_days": [
           4,
-          8
+          9
         ],
         "hotspot": [
           14.17,
@@ -2232,7 +2232,7 @@
         "churn_90d": 2,
         "churn_1y": 2,
         "authors": 1,
-        "age_days": 0,
+        "age_days": 1,
         "owner_share": 1.0,
         "first_days": 11,
         "growth": 497,
@@ -2257,7 +2257,7 @@
         ],
         "age_days": [
           7,
-          0
+          1
         ],
         "hotspot": [
           2.66,
@@ -2275,7 +2275,7 @@
         "churn_90d": 4,
         "churn_1y": 4,
         "authors": 1,
-        "age_days": 8,
+        "age_days": 9,
         "owner_share": 1.0,
         "first_days": 11,
         "growth": 724,
@@ -2300,7 +2300,7 @@
         ],
         "age_days": [
           4,
-          8
+          9
         ],
         "hotspot": [
           11.29,
@@ -2400,28 +2400,28 @@
     },
     "codeatlas/py/mcp": {
       "metrics": {
-        "churn": 2,
-        "churn_90d": 2,
-        "churn_1y": 2,
+        "churn": 3,
+        "churn_90d": 3,
+        "churn_1y": 3,
         "authors": 2,
         "age_days": 0,
-        "owner_share": 0.5,
-        "first_days": 0,
-        "growth": 358,
-        "hotspot": 4.97
+        "owner_share": 0.67,
+        "first_days": 1,
+        "growth": 347,
+        "hotspot": 7.42
       },
       "series": {
         "churn": [
           null,
-          2
+          3
         ],
         "churn_90d": [
           null,
-          2
+          3
         ],
         "churn_1y": [
           null,
-          2
+          3
         ],
         "authors": [
           null,
@@ -2433,11 +2433,11 @@
         ],
         "hotspot": [
           null,
-          4.97
+          7.42
         ],
         "loc": [
           0,
-          295
+          288
         ]
       },
       "born": "2026-12-23T01:33:40+00:00"
@@ -2448,9 +2448,9 @@
         "churn_90d": 1,
         "churn_1y": 1,
         "authors": 1,
-        "age_days": 0,
+        "age_days": 1,
         "owner_share": 1.0,
-        "first_days": 0,
+        "first_days": 1,
         "growth": 67,
         "hotspot": 1.81
       },
@@ -2473,7 +2473,7 @@
         ],
         "age_days": [
           null,
-          0
+          1
         ],
         "hotspot": [
           null,
@@ -2492,7 +2492,7 @@
         "churn_90d": 2,
         "churn_1y": 2,
         "authors": 1,
-        "age_days": 0,
+        "age_days": 1,
         "owner_share": 1.0,
         "first_days": 11,
         "growth": 403,
@@ -2517,7 +2517,7 @@
         ],
         "age_days": [
           7,
-          0
+          1
         ],
         "hotspot": [
           2.55,
@@ -2574,28 +2574,28 @@
     },
     "codeatlas/py/publish": {
       "metrics": {
-        "churn": 2,
-        "churn_90d": 2,
-        "churn_1y": 2,
+        "churn": 3,
+        "churn_90d": 3,
+        "churn_1y": 3,
         "authors": 1,
         "age_days": 0,
         "owner_share": 1.0,
         "first_days": 11,
-        "growth": 395,
-        "hotspot": 5.1
+        "growth": 408,
+        "hotspot": 7.7
       },
       "series": {
         "churn": [
           1,
-          2
+          3
         ],
         "churn_90d": [
           1,
-          2
+          3
         ],
         "churn_1y": [
           1,
-          2
+          3
         ],
         "authors": [
           1,
@@ -2607,39 +2607,39 @@
         ],
         "hotspot": [
           2.55,
-          5.1
+          7.7
         ],
         "loc": [
           344,
-          346
+          359
         ]
       },
       "born": "2026-12-12T18:32:47+00:00"
     },
     "codeatlas/py/registry": {
       "metrics": {
-        "churn": 6,
-        "churn_90d": 6,
-        "churn_1y": 6,
+        "churn": 7,
+        "churn_90d": 7,
+        "churn_1y": 7,
         "authors": 1,
         "age_days": 0,
         "owner_share": 1.0,
         "first_days": 9,
-        "growth": 308,
-        "hotspot": 14.48
+        "growth": 310,
+        "hotspot": 16.92
       },
       "series": {
         "churn": [
           4,
-          6
+          7
         ],
         "churn_90d": [
           4,
-          6
+          7
         ],
         "churn_1y": [
           4,
-          6
+          7
         ],
         "authors": [
           1,
@@ -2651,39 +2651,39 @@
         ],
         "hotspot": [
           9.64,
-          14.48
+          16.92
         ],
         "loc": [
           247,
-          249
+          251
         ]
       },
       "born": "2026-12-14T03:19:23+00:00"
     },
     "codeatlas/py/serving": {
       "metrics": {
-        "churn": 12,
-        "churn_90d": 12,
-        "churn_1y": 12,
+        "churn": 15,
+        "churn_90d": 15,
+        "churn_1y": 15,
         "authors": 2,
         "age_days": 0,
-        "owner_share": 0.83,
+        "owner_share": 0.8,
         "first_days": 11,
-        "growth": 57712,
-        "hotspot": 59.68
+        "growth": 94343,
+        "hotspot": 74.61
       },
       "series": {
         "churn": [
           9,
-          12
+          15
         ],
         "churn_90d": [
           9,
-          12
+          15
         ],
         "churn_1y": [
           9,
-          12
+          15
         ],
         "authors": [
           2,
@@ -2694,12 +2694,12 @@
           0
         ],
         "hotspot": [
-          44.74,
-          59.68
+          42.81,
+          74.61
         ],
         "loc": [
-          93658,
-          94085
+          57133,
+          94191
         ]
       }
     },
@@ -2920,28 +2920,28 @@
     },
     "codeatlas/py/team": {
       "metrics": {
-        "churn": 9,
-        "churn_90d": 9,
-        "churn_1y": 9,
+        "churn": 11,
+        "churn_90d": 11,
+        "churn_1y": 11,
         "authors": 1,
         "age_days": 0,
         "owner_share": 1.0,
         "first_days": 11,
-        "growth": 4783,
-        "hotspot": 32.55
+        "growth": 4909,
+        "hotspot": 39.91
       },
       "series": {
         "churn": [
           8,
-          9
+          11
         ],
         "churn_90d": [
           8,
-          9
+          11
         ],
         "churn_1y": [
           8,
-          9
+          11
         ],
         "authors": [
           1,
@@ -2952,39 +2952,39 @@
           0
         ],
         "hotspot": [
-          27.77,
-          32.55
+          27.75,
+          39.91
         ],
         "loc": [
-          2951,
-          4129
+          2930,
+          4234
         ]
       }
     },
     "codeatlas/py/team/ask": {
       "metrics": {
-        "churn": 3,
-        "churn_90d": 3,
-        "churn_1y": 3,
+        "churn": 4,
+        "churn_90d": 4,
+        "churn_1y": 4,
         "authors": 1,
         "age_days": 0,
         "owner_share": 1.0,
         "first_days": 11,
-        "growth": 1511,
-        "hotspot": 9.36
+        "growth": 1528,
+        "hotspot": 12.5
       },
       "series": {
         "churn": [
           2,
-          3
+          4
         ],
         "churn_90d": [
           2,
-          3
+          4
         ],
         "churn_1y": [
           2,
-          3
+          4
         ],
         "authors": [
           1,
@@ -2995,12 +2995,12 @@
           0
         ],
         "hotspot": [
-          4.35,
-          9.36
+          4.33,
+          12.5
         ],
         "loc": [
-          139,
-          1305
+          137,
+          1320
         ]
       },
       "born": "2026-12-12T18:32:47+00:00"
@@ -3011,7 +3011,7 @@
         "churn_90d": 6,
         "churn_1y": 6,
         "authors": 1,
-        "age_days": 0,
+        "age_days": 1,
         "owner_share": 1.0,
         "first_days": 11,
         "growth": 2203,
@@ -3036,7 +3036,7 @@
         ],
         "age_days": [
           3,
-          0
+          1
         ],
         "hotspot": [
           16.37,
@@ -3054,7 +3054,7 @@
         "churn_90d": 2,
         "churn_1y": 2,
         "authors": 1,
-        "age_days": 10,
+        "age_days": 11,
         "owner_share": 1.0,
         "first_days": 11,
         "growth": 755,
@@ -3079,7 +3079,7 @@
         ],
         "age_days": [
           6,
-          10
+          11
         ],
         "hotspot": [
           5.68,
@@ -3180,28 +3180,28 @@
     },
     "codeatlas/py/view-server": {
       "metrics": {
-        "churn": 5,
-        "churn_90d": 5,
-        "churn_1y": 5,
+        "churn": 6,
+        "churn_90d": 6,
+        "churn_1y": 6,
         "authors": 1,
-        "age_days": 7,
+        "age_days": 0,
         "owner_share": 1.0,
         "first_days": 11,
-        "growth": 553,
-        "hotspot": 13.5
+        "growth": 601,
+        "hotspot": 16.43
       },
       "series": {
         "churn": [
           5,
-          5
+          6
         ],
         "churn_90d": [
           5,
-          5
+          6
         ],
         "churn_1y": [
           5,
-          5
+          6
         ],
         "authors": [
           1,
@@ -3209,15 +3209,15 @@
         ],
         "age_days": [
           3,
-          7
+          0
         ],
         "hotspot": [
-          13.5,
-          13.5
+          13.49,
+          16.43
         ],
         "loc": [
-          492,
-          492
+          489,
+          537
         ]
       }
     },
@@ -3266,28 +3266,28 @@
     },
     "codeatlas/tests": {
       "metrics": {
-        "churn": 43,
-        "churn_90d": 43,
-        "churn_1y": 43,
+        "churn": 45,
+        "churn_90d": 45,
+        "churn_1y": 45,
         "authors": 2,
         "age_days": 0,
-        "owner_share": 0.95,
+        "owner_share": 0.96,
         "first_days": 11,
-        "growth": 28336,
-        "hotspot": 188.85
+        "growth": 28825,
+        "hotspot": 197.95
       },
       "series": {
         "churn": [
           35,
-          43
+          45
         ],
         "churn_90d": [
           35,
-          43
+          45
         ],
         "churn_1y": [
           35,
-          43
+          45
         ],
         "authors": [
           1,
@@ -3298,39 +3298,39 @@
           0
         ],
         "hotspot": [
-          152.92,
-          188.85
+          152.87,
+          197.95
         ],
         "loc": [
-          23389,
-          24643
+          23305,
+          25048
         ]
       }
     },
     "codeatlas/viewer": {
       "metrics": {
-        "churn": 159,
-        "churn_90d": 159,
-        "churn_1y": 159,
+        "churn": 167,
+        "churn_90d": 167,
+        "churn_1y": 167,
         "authors": 2,
         "age_days": 0,
         "owner_share": 0.85,
         "first_days": 11,
-        "growth": 96640,
-        "hotspot": 789.37
+        "growth": 98897,
+        "hotspot": 830.75
       },
       "series": {
         "churn": [
           149,
-          159
+          167
         ],
         "churn_90d": [
           149,
-          159
+          167
         ],
         "churn_1y": [
           149,
-          159
+          167
         ],
         "authors": [
           2,
@@ -3341,12 +3341,12 @@
           0
         ],
         "hotspot": [
-          733.16,
-          789.37
+          733.07,
+          830.75
         ],
         "loc": [
-          83264,
-          92156
+          83156,
+          94305
         ]
       }
     },
@@ -3571,7 +3571,7 @@
         "churn_90d": 4,
         "churn_1y": 4,
         "authors": 1,
-        "age_days": 9,
+        "age_days": 10,
         "owner_share": 1.0,
         "first_days": 11,
         "growth": 522,
@@ -3596,7 +3596,7 @@
         ],
         "age_days": [
           5,
-          9
+          10
         ],
         "hotspot": [
           10.74,
@@ -3610,28 +3610,28 @@
     },
     "codeatlas/viewer/build": {
       "metrics": {
-        "churn": 134,
-        "churn_90d": 134,
-        "churn_1y": 134,
+        "churn": 141,
+        "churn_90d": 141,
+        "churn_1y": 141,
         "authors": 2,
         "age_days": 0,
         "owner_share": 0.87,
         "first_days": 11,
-        "growth": 25225,
-        "hotspot": 587.41
+        "growth": 25938,
+        "hotspot": 619.87
       },
       "series": {
         "churn": [
           126,
-          134
+          141
         ],
         "churn_90d": [
           126,
-          134
+          141
         ],
         "churn_1y": [
           126,
-          134
+          141
         ],
         "authors": [
           2,
@@ -3643,11 +3643,11 @@
         ],
         "hotspot": [
           541.21,
-          587.41
+          619.87
         ],
         "loc": [
-          19730,
-          24182
+          19728,
+          24893
         ]
       }
     },
@@ -3696,28 +3696,28 @@
     },
     "codeatlas/viewer/features": {
       "metrics": {
-        "churn": 62,
-        "churn_90d": 62,
-        "churn_1y": 62,
+        "churn": 67,
+        "churn_90d": 67,
+        "churn_1y": 67,
         "authors": 2,
         "age_days": 0,
-        "owner_share": 0.87,
+        "owner_share": 0.88,
         "first_days": 11,
-        "growth": 15946,
-        "hotspot": 258.95
+        "growth": 16185,
+        "hotspot": 280.27
       },
       "series": {
         "churn": [
           56,
-          62
+          67
         ],
         "churn_90d": [
           56,
-          62
+          67
         ],
         "churn_1y": [
           56,
-          62
+          67
         ],
         "authors": [
           2,
@@ -3728,12 +3728,12 @@
           0
         ],
         "hotspot": [
-          228.72,
-          258.95
+          228.69,
+          280.27
         ],
         "loc": [
-          12130,
-          15008
+          12119,
+          15236
         ]
       }
     },
@@ -3782,28 +3782,28 @@
     },
     "codeatlas/viewer/layout": {
       "metrics": {
-        "churn": 55,
-        "churn_90d": 55,
-        "churn_1y": 55,
+        "churn": 57,
+        "churn_90d": 57,
+        "churn_1y": 57,
         "authors": 2,
         "age_days": 0,
         "owner_share": 0.96,
         "first_days": 11,
-        "growth": 12500,
-        "hotspot": 224.06
+        "growth": 12503,
+        "hotspot": 232.21
       },
       "series": {
         "churn": [
           52,
-          55
+          57
         ],
         "churn_90d": [
           52,
-          55
+          57
         ],
         "churn_1y": [
           52,
-          55
+          57
         ],
         "authors": [
           2,
@@ -3815,38 +3815,38 @@
         ],
         "hotspot": [
           210.37,
-          224.06
+          232.21
         ],
         "loc": [
-          11096,
-          11844
+          11095,
+          11846
         ]
       }
     },
     "codeatlas/viewer/layout/circuit": {
       "metrics": {
-        "churn": 47,
-        "churn_90d": 47,
-        "churn_1y": 47,
+        "churn": 49,
+        "churn_90d": 49,
+        "churn_1y": 49,
         "authors": 2,
         "age_days": 0,
         "owner_share": 0.98,
         "first_days": 11,
-        "growth": 7219,
-        "hotspot": 180.29
+        "growth": 7222,
+        "hotspot": 187.96
       },
       "series": {
         "churn": [
           45,
-          47
+          49
         ],
         "churn_90d": [
           45,
-          47
+          49
         ],
         "churn_1y": [
           45,
-          47
+          49
         ],
         "authors": [
           2,
@@ -3858,11 +3858,11 @@
         ],
         "hotspot": [
           171.47,
-          180.29
+          187.96
         ],
         "loc": [
-          6454,
-          6843
+          6453,
+          6845
         ]
       }
     },
@@ -3911,28 +3911,28 @@
     },
     "codeatlas/viewer/layout/factory": {
       "metrics": {
-        "churn": 21,
-        "churn_90d": 21,
-        "churn_1y": 21,
+        "churn": 22,
+        "churn_90d": 22,
+        "churn_1y": 22,
         "authors": 2,
         "age_days": 0,
         "owner_share": 0.95,
-        "first_days": 9,
+        "first_days": 10,
         "growth": 3006,
-        "hotspot": 72.63
+        "hotspot": 76.09
       },
       "series": {
         "churn": [
           20,
-          21
+          22
         ],
         "churn_90d": [
           20,
-          21
+          22
         ],
         "churn_1y": [
           20,
-          21
+          22
         ],
         "authors": [
           2,
@@ -3944,7 +3944,7 @@
         ],
         "hotspot": [
           69.14,
-          72.63
+          76.09
         ],
         "loc": [
           2854,
@@ -3959,7 +3959,7 @@
         "churn_90d": 2,
         "churn_1y": 2,
         "authors": 1,
-        "age_days": 9,
+        "age_days": 10,
         "owner_share": 1.0,
         "first_days": 11,
         "growth": 840,
@@ -3984,7 +3984,7 @@
         ],
         "age_days": [
           5,
-          9
+          10
         ],
         "hotspot": [
           5.81,
@@ -4041,28 +4041,28 @@
     },
     "codeatlas/viewer/live": {
       "metrics": {
-        "churn": 21,
-        "churn_90d": 21,
-        "churn_1y": 21,
+        "churn": 22,
+        "churn_90d": 22,
+        "churn_1y": 22,
         "authors": 1,
         "age_days": 0,
         "owner_share": 1.0,
         "first_days": 11,
-        "growth": 3238,
-        "hotspot": 73.14
+        "growth": 3243,
+        "hotspot": 76.64
       },
       "series": {
         "churn": [
           20,
-          21
+          22
         ],
         "churn_90d": [
           20,
-          21
+          22
         ],
         "churn_1y": [
           20,
-          21
+          22
         ],
         "authors": [
           1,
@@ -4074,11 +4074,11 @@
         ],
         "hotspot": [
           69.65,
-          73.14
+          76.64
         ],
         "loc": [
           3026,
-          3031
+          3036
         ]
       }
     },
@@ -4131,7 +4131,7 @@
         "churn_90d": 5,
         "churn_1y": 5,
         "authors": 1,
-        "age_days": 0,
+        "age_days": 1,
         "owner_share": 1.0,
         "first_days": 11,
         "growth": 2144,
@@ -4156,7 +4156,7 @@
         ],
         "age_days": [
           3,
-          0
+          1
         ],
         "hotspot": [
           13.29,
@@ -4170,28 +4170,28 @@
     },
     "codeatlas/viewer/scene": {
       "metrics": {
-        "churn": 56,
-        "churn_90d": 56,
-        "churn_1y": 56,
+        "churn": 58,
+        "churn_90d": 58,
+        "churn_1y": 58,
         "authors": 2,
         "age_days": 0,
         "owner_share": 0.91,
         "first_days": 11,
-        "growth": 8536,
-        "hotspot": 218.61
+        "growth": 9039,
+        "hotspot": 227.85
       },
       "series": {
         "churn": [
           53,
-          56
+          58
         ],
         "churn_90d": [
           53,
-          56
+          58
         ],
         "churn_1y": [
           53,
-          56
+          58
         ],
         "authors": [
           2,
@@ -4202,39 +4202,39 @@
           0
         ],
         "hotspot": [
-          206.75,
-          218.61
+          206.66,
+          227.85
         ],
         "loc": [
-          7952,
-          8003
+          7918,
+          8472
         ]
       }
     },
     "codeatlas/viewer/scene/cameras": {
       "metrics": {
-        "churn": 11,
-        "churn_90d": 11,
-        "churn_1y": 11,
+        "churn": 13,
+        "churn_90d": 13,
+        "churn_1y": 13,
         "authors": 1,
         "age_days": 0,
         "owner_share": 1.0,
         "first_days": 11,
-        "growth": 1018,
-        "hotspot": 32.77
+        "growth": 1056,
+        "hotspot": 38.93
       },
       "series": {
         "churn": [
           10,
-          11
+          13
         ],
         "churn_90d": [
           10,
-          11
+          13
         ],
         "churn_1y": [
           10,
-          11
+          13
         ],
         "authors": [
           1,
@@ -4245,12 +4245,12 @@
           0
         ],
         "hotspot": [
-          29.78,
-          32.77
+          29.77,
+          38.93
         ],
         "loc": [
-          941,
-          942
+          939,
+          978
         ]
       }
     },
@@ -4299,28 +4299,28 @@
     },
     "codeatlas/viewer/shell": {
       "metrics": {
-        "churn": 51,
-        "churn_90d": 51,
-        "churn_1y": 51,
+        "churn": 54,
+        "churn_90d": 54,
+        "churn_1y": 54,
         "authors": 2,
         "age_days": 0,
-        "owner_share": 0.86,
+        "owner_share": 0.87,
         "first_days": 11,
-        "growth": 2033,
-        "hotspot": 167.52
+        "growth": 2117,
+        "hotspot": 178.34
       },
       "series": {
         "churn": [
           48,
-          51
+          54
         ],
         "churn_90d": [
           48,
-          51
+          54
         ],
         "churn_1y": [
           48,
-          51
+          54
         ],
         "authors": [
           2,
@@ -4331,39 +4331,39 @@
           0
         ],
         "hotspot": [
-          157.06,
-          167.52
+          157.03,
+          178.34
         ],
         "loc": [
-          1861,
-          1916
+          1858,
+          1997
         ]
       }
     },
     "codeatlas/viewer/shell/app": {
       "metrics": {
-        "churn": 44,
-        "churn_90d": 44,
-        "churn_1y": 44,
+        "churn": 47,
+        "churn_90d": 47,
+        "churn_1y": 47,
         "authors": 2,
         "age_days": 0,
-        "owner_share": 0.84,
+        "owner_share": 0.85,
         "first_days": 11,
-        "growth": 1311,
-        "hotspot": 136.31
+        "growth": 1354,
+        "hotspot": 146.28
       },
       "series": {
         "churn": [
           41,
-          44
+          47
         ],
         "churn_90d": [
           41,
-          44
+          47
         ],
         "churn_1y": [
           41,
-          44
+          47
         ],
         "authors": [
           2,
@@ -4374,39 +4374,39 @@
           0
         ],
         "hotspot": [
-          126.5,
-          136.31
+          126.48,
+          146.28
         ],
         "loc": [
-          1207,
-          1243
+          1206,
+          1285
         ]
       }
     },
     "codeatlas/viewer/shell/host": {
       "metrics": {
-        "churn": 4,
-        "churn_90d": 4,
-        "churn_1y": 4,
+        "churn": 5,
+        "churn_90d": 5,
+        "churn_1y": 5,
         "authors": 2,
-        "age_days": 10,
-        "owner_share": 0.75,
+        "age_days": 0,
+        "owner_share": 0.8,
         "first_days": 11,
-        "growth": 354,
-        "hotspot": 10.14
+        "growth": 395,
+        "hotspot": 12.91
       },
       "series": {
         "churn": [
           4,
-          4
+          5
         ],
         "churn_90d": [
           4,
-          4
+          5
         ],
         "churn_1y": [
           4,
-          4
+          5
         ],
         "authors": [
           2,
@@ -4414,15 +4414,15 @@
         ],
         "age_days": [
           6,
-          10
+          0
         ],
         "hotspot": [
-          10.14,
-          10.14
+          10.13,
+          12.91
         ],
         "loc": [
-          333,
-          333
+          331,
+          372
         ]
       }
     },
@@ -4518,7 +4518,7 @@
         "churn_90d": 3,
         "churn_1y": 3,
         "authors": 1,
-        "age_days": 0,
+        "age_days": 1,
         "owner_share": 1.0,
         "first_days": 11,
         "growth": 84,
@@ -4543,7 +4543,7 @@
         ],
         "age_days": [
           5,
-          0
+          1
         ],
         "hotspot": [
           3.58,
@@ -4557,28 +4557,28 @@
     },
     "codeatlas/viewer/story": {
       "metrics": {
-        "churn": 29,
-        "churn_90d": 29,
-        "churn_1y": 29,
+        "churn": 32,
+        "churn_90d": 32,
+        "churn_1y": 32,
         "authors": 2,
         "age_days": 0,
-        "owner_share": 0.79,
+        "owner_share": 0.81,
         "first_days": 11,
-        "growth": 6191,
-        "hotspot": 109.41
+        "growth": 6422,
+        "hotspot": 121.24
       },
       "series": {
         "churn": [
           27,
-          29
+          32
         ],
         "churn_90d": [
           27,
-          29
+          32
         ],
         "churn_1y": [
           27,
-          29
+          32
         ],
         "authors": [
           2,
@@ -4589,39 +4589,39 @@
           0
         ],
         "hotspot": [
-          98.31,
-          109.41
+          98.28,
+          121.24
         ],
         "loc": [
-          4366,
-          5917
+          4355,
+          6137
         ]
       }
     },
     "codeatlas/viewer/story/dock": {
       "metrics": {
-        "churn": 21,
-        "churn_90d": 21,
-        "churn_1y": 21,
+        "churn": 23,
+        "churn_90d": 23,
+        "churn_1y": 23,
         "authors": 2,
         "age_days": 0,
-        "owner_share": 0.71,
+        "owner_share": 0.74,
         "first_days": 11,
-        "growth": 2633,
-        "hotspot": 71.45
+        "growth": 2638,
+        "hotspot": 78.28
       },
       "series": {
         "churn": [
           19,
-          21
+          23
         ],
         "churn_90d": [
           19,
-          21
+          23
         ],
         "churn_1y": [
           19,
-          21
+          23
         ],
         "authors": [
           2,
@@ -4633,38 +4633,38 @@
         ],
         "hotspot": [
           64.14,
-          71.45
+          78.28
         ],
         "loc": [
           2366,
-          2516
+          2521
         ]
       }
     },
     "codeatlas/viewer/story/stage": {
       "metrics": {
-        "churn": 1,
-        "churn_90d": 1,
-        "churn_1y": 1,
+        "churn": 3,
+        "churn_90d": 3,
+        "churn_1y": 3,
         "authors": 1,
-        "age_days": 2,
+        "age_days": 0,
         "owner_share": 1.0,
         "first_days": 2,
-        "growth": 1141,
-        "hotspot": 3.03
+        "growth": 1249,
+        "hotspot": 9.23
       },
       "series": {
         "churn": [
           null,
-          1
+          3
         ],
         "churn_90d": [
           null,
-          1
+          3
         ],
         "churn_1y": [
           null,
-          1
+          3
         ],
         "authors": [
           null,
@@ -4672,43 +4672,43 @@
         ],
         "age_days": [
           null,
-          2
+          0
         ],
         "hotspot": [
           null,
-          3.03
+          9.23
         ],
         "loc": [
           0,
-          1073
+          1180
         ]
       },
       "born": "2026-12-21T13:00:08+00:00"
     },
     "codeatlas/viewer/structures": {
       "metrics": {
-        "churn": 18,
-        "churn_90d": 18,
-        "churn_1y": 18,
+        "churn": 19,
+        "churn_90d": 19,
+        "churn_1y": 19,
         "authors": 1,
         "age_days": 0,
         "owner_share": 1.0,
         "first_days": 11,
-        "growth": 1851,
-        "hotspot": 58.38
+        "growth": 1853,
+        "hotspot": 61.63
       },
       "series": {
         "churn": [
           17,
-          18
+          19
         ],
         "churn_90d": [
           17,
-          18
+          19
         ],
         "churn_1y": [
           17,
-          18
+          19
         ],
         "authors": [
           1,
@@ -4720,38 +4720,38 @@
         ],
         "hotspot": [
           54.84,
-          58.38
+          61.63
         ],
         "loc": [
           1673,
-          1741
+          1743
         ]
       }
     },
     "codeatlas/viewer/style": {
       "metrics": {
-        "churn": 4,
-        "churn_90d": 4,
-        "churn_1y": 4,
+        "churn": 5,
+        "churn_90d": 5,
+        "churn_1y": 5,
         "authors": 1,
-        "age_days": 8,
+        "age_days": 0,
         "owner_share": 1.0,
         "first_days": 11,
-        "growth": 681,
-        "hotspot": 11.2
+        "growth": 684,
+        "hotspot": 14.01
       },
       "series": {
         "churn": [
           4,
-          4
+          5
         ],
         "churn_90d": [
           4,
-          4
+          5
         ],
         "churn_1y": [
           4,
-          4
+          5
         ],
         "authors": [
           1,
@@ -4759,42 +4759,42 @@
         ],
         "age_days": [
           4,
-          8
+          0
         ],
         "hotspot": [
           11.2,
-          11.2
+          14.01
         ],
         "loc": [
           622,
-          622
+          625
         ]
       }
     },
     "codeatlas/viewer/team": {
       "metrics": {
-        "churn": 14,
-        "churn_90d": 14,
-        "churn_1y": 14,
+        "churn": 15,
+        "churn_90d": 15,
+        "churn_1y": 15,
         "authors": 2,
         "age_days": 0,
         "owner_share": 0.93,
         "first_days": 11,
-        "growth": 2850,
-        "hotspot": 47.87
+        "growth": 2851,
+        "hotspot": 51.29
       },
       "series": {
         "churn": [
           12,
-          14
+          15
         ],
         "churn_90d": [
           12,
-          14
+          15
         ],
         "churn_1y": [
           12,
-          14
+          15
         ],
         "authors": [
           2,
@@ -4806,38 +4806,38 @@
         ],
         "hotspot": [
           38.3,
-          47.87
+          51.29
         ],
         "loc": [
           1546,
-          2615
+          2616
         ]
       }
     },
     "codeatlas/viewer/team/ask": {
       "metrics": {
-        "churn": 3,
-        "churn_90d": 3,
-        "churn_1y": 3,
+        "churn": 4,
+        "churn_90d": 4,
+        "churn_1y": 4,
         "authors": 1,
         "age_days": 0,
         "owner_share": 1.0,
         "first_days": 11,
         "growth": 1258,
-        "hotspot": 9.19
+        "hotspot": 12.25
       },
       "series": {
         "churn": [
           2,
-          3
+          4
         ],
         "churn_90d": [
           2,
-          3
+          4
         ],
         "churn_1y": [
           2,
-          3
+          4
         ],
         "authors": [
           1,
@@ -4849,7 +4849,7 @@
         ],
         "hotspot": [
           4.6,
-          9.19
+          12.25
         ],
         "loc": [
           190,
@@ -4860,28 +4860,28 @@
     },
     "codeatlas/viewer/tests": {
       "metrics": {
-        "churn": 114,
-        "churn_90d": 114,
-        "churn_1y": 114,
+        "churn": 119,
+        "churn_90d": 119,
+        "churn_1y": 119,
         "authors": 2,
         "age_days": 0,
-        "owner_share": 0.88,
+        "owner_share": 0.87,
         "first_days": 11,
-        "growth": 13857,
-        "hotspot": 468.89
+        "growth": 14431,
+        "hotspot": 491.53
       },
       "series": {
         "churn": [
           106,
-          114
+          119
         ],
         "churn_90d": [
           106,
-          114
+          119
         ],
         "churn_1y": [
           106,
-          114
+          119
         ],
         "authors": [
           2,
@@ -4892,39 +4892,39 @@
           0
         ],
         "hotspot": [
-          417.49,
-          468.89
+          417.25,
+          491.53
         ],
         "loc": [
-          8671,
-          12965
+          8627,
+          13495
         ]
       }
     },
     "codeatlas/viewer/time": {
       "metrics": {
-        "churn": 6,
-        "churn_90d": 6,
-        "churn_1y": 6,
+        "churn": 7,
+        "churn_90d": 7,
+        "churn_1y": 7,
         "authors": 1,
         "age_days": 0,
         "owner_share": 1.0,
         "first_days": 11,
         "growth": 690,
-        "hotspot": 16.91
+        "hotspot": 19.73
       },
       "series": {
         "churn": [
           5,
-          6
+          7
         ],
         "churn_90d": [
           5,
-          6
+          7
         ],
         "churn_1y": [
           5,
-          6
+          7
         ],
         "authors": [
           1,
@@ -4936,7 +4936,7 @@
         ],
         "hotspot": [
           13.79,
-          16.91
+          19.73
         ],
         "loc": [
           564,
@@ -4946,28 +4946,28 @@
     },
     "codeatlas/viewer/tooling": {
       "metrics": {
-        "churn": 47,
-        "churn_90d": 47,
-        "churn_1y": 47,
+        "churn": 53,
+        "churn_90d": 53,
+        "churn_1y": 53,
         "authors": 2,
         "age_days": 0,
-        "owner_share": 0.79,
+        "owner_share": 0.81,
         "first_days": 11,
-        "growth": 6370,
-        "hotspot": 178.34
+        "growth": 6509,
+        "hotspot": 201.76
       },
       "series": {
         "churn": [
           44,
-          47
+          53
         ],
         "churn_90d": [
           44,
-          47
+          53
         ],
         "churn_1y": [
           44,
-          47
+          53
         ],
         "authors": [
           2,
@@ -4978,39 +4978,39 @@
           0
         ],
         "hotspot": [
-          166.46,
-          178.34
+          166.6,
+          201.76
         ],
         "loc": [
-          6061,
-          6219
+          6103,
+          6400
         ]
       }
     },
     "codeatlas/viewer/tuner": {
       "metrics": {
-        "churn": 18,
-        "churn_90d": 18,
-        "churn_1y": 18,
+        "churn": 20,
+        "churn_90d": 20,
+        "churn_1y": 20,
         "authors": 2,
         "age_days": 0,
-        "owner_share": 0.94,
+        "owner_share": 0.95,
         "first_days": 8,
-        "growth": 1343,
-        "hotspot": 56.31
+        "growth": 1346,
+        "hotspot": 62.59
       },
       "series": {
         "churn": [
           16,
-          18
+          20
         ],
         "churn_90d": [
           16,
-          18
+          20
         ],
         "churn_1y": [
           16,
-          18
+          20
         ],
         "authors": [
           2,
@@ -5022,39 +5022,39 @@
         ],
         "hotspot": [
           49.73,
-          56.31
+          62.59
         ],
         "loc": [
           1272,
-          1334
+          1337
         ]
       },
       "born": "2026-12-15T09:47:29-05:00"
     },
     "codeatlas/viewer/ui": {
       "metrics": {
-        "churn": 52,
-        "churn_90d": 52,
-        "churn_1y": 52,
+        "churn": 56,
+        "churn_90d": 56,
+        "churn_1y": 56,
         "authors": 2,
         "age_days": 0,
-        "owner_share": 0.81,
+        "owner_share": 0.82,
         "first_days": 11,
-        "growth": 8279,
-        "hotspot": 202.75
+        "growth": 8378,
+        "hotspot": 218.62
       },
       "series": {
         "churn": [
           50,
-          52
+          56
         ],
         "churn_90d": [
           50,
-          52
+          56
         ],
         "churn_1y": [
           50,
-          52
+          56
         ],
         "authors": [
           2,
@@ -5065,39 +5065,39 @@
           0
         ],
         "hotspot": [
-          194.39,
-          202.75
+          194.37,
+          218.62
         ],
         "loc": [
-          7714,
-          7916
+          7705,
+          8006
         ]
       }
     },
     "codeatlas/viewer/ui/api": {
       "metrics": {
-        "churn": 8,
-        "churn_90d": 8,
-        "churn_1y": 8,
+        "churn": 10,
+        "churn_90d": 10,
+        "churn_1y": 10,
         "authors": 2,
         "age_days": 0,
-        "owner_share": 0.88,
+        "owner_share": 0.9,
         "first_days": 11,
-        "growth": 89,
-        "hotspot": 15.93
+        "growth": 91,
+        "hotspot": 20.0
       },
       "series": {
         "churn": [
           7,
-          8
+          10
         ],
         "churn_90d": [
           7,
-          8
+          10
         ],
         "churn_1y": [
           7,
-          8
+          10
         ],
         "authors": [
           2,
@@ -5109,38 +5109,38 @@
         ],
         "hotspot": [
           13.91,
-          15.93
+          20.0
         ],
         "loc": [
           87,
-          88
+          90
         ]
       }
     },
     "codeatlas/viewer/ui/chrome": {
       "metrics": {
-        "churn": 40,
-        "churn_90d": 40,
-        "churn_1y": 40,
+        "churn": 43,
+        "churn_90d": 43,
+        "churn_1y": 43,
         "authors": 2,
         "age_days": 0,
-        "owner_share": 0.82,
+        "owner_share": 0.84,
         "first_days": 11,
-        "growth": 4466,
-        "hotspot": 145.65
+        "growth": 4502,
+        "hotspot": 156.72
       },
       "series": {
         "churn": [
           38,
-          40
+          43
         ],
         "churn_90d": [
           38,
-          40
+          43
         ],
         "churn_1y": [
           38,
-          40
+          43
         ],
         "authors": [
           2,
@@ -5151,12 +5151,12 @@
           0
         ],
         "hotspot": [
-          138.24,
-          145.65
+          138.23,
+          156.72
         ],
         "loc": [
-          4333,
-          4369
+          4331,
+          4403
         ]
       }
     },
@@ -5166,7 +5166,7 @@
         "churn_90d": 7,
         "churn_1y": 7,
         "authors": 2,
-        "age_days": 8,
+        "age_days": 9,
         "owner_share": 0.57,
         "first_days": 10,
         "growth": 240,
@@ -5191,7 +5191,7 @@
         ],
         "age_days": [
           4,
-          8
+          9
         ],
         "hotspot": [
           16.57,
@@ -5210,7 +5210,7 @@
         "churn_90d": 14,
         "churn_1y": 14,
         "authors": 2,
-        "age_days": 0,
+        "age_days": 1,
         "owner_share": 0.93,
         "first_days": 11,
         "growth": 1475,
@@ -5235,7 +5235,7 @@
         ],
         "age_days": [
           3,
-          0
+          1
         ],
         "hotspot": [
           40.88,
@@ -5293,28 +5293,28 @@
     },
     "codeatlas/viewer/view": {
       "metrics": {
-        "churn": 65,
-        "churn_90d": 65,
-        "churn_1y": 65,
+        "churn": 67,
+        "churn_90d": 67,
+        "churn_1y": 67,
         "authors": 2,
         "age_days": 0,
         "owner_share": 0.94,
         "first_days": 11,
-        "growth": 6179,
-        "hotspot": 244.54
+        "growth": 6222,
+        "hotspot": 252.27
       },
       "series": {
         "churn": [
           61,
-          65
+          67
         ],
         "churn_90d": [
           61,
-          65
+          67
         ],
         "churn_1y": [
           61,
-          65
+          67
         ],
         "authors": [
           2,
@@ -5325,39 +5325,39 @@
           0
         ],
         "hotspot": [
-          228.25,
-          244.54
+          228.24,
+          252.27
         ],
         "loc": [
-          5508,
-          5773
+          5507,
+          5815
         ]
       }
     },
     "codeatlas/viewer/view/compose": {
       "metrics": {
-        "churn": 32,
-        "churn_90d": 32,
-        "churn_1y": 32,
+        "churn": 34,
+        "churn_90d": 34,
+        "churn_1y": 34,
         "authors": 1,
         "age_days": 0,
         "owner_share": 1.0,
         "first_days": 11,
-        "growth": 1762,
-        "hotspot": 103.24
+        "growth": 1780,
+        "hotspot": 109.85
       },
       "series": {
         "churn": [
           30,
-          32
+          34
         ],
         "churn_90d": [
           30,
-          32
+          34
         ],
         "churn_1y": [
           30,
-          32
+          34
         ],
         "authors": [
           1,
@@ -5369,38 +5369,38 @@
         ],
         "hotspot": [
           96.72,
-          103.24
+          109.85
         ],
         "loc": [
           1665,
-          1674
+          1692
         ]
       }
     },
     "codeatlas/viewer/view/facets": {
       "metrics": {
-        "churn": 12,
-        "churn_90d": 12,
-        "churn_1y": 12,
+        "churn": 13,
+        "churn_90d": 13,
+        "churn_1y": 13,
         "authors": 2,
         "age_days": 0,
         "owner_share": 0.92,
         "first_days": 11,
-        "growth": 737,
-        "hotspot": 34.1
+        "growth": 747,
+        "hotspot": 37.02
       },
       "series": {
         "churn": [
           10,
-          12
+          13
         ],
         "churn_90d": [
           10,
-          12
+          13
         ],
         "churn_1y": [
           10,
-          12
+          13
         ],
         "authors": [
           2,
@@ -5412,11 +5412,11 @@
         ],
         "hotspot": [
           28.29,
-          34.1
+          37.02
         ],
         "loc": [
           664,
-          684
+          694
         ]
       }
     },
@@ -5508,28 +5508,28 @@
     },
     "codeatlas/viewer/workbench": {
       "metrics": {
-        "churn": 22,
-        "churn_90d": 22,
-        "churn_1y": 22,
+        "churn": 24,
+        "churn_90d": 24,
+        "churn_1y": 24,
         "authors": 2,
         "age_days": 0,
-        "owner_share": 0.95,
+        "owner_share": 0.96,
         "first_days": 11,
-        "growth": 3754,
-        "hotspot": 78.47
+        "growth": 3757,
+        "hotspot": 85.62
       },
       "series": {
         "churn": [
           19,
-          22
+          24
         ],
         "churn_90d": [
           19,
-          22
+          24
         ],
         "churn_1y": [
           19,
-          22
+          24
         ],
         "authors": [
           2,
@@ -5541,11 +5541,11 @@
         ],
         "hotspot": [
           67.63,
-          78.47
+          85.62
         ],
         "loc": [
           3618,
-          3680
+          3683
         ]
       }
     },
@@ -5594,7 +5594,7 @@
     }
   },
   "commits": {
-    "codeatlas": 196
+    "codeatlas": 206
   },
   "couplings": [
     {
@@ -5624,18 +5624,10 @@
     {
       "a": "codeatlas/viewer/layout/circuit",
       "b": "codeatlas/viewer/tests",
-      "shared": 41,
-      "degree": 0.87,
-      "linked": true,
-      "since": "2026-12-12T23:32:14+00:00"
-    },
-    {
-      "a": "codeatlas/viewer/layout/factory",
-      "b": "codeatlas/viewer/tests",
-      "shared": 18,
+      "shared": 42,
       "degree": 0.86,
       "linked": true,
-      "since": "2026-12-14T16:25:53+00:00"
+      "since": "2026-12-12T23:32:14+00:00"
     },
     {
       "a": "codeatlas/viewer/tests",
@@ -5648,18 +5640,26 @@
     {
       "a": "codeatlas/viewer/tests",
       "b": "codeatlas/viewer/view",
-      "shared": 24,
+      "shared": 25,
       "degree": 0.83,
       "linked": true,
       "since": "2026-12-13T00:03:25+00:00"
     },
     {
-      "a": "codeatlas/viewer/tests",
-      "b": "codeatlas/viewer/view/compose",
-      "shared": 26,
-      "degree": 0.81,
+      "a": "codeatlas/viewer/layout/factory",
+      "b": "codeatlas/viewer/tests",
+      "shared": 18,
+      "degree": 0.82,
       "linked": true,
-      "since": "2026-12-12T23:40:34+00:00"
+      "since": "2026-12-14T16:25:53+00:00"
+    },
+    {
+      "a": "codeatlas/viewer/tests",
+      "b": "codeatlas/viewer/tuner",
+      "shared": 16,
+      "degree": 0.8,
+      "linked": true,
+      "since": "2026-12-15T12:34:08-05:00"
     },
     {
       "a": "codeatlas/py/explore/propose",
@@ -5671,11 +5671,11 @@
     },
     {
       "a": "codeatlas/viewer/tests",
-      "b": "codeatlas/viewer/tuner",
-      "shared": 14,
-      "degree": 0.78,
+      "b": "codeatlas/viewer/view/compose",
+      "shared": 27,
+      "degree": 0.79,
       "linked": true,
-      "since": "2026-12-15T12:34:08-05:00"
+      "since": "2026-12-12T23:40:34+00:00"
     },
     {
       "a": "codeatlas/py/evaluate",
@@ -5686,6 +5686,14 @@
       "since": "2026-12-14T03:35:08+00:00"
     },
     {
+      "a": "codeatlas/viewer/scene/cameras",
+      "b": "codeatlas/viewer/tests",
+      "shared": 10,
+      "degree": 0.77,
+      "linked": true,
+      "since": "2026-12-13T13:16:37+00:00"
+    },
+    {
       "a": "codeatlas/viewer/shell",
       "b": "codeatlas/viewer/tests",
       "shared": 3,
@@ -5700,6 +5708,14 @@
       "degree": 0.75,
       "linked": true,
       "since": "2026-12-16T12:20:42+00:00"
+    },
+    {
+      "a": "codeatlas/viewer/tests",
+      "b": "codeatlas/viewer/ui",
+      "shared": 20,
+      "degree": 0.74,
+      "linked": true,
+      "since": "2026-12-13T15:09:34+00:00"
     },
     {
       "a": "codeatlas/viewer/layout",
@@ -5710,12 +5726,20 @@
       "since": "2026-12-13T00:03:25+00:00"
     },
     {
-      "a": "codeatlas/viewer/tests",
-      "b": "codeatlas/viewer/ui",
-      "shared": 19,
+      "a": "codeatlas/viewer/layout/circuit",
+      "b": "codeatlas/viewer/layout/factory",
+      "shared": 16,
       "degree": 0.73,
       "linked": true,
-      "since": "2026-12-13T15:09:34+00:00"
+      "since": "2026-12-15T01:15:05+00:00"
+    },
+    {
+      "a": "codeatlas/viewer/live",
+      "b": "codeatlas/viewer/tests",
+      "shared": 16,
+      "degree": 0.73,
+      "linked": true,
+      "since": "2026-12-13T03:28:33+00:00"
     },
     {
       "a": "codeatlas/viewer/layout/engine",
@@ -5726,28 +5750,12 @@
       "since": "2026-12-13T18:24:47+00:00"
     },
     {
-      "a": "codeatlas/viewer/scene/cameras",
+      "a": "codeatlas/viewer/story",
       "b": "codeatlas/viewer/tests",
-      "shared": 8,
-      "degree": 0.73,
-      "linked": true,
-      "since": "2026-12-13T13:16:37+00:00"
-    },
-    {
-      "a": "codeatlas/viewer/layout/circuit",
-      "b": "codeatlas/viewer/layout/factory",
-      "shared": 15,
+      "shared": 17,
       "degree": 0.71,
       "linked": true,
-      "since": "2026-12-15T01:15:05+00:00"
-    },
-    {
-      "a": "codeatlas/viewer/live",
-      "b": "codeatlas/viewer/tests",
-      "shared": 15,
-      "degree": 0.71,
-      "linked": true,
-      "since": "2026-12-13T03:28:33+00:00"
+      "since": "2026-12-13T15:49:20-05:00"
     },
     {
       "a": "codeatlas/py/explore/assemble",
@@ -5766,14 +5774,6 @@
       "since": "2026-12-16T12:50:41+00:00"
     },
     {
-      "a": "codeatlas/py/explore/survey",
-      "b": "codeatlas/tests",
-      "shared": 5,
-      "degree": 0.71,
-      "linked": true,
-      "since": "2026-12-14T03:30:23+00:00"
-    },
-    {
       "a": "codeatlas/viewer/tests",
       "b": "codeatlas/viewer/view/state",
       "shared": 5,
@@ -5784,56 +5784,32 @@
     {
       "a": "codeatlas/viewer/shell/app",
       "b": "codeatlas/viewer/tests",
-      "shared": 31,
+      "shared": 33,
       "degree": 0.7,
       "linked": true,
       "since": "2026-12-13T05:08:44+00:00"
     },
     {
-      "a": "codeatlas/viewer/story",
-      "b": "codeatlas/viewer/tests",
-      "shared": 16,
+      "a": "codeatlas/viewer/scene",
+      "b": "codeatlas/viewer/ui/api",
+      "shared": 7,
       "degree": 0.7,
       "linked": true,
-      "since": "2026-12-13T15:49:20-05:00"
+      "since": "2026-12-13T13:16:37+00:00"
     },
     {
-      "a": "codeatlas/viewer/tests",
-      "b": "codeatlas/viewer/view/facets",
-      "shared": 8,
-      "degree": 0.67,
+      "a": "codeatlas/viewer/shell/app",
+      "b": "codeatlas/viewer/ui/api",
+      "shared": 7,
+      "degree": 0.7,
       "linked": true,
-      "since": "2026-12-14T06:41:36+00:00"
-    },
-    {
-      "a": "codeatlas/py/cli",
-      "b": "codeatlas/py/registry",
-      "shared": 4,
-      "degree": 0.67,
-      "linked": true,
-      "since": "2026-12-14T03:35:08+00:00"
-    },
-    {
-      "a": "codeatlas/py/registry",
-      "b": "codeatlas/tests",
-      "shared": 4,
-      "degree": 0.67,
-      "linked": true,
-      "since": "2026-12-14T03:35:08+00:00"
-    },
-    {
-      "a": "codeatlas/viewer/tests",
-      "b": "codeatlas/viewer/ui/chrome",
-      "shared": 26,
-      "degree": 0.65,
-      "linked": true,
-      "since": "2026-12-13T06:22:57+00:00"
+      "since": "2026-12-13T13:16:37+00:00"
     },
     {
       "a": "codeatlas/viewer/scene",
       "b": "codeatlas/viewer/tests",
-      "shared": 34,
-      "degree": 0.64,
+      "shared": 36,
+      "degree": 0.65,
       "linked": true,
       "since": "2026-12-13T01:03:31+00:00"
     },
@@ -5854,28 +5830,52 @@
       "since": "2026-12-16T12:47:31+00:00"
     },
     {
-      "a": "codeatlas/viewer/scene",
-      "b": "codeatlas/viewer/ui/api",
-      "shared": 5,
-      "degree": 0.62,
+      "a": "codeatlas/viewer/tests",
+      "b": "codeatlas/viewer/ui/chrome",
+      "shared": 27,
+      "degree": 0.63,
       "linked": true,
-      "since": "2026-12-13T13:16:37+00:00"
-    },
-    {
-      "a": "codeatlas/viewer/shell/app",
-      "b": "codeatlas/viewer/ui/api",
-      "shared": 5,
-      "degree": 0.62,
-      "linked": true,
-      "since": "2026-12-13T13:16:37+00:00"
+      "since": "2026-12-13T06:22:57+00:00"
     },
     {
       "a": "codeatlas/viewer/structures",
       "b": "codeatlas/viewer/tests",
-      "shared": 11,
-      "degree": 0.61,
+      "shared": 12,
+      "degree": 0.63,
       "linked": true,
       "since": "2026-12-13T14:51:34-05:00"
+    },
+    {
+      "a": "codeatlas/viewer/scene/cameras",
+      "b": "codeatlas/viewer/shell/app",
+      "shared": 8,
+      "degree": 0.62,
+      "linked": true,
+      "since": "2026-12-13T13:16:37+00:00"
+    },
+    {
+      "a": "codeatlas/viewer/tests",
+      "b": "codeatlas/viewer/view/facets",
+      "shared": 8,
+      "degree": 0.62,
+      "linked": true,
+      "since": "2026-12-14T06:41:36+00:00"
+    },
+    {
+      "a": "codeatlas/py/explore/survey",
+      "b": "codeatlas/tests",
+      "shared": 5,
+      "degree": 0.62,
+      "linked": true,
+      "since": "2026-12-14T03:30:23+00:00"
+    },
+    {
+      "a": "codeatlas/viewer/story/dock",
+      "b": "codeatlas/viewer/tests",
+      "shared": 14,
+      "degree": 0.61,
+      "linked": true,
+      "since": "2026-12-14T02:35:12+00:00"
     },
     {
       "a": "codeatlas/py/skill/instructions",
@@ -5934,12 +5934,12 @@
       "since": "2026-12-14T03:30:23+00:00"
     },
     {
-      "a": "codeatlas/py/cli",
-      "b": "codeatlas/py/view-server",
-      "shared": 3,
+      "a": "codeatlas/viewer/tests",
+      "b": "codeatlas/viewer/ui/api",
+      "shared": 6,
       "degree": 0.6,
       "linked": true,
-      "since": "2026-12-16T12:20:42+00:00"
+      "since": "2026-12-13T13:16:37+00:00"
     },
     {
       "a": "codeatlas/py/explore/refs",
@@ -5958,28 +5958,20 @@
       "since": "2026-12-15T00:48:07+00:00"
     },
     {
-      "a": "codeatlas/py/view-server",
-      "b": "codeatlas/viewer/tooling",
+      "a": "codeatlas/viewer/layout/circuit",
+      "b": "codeatlas/viewer/style",
       "shared": 3,
       "degree": 0.6,
       "linked": true,
-      "since": "2026-12-16T12:20:42+00:00"
+      "since": "2026-12-23T19:22:37+00:00"
     },
     {
-      "a": "codeatlas/py/cli",
-      "b": "codeatlas/tests",
-      "shared": 7,
-      "degree": 0.58,
-      "linked": true,
-      "since": "2026-12-14T03:35:08+00:00"
-    },
-    {
-      "a": "codeatlas/viewer/story/dock",
+      "a": "codeatlas/viewer/style",
       "b": "codeatlas/viewer/tests",
-      "shared": 12,
-      "degree": 0.57,
+      "shared": 3,
+      "degree": 0.6,
       "linked": true,
-      "since": "2026-12-14T02:35:12+00:00"
+      "since": "2026-12-23T19:22:37+00:00"
     },
     {
       "a": "codeatlas/viewer/ui/chrome",
@@ -5990,12 +5982,12 @@
       "since": "2026-12-13T13:16:37+00:00"
     },
     {
-      "a": "codeatlas/py",
-      "b": "codeatlas/viewer/tooling",
+      "a": "codeatlas/py/cli",
+      "b": "codeatlas/py/registry",
       "shared": 4,
       "degree": 0.57,
       "linked": true,
-      "since": "2026-12-16T13:00:24+00:00"
+      "since": "2026-12-14T03:35:08+00:00"
     },
     {
       "a": "codeatlas/py/explore/cite",
@@ -6014,12 +6006,12 @@
       "since": "2026-12-16T16:34:13+00:00"
     },
     {
-      "a": "codeatlas/py/explore/ecosystems",
-      "b": "codeatlas/py/explore/survey",
+      "a": "codeatlas/py/registry",
+      "b": "codeatlas/tests",
       "shared": 4,
       "degree": 0.57,
       "linked": true,
-      "since": "2026-12-16T16:34:13+00:00"
+      "since": "2026-12-14T03:35:08+00:00"
     },
     {
       "a": "codeatlas/viewer/story",
@@ -6036,6 +6028,14 @@
       "degree": 0.57,
       "linked": true,
       "since": "2026-12-15T00:42:00+00:00"
+    },
+    {
+      "a": "codeatlas/viewer/shell/app",
+      "b": "codeatlas/viewer/ui",
+      "shared": 15,
+      "degree": 0.56,
+      "linked": true,
+      "since": "2026-12-13T13:16:37+00:00"
     },
     {
       "a": "codeatlas/viewer/scene",
@@ -6112,41 +6112,33 @@
       "since": "2026-12-13T23:39:01+00:00"
     },
     {
-      "a": "codeatlas/viewer/scene/cameras",
-      "b": "codeatlas/viewer/shell/app",
-      "shared": 6,
-      "degree": 0.55,
+      "a": "codeatlas/py/cli",
+      "b": "codeatlas/tests",
+      "shared": 7,
+      "degree": 0.54,
       "linked": true,
-      "since": "2026-12-13T13:16:37+00:00"
+      "since": "2026-12-14T03:35:08+00:00"
     },
     {
       "a": "codeatlas/viewer/scene/cameras",
       "b": "codeatlas/viewer/ui/chrome",
-      "shared": 6,
-      "degree": 0.55,
+      "shared": 7,
+      "degree": 0.54,
       "linked": true,
       "since": "2026-12-14T09:30:34+00:00"
     },
     {
-      "a": "codeatlas/viewer/shell/app",
-      "b": "codeatlas/viewer/ui",
-      "shared": 14,
-      "degree": 0.54,
-      "linked": true,
-      "since": "2026-12-13T13:16:37+00:00"
-    },
-    {
       "a": "codeatlas/viewer/structures",
       "b": "codeatlas/viewer/ui/chrome",
-      "shared": 9,
-      "degree": 0.5,
+      "shared": 10,
+      "degree": 0.53,
       "linked": true,
       "since": "2026-12-13T15:49:20-05:00"
     },
     {
       "a": "codeatlas/viewer/tuner",
       "b": "codeatlas/viewer/view",
-      "shared": 9,
+      "shared": 10,
       "degree": 0.5,
       "linked": true,
       "since": "2026-12-15T12:49:10-05:00"
@@ -6158,22 +6150,6 @@
       "degree": 0.5,
       "linked": true,
       "since": "2026-12-13T13:16:37+00:00"
-    },
-    {
-      "a": "codeatlas/viewer/team",
-      "b": "codeatlas/viewer/tests",
-      "shared": 7,
-      "degree": 0.5,
-      "linked": true,
-      "since": "2026-12-15T01:56:01+00:00"
-    },
-    {
-      "a": "codeatlas/viewer/team",
-      "b": "codeatlas/viewer/ui/chrome",
-      "shared": 7,
-      "degree": 0.5,
-      "linked": true,
-      "since": "2026-12-13T15:49:20-05:00"
     },
     {
       "a": "codeatlas/viewer/tests",
@@ -6192,6 +6168,14 @@
       "since": "2026-12-16T17:21:30+00:00"
     },
     {
+      "a": "codeatlas/viewer/story/dock",
+      "b": "codeatlas/viewer/ui/api",
+      "shared": 5,
+      "degree": 0.5,
+      "linked": true,
+      "since": "2026-12-14T08:02:19+00:00"
+    },
+    {
       "a": "codeatlas/viewer/tests",
       "b": "codeatlas/viewer/xray",
       "shared": 5,
@@ -6200,61 +6184,28 @@
       "since": "2026-12-14T02:55:48+00:00"
     },
     {
-      "a": "codeatlas/examples/otel-demo",
-      "b": "codeatlas/tests",
-      "shared": 4,
-      "degree": 0.5,
-      "linked": false,
-      "expected": "tests",
-      "since": "2026-12-21T13:00:08+00:00"
-    },
-    {
-      "a": "codeatlas/viewer/story/dock",
-      "b": "codeatlas/viewer/ui/api",
+      "a": "codeatlas/py",
+      "b": "codeatlas/viewer/tooling",
       "shared": 4,
       "degree": 0.5,
       "linked": true,
-      "since": "2026-12-14T08:02:19+00:00"
-    },
-    {
-      "a": "codeatlas/viewer/tests",
-      "b": "codeatlas/viewer/ui/api",
-      "shared": 4,
-      "degree": 0.5,
-      "linked": true,
-      "since": "2026-12-13T13:16:37+00:00"
-    },
-    {
-      "a": "codeatlas/py/evaluate",
-      "b": "codeatlas/py/registry",
-      "shared": 3,
-      "degree": 0.5,
-      "linked": true,
-      "since": "2026-12-14T03:35:08+00:00"
-    },
-    {
-      "a": "codeatlas/py/explore/commands",
-      "b": "codeatlas/py/registry",
-      "shared": 3,
-      "degree": 0.5,
-      "linked": false,
-      "since": "2026-12-23T01:33:44+00:00"
+      "since": "2026-12-16T13:00:24+00:00"
     },
     {
       "a": "codeatlas/py/explore/ecosystems",
-      "b": "codeatlas/py/registry",
-      "shared": 3,
+      "b": "codeatlas/py/explore/survey",
+      "shared": 4,
       "degree": 0.5,
       "linked": true,
-      "since": "2026-12-23T01:33:44+00:00"
+      "since": "2026-12-16T16:34:13+00:00"
     },
     {
-      "a": "codeatlas/py/explore/survey",
-      "b": "codeatlas/py/registry",
+      "a": "codeatlas/py/cli",
+      "b": "codeatlas/py/view-server",
       "shared": 3,
       "degree": 0.5,
       "linked": true,
-      "since": "2026-12-23T01:33:44+00:00"
+      "since": "2026-12-16T12:20:42+00:00"
     },
     {
       "a": "codeatlas/py/live/sim",
@@ -6265,20 +6216,36 @@
       "since": "2026-12-16T16:34:13+00:00"
     },
     {
+      "a": "codeatlas/py/view-server",
+      "b": "codeatlas/viewer/tooling",
+      "shared": 3,
+      "degree": 0.5,
+      "linked": true,
+      "since": "2026-12-16T12:20:42+00:00"
+    },
+    {
       "a": "codeatlas/viewer/scene",
       "b": "codeatlas/viewer/shell/app",
-      "shared": 21,
-      "degree": 0.48,
+      "shared": 23,
+      "degree": 0.49,
       "linked": true,
       "since": "2026-12-13T06:22:57+00:00"
     },
     {
       "a": "codeatlas/viewer/layout/circuit",
       "b": "codeatlas/viewer/view/compose",
-      "shared": 15,
+      "shared": 16,
       "degree": 0.47,
       "linked": true,
       "since": "2026-12-12T23:40:34+00:00"
+    },
+    {
+      "a": "codeatlas/viewer/layout/circuit",
+      "b": "codeatlas/viewer/view",
+      "shared": 14,
+      "degree": 0.47,
+      "linked": true,
+      "since": "2026-12-13T00:03:25+00:00"
     },
     {
       "a": "codeatlas/viewer/layout",
@@ -6289,6 +6256,14 @@
       "since": "2026-12-13T00:03:25+00:00"
     },
     {
+      "a": "codeatlas/viewer/shell/app",
+      "b": "codeatlas/viewer/structures",
+      "shared": 9,
+      "degree": 0.47,
+      "linked": true,
+      "since": "2026-12-13T17:31:19+00:00"
+    },
+    {
       "a": "codeatlas/viewer/layout/factory",
       "b": "codeatlas/viewer/shapes",
       "shared": 7,
@@ -6297,20 +6272,52 @@
       "since": "2026-12-15T01:15:05+00:00"
     },
     {
+      "a": "codeatlas/viewer/team",
+      "b": "codeatlas/viewer/tests",
+      "shared": 7,
+      "degree": 0.47,
+      "linked": true,
+      "since": "2026-12-15T01:56:01+00:00"
+    },
+    {
+      "a": "codeatlas/viewer/team",
+      "b": "codeatlas/viewer/ui/chrome",
+      "shared": 7,
+      "degree": 0.47,
+      "linked": true,
+      "since": "2026-12-13T15:49:20-05:00"
+    },
+    {
+      "a": "codeatlas/viewer/scene/cameras",
+      "b": "codeatlas/viewer/ui",
+      "shared": 6,
+      "degree": 0.46,
+      "linked": true,
+      "since": "2026-12-14T09:30:34+00:00"
+    },
+    {
       "a": "codeatlas/viewer/tests",
       "b": "codeatlas/viewer/tooling",
-      "shared": 21,
+      "shared": 24,
       "degree": 0.45,
       "linked": true,
       "since": "2026-12-13T15:09:34+00:00"
     },
     {
       "a": "codeatlas/viewer/layout/circuit",
-      "b": "codeatlas/viewer/view",
-      "shared": 13,
+      "b": "codeatlas/viewer/tuner",
+      "shared": 9,
       "degree": 0.45,
       "linked": true,
-      "since": "2026-12-13T00:03:25+00:00"
+      "since": "2026-12-15T12:34:08-05:00"
+    },
+    {
+      "a": "codeatlas/viewer/scene",
+      "b": "codeatlas/viewer/tuner",
+      "shared": 9,
+      "degree": 0.45,
+      "linked": true,
+      "since": "2026-12-16T12:47:18+00:00"
     },
     {
       "a": "codeatlas/py/explore/commands",
@@ -6321,28 +6328,12 @@
       "since": "2026-12-16T17:21:30+00:00"
     },
     {
-      "a": "codeatlas/viewer/scene/cameras",
+      "a": "codeatlas/viewer/tooling",
       "b": "codeatlas/viewer/ui",
-      "shared": 5,
-      "degree": 0.45,
-      "linked": true,
-      "since": "2026-12-14T09:30:34+00:00"
-    },
-    {
-      "a": "codeatlas/viewer/layout/circuit",
-      "b": "codeatlas/viewer/tuner",
-      "shared": 8,
+      "shared": 12,
       "degree": 0.44,
       "linked": true,
-      "since": "2026-12-15T12:34:08-05:00"
-    },
-    {
-      "a": "codeatlas/viewer/shell/app",
-      "b": "codeatlas/viewer/structures",
-      "shared": 8,
-      "degree": 0.44,
-      "linked": true,
-      "since": "2026-12-13T17:31:19+00:00"
+      "since": "2026-12-13T15:09:34+00:00"
     },
     {
       "a": "codeatlas/contracts/schema",
@@ -6352,6 +6343,15 @@
       "linked": false,
       "expected": "tests",
       "since": "2026-12-15T12:34:08-05:00"
+    },
+    {
+      "a": "codeatlas/examples/otel-demo",
+      "b": "codeatlas/tests",
+      "shared": 4,
+      "degree": 0.44,
+      "linked": false,
+      "expected": "tests",
+      "since": "2026-12-21T13:00:08+00:00"
     },
     {
       "a": "codeatlas/py/evaluate",
@@ -6403,12 +6403,13 @@
       "since": "2026-12-14T02:35:12+00:00"
     },
     {
-      "a": "codeatlas/viewer/layout/factory",
-      "b": "codeatlas/viewer/scene",
-      "shared": 9,
+      "a": "codeatlas/viewer/story/dock",
+      "b": "codeatlas/viewer/tooling",
+      "shared": 10,
       "degree": 0.43,
-      "linked": true,
-      "since": "2026-12-15T09:47:54-05:00"
+      "linked": false,
+      "expected": "tooling",
+      "since": "2026-12-14T02:35:12+00:00"
     },
     {
       "a": "codeatlas/viewer/atlas/generated",
@@ -6435,20 +6436,12 @@
       "since": "2026-12-13T13:16:37+00:00"
     },
     {
-      "a": "codeatlas/py/cli",
-      "b": "codeatlas/py/explore/survey",
-      "shared": 3,
-      "degree": 0.43,
-      "linked": false,
-      "since": "2026-12-23T01:33:44+00:00"
-    },
-    {
       "a": "codeatlas/py/evaluate",
-      "b": "codeatlas/py/explore/survey",
+      "b": "codeatlas/py/registry",
       "shared": 3,
       "degree": 0.43,
-      "linked": false,
-      "since": "2026-12-16T16:34:13+00:00"
+      "linked": true,
+      "since": "2026-12-14T03:35:08+00:00"
     },
     {
       "a": "codeatlas/py/explore/cite",
@@ -6460,7 +6453,15 @@
     },
     {
       "a": "codeatlas/py/explore/commands",
-      "b": "codeatlas/py/explore/survey",
+      "b": "codeatlas/py/registry",
+      "shared": 3,
+      "degree": 0.43,
+      "linked": false,
+      "since": "2026-12-23T01:33:44+00:00"
+    },
+    {
+      "a": "codeatlas/py/explore/ecosystems",
+      "b": "codeatlas/py/registry",
       "shared": 3,
       "degree": 0.43,
       "linked": true,
@@ -6468,11 +6469,51 @@
     },
     {
       "a": "codeatlas/py/explore/survey",
-      "b": "codeatlas/py/skill/instructions",
+      "b": "codeatlas/py/registry",
       "shared": 3,
       "degree": 0.43,
-      "linked": false,
+      "linked": true,
       "since": "2026-12-23T01:33:44+00:00"
+    },
+    {
+      "a": "codeatlas/viewer/live",
+      "b": "codeatlas/viewer/time",
+      "shared": 3,
+      "degree": 0.43,
+      "linked": true,
+      "since": "2026-12-23T19:22:37+00:00"
+    },
+    {
+      "a": "codeatlas/viewer/structures",
+      "b": "codeatlas/viewer/time",
+      "shared": 3,
+      "degree": 0.43,
+      "linked": true,
+      "since": "2026-12-23T19:22:37+00:00"
+    },
+    {
+      "a": "codeatlas/viewer/tests",
+      "b": "codeatlas/viewer/time",
+      "shared": 3,
+      "degree": 0.43,
+      "linked": true,
+      "since": "2026-12-23T19:22:37+00:00"
+    },
+    {
+      "a": "codeatlas/viewer/time",
+      "b": "codeatlas/viewer/ui",
+      "shared": 3,
+      "degree": 0.43,
+      "linked": true,
+      "since": "2026-12-23T19:22:37+00:00"
+    },
+    {
+      "a": "codeatlas/viewer/time",
+      "b": "codeatlas/viewer/ui/chrome",
+      "shared": 3,
+      "degree": 0.43,
+      "linked": true,
+      "since": "2026-12-23T19:22:37+00:00"
     },
     {
       "a": "codeatlas/viewer/tooling",
@@ -6486,26 +6527,34 @@
     {
       "a": "codeatlas/viewer/shell/app",
       "b": "codeatlas/viewer/ui/chrome",
-      "shared": 17,
+      "shared": 18,
       "degree": 0.42,
       "linked": true,
       "since": "2026-12-13T05:28:04+00:00"
     },
     {
-      "a": "codeatlas/viewer/tooling",
-      "b": "codeatlas/viewer/ui",
-      "shared": 11,
-      "degree": 0.42,
-      "linked": true,
-      "since": "2026-12-13T15:09:34+00:00"
-    },
-    {
       "a": "codeatlas/viewer/scene",
       "b": "codeatlas/viewer/view/compose",
-      "shared": 13,
+      "shared": 14,
       "degree": 0.41,
       "linked": true,
       "since": "2026-12-13T04:05:08+00:00"
+    },
+    {
+      "a": "codeatlas/viewer/layout/factory",
+      "b": "codeatlas/viewer/scene",
+      "shared": 9,
+      "degree": 0.41,
+      "linked": true,
+      "since": "2026-12-15T09:47:54-05:00"
+    },
+    {
+      "a": "codeatlas/viewer/live",
+      "b": "codeatlas/viewer/scene",
+      "shared": 9,
+      "degree": 0.41,
+      "linked": true,
+      "since": "2026-12-13T05:08:44+00:00"
     },
     {
       "a": "codeatlas/ci/release",
@@ -6551,61 +6600,85 @@
     },
     {
       "a": "codeatlas/viewer/story",
-      "b": "codeatlas/viewer/ui/chrome",
-      "shared": 9,
-      "degree": 0.39,
+      "b": "codeatlas/viewer/ui/api",
+      "shared": 4,
+      "degree": 0.4,
       "linked": true,
-      "since": "2026-12-14T09:30:34+00:00"
+      "since": "2026-12-16T20:09:09+00:00"
     },
     {
-      "a": "codeatlas/viewer/scene",
-      "b": "codeatlas/viewer/tuner",
-      "shared": 7,
-      "degree": 0.39,
-      "linked": true,
-      "since": "2026-12-16T12:47:18+00:00"
-    },
-    {
-      "a": "codeatlas/viewer/live",
-      "b": "codeatlas/viewer/scene",
-      "shared": 8,
-      "degree": 0.38,
-      "linked": true,
-      "since": "2026-12-13T05:08:44+00:00"
+      "a": "codeatlas/viewer/tooling",
+      "b": "codeatlas/viewer/ui/api",
+      "shared": 4,
+      "degree": 0.4,
+      "linked": false,
+      "expected": "tooling",
+      "since": "2026-12-23T18:58:00+00:00"
     },
     {
       "a": "codeatlas/viewer/shell/app",
       "b": "codeatlas/viewer/story/dock",
-      "shared": 8,
-      "degree": 0.38,
+      "shared": 9,
+      "degree": 0.39,
       "linked": true,
       "since": "2026-12-14T02:35:12+00:00"
     },
     {
-      "a": "codeatlas/viewer/story/dock",
+      "a": "codeatlas/viewer/shell/app",
+      "b": "codeatlas/viewer/story",
+      "shared": 9,
+      "degree": 0.38,
+      "linked": true,
+      "since": "2026-12-13T15:49:20-05:00"
+    },
+    {
+      "a": "codeatlas/viewer/story",
       "b": "codeatlas/viewer/tooling",
-      "shared": 8,
+      "shared": 9,
       "degree": 0.38,
       "linked": false,
       "expected": "tooling",
-      "since": "2026-12-14T02:35:12+00:00"
+      "since": "2026-12-14T06:29:58+00:00"
     },
     {
-      "a": "codeatlas/examples/otel-demo",
-      "b": "codeatlas/py/explore/propose",
+      "a": "codeatlas/viewer/story",
+      "b": "codeatlas/viewer/ui/chrome",
+      "shared": 9,
+      "degree": 0.38,
+      "linked": true,
+      "since": "2026-12-14T09:30:34+00:00"
+    },
+    {
+      "a": "codeatlas/viewer/layout/circuit",
+      "b": "codeatlas/viewer/scene/cameras",
+      "shared": 5,
+      "degree": 0.38,
+      "linked": false,
+      "since": "2026-12-15T11:47:07-05:00"
+    },
+    {
+      "a": "codeatlas/py/cli",
+      "b": "codeatlas/py/explore/survey",
       "shared": 3,
       "degree": 0.38,
       "linked": false,
-      "since": "2026-12-23T19:43:51+00:00"
+      "since": "2026-12-23T01:33:44+00:00"
     },
     {
-      "a": "codeatlas/examples/otel-demo",
-      "b": "codeatlas/viewer/tests",
+      "a": "codeatlas/py/evaluate",
+      "b": "codeatlas/py/explore/survey",
       "shared": 3,
       "degree": 0.38,
       "linked": false,
-      "expected": "tests",
-      "since": "2026-12-21T13:00:08+00:00"
+      "since": "2026-12-16T16:34:13+00:00"
+    },
+    {
+      "a": "codeatlas/py/explore/commands",
+      "b": "codeatlas/py/explore/survey",
+      "shared": 3,
+      "degree": 0.38,
+      "linked": true,
+      "since": "2026-12-23T01:33:44+00:00"
     },
     {
       "a": "codeatlas/py/explore/lazy",
@@ -6616,12 +6689,61 @@
       "since": "2026-12-15T11:46:20-05:00"
     },
     {
-      "a": "codeatlas/viewer/story",
-      "b": "codeatlas/viewer/ui/api",
+      "a": "codeatlas/py/explore/survey",
+      "b": "codeatlas/py/skill/instructions",
+      "shared": 3,
+      "degree": 0.38,
+      "linked": false,
+      "since": "2026-12-23T01:33:44+00:00"
+    },
+    {
+      "a": "codeatlas/py/team",
+      "b": "codeatlas/tests",
       "shared": 3,
       "degree": 0.38,
       "linked": true,
-      "since": "2026-12-16T20:09:09+00:00"
+      "since": "2026-12-23T19:18:06+00:00"
+    },
+    {
+      "a": "codeatlas/viewer/tooling",
+      "b": "codeatlas/viewer/ui/chrome",
+      "shared": 16,
+      "degree": 0.37,
+      "linked": false,
+      "expected": "tooling",
+      "since": "2026-12-13T06:22:57+00:00"
+    },
+    {
+      "a": "codeatlas/viewer/scene",
+      "b": "codeatlas/viewer/structures",
+      "shared": 7,
+      "degree": 0.37,
+      "linked": true,
+      "since": "2026-12-13T14:51:34-05:00"
+    },
+    {
+      "a": "codeatlas/viewer/structures",
+      "b": "codeatlas/viewer/ui",
+      "shared": 7,
+      "degree": 0.37,
+      "linked": true,
+      "since": "2026-12-13T16:15:28-05:00"
+    },
+    {
+      "a": "codeatlas/viewer/structures",
+      "b": "codeatlas/viewer/view/compose",
+      "shared": 7,
+      "degree": 0.37,
+      "linked": true,
+      "since": "2026-12-13T15:49:20-05:00"
+    },
+    {
+      "a": "codeatlas/viewer/live",
+      "b": "codeatlas/viewer/ui/chrome",
+      "shared": 8,
+      "degree": 0.36,
+      "linked": true,
+      "since": "2026-12-13T05:49:33+00:00"
     },
     {
       "a": "codeatlas/viewer/atlas/generated",
@@ -6630,14 +6752,6 @@
       "degree": 0.36,
       "linked": true,
       "since": "2026-12-15T11:46:20-05:00"
-    },
-    {
-      "a": "codeatlas/viewer/structures",
-      "b": "codeatlas/viewer/team",
-      "shared": 5,
-      "degree": 0.36,
-      "linked": false,
-      "since": "2026-12-13T15:49:20-05:00"
     },
     {
       "a": "codeatlas/py/explore/assemble",
@@ -6664,14 +6778,6 @@
       "since": "2026-12-21T13:00:08+00:00"
     },
     {
-      "a": "codeatlas/viewer/layout/circuit",
-      "b": "codeatlas/viewer/scene/cameras",
-      "shared": 4,
-      "degree": 0.36,
-      "linked": false,
-      "since": "2026-12-15T11:47:07-05:00"
-    },
-    {
       "a": "codeatlas/viewer/layout/engine",
       "b": "codeatlas/viewer/layout/factory",
       "shared": 4,
@@ -6688,78 +6794,20 @@
       "since": "2026-12-13T23:39:01+00:00"
     },
     {
-      "a": "codeatlas/viewer/layout/factory",
-      "b": "codeatlas/viewer/scene/cameras",
-      "shared": 4,
-      "degree": 0.36,
-      "linked": false,
-      "since": "2026-12-15T11:47:07-05:00"
-    },
-    {
-      "a": "codeatlas/viewer/tooling",
-      "b": "codeatlas/viewer/ui/chrome",
-      "shared": 14,
-      "degree": 0.35,
-      "linked": false,
-      "expected": "tooling",
-      "since": "2026-12-13T06:22:57+00:00"
-    },
-    {
-      "a": "codeatlas/viewer/shell/app",
-      "b": "codeatlas/viewer/story",
-      "shared": 8,
-      "degree": 0.35,
-      "linked": true,
-      "since": "2026-12-13T15:49:20-05:00"
-    },
-    {
-      "a": "codeatlas/viewer/story",
-      "b": "codeatlas/viewer/tooling",
-      "shared": 8,
-      "degree": 0.35,
-      "linked": false,
-      "expected": "tooling",
-      "since": "2026-12-14T06:29:58+00:00"
-    },
-    {
-      "a": "codeatlas/viewer/layout/factory",
-      "b": "codeatlas/viewer/view",
-      "shared": 7,
+      "a": "codeatlas/viewer/layout/circuit",
+      "b": "codeatlas/viewer/scene",
+      "shared": 16,
       "degree": 0.33,
       "linked": true,
-      "since": "2026-12-15T12:49:10-05:00"
-    },
-    {
-      "a": "codeatlas/viewer/live",
-      "b": "codeatlas/viewer/ui/chrome",
-      "shared": 7,
-      "degree": 0.33,
-      "linked": true,
-      "since": "2026-12-13T05:49:33+00:00"
+      "since": "2026-12-13T15:09:34+00:00"
     },
     {
       "a": "codeatlas/viewer/scene",
-      "b": "codeatlas/viewer/structures",
-      "shared": 6,
+      "b": "codeatlas/viewer/view",
+      "shared": 10,
       "degree": 0.33,
       "linked": true,
-      "since": "2026-12-13T14:51:34-05:00"
-    },
-    {
-      "a": "codeatlas/viewer/structures",
-      "b": "codeatlas/viewer/ui",
-      "shared": 6,
-      "degree": 0.33,
-      "linked": true,
-      "since": "2026-12-13T16:15:28-05:00"
-    },
-    {
-      "a": "codeatlas/viewer/structures",
-      "b": "codeatlas/viewer/view/compose",
-      "shared": 6,
-      "degree": 0.33,
-      "linked": true,
-      "since": "2026-12-13T15:49:20-05:00"
+      "since": "2026-12-15T11:47:07-05:00"
     },
     {
       "a": "codeatlas/py/explore/assemble",
@@ -6771,20 +6819,12 @@
       "since": "2026-12-15T11:46:20-05:00"
     },
     {
-      "a": "codeatlas/viewer/team",
-      "b": "codeatlas/viewer/view/facets",
-      "shared": 4,
+      "a": "codeatlas/viewer/structures",
+      "b": "codeatlas/viewer/team",
+      "shared": 5,
       "degree": 0.33,
-      "linked": true,
-      "since": "2026-12-15T09:40:33-05:00"
-    },
-    {
-      "a": "codeatlas/viewer/ui/chrome",
-      "b": "codeatlas/viewer/view/facets",
-      "shared": 4,
-      "degree": 0.33,
-      "linked": true,
-      "since": "2026-12-15T09:27:18-05:00"
+      "linked": false,
+      "since": "2026-12-13T15:49:20-05:00"
     },
     {
       "a": "codeatlas/contracts/schema",
@@ -6810,6 +6850,23 @@
       "shared": 3,
       "degree": 0.33,
       "linked": true,
+      "since": "2026-12-21T13:00:08+00:00"
+    },
+    {
+      "a": "codeatlas/examples/otel-demo",
+      "b": "codeatlas/py/explore/propose",
+      "shared": 3,
+      "degree": 0.33,
+      "linked": false,
+      "since": "2026-12-23T19:43:51+00:00"
+    },
+    {
+      "a": "codeatlas/examples/otel-demo",
+      "b": "codeatlas/viewer/tests",
+      "shared": 3,
+      "degree": 0.33,
+      "linked": false,
+      "expected": "tests",
       "since": "2026-12-21T13:00:08+00:00"
     },
     {
@@ -6886,28 +6943,28 @@
       "since": "2026-12-14T02:55:48+00:00"
     },
     {
-      "a": "codeatlas/viewer/layout/circuit",
-      "b": "codeatlas/viewer/scene",
-      "shared": 15,
-      "degree": 0.32,
-      "linked": true,
-      "since": "2026-12-13T15:09:34+00:00"
-    },
-    {
       "a": "codeatlas/viewer/shell/app",
       "b": "codeatlas/viewer/view/compose",
-      "shared": 10,
-      "degree": 0.31,
+      "shared": 11,
+      "degree": 0.32,
       "linked": true,
       "since": "2026-12-13T06:10:59+00:00"
     },
     {
-      "a": "codeatlas/viewer/scene",
+      "a": "codeatlas/viewer/layout/factory",
       "b": "codeatlas/viewer/view",
-      "shared": 9,
-      "degree": 0.31,
+      "shared": 7,
+      "degree": 0.32,
       "linked": true,
-      "since": "2026-12-15T11:47:07-05:00"
+      "since": "2026-12-15T12:49:10-05:00"
+    },
+    {
+      "a": "codeatlas/viewer/live",
+      "b": "codeatlas/viewer/structures",
+      "shared": 6,
+      "degree": 0.32,
+      "linked": true,
+      "since": "2026-12-14T02:35:12+00:00"
     },
     {
       "a": "codeatlas/viewer/view/compose",
@@ -6918,9 +6975,57 @@
       "since": "2026-12-13T23:39:01+00:00"
     },
     {
+      "a": "codeatlas/viewer/layout/factory",
+      "b": "codeatlas/viewer/scene/cameras",
+      "shared": 4,
+      "degree": 0.31,
+      "linked": false,
+      "since": "2026-12-15T11:47:07-05:00"
+    },
+    {
+      "a": "codeatlas/viewer/scene/cameras",
+      "b": "codeatlas/viewer/tooling",
+      "shared": 4,
+      "degree": 0.31,
+      "linked": true,
+      "since": "2026-12-23T18:58:00+00:00"
+    },
+    {
+      "a": "codeatlas/viewer/scene/cameras",
+      "b": "codeatlas/viewer/view",
+      "shared": 4,
+      "degree": 0.31,
+      "linked": true,
+      "since": "2026-12-15T18:16:22-05:00"
+    },
+    {
+      "a": "codeatlas/viewer/scene/cameras",
+      "b": "codeatlas/viewer/view/compose",
+      "shared": 4,
+      "degree": 0.31,
+      "linked": true,
+      "since": "2026-12-15T11:47:07-05:00"
+    },
+    {
+      "a": "codeatlas/viewer/team",
+      "b": "codeatlas/viewer/view/facets",
+      "shared": 4,
+      "degree": 0.31,
+      "linked": true,
+      "since": "2026-12-15T09:40:33-05:00"
+    },
+    {
+      "a": "codeatlas/viewer/ui/chrome",
+      "b": "codeatlas/viewer/view/facets",
+      "shared": 4,
+      "degree": 0.31,
+      "linked": true,
+      "since": "2026-12-15T09:27:18-05:00"
+    },
+    {
       "a": "codeatlas/viewer/scene",
       "b": "codeatlas/viewer/ui/chrome",
-      "shared": 12,
+      "shared": 13,
       "degree": 0.3,
       "linked": true,
       "since": "2026-12-13T06:22:57+00:00"
@@ -7002,6 +7107,22 @@
       "since": "2026-12-16T12:50:41+00:00"
     },
     {
+      "a": "codeatlas/viewer/live",
+      "b": "codeatlas/viewer/ui/api",
+      "shared": 3,
+      "degree": 0.3,
+      "linked": true,
+      "since": "2026-12-23T19:22:37+00:00"
+    },
+    {
+      "a": "codeatlas/viewer/scene/cameras",
+      "b": "codeatlas/viewer/ui/api",
+      "shared": 3,
+      "degree": 0.3,
+      "linked": false,
+      "since": "2026-12-23T19:22:37+00:00"
+    },
+    {
       "a": "codeatlas/viewer/tooling",
       "b": "codeatlas/viewer/xray",
       "shared": 3,
@@ -7011,12 +7132,36 @@
       "since": "2026-12-14T02:55:48+00:00"
     },
     {
+      "a": "codeatlas/viewer/tuner",
+      "b": "codeatlas/viewer/ui/api",
+      "shared": 3,
+      "degree": 0.3,
+      "linked": false,
+      "since": "2026-12-23T19:22:37+00:00"
+    },
+    {
       "a": "codeatlas/viewer/ui",
       "b": "codeatlas/viewer/xray",
       "shared": 3,
       "degree": 0.3,
       "linked": true,
       "since": "2026-12-14T02:55:48+00:00"
+    },
+    {
+      "a": "codeatlas/viewer/ui/api",
+      "b": "codeatlas/viewer/ui/chrome",
+      "shared": 3,
+      "degree": 0.3,
+      "linked": true,
+      "since": "2026-12-23T19:22:37+00:00"
+    },
+    {
+      "a": "codeatlas/viewer/ui/api",
+      "b": "codeatlas/viewer/view/compose",
+      "shared": 3,
+      "degree": 0.3,
+      "linked": true,
+      "since": "2026-12-23T19:22:37+00:00"
     },
     {
       "a": "codeatlas/viewer/ui/chrome",
@@ -7046,11 +7191,11 @@
   "timeline": {
     "dates": [
       "2026-12-19T18:20:31+00:00",
-      "2026-12-23T19:46:59+00:00"
+      "2026-12-24T02:53:02+00:00"
     ],
     "commits": [
       182,
-      14
+      24
     ]
   }
 }

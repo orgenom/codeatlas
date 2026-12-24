@@ -4,7 +4,7 @@
   "meta": {
     "title": "CodeAtlas",
     "description": "CodeAtlas turns a codebase into a 3D map you can explore: its parts, what uses what, and how things happen step by step. This is the map of CodeAtlas itself.",
-    "generated_at": "2026-12-23T19:46:56Z",
+    "generated_at": "2026-12-24T02:53:00Z",
     "generator": {
       "name": "codeatlas-skill",
       "version": "0.5.0",
@@ -66,7 +66,7 @@
         "uv",
         "node 22"
       ],
-      "revision": "1b78cf5"
+      "revision": "945742c"
     }
   ],
   "entities": [
@@ -216,8 +216,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/viewer.py",
           "lines": [
-            243,
-            243
+            260,
+            260
           ],
           "x-quote": "def overlay_kinds(self)"
         }
@@ -265,8 +265,8 @@
           "source": "codeatlas",
           "path": "viewer/src/host.ts",
           "lines": [
-            255,
-            255
+            295,
+            295
           ],
           "x-quote": "loadSidecar: async (atlas) =>"
         }
@@ -355,7 +355,7 @@
         }
       ],
       "metrics": {
-        "loc": 24643
+        "loc": 25048
       }
     },
     {
@@ -401,7 +401,7 @@
         }
       ],
       "metrics": {
-        "loc": 898
+        "loc": 922
       }
     },
     {
@@ -531,7 +531,7 @@
         }
       ],
       "metrics": {
-        "loc": 156230
+        "loc": 157257
       }
     },
     {
@@ -579,10 +579,10 @@
           "evidence": [
             {
               "source": "codeatlas",
-              "path": "docs/viewer.md",
+              "path": "docs/viewer-internals.md",
               "lines": [
-                482,
-                482
+                37,
+                37
               ],
               "x-quote": "Everything before the scene is plain data and runs in tests without a browser."
             }
@@ -590,7 +590,7 @@
         }
       ],
       "metrics": {
-        "loc": 92156
+        "loc": 94305
       }
     },
     {
@@ -608,8 +608,8 @@
               "source": "codeatlas",
               "path": "docs/viewer.md",
               "lines": [
-                54,
-                54
+                27,
+                27
               ],
               "x-quote": "The server only listens on localhost."
             }
@@ -739,8 +739,8 @@
               "source": "codeatlas",
               "path": "docs/viewer.md",
               "lines": [
-                54,
-                54
+                27,
+                27
               ],
               "x-quote": "The server only listens on localhost. It serves JSON files from the atlas's folder, writes only the sidecar file, and opens only files inside a `--root` you passed."
             }
@@ -1154,8 +1154,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/viewer.py",
           "lines": [
-            120,
-            120
+            124,
+            124
           ],
           "x-quote": "def sidecar_path(atlas: Path) -> Path:"
         }
@@ -1702,7 +1702,7 @@
         }
       ],
       "metrics": {
-        "loc": 218
+        "loc": 231
       }
     },
     {
@@ -1801,7 +1801,7 @@
         }
       ],
       "metrics": {
-        "loc": 11964
+        "loc": 11900
       }
     },
     {
@@ -1944,7 +1944,7 @@
         }
       ],
       "metrics": {
-        "loc": 564
+        "loc": 565
       }
     },
     {
@@ -2000,7 +2000,7 @@
         }
       ],
       "metrics": {
-        "loc": 41671
+        "loc": 41694
       }
     },
     {
@@ -2118,7 +2118,7 @@
         }
       ],
       "metrics": {
-        "loc": 4129
+        "loc": 4234
       }
     },
     {
@@ -2258,7 +2258,7 @@
         }
       ],
       "metrics": {
-        "loc": 2157
+        "loc": 2238
       }
     },
     {
@@ -2330,7 +2330,7 @@
         }
       ],
       "metrics": {
-        "loc": 622
+        "loc": 625
       }
     },
     {
@@ -2358,7 +2358,7 @@
         }
       ],
       "metrics": {
-        "loc": 5773
+        "loc": 5815
       }
     },
     {
@@ -2437,7 +2437,7 @@
         }
       ],
       "metrics": {
-        "loc": 8003
+        "loc": 8472
       }
     },
     {
@@ -2517,7 +2517,7 @@
         }
       ],
       "metrics": {
-        "loc": 7916
+        "loc": 8006
       }
     },
     {
@@ -3220,7 +3220,7 @@
         }
       ],
       "metrics": {
-        "loc": 956
+        "loc": 968
       }
     },
     {
@@ -3255,8 +3255,8 @@
               "source": "codeatlas",
               "path": "docs/extending.md",
               "lines": [
-                503,
-                503
+                505,
+                505
               ],
               "x-quote": "A pack's `detect.py` imports from `shared/` and never from another pack, and a shared module imports no pack; a test checks both."
             }
@@ -3838,8 +3838,8 @@
               "source": "codeatlas",
               "path": "src/codeatlas/viewer.py",
               "lines": [
-                516,
-                516
+                564,
+                564
               ],
               "x-quote": "server = ThreadingHTTPServer((\"127.0.0.1\", options.port), make_handler(app))"
             }
@@ -3847,7 +3847,7 @@
         }
       ],
       "metrics": {
-        "loc": 492
+        "loc": 537
       }
     },
     {
@@ -3865,8 +3865,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/viewer.py",
           "lines": [
-            367,
-            367
+            408,
+            408
           ],
           "x-quote": "def do_GET(self) -> None:"
         }
@@ -3887,8 +3887,8 @@
               "source": "codeatlas",
               "path": "src/codeatlas/viewer.py",
               "lines": [
-                353,
-                353
+                394,
+                394
               ],
               "x-quote": "\"\"\"Writes need the token from /api/config, which only this page can read.\"\"\""
             }
@@ -4577,8 +4577,8 @@
               "source": "codeatlas",
               "path": "src/codeatlas/explore/instant.py",
               "lines": [
-                7,
-                7
+                8,
+                8
               ],
               "x-quote": "3. **words** (:mod:`.propose.words`): a sentence for each part, taken from its README,"
             }
@@ -4592,8 +4592,8 @@
               "source": "codeatlas",
               "path": "src/codeatlas/explore/instant.py",
               "lines": [
-                13,
-                13
+                14,
+                14
               ],
               "x-quote": "Nothing is made up. There are no flows, stories or notes, because a script cannot know them,"
             }
@@ -4607,8 +4607,8 @@
               "source": "codeatlas",
               "path": "src/codeatlas/explore/instant.py",
               "lines": [
-                117,
-                117
+                120,
+                120
               ],
               "x-quote": "\"\"\"The work folder, when its fragments are not just what this command left there.\"\"\""
             }
@@ -4620,7 +4620,7 @@
         }
       ],
       "metrics": {
-        "loc": 261
+        "loc": 272
       }
     },
     {
@@ -4825,7 +4825,7 @@
         }
       ],
       "metrics": {
-        "loc": 249
+        "loc": 251
       }
     },
     {
@@ -4892,7 +4892,7 @@
         }
       ],
       "metrics": {
-        "loc": 1305
+        "loc": 1320
       }
     },
     {
@@ -5043,8 +5043,8 @@
               "source": "codeatlas",
               "path": "src/codeatlas/publish.py",
               "lines": [
-                15,
-                15
+                16,
+                16
               ],
               "x-quote": "from, so the viewer can say when the map is behind."
             }
@@ -5058,8 +5058,8 @@
               "source": "codeatlas",
               "path": "src/codeatlas/publish.py",
               "lines": [
-                24,
-                24
+                25,
+                25
               ],
               "x-quote": "sent. It does not update itself; publish again to refresh it."
             }
@@ -5067,7 +5067,7 @@
         }
       ],
       "metrics": {
-        "loc": 346
+        "loc": 359
       }
     },
     {
@@ -5172,8 +5172,8 @@
               "source": "codeatlas",
               "path": "src/codeatlas/mcp/tools.py",
               "lines": [
-                46,
-                46
+                47,
+                47
               ],
               "x-quote": "return f\"{text}\\n\\n{behind}\" if behind else text"
             }
@@ -5181,7 +5181,7 @@
         }
       ],
       "metrics": {
-        "loc": 349
+        "loc": 342
       }
     },
     {
@@ -5299,7 +5299,7 @@
         }
       ],
       "metrics": {
-        "loc": 333
+        "loc": 372
       }
     },
     {
@@ -5342,7 +5342,7 @@
         }
       ],
       "metrics": {
-        "loc": 1243
+        "loc": 1285
       }
     },
     {
@@ -5439,8 +5439,8 @@
               "source": "codeatlas",
               "path": "docs/extending.md",
               "lines": [
-                303,
-                303
+                305,
+                305
               ],
               "x-quote": "Nothing was taken away, so a version 1 plugin runs unchanged."
             }
@@ -5769,8 +5769,8 @@
               "source": "codeatlas",
               "path": "viewer/src/view/compose.ts",
               "lines": [
-                206,
-                206
+                212,
+                212
               ],
               "x-quote": "export const ROUTE_LATER_FROM = 300;"
             }
@@ -5778,7 +5778,7 @@
         }
       ],
       "metrics": {
-        "loc": 1674
+        "loc": 1692
       }
     },
     {
@@ -5825,7 +5825,7 @@
         }
       ],
       "metrics": {
-        "loc": 684
+        "loc": 694
       }
     },
     {
@@ -6060,7 +6060,7 @@
         }
       ],
       "metrics": {
-        "loc": 6843
+        "loc": 6845
       }
     },
     {
@@ -6115,7 +6115,7 @@
         }
       ],
       "metrics": {
-        "loc": 4369
+        "loc": 4403
       }
     },
     {
@@ -6220,7 +6220,7 @@
         }
       ],
       "metrics": {
-        "loc": 88
+        "loc": 90
       }
     },
     {
@@ -6259,7 +6259,7 @@
         }
       ],
       "metrics": {
-        "loc": 5917
+        "loc": 6137
       }
     },
     {
@@ -6298,7 +6298,7 @@
         }
       ],
       "metrics": {
-        "loc": 1741
+        "loc": 1743
       }
     },
     {
@@ -6466,7 +6466,7 @@
         ]
       },
       "metrics": {
-        "loc": 3031
+        "loc": 3036
       }
     },
     {
@@ -6505,7 +6505,7 @@
         }
       ],
       "metrics": {
-        "loc": 2615
+        "loc": 2616
       }
     },
     {
@@ -6742,7 +6742,7 @@
         }
       ],
       "metrics": {
-        "loc": 6219
+        "loc": 6400
       }
     },
     {
@@ -6823,7 +6823,7 @@
         }
       ],
       "metrics": {
-        "loc": 12965
+        "loc": 13495
       }
     },
     {
@@ -6918,7 +6918,7 @@
         }
       ],
       "metrics": {
-        "loc": 942
+        "loc": 978
       }
     },
     {
@@ -7042,7 +7042,7 @@
         }
       ],
       "metrics": {
-        "loc": 1334
+        "loc": 1337
       }
     },
     {
@@ -7064,8 +7064,8 @@
           "source": "codeatlas",
           "path": "viewer/src/scene/SceneView.ts",
           "lines": [
-            433,
-            433
+            436,
+            436
           ],
           "x-quote": "export class SceneView {"
         }
@@ -7252,7 +7252,7 @@
         }
       ],
       "metrics": {
-        "loc": 1073
+        "loc": 1180
       }
     },
     {
@@ -7348,7 +7348,7 @@
         }
       ],
       "metrics": {
-        "loc": 2516
+        "loc": 2521
       }
     },
     {
@@ -7667,8 +7667,8 @@
           "source": "codeatlas",
           "path": "viewer/src/app.ts",
           "lines": [
-            290,
-            290
+            302,
+            302
           ],
           "x-quote": "return new SceneView(this.sceneHost, theme, {"
         }
@@ -7684,8 +7684,8 @@
           "source": "codeatlas",
           "path": "viewer/src/app.ts",
           "lines": [
-            220,
-            220
+            229,
+            229
           ],
           "x-quote": "const world = new World(this.lookContext("
         }
@@ -7769,7 +7769,7 @@
       "kind": "verifies",
       "from": "codeatlas/viewer/tests",
       "to": "codeatlas/viewer/view/compose",
-      "weight": 104,
+      "weight": 105,
       "x-basis": "path",
       "evidence": [
         {
@@ -7843,7 +7843,7 @@
       "kind": "verifies",
       "from": "codeatlas/viewer/tests",
       "to": "codeatlas/viewer/layout/circuit",
-      "weight": 58,
+      "weight": 59,
       "x-basis": "path",
       "evidence": [
         {
@@ -7880,7 +7880,7 @@
       "kind": "verifies",
       "from": "codeatlas/viewer/tests",
       "to": "codeatlas/viewer/view/state",
-      "weight": 53,
+      "weight": 54,
       "x-basis": "path",
       "evidence": [
         {
@@ -7954,7 +7954,7 @@
       "kind": "verifies",
       "from": "codeatlas/tests",
       "to": "codeatlas/py/explore/survey",
-      "weight": 45,
+      "weight": 46,
       "x-basis": "path",
       "evidence": [
         {
@@ -7991,7 +7991,7 @@
       "kind": "verifies",
       "from": "codeatlas/viewer/tests",
       "to": "codeatlas/viewer/layout/engine",
-      "weight": 45,
+      "weight": 46,
       "x-basis": "path",
       "evidence": [
         {
@@ -8028,7 +8028,7 @@
       "kind": "verifies",
       "from": "codeatlas/viewer/tests",
       "to": "codeatlas/viewer/atlas/world",
-      "weight": 40,
+      "weight": 41,
       "x-basis": "path",
       "evidence": [
         {
@@ -8065,7 +8065,7 @@
       "kind": "verifies",
       "from": "codeatlas/viewer/tests",
       "to": "codeatlas/viewer/view",
-      "weight": 37,
+      "weight": 38,
       "x-basis": "path",
       "evidence": [
         {
@@ -8102,7 +8102,7 @@
       "kind": "verifies",
       "from": "codeatlas/tests",
       "to": "codeatlas/py/cli",
-      "weight": 32,
+      "weight": 33,
       "x-basis": "path",
       "evidence": [
         {
@@ -8131,6 +8131,43 @@
             11
           ],
           "note": "names src/codeatlas/cli.py"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/tests-uses-codeatlas/viewer/scene",
+      "kind": "verifies",
+      "from": "codeatlas/viewer/tests",
+      "to": "codeatlas/viewer/scene",
+      "weight": 31,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/tests/board.test.ts",
+          "lines": [
+            14,
+            14
+          ],
+          "note": "names viewer/src/scene/legible.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/tests/circuit.test.ts",
+          "lines": [
+            12,
+            12
+          ],
+          "note": "names viewer/src/scene/dataref.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/tests/first-view.test.ts",
+          "lines": [
+            10,
+            10
+          ],
+          "note": "names viewer/src/scene/legible.ts"
         }
       ]
     },
@@ -8226,43 +8263,6 @@
       ]
     },
     {
-      "id": "codeatlas/viewer/tests-uses-codeatlas/viewer/scene",
-      "kind": "verifies",
-      "from": "codeatlas/viewer/tests",
-      "to": "codeatlas/viewer/scene",
-      "weight": 28,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/tests/board.test.ts",
-          "lines": [
-            14,
-            14
-          ],
-          "note": "names viewer/src/scene/legible.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/tests/circuit.test.ts",
-          "lines": [
-            12,
-            12
-          ],
-          "note": "names viewer/src/scene/dataref.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/tests/first-view.test.ts",
-          "lines": [
-            10,
-            10
-          ],
-          "note": "names viewer/src/scene/legible.ts"
-        }
-      ]
-    },
-    {
       "id": "codeatlas/tests-uses-codeatlas/py/model",
       "kind": "verifies",
       "from": "codeatlas/tests",
@@ -8304,7 +8304,7 @@
       "kind": "verifies",
       "from": "codeatlas/tests",
       "to": "codeatlas/py/validate",
-      "weight": 23,
+      "weight": 24,
       "x-basis": "path",
       "evidence": [
         {
@@ -8448,6 +8448,43 @@
       ]
     },
     {
+      "id": "codeatlas/viewer/tests-uses-codeatlas/viewer/view/facets",
+      "kind": "verifies",
+      "from": "codeatlas/viewer/tests",
+      "to": "codeatlas/viewer/view/facets",
+      "weight": 20,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/tests/changes.test.ts",
+          "lines": [
+            14,
+            14
+          ],
+          "note": "names viewer/src/view/facets.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/tests/chrome-words.test.ts",
+          "lines": [
+            13,
+            13
+          ],
+          "note": "names viewer/src/view/filter.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/tests/counts.test.ts",
+          "lines": [
+            8,
+            8
+          ],
+          "note": "names viewer/src/view/facets.ts"
+        }
+      ]
+    },
+    {
       "id": "codeatlas/viewer/tests-uses-codeatlas/viewer/layout/factory",
       "kind": "verifies",
       "from": "codeatlas/viewer/tests",
@@ -8518,43 +8555,6 @@
             5
           ],
           "note": "names viewer/src/structures/matrix.ts"
-        }
-      ]
-    },
-    {
-      "id": "codeatlas/viewer/tests-uses-codeatlas/viewer/view/facets",
-      "kind": "verifies",
-      "from": "codeatlas/viewer/tests",
-      "to": "codeatlas/viewer/view/facets",
-      "weight": 18,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/tests/chrome-words.test.ts",
-          "lines": [
-            13,
-            13
-          ],
-          "note": "names viewer/src/view/filter.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/tests/counts.test.ts",
-          "lines": [
-            8,
-            8
-          ],
-          "note": "names viewer/src/view/facets.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/tests/facet-direction.test.ts",
-          "lines": [
-            5,
-            5
-          ],
-          "note": "names viewer/src/view/facets.ts"
         }
       ]
     },
@@ -8740,6 +8740,43 @@
             32
           ],
           "note": "names viewer/src/view/concepts.ts"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/tests-uses-codeatlas/viewer/story",
+      "kind": "verifies",
+      "from": "codeatlas/viewer/tests",
+      "to": "codeatlas/viewer/story",
+      "weight": 14,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/tests/pace.test.ts",
+          "lines": [
+            3,
+            3
+          ],
+          "note": "names viewer/src/story/pace.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/tests/story.test.ts",
+          "lines": [
+            127,
+            127
+          ],
+          "note": "names viewer/src/story/people.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/tests/live-calls.test.ts",
+          "lines": [
+            204,
+            204
+          ],
+          "note": "names viewer/src/story/motion.ts"
         }
       ]
     },
@@ -8962,43 +8999,6 @@
             7
           ],
           "note": "names viewer/src/layout/types.ts"
-        }
-      ]
-    },
-    {
-      "id": "codeatlas/viewer/tests-uses-codeatlas/viewer/story",
-      "kind": "verifies",
-      "from": "codeatlas/viewer/tests",
-      "to": "codeatlas/viewer/story",
-      "weight": 13,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/tests/pace.test.ts",
-          "lines": [
-            3,
-            3
-          ],
-          "note": "names viewer/src/story/pace.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/tests/story.test.ts",
-          "lines": [
-            127,
-            127
-          ],
-          "note": "names viewer/src/story/people.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/tests/live-calls.test.ts",
-          "lines": [
-            204,
-            204
-          ],
-          "note": "names viewer/src/story/motion.ts"
         }
       ]
     },
@@ -9383,6 +9383,43 @@
       ]
     },
     {
+      "id": "codeatlas/tests-uses-codeatlas/py/view-server",
+      "kind": "verifies",
+      "from": "codeatlas/tests",
+      "to": "codeatlas/py/view-server",
+      "weight": 9,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "tests/test_viewer.py",
+          "lines": [
+            18,
+            18
+          ],
+          "note": "names src/codeatlas/viewer.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "tests/test_changes.py",
+          "lines": [
+            20,
+            20
+          ],
+          "note": "names src/codeatlas/viewer.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "tests/test_demo.py",
+          "lines": [
+            16,
+            16
+          ],
+          "note": "names src/codeatlas/viewer.py"
+        }
+      ]
+    },
+    {
       "id": "codeatlas/viewer/tests-uses-codeatlas/viewer/atlas",
       "kind": "verifies",
       "from": "codeatlas/viewer/tests",
@@ -9453,6 +9490,43 @@
             4
           ],
           "note": "names viewer/bench/synth.ts"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/tests-uses-codeatlas/viewer/ui",
+      "kind": "verifies",
+      "from": "codeatlas/viewer/tests",
+      "to": "codeatlas/viewer/ui",
+      "weight": 9,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/tests/escape.test.ts",
+          "lines": [
+            2,
+            2
+          ],
+          "note": "names viewer/src/ui/escape.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/tests/graphics.test.ts",
+          "lines": [
+            3,
+            3
+          ],
+          "note": "names viewer/src/ui/graphicsGuide.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/tests/keep-clear.test.ts",
+          "lines": [
+            8,
+            8
+          ],
+          "note": "names viewer/src/ui/cardPlace.ts"
         }
       ]
     },
@@ -9546,43 +9620,6 @@
             26
           ],
           "note": "names src/codeatlas/live/demo.py"
-        }
-      ]
-    },
-    {
-      "id": "codeatlas/tests-uses-codeatlas/py/view-server",
-      "kind": "verifies",
-      "from": "codeatlas/tests",
-      "to": "codeatlas/py/view-server",
-      "weight": 8,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "tests/test_viewer.py",
-          "lines": [
-            18,
-            18
-          ],
-          "note": "names src/codeatlas/viewer.py"
-        },
-        {
-          "source": "codeatlas",
-          "path": "tests/test_demo.py",
-          "lines": [
-            16,
-            16
-          ],
-          "note": "names src/codeatlas/viewer.py"
-        },
-        {
-          "source": "codeatlas",
-          "path": "tests/test_hatch_build.py",
-          "lines": [
-            66,
-            66
-          ],
-          "note": "names src/codeatlas/viewer.py"
         }
       ]
     },
@@ -9949,43 +9986,6 @@
       ]
     },
     {
-      "id": "codeatlas/viewer/tests-uses-codeatlas/viewer/ui",
-      "kind": "verifies",
-      "from": "codeatlas/viewer/tests",
-      "to": "codeatlas/viewer/ui",
-      "weight": 7,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/tests/escape.test.ts",
-          "lines": [
-            2,
-            2
-          ],
-          "note": "names viewer/src/ui/escape.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/tests/graphics.test.ts",
-          "lines": [
-            3,
-            3
-          ],
-          "note": "names viewer/src/ui/graphicsGuide.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/tests/loading.test.ts",
-          "lines": [
-            4,
-            4
-          ],
-          "note": "names viewer/src/ui/loading.ts"
-        }
-      ]
-    },
-    {
       "id": "codeatlas/viewer/tests-uses-codeatlas/viewer/ui/panel",
       "kind": "verifies",
       "from": "codeatlas/viewer/tests",
@@ -10019,6 +10019,43 @@
             10
           ],
           "note": "names viewer/src/ui/describe.ts"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/tests-uses-codeatlas/py",
+      "kind": "verifies",
+      "from": "codeatlas/tests",
+      "to": "codeatlas/py",
+      "weight": 6,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "tests/conftest.py",
+          "lines": [
+            11,
+            11
+          ],
+          "note": "names src/codeatlas/changes/__init__.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "tests/test_changes.py",
+          "lines": [
+            14,
+            14
+          ],
+          "note": "names src/codeatlas/changes/__init__.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "tests/test_team_knowledge.py",
+          "lines": [
+            12,
+            12
+          ],
+          "note": "names src/codeatlas/__init__.py"
         }
       ]
     },
@@ -10121,6 +10158,43 @@
             11
           ],
           "note": "names src/codeatlas/schema_export.py"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/tests-uses-codeatlas/py/team/ask",
+      "kind": "verifies",
+      "from": "codeatlas/tests",
+      "to": "codeatlas/py/team/ask",
+      "weight": 6,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "tests/test_ask.py",
+          "lines": [
+            12,
+            12
+          ],
+          "note": "names src/codeatlas/team/ask.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "tests/test_changes.py",
+          "lines": [
+            19,
+            19
+          ],
+          "note": "names src/codeatlas/team/graph.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "tests/test_team_knowledge.py",
+          "lines": [
+            16,
+            16
+          ],
+          "note": "names src/codeatlas/team/ask.py"
         }
       ]
     },
@@ -10329,6 +10403,80 @@
       ]
     },
     {
+      "id": "codeatlas/viewer/tests-uses-codeatlas/viewer/scene/cameras",
+      "kind": "verifies",
+      "from": "codeatlas/viewer/tests",
+      "to": "codeatlas/viewer/scene/cameras",
+      "weight": 6,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/tests/framing.test.ts",
+          "lines": [
+            2,
+            2
+          ],
+          "note": "names viewer/src/scene/framing.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/tests/embed-look.test.ts",
+          "lines": [
+            2,
+            2
+          ],
+          "note": "names viewer/src/scene/cameras.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/tests/first-view.test.ts",
+          "lines": [
+            12,
+            12
+          ],
+          "note": "names viewer/src/scene/framing.ts"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/tests-uses-codeatlas/viewer/ui/api",
+      "kind": "verifies",
+      "from": "codeatlas/viewer/tests",
+      "to": "codeatlas/viewer/ui/api",
+      "weight": 6,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/tests/changes.test.ts",
+          "lines": [
+            12,
+            12
+          ],
+          "note": "names viewer/src/ui/api.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/tests/knobs-reach.test.ts",
+          "lines": [
+            14,
+            14
+          ],
+          "note": "names viewer/src/ui/api.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/tests/lens.test.ts",
+          "lines": [
+            10,
+            10
+          ],
+          "note": "names viewer/src/ui/api.ts"
+        }
+      ]
+    },
+    {
       "id": "codeatlas/viewer/ui/show-uses-codeatlas/viewer/view",
       "kind": "depends_on",
       "from": "codeatlas/viewer/ui/show",
@@ -10508,8 +10656,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/viewer.py",
           "lines": [
-            155,
-            155
+            163,
+            163
           ],
           "note": "names src/codeatlas/live/serve.py"
         }
@@ -10627,34 +10775,6 @@
       ]
     },
     {
-      "id": "codeatlas/tests-uses-codeatlas/py/team/ask",
-      "kind": "verifies",
-      "from": "codeatlas/tests",
-      "to": "codeatlas/py/team/ask",
-      "weight": 5,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "tests/test_ask.py",
-          "lines": [
-            12,
-            12
-          ],
-          "note": "names src/codeatlas/team/ask.py"
-        },
-        {
-          "source": "codeatlas",
-          "path": "tests/test_team_knowledge.py",
-          "lines": [
-            16,
-            16
-          ],
-          "note": "names src/codeatlas/team/ask.py"
-        }
-      ]
-    },
-    {
       "id": "codeatlas/tests-uses-codeatlas/py/vocab",
       "kind": "verifies",
       "from": "codeatlas/tests",
@@ -10666,8 +10786,8 @@
           "source": "codeatlas",
           "path": "tests/conftest.py",
           "lines": [
-            8,
-            8
+            12,
+            12
           ],
           "note": "names src/codeatlas/vocab/__init__.py"
         },
@@ -10967,80 +11087,6 @@
             8
           ],
           "note": "names viewer/src/view/facets.ts"
-        }
-      ]
-    },
-    {
-      "id": "codeatlas/viewer/tests-uses-codeatlas/viewer/scene/cameras",
-      "kind": "verifies",
-      "from": "codeatlas/viewer/tests",
-      "to": "codeatlas/viewer/scene/cameras",
-      "weight": 5,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/tests/framing.test.ts",
-          "lines": [
-            2,
-            2
-          ],
-          "note": "names viewer/src/scene/framing.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/tests/embed-look.test.ts",
-          "lines": [
-            2,
-            2
-          ],
-          "note": "names viewer/src/scene/cameras.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/tests/first-view.test.ts",
-          "lines": [
-            12,
-            12
-          ],
-          "note": "names viewer/src/scene/framing.ts"
-        }
-      ]
-    },
-    {
-      "id": "codeatlas/viewer/tests-uses-codeatlas/viewer/ui/api",
-      "kind": "verifies",
-      "from": "codeatlas/viewer/tests",
-      "to": "codeatlas/viewer/ui/api",
-      "weight": 5,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/tests/knobs-reach.test.ts",
-          "lines": [
-            14,
-            14
-          ],
-          "note": "names viewer/src/ui/api.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/tests/lens.test.ts",
-          "lines": [
-            10,
-            10
-          ],
-          "note": "names viewer/src/ui/api.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/tests/plugin.test.ts",
-          "lines": [
-            16,
-            16
-          ],
-          "note": "names viewer/src/ui/api.ts"
         }
       ]
     },
@@ -11863,8 +11909,8 @@
           "source": "codeatlas",
           "path": "viewer/src/app.ts",
           "lines": [
-            26,
-            26
+            28,
+            28
           ],
           "note": "names viewer/src/scene/graphics.ts"
         }
@@ -11882,8 +11928,8 @@
           "source": "codeatlas",
           "path": "viewer/src/app.ts",
           "lines": [
-            42,
-            42
+            44,
+            44
           ],
           "note": "names viewer/src/view/compose.ts"
         }
@@ -12239,6 +12285,43 @@
             16
           ],
           "note": "names viewer/src/style/scales.ts"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/ui-uses-codeatlas/viewer/scene",
+      "kind": "depends_on",
+      "from": "codeatlas/viewer/ui",
+      "to": "codeatlas/viewer/scene",
+      "weight": 4,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/ui/affordance.ts",
+          "lines": [
+            13,
+            13
+          ],
+          "note": "names viewer/src/scene/dataref.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/ui/cardLook.ts",
+          "lines": [
+            8,
+            8
+          ],
+          "note": "names viewer/src/scene/dataref.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/ui/cardPlace.ts",
+          "lines": [
+            5,
+            5
+          ],
+          "note": "names viewer/src/scene/pinSlots.ts"
         }
       ]
     },
@@ -13054,8 +13137,8 @@
           "source": "codeatlas",
           "path": "viewer/src/app.ts",
           "lines": [
-            25,
-            25
+            27,
+            27
           ],
           "note": "names viewer/src/scene/cameras.ts"
         }
@@ -13073,8 +13156,8 @@
           "source": "codeatlas",
           "path": "viewer/src/app.ts",
           "lines": [
-            41,
-            41
+            43,
+            43
           ],
           "note": "names viewer/src/view/history.ts"
         }
@@ -13241,8 +13324,8 @@
           "source": "codeatlas",
           "path": "viewer/src/style/skins.ts",
           "lines": [
-            9,
-            9
+            10,
+            10
           ],
           "note": "names viewer/src/registry.ts"
         },
@@ -13481,43 +13564,6 @@
       ]
     },
     {
-      "id": "codeatlas/viewer/ui-uses-codeatlas/viewer/scene",
-      "kind": "depends_on",
-      "from": "codeatlas/viewer/ui",
-      "to": "codeatlas/viewer/scene",
-      "weight": 3,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/ui/affordance.ts",
-          "lines": [
-            13,
-            13
-          ],
-          "note": "names viewer/src/scene/dataref.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/ui/cardLook.ts",
-          "lines": [
-            8,
-            8
-          ],
-          "note": "names viewer/src/scene/dataref.ts"
-        },
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/ui/graphicsNotice.ts",
-          "lines": [
-            4,
-            4
-          ],
-          "note": "names viewer/src/scene/graphics.ts"
-        }
-      ]
-    },
-    {
       "id": "codeatlas/viewer/ui/chrome-uses-codeatlas/viewer/ui/show",
       "kind": "depends_on",
       "from": "codeatlas/viewer/ui/chrome",
@@ -13529,8 +13575,8 @@
           "source": "codeatlas",
           "path": "viewer/src/ui/chrome.ts",
           "lines": [
-            18,
-            18
+            20,
+            20
           ],
           "note": "names viewer/src/ui/show.ts"
         }
@@ -13548,8 +13594,8 @@
           "source": "codeatlas",
           "path": "viewer/src/ui/chrome.ts",
           "lines": [
-            35,
-            35
+            37,
+            37
           ],
           "note": "names viewer/src/view/compose.ts"
         }
@@ -13719,6 +13765,25 @@
             27
           ],
           "note": "names viewer/src/scene/dataref.ts"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/ci-uses-codeatlas/py",
+      "kind": "depends_on",
+      "from": "codeatlas/ci",
+      "to": "codeatlas/py",
+      "weight": 2,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "scripts/changes_fixture.py",
+          "lines": [
+            13,
+            13
+          ],
+          "note": "names src/codeatlas/changes/changeset.py"
         }
       ]
     },
@@ -14102,8 +14167,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/explore/instant.py",
           "lines": [
-            38,
-            38
+            39,
+            39
           ],
           "note": "names src/codeatlas/commands.py"
         }
@@ -14551,34 +14616,6 @@
       ]
     },
     {
-      "id": "codeatlas/tests-uses-codeatlas/py",
-      "kind": "verifies",
-      "from": "codeatlas/tests",
-      "to": "codeatlas/py",
-      "weight": 2,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "tests/test_team_knowledge.py",
-          "lines": [
-            12,
-            12
-          ],
-          "note": "names src/codeatlas/__init__.py"
-        },
-        {
-          "source": "codeatlas",
-          "path": "tests/test_versions.py",
-          "lines": [
-            9,
-            9
-          ],
-          "note": "names src/codeatlas/__init__.py"
-        }
-      ]
-    },
-    {
       "id": "codeatlas/tests-uses-codeatlas/py/live/commands",
       "kind": "verifies",
       "from": "codeatlas/tests",
@@ -14650,6 +14687,34 @@
             10
           ],
           "note": "names src/codeatlas/plugins.py"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/tests-uses-codeatlas/py/team",
+      "kind": "verifies",
+      "from": "codeatlas/tests",
+      "to": "codeatlas/py/team",
+      "weight": 2,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "tests/test_team.py",
+          "lines": [
+            11,
+            11
+          ],
+          "note": "names src/codeatlas/team/__init__.py"
+        },
+        {
+          "source": "codeatlas",
+          "path": "tests/test_team_knowledge.py",
+          "lines": [
+            18,
+            18
+          ],
+          "note": "names src/codeatlas/team/fit.py"
         }
       ]
     },
@@ -15201,8 +15266,8 @@
           "source": "codeatlas",
           "path": "viewer/src/app.ts",
           "lines": [
-            21,
-            21
+            23,
+            23
           ],
           "note": "names viewer/src/layout/sidecar.ts"
         }
@@ -15220,8 +15285,8 @@
           "source": "codeatlas",
           "path": "viewer/src/app.ts",
           "lines": [
-            23,
-            23
+            25,
+            25
           ],
           "note": "names viewer/src/circuit/small.ts"
         }
@@ -15277,8 +15342,8 @@
           "source": "codeatlas",
           "path": "viewer/src/app.ts",
           "lines": [
-            29,
-            29
+            31,
+            31
           ],
           "note": "names viewer/src/style/looks.ts"
         }
@@ -15315,8 +15380,8 @@
           "source": "codeatlas",
           "path": "viewer/src/app.ts",
           "lines": [
-            34,
-            34
+            36,
+            36
           ],
           "note": "names viewer/src/ui/describe.ts"
         }
@@ -15466,8 +15531,8 @@
           "source": "codeatlas",
           "path": "viewer/src/story/stage.ts",
           "lines": [
-            16,
-            16
+            17,
+            17
           ],
           "note": "names viewer/src/story/model.ts"
         }
@@ -15662,10 +15727,38 @@
           "source": "codeatlas",
           "path": "viewer/src/style/skins.ts",
           "lines": [
+            9,
+            9
+          ],
+          "note": "names viewer/src/atlas/world.ts"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/style-uses-codeatlas/viewer/shapes",
+      "kind": "depends_on",
+      "from": "codeatlas/viewer/style",
+      "to": "codeatlas/viewer/shapes",
+      "weight": 2,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/style/factorySkin.ts",
+          "lines": [
+            10,
+            10
+          ],
+          "note": "names viewer/src/shapes/mini.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/style/skins.ts",
+          "lines": [
             8,
             8
           ],
-          "note": "names viewer/src/atlas/world.ts"
+          "note": "names viewer/src/shapes/mini.ts"
         }
       ]
     },
@@ -16091,6 +16184,25 @@
       ]
     },
     {
+      "id": "codeatlas/viewer/ui/chrome-uses-codeatlas/viewer/scene",
+      "kind": "depends_on",
+      "from": "codeatlas/viewer/ui/chrome",
+      "to": "codeatlas/viewer/scene",
+      "weight": 2,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/ui/chrome.ts",
+          "lines": [
+            5,
+            5
+          ],
+          "note": "names viewer/src/scene/pinSlots.ts"
+        }
+      ]
+    },
+    {
       "id": "codeatlas/viewer/ui/chrome-uses-codeatlas/viewer/scene/cameras",
       "kind": "depends_on",
       "from": "codeatlas/viewer/ui/chrome",
@@ -16102,8 +16214,8 @@
           "source": "codeatlas",
           "path": "viewer/src/ui/chrome.ts",
           "lines": [
-            22,
-            22
+            24,
+            24
           ],
           "note": "names viewer/src/scene/cameras.ts"
         }
@@ -16121,8 +16233,8 @@
           "source": "codeatlas",
           "path": "viewer/src/ui/chrome.ts",
           "lines": [
-            26,
-            26
+            28,
+            28
           ],
           "note": "names viewer/src/ui/embed.ts"
         }
@@ -16140,8 +16252,8 @@
           "source": "codeatlas",
           "path": "viewer/src/ui/chrome.ts",
           "lines": [
-            9,
-            9
+            11,
+            11
           ],
           "note": "names viewer/src/ui/describe.ts"
         }
@@ -16159,8 +16271,8 @@
           "source": "codeatlas",
           "path": "viewer/src/ui/chrome.ts",
           "lines": [
-            13,
-            13
+            15,
+            15
           ],
           "note": "names viewer/src/view/facets.ts"
         }
@@ -16389,8 +16501,8 @@
               "source": "codeatlas",
               "path": "viewer/src/view/compose.ts",
               "lines": [
-                609,
-                609
+                615,
+                615
               ],
               "x-quote": "const shape = shapes.get(look.shape) as EnclosureShape | undefined;"
             }
@@ -17534,8 +17646,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/explore/instant.py",
           "lines": [
-            76,
-            76
+            79,
+            79
           ],
           "note": "names src/codeatlas/demo.py"
         }
@@ -17553,8 +17665,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/explore/instant.py",
           "lines": [
-            190,
-            190
+            194,
+            194
           ],
           "note": "names src/codeatlas/explore/cli.py"
         }
@@ -17572,8 +17684,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/explore/instant.py",
           "lines": [
-            187,
-            187
+            190,
+            190
           ],
           "note": "names src/codeatlas/files.py"
         }
@@ -17591,8 +17703,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/explore/instant.py",
           "lines": [
-            154,
-            154
+            157,
+            157
           ],
           "note": "names src/codeatlas/history.py"
         }
@@ -17610,8 +17722,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/explore/instant.py",
           "lines": [
-            155,
-            155
+            158,
+            158
           ],
           "note": "names src/codeatlas/measure.py"
         }
@@ -17629,10 +17741,29 @@
           "source": "codeatlas",
           "path": "src/codeatlas/explore/instant.py",
           "lines": [
-            156,
-            156
+            159,
+            159
           ],
           "note": "names src/codeatlas/model/__init__.py"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/explore/instant-uses-codeatlas/py/team",
+      "kind": "depends_on",
+      "from": "codeatlas/py/explore/instant",
+      "to": "codeatlas/py/team",
+      "weight": 1,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/explore/instant.py",
+          "lines": [
+            191,
+            191
+          ],
+          "note": "names src/codeatlas/team/fit.py"
         }
       ]
     },
@@ -18471,25 +18602,6 @@
       ]
     },
     {
-      "id": "codeatlas/py/mcp-uses-codeatlas/py/explore/survey",
-      "kind": "depends_on",
-      "from": "codeatlas/py/mcp",
-      "to": "codeatlas/py/explore/survey",
-      "weight": 1,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "src/codeatlas/mcp/atlas.py",
-          "lines": [
-            11,
-            11
-          ],
-          "note": "names src/codeatlas/explore/gitinfo.py"
-        }
-      ]
-    },
-    {
       "id": "codeatlas/py/mcp-uses-codeatlas/py/mcp-api",
       "kind": "depends_on",
       "from": "codeatlas/py/mcp",
@@ -18509,25 +18621,6 @@
       ]
     },
     {
-      "id": "codeatlas/py/mcp-uses-codeatlas/py/publish",
-      "kind": "depends_on",
-      "from": "codeatlas/py/mcp",
-      "to": "codeatlas/py/publish",
-      "weight": 1,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "src/codeatlas/mcp/atlas.py",
-          "lines": [
-            113,
-            113
-          ],
-          "note": "names src/codeatlas/publish.py"
-        }
-      ]
-    },
-    {
       "id": "codeatlas/py/mcp-uses-codeatlas/py/registry",
       "kind": "depends_on",
       "from": "codeatlas/py/mcp",
@@ -18539,8 +18632,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/mcp/tools.py",
           "lines": [
-            25,
-            25
+            26,
+            26
           ],
           "note": "names src/codeatlas/registry.py"
         }
@@ -18566,25 +18659,6 @@
       ]
     },
     {
-      "id": "codeatlas/py/publish-uses-codeatlas/py/explore/survey",
-      "kind": "depends_on",
-      "from": "codeatlas/py/publish",
-      "to": "codeatlas/py/explore/survey",
-      "weight": 1,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "src/codeatlas/publish.py",
-          "lines": [
-            40,
-            40
-          ],
-          "note": "names src/codeatlas/explore/gitinfo.py"
-        }
-      ]
-    },
-    {
       "id": "codeatlas/py/publish-uses-codeatlas/py/exports",
       "kind": "depends_on",
       "from": "codeatlas/py/publish",
@@ -18596,8 +18670,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/publish.py",
           "lines": [
-            41,
-            41
+            42,
+            42
           ],
           "note": "names src/codeatlas/export.py"
         }
@@ -18615,8 +18689,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/publish.py",
           "lines": [
-            42,
-            42
+            43,
+            43
           ],
           "note": "names src/codeatlas/validate/__init__.py"
         }
@@ -18634,8 +18708,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/publish.py",
           "lines": [
-            43,
-            43
+            44,
+            44
           ],
           "note": "names src/codeatlas/viewer.py"
         }
@@ -18653,8 +18727,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/publish.py",
           "lines": [
-            44,
-            44
+            45,
+            45
           ],
           "note": "names src/codeatlas/vocab/__init__.py"
         }
@@ -18813,6 +18887,25 @@
       ]
     },
     {
+      "id": "codeatlas/py/team-uses-codeatlas/py/model",
+      "kind": "depends_on",
+      "from": "codeatlas/py/team",
+      "to": "codeatlas/py/model",
+      "weight": 1,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/team/fit.py",
+          "lines": [
+            21,
+            21
+          ],
+          "note": "names src/codeatlas/model/knowledge.py"
+        }
+      ]
+    },
+    {
       "id": "codeatlas/py/team-uses-codeatlas/py/publish",
       "kind": "depends_on",
       "from": "codeatlas/py/team",
@@ -18828,6 +18921,25 @@
             198
           ],
           "note": "names src/codeatlas/publish.py"
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/py/team-uses-codeatlas/py/vocab",
+      "kind": "depends_on",
+      "from": "codeatlas/py/team",
+      "to": "codeatlas/py/vocab",
+      "weight": 1,
+      "x-basis": "path",
+      "evidence": [
+        {
+          "source": "codeatlas",
+          "path": "src/codeatlas/team/fit.py",
+          "lines": [
+            22,
+            22
+          ],
+          "note": "names src/codeatlas/vocab/__init__.py"
         }
       ]
     },
@@ -18957,8 +19069,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/viewer.py",
           "lines": [
-            26,
-            26
+            28,
+            28
           ],
           "note": "names src/codeatlas/export.py"
         }
@@ -18976,8 +19088,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/viewer.py",
           "lines": [
-            239,
-            239
+            256,
+            256
           ],
           "note": "names src/codeatlas/live/snapshot.py"
         }
@@ -18995,8 +19107,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/viewer.py",
           "lines": [
-            164,
-            164
+            172,
+            172
           ],
           "note": "names src/codeatlas/live/config.py"
         }
@@ -19014,8 +19126,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/viewer.py",
           "lines": [
-            27,
-            27
+            29,
+            29
           ],
           "note": "names src/codeatlas/validate/__init__.py"
         }
@@ -19033,8 +19145,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/viewer.py",
           "lines": [
-            28,
-            28
+            30,
+            30
           ],
           "note": "names src/codeatlas/vocab/__init__.py"
         }
@@ -19189,25 +19301,6 @@
             12
           ],
           "note": "names src/codeatlas/style.py"
-        }
-      ]
-    },
-    {
-      "id": "codeatlas/tests-uses-codeatlas/py/team",
-      "kind": "verifies",
-      "from": "codeatlas/tests",
-      "to": "codeatlas/py/team",
-      "weight": 1,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "tests/test_team.py",
-          "lines": [
-            11,
-            11
-          ],
-          "note": "names src/codeatlas/team/__init__.py"
         }
       ]
     },
@@ -20116,8 +20209,8 @@
           "source": "codeatlas",
           "path": "viewer/src/app.ts",
           "lines": [
-            48,
-            48
+            50,
+            50
           ],
           "note": "names viewer/src/vocab/vocab.ts"
         }
@@ -20154,8 +20247,8 @@
           "source": "codeatlas",
           "path": "viewer/src/app.ts",
           "lines": [
-            20,
-            20
+            22,
+            22
           ],
           "note": "names viewer/src/layout/strategies.ts"
         }
@@ -20192,8 +20285,8 @@
           "source": "codeatlas",
           "path": "viewer/src/app.ts",
           "lines": [
-            28,
-            28
+            30,
+            30
           ],
           "note": "names viewer/src/shapes/index.ts"
         }
@@ -20287,8 +20380,8 @@
           "source": "codeatlas",
           "path": "viewer/src/app.ts",
           "lines": [
-            31,
-            31
+            33,
+            33
           ],
           "note": "names viewer/src/ui/api.ts"
         }
@@ -20306,8 +20399,8 @@
           "source": "codeatlas",
           "path": "viewer/src/app.ts",
           "lines": [
-            32,
-            32
+            34,
+            34
           ],
           "note": "names viewer/src/ui/chrome.ts"
         }
@@ -20325,8 +20418,8 @@
           "source": "codeatlas",
           "path": "viewer/src/app.ts",
           "lines": [
-            40,
-            40
+            42,
+            42
           ],
           "note": "names viewer/src/view/facets.ts"
         }
@@ -20363,8 +20456,8 @@
           "source": "codeatlas",
           "path": "viewer/src/host.ts",
           "lines": [
-            12,
-            12
+            13,
+            13
           ],
           "note": "names viewer/src/vocab/vocab.ts"
         }
@@ -21150,25 +21243,6 @@
       ]
     },
     {
-      "id": "codeatlas/viewer/style-uses-codeatlas/viewer/shapes",
-      "kind": "depends_on",
-      "from": "codeatlas/viewer/style",
-      "to": "codeatlas/viewer/shapes",
-      "weight": 1,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/style/factorySkin.ts",
-          "lines": [
-            10,
-            10
-          ],
-          "note": "names viewer/src/shapes/mini.ts"
-        }
-      ]
-    },
-    {
       "id": "codeatlas/viewer/style-uses-codeatlas/viewer/view/compose",
       "kind": "depends_on",
       "from": "codeatlas/viewer/style",
@@ -21180,8 +21254,8 @@
           "source": "codeatlas",
           "path": "viewer/src/style/skins.ts",
           "lines": [
-            10,
-            10
+            11,
+            11
           ],
           "note": "names viewer/src/view/edges.ts"
         }
@@ -22283,8 +22357,8 @@
           "source": "codeatlas",
           "path": "viewer/src/ui/chrome.ts",
           "lines": [
-            5,
-            5
+            7,
+            7
           ],
           "note": "names viewer/src/atlas/load.ts"
         }
@@ -22302,29 +22376,10 @@
           "source": "codeatlas",
           "path": "viewer/src/ui/chrome.ts",
           "lines": [
-            31,
-            31
+            33,
+            33
           ],
           "note": "names viewer/src/layout/types.ts"
-        }
-      ]
-    },
-    {
-      "id": "codeatlas/viewer/ui/chrome-uses-codeatlas/viewer/scene",
-      "kind": "depends_on",
-      "from": "codeatlas/viewer/ui/chrome",
-      "to": "codeatlas/viewer/scene",
-      "weight": 1,
-      "x-basis": "path",
-      "evidence": [
-        {
-          "source": "codeatlas",
-          "path": "viewer/src/ui/chrome.ts",
-          "lines": [
-            19,
-            19
-          ],
-          "note": "names viewer/src/scene/dataref.ts"
         }
       ]
     },
@@ -22340,8 +22395,8 @@
           "source": "codeatlas",
           "path": "viewer/src/ui/chrome.ts",
           "lines": [
-            34,
-            34
+            36,
+            36
           ],
           "note": "names viewer/src/keys.ts"
         }
@@ -22359,8 +22414,8 @@
           "source": "codeatlas",
           "path": "viewer/src/ui/chrome.ts",
           "lines": [
-            7,
-            7
+            9,
+            9
           ],
           "note": "names viewer/src/ui/api.ts"
         }
@@ -22378,8 +22433,8 @@
           "source": "codeatlas",
           "path": "viewer/src/ui/chrome.ts",
           "lines": [
-            28,
-            28
+            30,
+            30
           ],
           "note": "names viewer/src/view/firstView.ts"
         }
@@ -22397,8 +22452,8 @@
           "source": "codeatlas",
           "path": "viewer/src/ui/chrome.ts",
           "lines": [
-            15,
-            15
+            17,
+            17
           ],
           "note": "names viewer/src/view/layers.ts"
         }
@@ -23174,8 +23229,8 @@
           "source": "codeatlas",
           "path": "docs/viewer.md",
           "lines": [
-            32,
-            32
+            30,
+            30
           ],
           "x-quote": "Without the server, `viewer/dist` is a plain static site."
         }
@@ -23192,8 +23247,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/viewer.py",
           "lines": [
-            553,
-            553
+            601,
+            601
           ],
           "x-quote": "webbrowser.open(f\"{url}{page}.html\" if page else url)"
         }
@@ -23207,8 +23262,8 @@
               "source": "codeatlas",
               "path": "src/codeatlas/viewer.py",
               "lines": [
-                536,
-                536
+                584,
+                584
               ],
               "x-quote": "url = f\"http://127.0.0.1:{server.server_address[1]}/\""
             }
@@ -23226,8 +23281,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/viewer.py",
           "lines": [
-            93,
-            102
+            97,
+            106
           ],
           "x-quote": "def find_viewer_dir(explicit: Path | None = None) -> Path:"
         }
@@ -23243,8 +23298,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/viewer.py",
           "lines": [
-            195,
-            198
+            210,
+            213
           ],
           "x-quote": "report = validate_file("
         }
@@ -23260,8 +23315,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/viewer.py",
           "lines": [
-            262,
-            267
+            303,
+            308
           ],
           "x-quote": "def read_layout(self) -> dict[str, Any]:"
         }
@@ -23277,8 +23332,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/viewer.py",
           "lines": [
-            269,
-            271
+            310,
+            312
           ],
           "x-quote": "def write_layout(self, data: dict[str, Any]) -> None:"
         }
@@ -23294,8 +23349,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/viewer.py",
           "lines": [
-            252,
-            252
+            269,
+            269
           ],
           "x-quote": "for p in self.atlas.parent.glob(f\"{stem}.*overlay.json\")"
         }
@@ -23311,8 +23366,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/viewer.py",
           "lines": [
-            233,
-            233
+            248,
+            248
           ],
           "x-quote": "\"runtime\": self.snapshot_path().is_file(),"
         }
@@ -23329,8 +23384,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/viewer.py",
           "lines": [
-            311,
-            311
+            352,
+            352
           ],
           "x-quote": "subprocess.Popen([program, *command[1:]])"
         }
@@ -23346,8 +23401,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/viewer.py",
           "lines": [
-            374,
-            374
+            415,
+            415
           ],
           "x-quote": "self._json(app.config())"
         }
@@ -23364,8 +23419,8 @@
           "source": "codeatlas",
           "path": "viewer/src/host.ts",
           "lines": [
-            299,
-            299
+            340,
+            340
           ],
           "x-quote": "const response = await fetch(\"api/config\");"
         }
@@ -23381,8 +23436,8 @@
           "source": "codeatlas",
           "path": "viewer/src/host.ts",
           "lines": [
-            256,
-            256
+            296,
+            296
           ],
           "x-quote": "const saved = localStorage.getItem(key(atlas));"
         }
@@ -23398,8 +23453,8 @@
           "source": "codeatlas",
           "path": "viewer/src/host.ts",
           "lines": [
-            259,
-            259
+            299,
+            299
           ],
           "x-quote": "saveSidecar: async (atlas, sidecar) => localStorage.setItem(key(atlas), JSON.stringify(sidecar)),"
         }
@@ -23416,8 +23471,8 @@
           "source": "codeatlas",
           "path": "viewer/src/app.ts",
           "lines": [
-            490,
-            490
+            506,
+            506
           ],
           "x-quote": "route: (routing, requests, scene) => this.routeService.route(routing, requests, scene),"
         },
@@ -23454,8 +23509,8 @@
           "path": "viewer/src/app.ts",
           "note": "wired: the app composes again and draws",
           "lines": [
-            491,
-            525
+            507,
+            541
           ],
           "x-quote": "// Routes came back from the worker: draw the current state again, which now finds them cached."
         }
@@ -23483,8 +23538,8 @@
           "path": "viewer/src/app.ts",
           "note": "wired in open()",
           "lines": [
-            262,
-            262
+            274,
+            274
           ],
           "x-quote": "this.store.subscribe((_, changed) => this.onChange(changed));"
         }
@@ -23519,8 +23574,8 @@
           "source": "codeatlas",
           "path": "viewer/src/story/dock.ts",
           "lines": [
-            369,
-            369
+            375,
+            375
           ],
           "x-quote": "write({ flow: { id: at.beat.flow.id, step: at.step }, selection: null, playing: false, panel: false, ...openInside(at) });"
         }
@@ -23555,8 +23610,8 @@
           "source": "codeatlas",
           "path": "viewer/src/host.ts",
           "lines": [
-            197,
-            197
+            236,
+            236
           ],
           "x-quote": "const response = await fetch(config.open, { method: \"POST\", headers, body: JSON.stringify({ source, path, line }) });"
         }
@@ -23590,8 +23645,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/viewer.py",
           "lines": [
-            400,
-            400
+            448,
+            448
           ],
           "x-quote": "self._file(app.plugins.get(path[len(\"/plugins/\") :]))"
         }
@@ -23678,8 +23733,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/viewer.py",
           "lines": [
-            452,
-            452
+            500,
+            500
           ],
           "x-quote": "status, data = app.hub.receive_otlp("
         }
@@ -23753,8 +23808,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/viewer.py",
           "lines": [
-            406,
-            406
+            454,
+            454
           ],
           "x-quote": "from .live.serve import answer, stream"
         }
@@ -24208,8 +24263,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/explore/gitinfo.py",
           "lines": [
-            54,
-            61
+            67,
+            75
           ],
           "x-quote": "def read_git(root: Path) -> GitInfo:"
         }
@@ -24520,8 +24575,8 @@
           "source": "codeatlas",
           "path": "viewer/scripts/gen.mjs",
           "lines": [
-            87,
-            87
+            89,
+            89
           ],
           "x-quote": "emit(`public/examples/${example.split(\"/\").pop()}`"
         }
@@ -24537,8 +24592,8 @@
           "source": "codeatlas",
           "path": "viewer/scripts/gen.mjs",
           "lines": [
-            87,
-            87
+            89,
+            89
           ],
           "x-quote": "emit(`public/examples/${example.split(\"/\").pop()}`, readFileSync(resolve(repo, example), \"utf8\"));"
         }
@@ -24819,8 +24874,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/commands.py",
           "lines": [
-            93,
-            93
+            94,
+            94
           ],
           "x-quote": "(\"explore\", \"codeatlas.explore.cli:register\"),"
         }
@@ -24837,8 +24892,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/commands.py",
           "lines": [
-            94,
-            94
+            95,
+            95
           ],
           "x-quote": "(\"live\", \"codeatlas.live.cli:register\"),"
         }
@@ -24855,8 +24910,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/commands.py",
           "lines": [
-            95,
-            95
+            96,
+            96
           ],
           "x-quote": "(\"skill\", \"codeatlas.skill.cli:register\"),"
         }
@@ -24873,8 +24928,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/commands.py",
           "lines": [
-            97,
-            97
+            98,
+            98
           ],
           "x-quote": "(\"eval\", \"codeatlas.evaluate.cli:register\"),"
         }
@@ -24891,8 +24946,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/commands.py",
           "lines": [
-            98,
-            98
+            99,
+            99
           ],
           "x-quote": "(\"mcp\", \"codeatlas.mcp.cli:register\"),"
         }
@@ -24943,8 +24998,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/mcp/atlas.py",
           "lines": [
-            58,
-            58
+            59,
+            59
           ],
           "x-quote": "self._graph = Graph(self._read())"
         }
@@ -24960,8 +25015,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/mcp/tools.py",
           "lines": [
-            88,
-            88
+            89,
+            89
           ],
           "x-quote": "return _say(atlas, ask.answer(atlas.doc, question, _limit(full)))"
         }
@@ -24977,8 +25032,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/explore/instant.py",
           "lines": [
-            200,
-            200
+            204,
+            204
           ],
           "x-quote": "survey = survey_source(source, repo, ignore=STANDARD_IGNORE)"
         }
@@ -24994,8 +25049,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/explore/instant.py",
           "lines": [
-            212,
-            212
+            216,
+            216
           ],
           "x-quote": "write_scaffold(work, source)"
         }
@@ -25028,8 +25083,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/explore/instant.py",
           "lines": [
-            215,
-            215
+            220,
+            220
           ],
           "x-quote": "_mark(doc, work, {source: survey}, title)"
         }
@@ -25045,8 +25100,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/explore/instant.py",
           "lines": [
-            136,
-            136
+            139,
+            139
           ],
           "x-quote": "run_proposers(ctx, only=(\"words\",))"
         }
@@ -25062,8 +25117,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/explore/instant.py",
           "lines": [
-            217,
-            217
+            222,
+            222
           ],
           "x-quote": "report = validate_file(atlas, options=Options(roots=work.roots, check_sources=True))"
         }
@@ -25079,8 +25134,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/explore/instant.py",
           "lines": [
-            293,
-            293
+            304,
+            304
           ],
           "x-quote": "return serve(ViewOptions("
         }
@@ -25096,8 +25151,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/publish.py",
           "lines": [
-            134,
-            134
+            139,
+            139
           ],
           "x-quote": "files[f\"atlas/{atlas.name}\"] = atlas"
         }
@@ -25113,8 +25168,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/publish.py",
           "lines": [
-            172,
-            172
+            185,
+            185
           ],
           "x-quote": "viewer = find_viewer_dir(options.viewer_dir)"
         }
@@ -25130,8 +25185,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/publish.py",
           "lines": [
-            200,
-            200
+            213,
+            213
           ],
           "x-quote": "return Published(out, written, _behind(files), problems)"
         }
@@ -25269,8 +25324,8 @@
           "source": "codeatlas",
           "path": "src/codeatlas/team/cli.py",
           "lines": [
-            286,
-            286
+            287,
+            287
           ],
           "x-quote": "\"publish\", help=\"Write a static site of the viewer and an atlas for the team.\""
         }
@@ -25374,8 +25429,8 @@
           "source": "codeatlas",
           "path": "viewer/src/story/dock.ts",
           "lines": [
-            848,
-            848
+            854,
+            854
           ],
           "x-quote": "stage.open(next, route, personOf());"
         }
@@ -25391,10 +25446,10 @@
           "source": "codeatlas",
           "path": "viewer/src/story/stage.ts",
           "lines": [
-            131,
-            131
+            136,
+            136
           ],
-          "x-quote": "if (api.frameFill) api.frameFill(ids);"
+          "x-quote": "if (api.frameFill) api.frameFill(ids, SCENES.steepest);"
         }
       ]
     },
@@ -25408,8 +25463,8 @@
           "source": "codeatlas",
           "path": "viewer/src/ui/chrome.ts",
           "lines": [
-            610,
-            610
+            637,
+            637
           ],
           "x-quote": "if (storiesOpen) dock.close();"
         }
@@ -25445,8 +25500,8 @@
               "source": "codeatlas",
               "path": "docs/viewer.md",
               "lines": [
-                54,
-                54
+                27,
+                27
               ],
               "x-quote": "The server only listens on localhost."
             }
@@ -25627,8 +25682,8 @@
               "source": "codeatlas",
               "path": "docs/extending.md",
               "lines": [
-                95,
-                95
+                97,
+                97
               ],
               "x-quote": "Everything the viewer looks up by name is a registry:"
             }
@@ -26347,8 +26402,8 @@
               "source": "codeatlas",
               "path": "src/codeatlas/viewer.py",
               "lines": [
-                143,
-                143
+                147,
+                147
               ],
               "x-quote": "self.token = secrets.token_urlsafe(24)"
             }
@@ -26409,8 +26464,8 @@
               "source": "codeatlas",
               "path": "viewer/src/host.ts",
               "lines": [
-                297,
-                297
+                338,
+                338
               ],
               "x-quote": "export async function detectHost(): Promise<Host> {"
             }
@@ -26452,8 +26507,8 @@
               "source": "codeatlas",
               "path": "viewer/src/app.ts",
               "lines": [
-                226,
-                226
+                238,
+                238
               ],
               "x-quote": "const files: OverlayFile[] = this.host.overlays"
             }
@@ -26519,8 +26574,8 @@
               "source": "codeatlas",
               "path": "viewer/src/host.ts",
               "lines": [
-                240,
-                240
+                280,
+                280
               ],
               "x-quote": "const named = new URLSearchParams(location.search).get(\"atlas\");"
             }
@@ -26564,8 +26619,8 @@
               "source": "codeatlas",
               "path": "viewer/src/app.ts",
               "lines": [
-                942,
-                942
+                981,
+                981
               ],
               "x-quote": "store.set({ open, tierCap: null, ...(closed ? { selection: { type: \"entity\", id: closed } } : {}) });"
             }
@@ -26587,8 +26642,8 @@
               "source": "codeatlas",
               "path": "viewer/src/app.ts",
               "lines": [
-                502,
-                502
+                518,
+                518
               ],
               "x-quote": "private composeFrame(world: World, state: ViewState): Frame {"
             }
@@ -26624,8 +26679,8 @@
               "source": "codeatlas",
               "path": "viewer/src/view/compose.ts",
               "lines": [
-                206,
-                206
+                212,
+                212
               ],
               "x-quote": "export const ROUTE_LATER_FROM = 300;"
             }
@@ -26731,10 +26786,10 @@
               "source": "codeatlas",
               "path": "viewer/src/story/stage.ts",
               "lines": [
-                131,
-                131
+                136,
+                136
               ],
-              "x-quote": "if (api.frameFill) api.frameFill(ids);"
+              "x-quote": "if (api.frameFill) api.frameFill(ids, SCENES.steepest);"
             }
           ],
           "why": "Nothing moves under the eye while something travels."
@@ -26789,8 +26844,8 @@
               "source": "codeatlas",
               "path": "src/codeatlas/viewer.py",
               "lines": [
-                494,
-                494
+                542,
+                542
               ],
               "x-quote": "if urlsplit(self.path).path != \"/api/open\" or not self._authorised():"
             }
@@ -26808,8 +26863,8 @@
               "source": "codeatlas",
               "path": "src/codeatlas/viewer.py",
               "lines": [
-                110,
-                110
+                114,
+                114
               ],
               "x-quote": "def inside(root: Path, relative: str) -> Path | None:"
             }
@@ -27708,8 +27763,8 @@
               "source": "codeatlas",
               "path": "src/codeatlas/explore/instant.py",
               "lines": [
-                303,
-                303
+                314,
+                314
               ],
               "x-quote": "p.add_argument(\"path\", nargs=\"?\", default=\".\", help=\"The repository. Defaults to this folder.\")"
             }
@@ -27724,8 +27779,8 @@
               "source": "codeatlas",
               "path": "src/codeatlas/explore/instant.py",
               "lines": [
-                197,
-                197
+                201,
+                201
               ],
               "x-quote": "if (work := worked_on(place)) is not None:"
             }
@@ -27743,8 +27798,8 @@
               "source": "codeatlas",
               "path": "src/codeatlas/explore/instant.py",
               "lines": [
-                200,
-                200
+                204,
+                204
               ],
               "x-quote": "survey = survey_source(source, repo, ignore=STANDARD_IGNORE)"
             }
@@ -27762,8 +27817,8 @@
               "source": "codeatlas",
               "path": "src/codeatlas/explore/instant.py",
               "lines": [
-                212,
-                212
+                216,
+                216
               ],
               "x-quote": "write_scaffold(work, source)"
             }
@@ -27795,8 +27850,8 @@
               "source": "codeatlas",
               "path": "src/codeatlas/explore/instant.py",
               "lines": [
-                136,
-                136
+                139,
+                139
               ],
               "x-quote": "run_proposers(ctx, only=(\"words\",))"
             }
@@ -27814,8 +27869,8 @@
               "source": "codeatlas",
               "path": "src/codeatlas/explore/instant.py",
               "lines": [
-                280,
-                280
+                291,
+                291
               ],
               "x-quote": "print(f\"The map is not valid, so it was not opened: {result.atlas}. This is a fault in \""
             }
@@ -27831,8 +27886,8 @@
               "source": "codeatlas",
               "path": "src/codeatlas/explore/instant.py",
               "lines": [
-                293,
-                293
+                304,
+                304
               ],
               "x-quote": "return serve(ViewOptions("
             }
@@ -27882,8 +27937,8 @@
               "source": "codeatlas",
               "path": "src/codeatlas/mcp/tools.py",
               "lines": [
-                124,
-                124
+                125,
+                125
               ],
               "x-quote": "hit = match(atlas.doc, text)"
             }
@@ -27901,8 +27956,8 @@
               "source": "codeatlas",
               "path": "src/codeatlas/mcp/atlas.py",
               "lines": [
-                57,
-                57
+                58,
+                58
               ],
               "x-quote": "if self._graph is None or stamp != self._stamp:"
             }
@@ -27920,8 +27975,8 @@
               "source": "codeatlas",
               "path": "src/codeatlas/mcp/tools.py",
               "lines": [
-                136,
-                136
+                137,
+                137
               ],
               "x-quote": "out = ask.impact_of(graph, found, lost=when == \"down\", limit=_limit(full))"
             }
@@ -27954,8 +28009,8 @@
               "source": "codeatlas",
               "path": "src/codeatlas/publish.py",
               "lines": [
-                122,
-                122
+                127,
+                127
               ],
               "x-quote": "\"The atlas has errors, so it was not published (pass --force to publish anyway):\\n \""
             }
@@ -27973,8 +28028,8 @@
               "source": "codeatlas",
               "path": "src/codeatlas/publish.py",
               "lines": [
-                135,
-                135
+                140,
+                140
               ],
               "x-quote": "for child in _children(atlas, doc, {atlas}):"
             }
@@ -27992,8 +28047,8 @@
               "source": "codeatlas",
               "path": "src/codeatlas/publish.py",
               "lines": [
-                181,
-                181
+                194,
+                194
               ],
               "x-quote": "if item.name in (\"examples\", \"site.json\", \"one\"):"
             }
@@ -28010,8 +28065,8 @@
               "source": "codeatlas",
               "path": "src/codeatlas/publish.py",
               "lines": [
-                174,
-                174
+                187,
+                187
               ],
               "x-quote": "if options.one_file:"
             }
@@ -29025,9 +29080,16 @@
       "source": "codeatlas",
       "entity": "codeatlas/py",
       "health": {
-        "files": 734,
+        "files": 742,
         "follow": 22,
         "outliers": [
+          "src/codeatlas/changes/__init__.py",
+          "src/codeatlas/changes/changeset.py",
+          "src/codeatlas/changes/cli.py",
+          "src/codeatlas/changes/compare.py",
+          "src/codeatlas/changes/git.py",
+          "src/codeatlas/changes/render.py",
+          "src/codeatlas/changes/roots.py",
           "src/codeatlas/evaluate/__init__.py",
           "src/codeatlas/evaluate/cli.py",
           "src/codeatlas/evaluate/expect.py",
@@ -29070,16 +29132,16 @@
           "src/codeatlas/explore/ecosystems/astro/pack.toml",
           "src/codeatlas/explore/ecosystems/asyncapi/__init__.py",
           "src/codeatlas/explore/ecosystems/asyncapi/detect.py",
-          "src/codeatlas/explore/ecosystems/asyncapi/guide.md",
-          "src/codeatlas/explore/ecosystems/asyncapi/pack.toml",
-          "src/codeatlas/explore/ecosystems/authoring.py",
-          "src/codeatlas/explore/ecosystems/aws_cdk/__init__.py",
-          "src/codeatlas/explore/ecosystems/aws_cdk/detect.py",
-          "src/codeatlas/explore/ecosystems/aws_cdk/guide.md",
-          "src/codeatlas/explore/ecosystems/aws_cdk/pack.toml",
-          "src/codeatlas/explore/ecosystems/aws_sam/__init__.py"
+          "src/codeatlas/explore/ecosystems/asyncapi/guide.md"
         ],
         "why": {
+          "src/codeatlas/changes/__init__.py": "folder",
+          "src/codeatlas/changes/changeset.py": "folder",
+          "src/codeatlas/changes/cli.py": "folder",
+          "src/codeatlas/changes/compare.py": "folder",
+          "src/codeatlas/changes/git.py": "folder",
+          "src/codeatlas/changes/render.py": "folder",
+          "src/codeatlas/changes/roots.py": "folder",
           "src/codeatlas/evaluate/__init__.py": "folder",
           "src/codeatlas/evaluate/cli.py": "folder",
           "src/codeatlas/evaluate/expect.py": "folder",
@@ -29122,14 +29184,7 @@
           "src/codeatlas/explore/ecosystems/astro/pack.toml": "folder",
           "src/codeatlas/explore/ecosystems/asyncapi/__init__.py": "folder",
           "src/codeatlas/explore/ecosystems/asyncapi/detect.py": "folder",
-          "src/codeatlas/explore/ecosystems/asyncapi/guide.md": "folder",
-          "src/codeatlas/explore/ecosystems/asyncapi/pack.toml": "folder",
-          "src/codeatlas/explore/ecosystems/authoring.py": "folder",
-          "src/codeatlas/explore/ecosystems/aws_cdk/__init__.py": "folder",
-          "src/codeatlas/explore/ecosystems/aws_cdk/detect.py": "folder",
-          "src/codeatlas/explore/ecosystems/aws_cdk/guide.md": "folder",
-          "src/codeatlas/explore/ecosystems/aws_cdk/pack.toml": "folder",
-          "src/codeatlas/explore/ecosystems/aws_sam/__init__.py": "folder"
+          "src/codeatlas/explore/ecosystems/asyncapi/guide.md": "folder"
         }
       }
     }
