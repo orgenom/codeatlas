@@ -31,13 +31,25 @@ atlas.json, vocab.json, layout.json
    -> edges    src/view/edges.ts        lift to visible ancestors, bundle
    -> layout   src/layout/              a 3D box for each visible thing, and a route for each link
    -> frame    src/view/compose.ts      focus, lenses, pins: exactly what is on screen
-   -> scene    src/scene/SceneView.ts   the only file that draws (camera schemes are in src/scene/cameras.ts)
+   -> scene    src/scene/SceneView.ts   the only part that draws (camera schemes are in src/scene/cameras.ts)
 ```
 
 Everything before the scene is plain data and runs in tests without a browser.
 The vocabulary, the atlas types and the style-cascade fixtures are generated from the Python package by `npm run gen`, and tests on both sides fail if they drift.
 
 `codeatlas publish` writes the viewer with a `site.json` beside it. `--one-file` uses a second build, `dist/one/index.html` (`vite.one.config.ts`), with everything inlined, because a page opened from disk may not load files beside it. `src/pack.ts` answers its fetches from the page.
+
+### Where a job lives
+
+The scene, the page around it and the Stories dock are each one file that puts pieces together, and a folder with one class per piece. A piece owns its element and its state, and reaches the others only through one written contract. To add a piece, write a class that takes the contract and create it in the first file.
+
+| | Puts it together | The pieces | What they share |
+|---|---|---|---|
+| The scene | `scene/SceneView.ts` | `scene/`: `partsLayer`, `linksLayer`, `detail` (print and opened parts), `trips` (where the camera goes), `pointing`, `names`, `emphasis`, `storyRide`, `storyRoutes` and smaller ones | `scene/stage.ts` |
+| The page around the map | `ui/chrome.ts` | `ui/chrome/`: `bar`, `trays`, `findBox`, `clickCard`, `menu`, `outline`, `legend`, `crumb`, a file per tray and smaller ones | `ui/chrome/page.ts` |
+| The Stories dock | `story/dock.ts` | `story/dock/`: `reader` (where the reader is), `ride` (moving), `overMap`, `forkCard`, `head`, `picker`, `boardArt`, `foot` | `story/dock/desk.ts` |
+
+`ui/style.css` and `story/story.css` only list their parts, in `ui/style/` and `story/style/`. A later part overrules an earlier one.
 
 ## Rules that hold everywhere
 
@@ -108,7 +120,7 @@ Only that placement, and the factory, read an entity's `layout.arrangement`, or 
 
 ## Stories
 
-Scenes are cut and timed by pure functions in `story/scenes.ts` and drawn by `story/stage.ts`, and `story/labels.ts` places the words clear of each other and of the names on the map. The camera takes one shot per scene, and may look down more steeply than Fit to fill the space above the dock (`SCENES.steepest`). Two registries take additions: `MOVES`, how a kind of link moves, and `BEATS`, how a kind of beat is laid out in time. The order of a story, its chapters and the chapter map are pure functions in `story/model.ts`, and the dock is `story/dock.ts`. `story/host.ts` holds the messages to a page [around the frame](embed.md#talk-to-the-frame).
+Scenes are cut and timed by pure functions in `story/scenes.ts` and drawn by `story/stage.ts`, and `story/labels.ts` places the words clear of each other and of the names on the map. The camera takes one shot per scene, and may look down more steeply than Fit to fill the space above the dock (`SCENES.steepest`). Two registries take additions: `MOVES`, how a kind of link moves, and `BEATS`, how a kind of beat is laid out in time. The order of a story, its chapters and the chapter map are pure functions in `story/model.ts`, and the dock is `story/dock.ts` with its pieces in `story/dock/`. `story/host.ts` holds the messages to a page [around the frame](embed.md#talk-to-the-frame).
 
 ## Add a structure
 

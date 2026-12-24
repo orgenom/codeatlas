@@ -10,7 +10,7 @@
 //                     `software` (true when the browser draws the map without the graphics card,
 //                     scene/graphics.ts), so the page can say so in its own words, and `pace`, how long
 //                     each stage of a story lasts at speed 1 (story/pace.ts PACE)
-//     type "story"    after every change: a `Reading` (story/dock.ts) spread in, or `story: null`
+//     type "story"    after every change: a `Reading` (story/dock/types.ts) spread in, or `story: null`
 //   page to frame, `{ target: "codeatlas", ... }`:
 //     type "open"     `story` (an id), optional `chapter` (from 0) and `play` (true starts it playing)
 //     type "play" | "pause" | "next" | "back" | "close"

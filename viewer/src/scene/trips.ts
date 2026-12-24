@@ -409,7 +409,7 @@ export class CameraTrips {
 
   /**
    * Fly from where the camera is now in to frame `things()` over `seconds`, keeping the viewing direction. The
-   * things are asked again on every frame, so a map that opens under the camera (a story's uncovering, story/dock.ts)
+   * things are asked again on every frame, so a map that opens under the camera (a story's uncovering, story/dock/ride.ts)
    * is still framed where it ends up. The reader's first drag or zoom stops it, as it stops any other flight.
    */
   flyToThings(seconds: number, things: () => string[], room = 2): void {

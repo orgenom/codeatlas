@@ -5,7 +5,7 @@ import { filterSentence } from "../view/filter";
 /** A kind as words: `external_service` is "external service". */
 export const kindWords = (kind: string): string => kind.replace(/_/g, " ");
 
-/** The filter a playing story lends (story/dock.ts), as its number, or null for any other. */
+/** The filter a playing story lends (story/dock/storyFacet.ts), as its number, or null for any other. */
 export const storyOf = (term: string): string | null => /^story(\d+)>=1$/.exec(term.trim())?.[1] ?? null;
 
 /** A finished filter term as its token in the Find box says it. What a person typed stays as typed, less the underscores of a kind. */

@@ -1,7 +1,7 @@
 // The places a story asks the reader which way to go.
 //
 // A decision (a `choice` beat) forks the story: the map shows a card with one row per
-// way, and hovering a row draws that way's route and says what happens there (story/dock.ts,
+// way, and hovering a row draws that way's route and says what happens there (story/dock/forkCard.ts,
 // story/fork.ts). A flow step with a `condition` does not always happen: playback stops
 // before it and asks whether to go there or skip it. This file works out what those cards
 // say. It has no DOM in it.

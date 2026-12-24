@@ -412,7 +412,7 @@ export class App {
   }
 
   /**
-   * A story's start (story/dock.ts, `api.uncover`): the map folds to its top level of parts, the repositories
+   * A story's start (story/dock/ride.ts, `api.uncover`): the map folds to its top level of parts, the repositories
    * (explode level 1; level 0 is the actors around one closed system), then opens a level at a time to the deepest
    * on the opening reveal's timing scaled to `seconds`, while the camera flies in to frame `things()`. Returns the
    * way to stop early, which opens the deepest level at once.
