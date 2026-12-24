@@ -277,7 +277,7 @@
         {
           "source": "codeatlas",
           "path": "viewer/src/story/dock.ts",
-          "find": "write({ flow: { id: at.beat.flow.id, step: at.step }, selection: null, playing: false, panel: false, ...openInside(at) });"
+          "find": "write({ flow: { id: at.beat.flow.id, step: at.step }, selection: null, playing: false, panel: false });"
         }
       ]
     },
