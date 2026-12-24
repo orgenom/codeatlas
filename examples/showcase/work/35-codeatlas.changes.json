@@ -1,0 +1,219 @@
+{
+  "entities": [
+    {
+      "id": "codeatlas/py/changes",
+      "kind": "package",
+      "name": "Changes",
+      "parent": "codeatlas/py/analysis",
+      "summary": "codeatlas changes: the parts a branch or a pull request touches, what that reaches, and whether a map is behind its code.",
+      "source": [{"source": "codeatlas", "path": "src/codeatlas/changes"}],
+      "tags": ["role:core"],
+      "notes": [
+        {
+          "aspect": "why",
+          "text": "A reviewer sees parts and what they reach instead of a list of files. A map behind its code is the same question, asked from the commit the map was made at.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/changes/__init__.py",
+              "find": "It is also how a map knows it is out of date: what was committed since it was made is a change"
+            }
+          ]
+        },
+        {
+          "aspect": "how",
+          "text": "Each changed file goes to the part that claims it most tightly. Files no part claims are listed apart.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/changes/changeset.py",
+              "find": "A changed file belongs to the part that claims it most tightly"
+            }
+          ]
+        },
+        {
+          "aspect": "rule",
+          "text": "A name somebody typed becomes a commit id before git sees it anywhere else, so it cannot be read as an option.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "src/codeatlas/changes/git.py",
+              "find": "Names from outside (a branch somebody typed) are turned into commit ids first, by"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codeatlas/viewer/changes",
+      "kind": "package",
+      "name": "Changes on the map",
+      "parent": "codeatlas/viewer/features",
+      "summary": "A branch or a pull request on the map: parts coloured new, gone, changed or affected, with a list beside them.",
+      "tech": ["typescript"],
+      "source": [{"source": "codeatlas", "path": "viewer/src/changes"}],
+      "tags": ["role:ui"],
+      "notes": [
+        {
+          "aspect": "how",
+          "text": "The change is a fact about each part, so the colours, the legend and the filter in Find all come from the same place.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/changes/facet.ts",
+              "find": "// The change on the map as a fact about each part, so it can colour the map, the legend"
+            }
+          ]
+        },
+        {
+          "aspect": "when",
+          "text": "One line at the top says when the code has moved on since the map was made. Put away, it stays away until the code moves again.",
+          "evidence": [
+            {
+              "source": "codeatlas",
+              "path": "viewer/src/changes/notice.ts",
+              "find": "// One line at the top when the code has moved on since the map was made, with a way to see"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "codeatlas/cli-starts-changes",
+      "kind": "calls",
+      "from": "codeatlas/py/cli",
+      "to": "codeatlas/py/changes",
+      "label": "subcommand",
+      "evidence": [{"source": "codeatlas", "path": "src/codeatlas/commands.py", "find": "(\"changes\", \"codeatlas.changes.cli:register\"),"}]
+    },
+    {
+      "id": "codeatlas/changes-call-git",
+      "kind": "calls",
+      "from": "codeatlas/py/changes",
+      "to": "codeatlas/outside/git",
+      "label": "git diff",
+      "evidence": [{"source": "codeatlas", "path": "src/codeatlas/changes/git.py", "find": "text = self.run(\"diff\", \"--raw\""}]
+    },
+    {
+      "id": "codeatlas/changes-ask-reach",
+      "kind": "calls",
+      "from": "codeatlas/py/changes",
+      "to": "codeatlas/py/team/ask",
+      "label": "what it reaches",
+      "evidence": [{"source": "codeatlas", "path": "src/codeatlas/changes/changeset.py", "find": "What the changed parts reach is :func:`codeatlas.team.ask.impact_of`"}]
+    },
+    {
+      "id": "codeatlas/changes-read-atlas",
+      "kind": "consumes",
+      "from": "codeatlas/py/changes",
+      "to": "codeatlas/contracts/atlas",
+      "evidence": [{"source": "codeatlas", "path": "src/codeatlas/changes/cli.py", "find": "doc = json.loads(atlas.read_text(encoding=\"utf-8\"))"}]
+    },
+    {
+      "id": "codeatlas/view-server-finds-changes",
+      "kind": "calls",
+      "from": "codeatlas/py/view-server",
+      "to": "codeatlas/py/changes",
+      "evidence": [{"source": "codeatlas", "path": "src/codeatlas/viewer.py", "find": "self._changes = (stamp, Changes(doc, self.roots, self.atlas))"}]
+    },
+    {
+      "id": "codeatlas/mcp-finds-changes",
+      "kind": "calls",
+      "from": "codeatlas/py/mcp",
+      "to": "codeatlas/py/changes",
+      "evidence": [{"source": "codeatlas", "path": "src/codeatlas/mcp/tools.py", "find": "return _say(atlas, made.of(what, fetch=False, limit=_limit(full)).answer)"}]
+    },
+    {
+      "id": "codeatlas/publish-finds-changes",
+      "kind": "calls",
+      "from": "codeatlas/py/publish",
+      "to": "codeatlas/py/changes",
+      "label": "--changes",
+      "evidence": [{"source": "codeatlas", "path": "src/codeatlas/publish.py", "find": "made = Changes(doc, roots, atlas).of(options.changes)"}]
+    },
+    {
+      "id": "codeatlas/viewer-asks-for-changes",
+      "kind": "calls",
+      "from": "codeatlas/viewer/changes",
+      "to": "codeatlas/viewer/shell/host",
+      "evidence": [{"source": "codeatlas", "path": "viewer/src/changes/show.ts", "find": "const set = await api.host.changes!.of(spec);"}]
+    },
+    {
+      "id": "codeatlas/host-gets-changes",
+      "kind": "calls",
+      "from": "codeatlas/viewer/shell/host",
+      "to": "codeatlas/py/http-api",
+      "label": "GET /api/changes",
+      "evidence": [{"source": "codeatlas", "path": "viewer/src/host.ts", "find": "of: async (spec) => (await get(`?of=${encodeURIComponent(spec)}`)) as unknown as ChangeSet,"}]
+    }
+  ],
+  "flows": [
+    {
+      "id": "codeatlas/change-shown",
+      "name": "A branch is shown on the map",
+      "tags": ["questions", "viewer"],
+      "trigger": "The reader opens Changes in the bar and picks this branch, or types a pull request's number.",
+      "summary": "Changed files become changed parts, and the map shows them with everything they reach.",
+      "steps": [
+        {
+          "at": "codeatlas/viewer/changes",
+          "caption": "Changes offers this branch and what is not committed yet, and takes the name of another.",
+          "asks": "what did this branch change",
+          "evidence": [{"source": "codeatlas", "path": "viewer/src/changes/tray.ts", "find": "placeholder: \"Branch, tag or #pull request\","}]
+        },
+        {
+          "at": "codeatlas/viewer/shell/host",
+          "via": "codeatlas/viewer-asks-for-changes",
+          "caption": "The page asks whatever serves it: a local server, or the one change a published page was made with.",
+          "why": "A published page has no git to ask."
+        },
+        {
+          "at": "codeatlas/py/http-api",
+          "via": "codeatlas/host-gets-changes",
+          "caption": "The server answers only a page that holds its token.",
+          "evidence": [{"source": "codeatlas", "path": "src/codeatlas/viewer.py", "find": "# Like the source: it reads local files, and a pull request is fetched."}],
+          "why": "The answer comes from files on this machine."
+        },
+        {
+          "at": "codeatlas/py/view-server",
+          "via": "codeatlas/http-api-serves",
+          "caption": "One question at a time, because each one runs git a few times.",
+          "evidence": [{"source": "codeatlas", "path": "src/codeatlas/viewer.py", "find": "with self._changes_lock:  # One at a time: each call runs git a few times."}]
+        },
+        {
+          "at": "codeatlas/py/changes",
+          "via": "codeatlas/view-server-finds-changes",
+          "caption": "The words are turned into two points of the code: where the branch left the default one, and now.",
+          "asks": "the parts that changed",
+          "evidence": [{"source": "codeatlas", "path": "src/codeatlas/changes/compare.py", "find": "this branch since it left the default one, with what is not committed"}],
+          "why": "Work on the default branch since then is not this branch's doing."
+        },
+        {
+          "at": "codeatlas/outside/git",
+          "via": "codeatlas/changes-call-git",
+          "caption": "Git lists the files that differ. New files it does not track yet count too.",
+          "asks": "which files differ",
+          "gives": "changed files",
+          "evidence": [{"source": "codeatlas", "path": "src/codeatlas/changes/git.py", "find": "New files that git does not track yet count, unless git is told to ignore them."}]
+        },
+        {
+          "at": "codeatlas/py/team/ask",
+          "via": "codeatlas/changes-ask-reach",
+          "caption": "Each file goes to its part, and links and flows are followed outwards from those parts.",
+          "asks": "who would notice",
+          "gives": "callers, flows, tests, rules",
+          "why": "The parts to check are often not the ones that changed."
+        },
+        {
+          "at": "codeatlas/viewer/changes",
+          "via": "codeatlas/viewer-asks-for-changes",
+          "caption": "The parts take the change's colours, and a list beside the map names their files.",
+          "gives": "new, gone, changed, affected",
+          "evidence": [{"source": "codeatlas", "path": "viewer/src/changes/show.ts", "find": "// Putting a change on the map and taking it off again: the parts take its colours, and the"}]
+        }
+      ]
+    }
+  ]
+}
