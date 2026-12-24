@@ -515,10 +515,10 @@
           "evidence": [
             {
               "source": "codeatlas",
-              "path": "docs/viewer.md",
+              "path": "docs/viewer-internals.md",
               "lines": [
-                259,
-                259
+                37,
+                37
               ],
               "x-quote": "Everything before the scene is plain data and runs in tests without a browser."
             }
@@ -544,8 +544,8 @@
               "source": "codeatlas",
               "path": "docs/viewer.md",
               "lines": [
-                34,
-                34
+                27,
+                27
               ],
               "x-quote": "The server only listens on localhost."
             }
@@ -669,8 +669,8 @@
               "source": "codeatlas",
               "path": "docs/viewer.md",
               "lines": [
-                34,
-                34
+                27,
+                27
               ],
               "x-quote": "The server only listens on localhost. It serves JSON files from the atlas's folder, writes only the sidecar file, and opens only files inside a `--root` you passed."
             }
@@ -13315,8 +13315,8 @@
           "source": "codeatlas",
           "path": "docs/viewer.md",
           "lines": [
-            28,
-            28
+            30,
+            30
           ],
           "x-quote": "Without the server, `viewer/dist` is a plain static site."
         }
@@ -14937,8 +14937,8 @@
               "source": "codeatlas",
               "path": "docs/viewer.md",
               "lines": [
-                34,
-                34
+                27,
+                27
               ],
               "x-quote": "The server only listens on localhost."
             }
@@ -15074,10 +15074,10 @@
           "evidence": [
             {
               "source": "codeatlas",
-              "path": "docs/viewer.md",
+              "path": "docs/viewer-internals.md",
               "lines": [
-                259,
-                259
+                37,
+                37
               ],
               "x-quote": "Everything before the scene is plain data and runs in tests without a browser."
             }
@@ -17434,10 +17434,10 @@
         },
         {
           "source": "codeatlas",
-          "path": "docs/viewer.md",
+          "path": "docs/viewer-internals.md",
           "lines": [
-            260,
-            260
+            38,
+            38
           ],
           "x-quote": "The vocabulary, the atlas types and the style-cascade fixtures are generated from the Python package by `npm run gen`, and tests on both sides fail if they drift."
         }

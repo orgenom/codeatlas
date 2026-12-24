@@ -172,8 +172,8 @@ export const scenarios = [
       if (near) {
         await page.mouse.click(near.x, near.y);
         await ctx.calm();
-        await ctx.measure("Keys", "D (details shut)", "press", () => page.keyboard.press("d"));
-        await ctx.measure("Keys", "D (details open)", "press", () => page.keyboard.press("d"));
+        await ctx.measure("Keys", "Enter (details shut)", "press", () => page.keyboard.press("Enter"));
+        await ctx.measure("Keys", "Enter (details open)", "press", () => page.keyboard.press("Enter"));
         await ctx.measure("Keys", "X (x-ray the pick)", "press", () => page.keyboard.press("x"), { settle: 500 });
         await ctx.measure("Keys", "X (put it back)", "press", () => page.keyboard.press("x"), { settle: 500 });
         for (let i = 0; i < 3; i++) await ctx.measure("Keys", `Esc #${i + 1}`, "press", () => page.keyboard.press("Escape"));

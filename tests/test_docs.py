@@ -44,6 +44,9 @@ def test_the_readme_installs_the_current_version() -> None:
     assert lines == [(version, version)], (
         f"README.md's install line must name {version}, the version in pyproject.toml"
     )
+    assert set(re.findall(r"newer than (\d+\.\d+\.\d+)", readme)) <= {version}, (
+        "README.md still says a released command is yet to come"
+    )
 
 
 @pytest.mark.parametrize("page", PAGES, ids=lambda p: p.relative_to(ROOT).as_posix())

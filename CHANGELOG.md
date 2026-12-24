@@ -1,11 +1,12 @@
 # Changelog
 
-What is different for someone using CodeAtlas, one line each. The atlas format has its own version, `atlas_version`, still 0.2.0: see [its rules](docs/atlas-format.md#versioning).
+What is different for someone using CodeAtlas, one line each. The atlas format has its own version, `atlas_version`, now 0.2.1: see [its rules](docs/atlas-format.md#versioning).
 The long version of every entry up to 0.5.0, with measurements and causes, is in [the changelog as it was](https://github.com/orgenom/codeatlas/blob/eef21aa58baceeaf4129009e38cbc84ab56d85dfa6b81febf4488b72372307c1/CHANGELOG.md).
 
 ## Unreleased
 
 - **Story scenes are easier to read.** Requests run along the wires on the board, cards and answers no longer cover each other or the names of parts, and the camera fills more of the space above the dock.
+- **A map from a newer CodeAtlas still opens** from this release on. What the older version does not know is left out, and it says so. A map it cannot read says only to update. 0.5.0 and older still refuse newer maps. [The rule](docs/atlas-format.md#versioning).
 - **Coding agents can ask the map**: `codeatlas mcp` tells an agent what a part does, what a change reaches and how something happens, with the files to open. [Set it up](docs/agents.md).
 - **The map answers more questions**, in Find and `codeatlas ask`: how something works, what breaks if it goes down or changes, where to start, what is untested, where sensitive data is. Each line goes to what it names.
 - **"What uses X" counts what is inside X**, so it no longer misses links to a part's files.
@@ -19,7 +20,7 @@ The long version of every entry up to 0.5.0, with measurements and causes, is in
 - **Closed areas show what is in them**: small models on the circuit, a glass roof in the factory. The first level is coloured areas with their names.
 - **An opened part lists its files**, longest first, and turns to face you. Generated files fold into one line. Putting it back returns the camera to where it was.
 - **Selecting a part takes the board back too**, so what it touches is the brightest thing on screen. Boards are graphite under every map.
-- **`Enter` opens and closes the details.** It was `D`, which also moved the camera. `W` `A` `S` `D` now only travel.
+- **`Enter` opens and closes the details.** It was `D`, which also moved the camera. `W` `A` `S` `D` now only travel, in a story's list of steps too.
 - **Opening a link no longer changes your saved view.** `?layout=` counts for that visit; the layout is saved when you pick one yourself.
 - **The layout is in the bar.** Circuit and Factory are under **Layout**, no longer in Settings.
 - **Health colours show what is wrong**: dependency loops, wrong-way links and broken rules, no longer the number of risk notes.
@@ -30,8 +31,8 @@ The long version of every entry up to 0.5.0, with measurements and causes, is in
 - **Plainer words on the map.** Kinds and story filters read as words, the warnings badge says what it is about, and Live says "No live data yet" until something arrives.
 - **Tidier trays.** The search box in Stories and the name box for views match the rest, and the viewpoint hint no longer covers an open tray or panel.
 - **Stories play as a handful of animated scenes** instead of a long list of stops. Each scene shows what is asked at a part and what comes back, then waits for Next. **All N steps** opens the full list, and **Step through** walks a story stop by stop as before.
-- **A step can say what it asks and what it gives** (atlas format 0.2, optional). Scenes show the two as a question and an answer, the skill writes them, and `codeatlas check` points out stories and flows that are too long to follow.
-- **Installs in one line** from the README, which now names a version that exists. The docs are shorter: one page of [commands](docs/commands.md), live data in a guide and a reference, and this changelog.
+- **A step can say what it asks and what it gives** (atlas format 0.2.1, optional). Scenes show the two as a question and an answer, the skill writes them, and `codeatlas check` points out stories and flows that are too long to follow.
+- **Installs in one line** from the README, which now names a version that exists. The docs are shorter: one page of [commands](docs/commands.md), live data in a guide and a reference, a viewer guide with pages on [layouts](docs/layouts.md) and [embedding](docs/embed.md), and this changelog.
 - **Phones draw a lighter map**, so stories play smoothly. `?look=full` or `?look=lite` overrides it.
 - **The "Which way?" card holds still** while you point at its choices, and fits a short frame.
 - **A story starts by uncovering the map**, and keeps its camera when you change the depth.
