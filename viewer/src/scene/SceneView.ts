@@ -42,7 +42,7 @@ import { seat } from "./pinSlots";
 import { crossings } from "./crossings";
 import { IdPicker } from "./picker";
 import { rayBox } from "./rayBox";
-import { DEFAULT_FIT, FIT, NO_COVERS, arcFlight, fitDirection, frameBox, straightFlight, type Covers, type FitStyle, type Flight } from "./framing";
+import { DEFAULT_FIT, FIT, NO_COVERS, arcFlight, fitDirection, frameBox, fullest, straightFlight, type Covers, type FitStyle, type Flight } from "./framing";
 import { judgePrint, linkRule, linkWidth, printPx, regionsOf, wholeNames, type Project } from "./legible";
 import { hullHitsRect, withCorner } from "./framing";
 import { FIRST } from "../view/firstView";
@@ -2466,8 +2466,8 @@ export class SceneView {
     return true;
   }
   /** Frame things to fill the free part of the view, from the direction the camera looks now. */
-  frameFill(ids: string[]): void {
-    this.chapterShot(ids, 1);
+  frameFill(ids: string[], steepest?: number): void {
+    this.chapterShot(ids, 1, steepest);
   }
   private takeCue(): StoryCue | null {
     const cue = this.cue;
@@ -2476,19 +2476,23 @@ export class SceneView {
   }
 
   /** The places a chapter goes, framed together in the free part of the view: a chapter's one shot. */
-  private chapterShot(ids: string[], room = 1.1): number | null {
+  private chapterShot(ids: string[], room = 1.1, steepest = 0): number | null {
     const box = new THREE.Box3();
+    const points: Vec3[] = [];
     for (const id of ids) {
       const record = this.nodes.get(id) ?? this.enclosures.get(`entity:${id}`);
       if (!record) continue;
       const half = v3(record.size).multiplyScalar(0.5);
       box.expandByPoint(record.target.clone().sub(half)).expandByPoint(record.target.clone().add(half));
+      for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) points.push([record.target.x + half.x * x, record.target.y + half.y * y, record.target.z + half.z * z]);
     }
     if (box.isEmpty()) return null;
     const covers = { ...this.covers() };
     covers.bottom = Math.max(covers.bottom, this.insetBottom);
     const direction = this.followDirection ?? this.camera.position.clone().sub(this.controls.target).normalize();
-    const view = frameBox({ lo: box.min.toArray() as Vec3, hi: box.max.toArray() as Vec3, direction: direction.toArray() as Vec3, fov: this.camera.fov, width: this.host.clientWidth, height: this.host.clientHeight, covers, margin: 0.08 * room });
+    const request = { lo: box.min.toArray() as Vec3, hi: box.max.toArray() as Vec3, direction: direction.toArray() as Vec3, fov: this.camera.fov, width: this.host.clientWidth, height: this.host.clientHeight, covers, margin: 0.08 * room, ...(steepest ? { points } : {}) };
+    // Only on a map laid on the floor: a floating one is not flat, so looking down on it gains nothing.
+    const view = frameBox(steepest > FIT.tilt && this.mode === "ground" ? { ...request, direction: fullest(request, FIT.tilt, steepest) } : request);
     this.moveCamera(v3(view.position), v3(view.target), true, "straight");
     return v3(view.position).distanceTo(v3(view.target));
   }
@@ -2717,6 +2721,31 @@ export class SceneView {
 
   private nameOf(id: string): string {
     return this.nodes.get(id)?.name ?? this.frame?.enclosures.find((e) => e.id === id)?.name ?? id;
+  }
+
+  /**
+   * The link drawn between two drawn things, as points in page pixels from `a` to `b`, along the shape it is drawn
+   * with. Null when no link is drawn between them, its route is still being worked out, or it runs behind the camera.
+   */
+  linkOnScreen(a: string, b: string): { x: number; y: number }[] | null {
+    let found: EdgeRecord | null = null;
+    for (const record of this.edges.values()) {
+      if (!record.visible || !((record.a === a && record.b === b) || (record.a === b && record.b === a))) continue;
+      // A link that runs this way over one that runs back.
+      if (!found || record.a === a) found = record;
+      if (record.a === a) break;
+    }
+    if (!found) return null;
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    // A routed link turns only at its own points; an arc is sampled along its bow.
+    const at = found.path ? found.line.points : Array.from({ length: 17 }, (_, i) => this.pointOn(found!, i / 16, new THREE.Vector3()));
+    const out: { x: number; y: number }[] = [];
+    for (const point of at) {
+      const p = point.clone().project(this.camera);
+      if (p.z > 1 || !Number.isFinite(p.x)) return null;
+      out.push({ x: rect.left + ((p.x + 1) / 2) * rect.width, y: rect.top + ((1 - p.y) / 2) * rect.height });
+    }
+    return found.a === a ? out : out.reverse();
   }
 
   screenOf(id: string): { x: number; y: number; r: number } | null {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_FIT, fitDirection, frameBox, type V3 } from "../src/scene/framing";
+import { DEFAULT_FIT, fitDirection, frameBox, fullest, type V3 } from "../src/scene/framing";
 
 /** Project the box's corners the way a Three.js camera would, in pixels. */
 function screenBox(lo: V3, hi: V3, position: V3, target: V3, fov: number, W: number, H: number) {
@@ -64,6 +64,29 @@ describe("Fit framing", () => {
 });
 
 import { arcFlight, straightFlight, type View } from "../src/scene/framing";
+
+describe("a scene's shot", () => {
+  const covers = { top: 60, right: 0, bottom: 280, left: 0 };
+  const direction = fitDirection({ ...DEFAULT_FIT, tilt: 50, turn: "square" }, [0, 1, 1], [0, 0, 0], [1, 0, 1]);
+  const request = (lo: V3, hi: V3) => ({ lo, hi, direction, fov: 42, width: 1600, height: 1000, covers, margin: 0.08 });
+  const tilt = (d: V3) => Math.round((Math.asin(d[1]) * 180) / Math.PI);
+
+  it("looks down more steeply on things strung across the screen, never past the limit", () => {
+    const wide = fullest(request([0, 0, 0], [100, 1, 20]), 50, 72);
+    expect(tilt(wide)).toBeGreaterThan(64);
+    expect(tilt(wide)).toBeLessThanOrEqual(72);
+  });
+
+  it("keeps the map's tilt for things held back by the height of the screen", () => {
+    expect(tilt(fullest(request([0, 0, 0], [10, 1, 60]), 50, 72))).toBeLessThan(56);
+  });
+
+  it("comes closer when the things framed leave the corners of their box empty", () => {
+    const [lo, hi]: V3[] = [[0, 0, 0], [100, 1, 60]] as [V3, V3];
+    const turned = { ...request(lo, hi), direction: [0.5, 0.7, 0.5].map((v) => v / Math.hypot(0.5, 0.7, 0.5)) as V3 };
+    expect(frameBox({ ...turned, points: [[0, 0, 60], [100, 0, 0], [50, 0, 30]] }).distance).not.toBeGreaterThan(frameBox(turned).distance);
+  });
+});
 
 describe("going from one view to another", () => {
   const from: View = { position: [0, 10, 10], target: [0, 0, 0] };

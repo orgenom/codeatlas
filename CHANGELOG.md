@@ -5,6 +5,7 @@ The long version of every entry up to 0.5.0, with measurements and causes, is in
 
 ## Unreleased
 
+- **Story scenes are easier to read.** Requests run along the wires on the board, cards and answers no longer cover each other or the names of parts, and the camera fills more of the space above the dock.
 - **A map from a newer CodeAtlas still opens** from this release on. What the older version does not know is left out, and it says so. A map it cannot read says only to update. 0.5.0 and older still refuse newer maps. [The rule](docs/atlas-format.md#versioning).
 - **Coding agents can ask the map**: `codeatlas mcp` tells an agent what a part does, what a change reaches and how something happens, with the files to open. [Set it up](docs/agents.md).
 - **The map answers more questions**, in Find and `codeatlas ask`: how something works, what breaks if it goes down or changes, where to start, what is untested, where sensitive data is. Each line goes to what it names.

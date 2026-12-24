@@ -1040,8 +1040,9 @@ export class App {
       squareUp: () => this.scene?.squareUp(),
       storyRoutes: (routes) => this.scene?.setStoryRoutes(routes),
       cueStory: (cue) => this.scene?.cueStory(cue),
-      frameFill: (ids) => this.scene?.frameFill(ids),
+      frameFill: (ids, steepest) => this.scene?.frameFill(ids, steepest),
       markerScreen: () => this.scene?.markerScreen() ?? null,
+      linkOnScreen: (a, b) => this.scene?.linkOnScreen(a, b) ?? null,
       screenOf: (id) => this.scene?.screenOf(id) ?? null,
       inset: (bottom) => {
         this.insetBottom = bottom;

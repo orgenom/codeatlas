@@ -165,6 +165,11 @@ export interface FrameRequest {
   height: number;
   covers: Covers;
   margin: number;
+  /**
+   * The points to fit, when the things framed do not fill their box: a handful of parts strung across a map leave
+   * the corners of the box empty, and fitting those would keep the camera back for nothing. The box without them.
+   */
+  points?: V3[];
 }
 
 /**
@@ -175,8 +180,8 @@ export interface FrameRequest {
  */
 export function frameBox(req: FrameRequest): { position: V3; target: V3; distance: number } {
   const { lo, hi, direction: d } = req;
-  const corners: V3[] = [];
-  for (const x of [lo[0], hi[0]]) for (const y of [lo[1], hi[1]]) for (const z of [lo[2], hi[2]]) corners.push([x, y, z]);
+  const corners: V3[] = req.points?.length ? req.points : [];
+  if (!corners.length) for (const x of [lo[0], hi[0]]) for (const y of [lo[1], hi[1]]) for (const z of [lo[2], hi[2]]) corners.push([x, y, z]);
   // The camera's right and up, as Three.js builds them for a camera looking along -d with +y up.
   let right: V3 = [d[2], 0, -d[0]];
   const rl = Math.hypot(...right);
@@ -242,6 +247,30 @@ export function frameBox(req: FrameRequest): { position: V3; target: V3; distanc
     distance = closest();
   }
   return { position: along(target, d, distance), target, distance };
+}
+
+/**
+ * The direction, turned as `req.direction` is, whose tilt between `from` and `to` degrees shows the floor largest
+ * once the things are framed. Things strung across the width of the screen gain height when seen more steeply;
+ * ones held back by the height push the camera away instead, and keep the lower tilt.
+ */
+export function fullest(req: FrameRequest, from: number, to: number): V3 {
+  const yaw = Math.atan2(req.direction[0], req.direction[2]);
+  let best = req.direction;
+  let most = 0;
+  for (let tilt = from; tilt <= Math.min(to, STEEPEST); tilt += 2) {
+    const a = (tilt * Math.PI) / 180;
+    const direction: V3 = [Math.sin(yaw) * Math.cos(a), Math.sin(a), Math.cos(yaw) * Math.cos(a)];
+    const view = frameBox({ ...req, direction });
+    // How large a patch of floor shows in the middle of the view: smaller from further away, flatter from lower down.
+    const area = Math.sin(a) / (view.distance * view.distance);
+    // A steeper view has to earn its turn: 1% more, or the map would tip over for nothing.
+    if (area > most * 1.01) {
+      most = area;
+      best = direction;
+    }
+  }
+  return best;
 }
 
 // -- going from one view to another -------------------------------------------------

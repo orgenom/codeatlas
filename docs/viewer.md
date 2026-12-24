@@ -124,8 +124,8 @@ A story plays as a few short scenes. After each one it waits: **Next scene** (Ri
 
 | In a scene | Means |
 |---|---|
-| A white card that flips to green | What a part is asked for, then what it gives back. |
-| A bright dot along a thick line | A request. A dot coming back along a thin line is its answer. |
+| A white card that flips to green | What a part is asked for, then what it gives back. A line leads to the part when the card has to stand away from it. |
+| A bright dot along a thick line | A request, following the wire between the two parts where the map draws one. A dot coming back along a thin line is its answer. |
 | A thin, fast line | A step that only passes the work along. |
 | A ring closing over a part, or opening from it | A write to a store, or a read. |
 | "↻ 2 of 3" under a part | A loop. Its first pass plays in full and the rest are quick echoes. |

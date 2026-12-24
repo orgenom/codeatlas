@@ -221,6 +221,8 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
    * MOTION.play says so; guides never are.
    */
   let scenic = false;
+  /** The dock height the last scene shot was taken for. */
+  let shotInset = 0;
   try {
     const saved = localStorage.getItem(PLAY_KEY);
     if (saved === "scenes" || saved === "stops") MOTION.play = saved;
@@ -315,6 +317,10 @@ export function mountStories(root: HTMLElement, api: Api): StoryDock {
     const inset = panel.hidden || !panel.getClientRects().length ? 0 : Math.max(0, root.getBoundingClientRect().bottom - panel.getBoundingClientRect().top);
     root.style.setProperty("--story-dock", `${Math.round(inset)}px`);
     api.inset?.(inset);
+    if (scenic && Math.abs(inset - shotInset) > 4) {
+      shotInset = inset;
+      stage.resized();
+    }
   };
   const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => (report(), story && !scenic && !panel.hidden && !folded && renderBoard()));
   watch?.observe(panel);
