@@ -1,0 +1,46 @@
+/* A flow being played. */
+/* The flow strip: numbered steps and one caption line. */
+.strip {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: auto minmax(220px, 520px) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  max-width: calc(100% - 660px);
+  min-width: 420px;
+}
+.strip-steps {
+  display: flex;
+  gap: 3px;
+}
+.step {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 50%;
+}
+.step.conditional {
+  border-style: dashed;
+}
+.step[aria-current="true"] {
+  background: var(--warn);
+  border-color: var(--warn);
+  color: var(--ui-accent-ink);
+  font-weight: 700;
+}
+.caption {
+  font-size: var(--ui-text-lg);
+  line-height: 1.3;
+}
+.only-when {
+  margin-left: 8px;
+  border-style: dashed;
+  color: var(--warn);
+}
+.strip-buttons {
+  display: flex;
+}

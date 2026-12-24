@@ -256,7 +256,7 @@ export function evaluateComprehension(
   const fitCam = frameBox({ lo, hi, direction: fitDir, fov: 42, width: vw, height: vh, covers: NO_COVERS, margin: FIT.margin });
   const project = makeProjector(fitCam.position, fitCam.target, 42, vw, vh);
 
-  // M13 what is drawn at Fit: each part as the scene would draw it from the Fit camera (scene/SceneView.ts `variantShows`).
+  // M13 what is drawn at Fit: each part as the scene would draw it from the Fit camera (scene/detail.ts `variantShows`).
   const fitShapes = new Map<string, number>();
   for (const node of frame.nodes) {
     const d = Math.hypot(node.center[0] - fitCam.position[0], node.center[1] - fitCam.position[1], node.center[2] - fitCam.position[2]);

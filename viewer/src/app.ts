@@ -68,7 +68,7 @@ const PREFERENCES = ["strategy", "theme", "labels", "edges", "motion", "camera",
 /** View state keys that make up "where the reader is", for back and forward. Not "time": a drag along the timeline would fill back and forward with every stop it passed. */
 const PLACE = ["open", "selection", "lenses", "flow", "tierCap", "colorBy", "sizeBy", "baseBy", "filter", "trace", "show", "hide", "isolate", "xray", "role"] as const;
 
-type Place = { state: Pick<ViewState, (typeof PLACE)[number]>; pose: ReturnType<SceneView["pose"]> | null };
+type Place = { state: Pick<ViewState, (typeof PLACE)[number]>; pose: ReturnType<SceneView["trips"]["pose"]> | null };
 const placeKey = (p: Place) =>
   JSON.stringify(PLACE.map((k) => (p.state[k] instanceof Set ? [...(p.state[k] as Set<string>)].sort() : k === "flow" ? (p.state.flow?.id ?? null) : p.state[k])));
 
@@ -286,10 +286,10 @@ export class App {
       this.chrome.welcome({ problems: [], onOpenFile: () => this.pickFile(), blocked: { title: UNAVAILABLE.title, body: unavailableHelp((message) => this.chrome.toast(message)) } });
       return;
     }
-    // A click puts the card away (chrome.ts); turning and zooming keep it beside its spot (part card pick 12C).
+    // A click puts the card away (ui/chrome.ts); turning and zooming keep it beside its spot (part card pick 12C).
     this.scene.onDrawn(() => this.chrome.follow());
     this.scene.setMotion(state.motion);
-    this.scene.setInsets(this.insetBottom);
+    this.scene.trips.setInsets(this.insetBottom);
     const sceneHost = this.sceneHost;
     this.scene.covers = () => readCovers(sceneHost);
     await this.finishOpen(world, state, file, revealed, size, fromLink);
@@ -346,12 +346,12 @@ export class App {
     // Team knowledge: a published site's freshness, and the reader's role (from the link, the last visit, or asked once).
     mountTeam(this.chrome.root, this.api, { role: fromLink.role ?? null, steered: Object.keys(fromLink).some((k) => k !== "role") });
     // What a branch or a pull request changed, and whether the code has moved on since the map was made.
-    mountChanges(this.chrome.root, this.api, { redraw: () => this.chrome.redrawBar(), refit: () => this.scene?.refit() });
+    mountChanges(this.chrome.root, this.api, { redraw: () => this.chrome.redrawBar(), refit: () => this.scene?.trips.refit() });
     // Live data, from `codeatlas view --live` or a snapshot beside the atlas. Its numbers change without the view changing.
     void mountLive(this.chrome.root, this.api, this.scene, file, () => this.onChange(new Set(["live" as keyof ViewState])));
     // The first Fit ran with the first frame, before the title, the mini-map and the corner controls were laid out:
     // frame again for what they cover, unless the reader has already moved.
-    if (!revealed) this.scene.refit();
+    if (!revealed) this.scene.trips.refit();
     this.makeRoom();
     if (revealed) this.reveal();
   }
@@ -390,7 +390,7 @@ export class App {
       input.abort();
       unsubscribe();
       if (finish) {
-        scene.stopFlight();
+        scene.trips.stopFlight();
         if (openLevel(world, store.state.open) < deepest) apply(deepest);
       }
       this.remember();
@@ -408,11 +408,11 @@ export class App {
         }, step.at * 1000),
       );
     });
-    scene.flyIn(plan.seconds + 0.4);
+    scene.trips.flyIn(plan.seconds + 0.4);
   }
 
   /**
-   * A story's start (story/dock.ts, `api.uncover`): the map folds to its top level of parts, the repositories
+   * A story's start (story/dock/ride.ts, `api.uncover`): the map folds to its top level of parts, the repositories
    * (explode level 1; level 0 is the actors around one closed system), then opens a level at a time to the deepest
    * on the opening reveal's timing scaled to `seconds`, while the camera flies in to frame `things()`. Returns the
    * way to stop early, which opens the deepest level at once.
@@ -449,7 +449,7 @@ export class App {
         done();
       }, plan.seconds * 1000),
     );
-    scene.flyToThings(plan.seconds, things, 2.6);
+    scene.trips.flyToThings(plan.seconds, things, 2.6);
     return () => stop(true);
   }
 
@@ -590,10 +590,10 @@ export class App {
 
     if (!changed) this.remember();
     // A new layout is framed; the same layout retuned in place (a tuner page) keeps the camera where it is.
-    if (changed?.has("strategy") && !this.retuning) scene.fit();
+    if (changed?.has("strategy") && !this.retuning) scene.trips.fit();
     // Isolating a part frames what is left.
-    if (changed?.has("isolate") && this.frame?.nodes.length) scene.frameThings(this.frame.nodes.map((n) => n.id));
-    if (changed?.has("trace") && state.trace && this.frame) scene.frameThings(this.frame.nodes.filter((n) => !n.glass).map((n) => n.id));
+    if (changed?.has("isolate") && this.frame?.nodes.length) scene.trips.frameThings(this.frame.nodes.map((n) => n.id));
+    if (changed?.has("trace") && state.trace && this.frame) scene.trips.frameThings(this.frame.nodes.filter((n) => !n.glass).map((n) => n.id));
     if (changed?.has("xray") && state.xray && this.frame) {
       // Frame the station and the floors above it.
       const parts = this.frame.extras.filter((e) => e.key.startsWith("xray:") && e.kind === "box") as Extract<Frame["extras"][number], { kind: "box" }>[];
@@ -603,19 +603,19 @@ export class App {
         // Something flat (a die on its tray) needs less room around it than a stack of floors.
         const flat = hi[1]! - lo[1]! < 0.4 * Math.max(hi[0]! - lo[0]!, hi[2]! - lo[2]!);
         const [middle, size] = [[0, 1, 2].map((i) => (lo[i]! + hi[i]!) / 2), [0, 1, 2].map((i) => hi[i]! - lo[i]!)] as [[number, number, number], [number, number, number]];
-        if (flat) scene.frameFacing(middle, size);
-        else scene.frameBox(middle, size, flat ? 1.15 : 1.6);
+        if (flat) scene.trips.frameFacing(middle, size);
+        else scene.trips.frameBox(middle, size, flat ? 1.15 : 1.6);
       }
     }
     // A part put back gives back the view it was opened from, unless something else is taking the camera somewhere.
-    if (changed?.has("xray") && !state.xray && !(["strategy", "isolate", "trace", "flow", "open"] as const).some((k) => changed.has(k))) scene.turnBack();
+    if (changed?.has("xray") && !state.xray && !(["strategy", "isolate", "trace", "flow", "open"] as const).some((k) => changed.has(k))) scene.trips.turnBack();
     if (changed?.has("flow") && state.flow && this.frame) {
       // Follow the flow: frame the step and where it came from, or the whole route on the trigger.
       const marker = this.frame.marker;
       const edge = marker?.edge ? this.frame.bundles.find((b) => b.key === marker.edge) : null;
       const route = this.frame.nodes.filter((n) => !n.glass).map((n) => n.id);
-      if (marker) scene.followStep(marker.at, marker.edge, edge ? [edge.a, edge.b] : []);
-      else if (!scene.holding()) scene.frameThings(route);
+      if (marker) scene.ride.followStep(marker.at, marker.edge, edge ? [edge.a, edge.b] : []);
+      else if (!scene.ride.holding()) scene.trips.frameThings(route);
     }
     if (changed && COVERING.some((k) => changed.has(k))) this.makeRoom();
     if (has("playing", "flow")) this.schedulePlay();
@@ -627,7 +627,7 @@ export class App {
   }
 
   /**
-   * Keep what is picked, or the whole map at Fit, clear of the panels on the page (scene/SceneView.ts `keepClear`).
+   * Keep what is picked, or the whole map at Fit, clear of the panels on the page (scene/trips.ts `keepClear`).
    * Two frames on, when every panel that hears of the same change stands where it will: some draw themselves in the
    * next one (the matrix). A flow or a story frames its own steps.
    */
@@ -638,7 +638,7 @@ export class App {
       if (!world || !store || !scene || store.state.flow || storyDock()?.reading()) return;
       const picked = store.state.selection;
       const ids = !picked ? [] : picked.type === "entity" ? [picked.id] : picked.type === "group" ? (world.groups.get(picked.id)?.members ?? []) : endsOf(this.frame, picked.key);
-      scene.keepClear(ids);
+      scene.trips.keepClear(ids);
     };
     this.roomFrame = requestAnimationFrame(() => (this.roomFrame = requestAnimationFrame(room)));
   }
@@ -654,7 +654,7 @@ export class App {
       if (flow.step >= total) store.set({ playing: false });
       else this.api!.setStep(flow.step + 1);
       // Long enough to watch the marker arrive and then read the step.
-    }, Math.max(pace.hold(), (this.scene?.arrival() ?? 0) + pace.read()) * 1000);
+    }, Math.max(pace.hold(), (this.scene?.ride.arrival() ?? 0) + pace.read()) * 1000);
   }
 
   /** Set by a tuner page (`debug().holdSaves()`): what it tries on the frame is never written beside the atlas. */
@@ -758,7 +758,7 @@ export class App {
   private remember(): void {
     if (this.restoring || !this.store) return;
     const state = this.store.state;
-    this.history.push({ state: Object.fromEntries(PLACE.map((k) => [k, state[k]])) as Place["state"], pose: this.scene?.pose() ?? null }, performance.now());
+    this.history.push({ state: Object.fromEntries(PLACE.map((k) => [k, state[k]])) as Place["state"], pose: this.scene?.trips.pose() ?? null }, performance.now());
   }
 
   private go(place: Place | null): void {
@@ -767,7 +767,7 @@ export class App {
     this.store.set({ ...place.state, playing: false });
     this.store.flush();
     this.restoring = false;
-    if (place.pose) this.scene?.setPose(place.pose);
+    if (place.pose) this.scene?.trips.setPose(place.pose);
     this.chrome.update(this.api!, null);
   }
 
@@ -794,7 +794,7 @@ export class App {
       const { world, store, scene, frame } = this;
       if (!world || !store || !scene || !frame) return;
       if (store.state.strategy !== "circuit" || store.state.flow || !planOf(treeOf(world))) return;
-      const pose = JSON.stringify(scene.pose());
+      const pose = JSON.stringify(scene.trips.pose());
       if (pose !== this.zoom.pose) {
         this.zoom.pose = pose;
         this.zoom.still = 0;
@@ -803,7 +803,7 @@ export class App {
       if (++this.zoom.still !== 2) return;
       // Resting at Fit, the first view stays at the named packages: zooming opened thousands of
       // cells two or three pixels wide there. Pressing Fit gives back what zooming opened.
-      if (scene.atFit()) {
+      if (scene.trips.atFit()) {
         if (!this.zoom.opened.size) return;
         const opened = this.zoom.opened;
         this.zoom.opened = new Set();
@@ -840,7 +840,7 @@ export class App {
       warm(world, { ...store.state, open: next.open }, this.composeOptions(world, store.state));
       later("zoom-open", () => {
         // A press or a camera move in between decides again from where things then stand.
-        if (this.world !== world || this.store !== store || store.state.open !== from || JSON.stringify(scene.pose()) !== this.zoom.pose) return;
+        if (this.world !== world || this.store !== store || store.state.open !== from || JSON.stringify(scene.trips.pose()) !== this.zoom.pose) return;
         this.zoom.opened = next.zoomed;
         this.zoom.own = true;
         try {
@@ -872,12 +872,12 @@ export class App {
 
   /** Where a pressed spot of the scene is on the page as the camera moves, with the box of the part `id` it is on: what keeps the card beside both. */
   private spot(at: { x: number; y: number }, id?: string): (() => CardSpot | null) | undefined {
-    const point = this.scene?.pointAt(at.x, at.y, Boolean(this.store?.state.xray));
+    const point = this.scene?.pointing.pointAt(at.x, at.y, Boolean(this.store?.state.xray));
     const scene = this.scene;
     if (!point || !scene) return undefined;
     return () => {
-      const on = scene.toPage(point);
-      return on && id ? { ...on, part: scene.partOnPage(id) } : on;
+      const on = scene.page.toPage(point);
+      return on && id ? { ...on, part: scene.page.partOnPage(id) } : on;
     };
   }
 
@@ -983,7 +983,7 @@ export class App {
         const dock = storyDock();
         if (dock?.reading()) return dock.reframe();
         // Keep the reader's view while the opened map still fits; pull back only when it spills off screen.
-        this.scene?.fit(true, true);
+        this.scene?.trips.fit(true, true);
       },
       uncover: (seconds, things, done) => this.uncover(seconds, things, done),
       reveal: (id) => {
@@ -1000,8 +1000,8 @@ export class App {
         store.flush();
         // Bring it into view together with what it links to, so it is seen in its place and not alone.
         const near = (this.frame?.edges ?? []).flatMap((e) => (e.a === id ? [e.b] : e.b === id ? [e.a] : []));
-        if (near.length) this.scene?.frameThings([id, ...near], 1.15);
-        else this.scene?.flyTo(id);
+        if (near.length) this.scene?.trips.frameThings([id, ...near], 1.15);
+        else this.scene?.trips.flyTo(id);
       },
       startFlow: (id) => store.set({ flow: { id, step: 0 }, selection: null, playing: false, panel: true }),
       setStep: (step) => {
@@ -1011,7 +1011,7 @@ export class App {
         store.set({ flow: { id: flow.id, step: Math.min(node.steps.length, Math.max(0, step)) }, selection: null });
       },
       stopFlow: () => store.set({ flow: null, playing: false }),
-      fit: () => this.scene?.fit(),
+      fit: () => this.scene?.trips.fit(),
       resetLayout: () => {
         clearPins(this.sidecar, store.state.strategy);
         this.cache.version++;
@@ -1051,14 +1051,14 @@ export class App {
       back: () => this.go(this.history.back()),
       forward: () => this.go(this.history.forward()),
       canGo: () => ({ back: this.history.canBack, forward: this.history.canForward }),
-      camera: () => (this.scene ? { ...this.scene.pose(), at: this.scene.lookingAt() } : null),
-      highlight: (items) => this.scene?.highlight(items),
+      camera: () => (this.scene ? { ...this.scene.trips.pose(), at: this.scene.page.lookingAt() } : null),
+      highlight: (items) => this.scene?.emphasis.highlight(items),
       lookAt: (x, z) => {
-        const pose = this.scene?.pose();
+        const pose = this.scene?.trips.pose();
         if (!pose || !this.scene) return;
-        const at = this.scene.lookingAt();
+        const at = this.scene.page.lookingAt();
         const [dx, dz] = [x - at[0], z - at[2]];
-        this.scene.setPose({ position: [pose.position[0] + dx, pose.position[1], pose.position[2] + dz], target: [pose.target[0] + dx, pose.target[1], pose.target[2] + dz] });
+        this.scene.trips.setPose({ position: [pose.position[0] + dx, pose.position[1], pose.position[2] + dz], target: [pose.target[0] + dx, pose.target[1], pose.target[2] + dz] });
       },
       xray: (id) => {
         if (!id) return store.set({ xray: null });
@@ -1070,20 +1070,20 @@ export class App {
         for (const d of [id, ...world.descendants(id)]) open.delete(d);
         store.set({ xray: id, selection: { type: "entity", id }, flow: null, playing: false, trace: null, ...(open.size !== store.state.open.size ? { open } : {}) });
       },
-      frameBox: (center, size) => this.scene?.frameBox(center, size),
-      arrival: () => this.scene?.arrival() ?? 0,
-      frameThings: (ids) => this.scene?.frameThings(ids, 1.15),
-      diveTo: (id) => this.scene?.diveTo(id),
-      squareUp: () => this.scene?.squareUp(),
-      storyRoutes: (routes) => this.scene?.setStoryRoutes(routes),
-      cueStory: (cue) => this.scene?.cueStory(cue),
-      frameFill: (ids, steepest) => this.scene?.frameFill(ids, steepest),
-      linkOnScreen: (a, b) => this.scene?.linkOnScreen(a, b) ?? null,
-      screenOf: (id) => this.scene?.screenOf(id) ?? null,
+      frameBox: (center, size) => this.scene?.trips.frameBox(center, size),
+      arrival: () => this.scene?.ride.arrival() ?? 0,
+      frameThings: (ids) => this.scene?.trips.frameThings(ids, 1.15),
+      diveTo: (id) => this.scene?.trips.diveTo(id),
+      squareUp: () => this.scene?.trips.squareUp(),
+      storyRoutes: (routes) => this.scene?.routes.set(routes),
+      cueStory: (cue) => this.scene?.ride.cueStory(cue),
+      frameFill: (ids, steepest) => this.scene?.ride.frameFill(ids, steepest),
+      linkOnScreen: (a, b) => this.scene?.page.linkOnScreen(a, b) ?? null,
+      screenOf: (id) => this.scene?.page.screenOf(id) ?? null,
       inset: (bottom) => {
         const changed = bottom !== this.insetBottom;
         this.insetBottom = bottom;
-        this.scene?.setInsets(bottom);
+        this.scene?.trips.setInsets(bottom);
         if (changed) this.makeRoom();
       },
     };
@@ -1297,9 +1297,9 @@ export class App {
       },
       /** Nothing is still easing into place, compiling, flying or waiting for routes: a picture now is the picture. */
       settled: () => {
-        const scene = this.scene as unknown as { unsettled?: Set<unknown>; cameraMove?: unknown; compiling?: unknown } | null;
+        const scene = this.scene;
         if (!scene || !this.frame) return false;
-        return !this.frame.routesPending && !scene.cameraMove && !scene.compiling && !(scene.unsettled?.size ?? 0);
+        return !this.frame.routesPending && !scene.trips.cameraMove && !scene.compilingLooks && !scene.parts.unsettled.size;
       },
       /** How deep the map opens (view/visible.ts): the number of levels and the one on screen. */
       depth: () => {

@@ -13,7 +13,7 @@
 //
 // What a part is for (test probes, a relay, an agent robot, a secure chip, the package family by its links) is a
 // near-view variant: it still says a fact, and it shows once the reader zooms in past Fit and the part is big
-// enough on screen to read (the scene decides, scene/SceneView.ts `detail`). Each part's far stand-in is worked
+// enough on screen to read (the scene decides, scene/detail.ts). Each part's far stand-in is worked
 // out here, once per frame, from the thing's facts, so it can be tested without a browser.
 import type { World } from "../atlas/world";
 import { knobs } from "../knobs";

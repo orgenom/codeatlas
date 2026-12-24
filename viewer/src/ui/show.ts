@@ -32,7 +32,7 @@ export const MARK_LABELS: Record<string, [string, string]> = {
   spark: ["Sparks", "Calls crossing a wall, at their rate."],
 };
 
-const toggled = (s: ReadonlySet<string>, key: string, on: boolean): Set<string> => {
+export const toggled = (s: ReadonlySet<string>, key: string, on: boolean): Set<string> => {
   const next = new Set(s);
   if (on) next.add(key);
   else next.delete(key);

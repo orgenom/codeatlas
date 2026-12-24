@@ -589,7 +589,7 @@
       "kind": "package",
       "name": "Scene",
       "parent": "codeatlas/viewer",
-      "summary": "SceneView: the only part that draws. Keeps three.js objects in step with each frame, plus cameras and picking.",
+      "summary": "The only part that draws. SceneView owns the loop; parts, links, names, trips and pointing are one file each, sharing one Stage.",
       "tech": [
         "typescript",
         "three.js"
@@ -660,11 +660,19 @@
         },
         {
           "source": "codeatlas",
+          "path": "viewer/src/ui/chrome"
+        },
+        {
+          "source": "codeatlas",
           "path": "viewer/src/ui/dom.ts"
         },
         {
           "source": "codeatlas",
           "path": "viewer/src/ui/style.css"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/ui/style"
         }
       ],
       "attrs": {
@@ -1152,6 +1160,10 @@
         {
           "source": "codeatlas",
           "path": "viewer/src/story/dock.ts"
+        },
+        {
+          "source": "codeatlas",
+          "path": "viewer/src/story/dock"
         },
         {
           "source": "codeatlas",

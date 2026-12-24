@@ -1,0 +1,130 @@
+/* The find box and its palette, and the depth switch beside it. */
+/* The find palette: sections, keys on the right, finished filter terms as tokens before the box. */
+.results.palette .palette-section {
+  padding: 6px 8px 2px;
+  color: var(--ui-muted);
+  font-size: var(--ui-text-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: default;
+  background: none;
+}
+.palette-key {
+  margin-left: auto;
+  color: var(--ui-muted);
+  font-size: var(--ui-text-xs);
+}
+.find-token {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 2px 1px 7px;
+  border-radius: calc(6px * var(--ui-round));
+  background: color-mix(in srgb, var(--ui-accent) 22%, transparent);
+  border: 1px solid var(--ui-accent);
+  font-family: var(--ui-mono);
+  font-size: var(--ui-text-xs);
+  white-space: nowrap;
+}
+.settings-group h4 {
+  margin: 10px 0 4px;
+  font-size: var(--ui-text-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ui-muted);
+}
+.key-groups {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+.key-groups h4 {
+  margin: 4px 0;
+  font-size: var(--ui-text-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ui-muted);
+}
+.bar .bar-group-label {
+  font-size: var(--ui-text-xs);
+  margin: 0 2px 0 4px;
+}
+/* The depth switch: each level named by what it shows, with how many. */
+.segmented.depth {
+  gap: 0;
+  border: 1px solid var(--ui-border);
+  border-radius: calc(7px * var(--ui-round));
+  overflow: hidden;
+}
+.segmented.depth > button {
+  white-space: nowrap;
+  border-radius: 0;
+  padding: 3px 9px;
+}
+.segmented.depth > button + button {
+  border-left: 1px solid var(--ui-border);
+}
+.segmented.depth > button.is-on {
+  background: color-mix(in srgb, var(--ui-accent) 25%, transparent);
+}
+.segmented.depth small {
+  margin-left: 4px;
+  color: var(--ui-muted);
+  font-size: var(--ui-text-xs);
+}
+.bar .find {
+  flex: 0 1 280px;
+  min-width: 140px;
+  height: 28px;
+  box-sizing: border-box;
+  margin-left: 4px;
+  padding: 0 10px;
+  border-radius: calc(8px * var(--ui-round));
+  border: 1px solid var(--ui-border);
+  background: color-mix(in srgb, var(--ui-bg) 70%, transparent);
+  color: var(--ui-ink);
+  font: inherit;
+}
+/* A finished token takes room from the field, not from the rest of the bar. */
+.bar .find-token ~ .find {
+  flex-basis: 150px;
+  min-width: 96px;
+}
+.bar .find.is-unknown {
+  border-color: var(--warn);
+}
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+.stepper .bar-label {
+  margin-right: 6px;
+}
+.stepper > button {
+  width: 30px;
+  font-size: var(--ui-text-lg);
+}
+.stepper-value {
+  min-width: 64px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.bar .swatch {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 7px;
+  vertical-align: -1px;
+  border-radius: calc(3px * var(--ui-round));
+  background: linear-gradient(135deg, var(--ui-accent), var(--accent-2) 50%, var(--accent-4));
+}
+.bar .play-glyph {
+  margin-right: 6px;
+  color: var(--good);
+  font-size: var(--ui-text-xs);
+}
+.bar .badge.bad {
+  border-color: color-mix(in srgb, var(--bad) 50%, transparent);
+}

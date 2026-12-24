@@ -1,0 +1,121 @@
+/* Settings notes, the frame-rate readout, the filter box and the legend's entries. */
+/* Notes under a setting, such as what each mouse button does. */
+.setting-notes {
+  flex-basis: 100%;
+  margin: 2px 0 4px;
+  padding: 0;
+  list-style: none;
+  color: var(--ui-muted);
+  font-size: var(--ui-text-xs);
+  line-height: 1.55;
+}
+
+/* The frame-rate readout. */
+.stats {
+  position: absolute;
+  left: 12px;
+  top: 44px;
+  padding: 3px 8px;
+  border-radius: calc(6px * var(--ui-round));
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-border);
+  color: var(--ui-muted);
+  font: var(--ui-text-xs)/1.4 var(--ui-mono);
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* The "Start" pin: the one label that says where to begin reading. */
+.pin-start {
+  background: var(--good);
+  border-color: var(--good);
+  color: var(--ui-accent-ink);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-size: var(--ui-text-xs);
+}
+.pin-start::after {
+  background: var(--good);
+  opacity: 1;
+}
+
+/* Back and forward, the filter bar, the trace chip. */
+.toolbar .nav {
+  padding: 2px 8px;
+  font-size: var(--ui-text-lg);
+}
+.toolbar .filter {
+  width: 210px;
+  padding: 4px 8px;
+  border-radius: calc(6px * var(--ui-round));
+  border: 1px solid var(--ui-border);
+  background: color-mix(in srgb, var(--ui-ink) 6%, transparent);
+  color: var(--ui-ink);
+  font: inherit;
+}
+.toolbar .filter.is-unknown {
+  border-color: var(--warn);
+}
+.toolbar .count {
+  color: var(--ui-muted);
+  font-variant-numeric: tabular-nums;
+}
+.toolbar .trace {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-color: var(--ui-accent);
+}
+
+/* The legend: every entry is a filter. */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 6px 78px;
+}
+.legend-entry,
+.legend-stop {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 7px;
+  border-radius: calc(999px * var(--ui-round));
+  border: 1px solid var(--ui-border);
+  background: none;
+  color: var(--ui-ink);
+  font: inherit;
+  font-size: var(--ui-text-xs);
+  cursor: pointer;
+}
+.legend-entry[aria-pressed="true"],
+.legend-stop[aria-pressed="true"] {
+  border-color: var(--ui-ink);
+  background: color-mix(in srgb, var(--ui-ink) 14%, transparent);
+}
+.legend-entry:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+.legend-entry i {
+  width: 9px;
+  height: 9px;
+  border-radius: calc(2px * var(--ui-round));
+}
+.legend-count {
+  color: var(--ui-muted);
+}
+.legend-ramp {
+  flex: 1 0 100%;
+  height: 7px;
+  border-radius: calc(4px * var(--ui-round));
+}
+.legend-stops {
+  flex: 1 0 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: var(--ui-text-xs);
+  color: var(--ui-muted);
+}

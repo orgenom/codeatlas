@@ -1,0 +1,86 @@
+/* Trays that open from the bar. */
+/* A tray: opens upward from its button, one at a time. */
+.tray {
+  position: absolute;
+  bottom: calc(var(--bar-h) + 8px);
+  width: 400px;
+  max-width: calc(100% - 24px);
+  max-height: calc(100% - var(--bar-h) - 60px);
+  box-sizing: border-box;
+  overflow: auto;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 5;
+}
+.tray[data-kind="look"] {
+  width: 460px;
+}
+/* The Show tray: one row per kind of drawn thing. Pressed chips are drawn. */
+.tray[data-kind="show"] {
+  width: 560px;
+}
+.show-grid {
+  align-items: start;
+}
+.show-grid > .bar-label {
+  padding-top: 3px;
+}
+.chip-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+}
+.chip-pair > .ghost.small {
+  padding: 0 4px;
+  opacity: 0.6;
+}
+.chip-pair > .ghost.small:hover,
+.chip-pair > .ghost.small[aria-pressed="true"] {
+  opacity: 1;
+  color: var(--ui-accent);
+}
+.tray[data-kind="show"] .chip:not([aria-pressed="true"]) {
+  color: var(--ui-muted);
+}
+.view-name {
+  width: 150px;
+  height: 28px;
+  padding: 0 8px;
+  font-size: var(--ui-text-xs);
+}
+.tray h3 {
+  margin: 0;
+  font-size: var(--ui-text-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ui-muted);
+  font-weight: 600;
+}
+.tray-grid {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+.tray-grid > .control {
+  display: contents;
+}
+.tray .legend {
+  margin: 0;
+}
+.tray .results {
+  margin: 0 -6px;
+}
+.hint.warn {
+  color: var(--warn);
+}
+.chip[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--ui-accent) 24%, transparent);
+  border-color: var(--ui-accent);
+}
+.tray .chip {
+  padding: 2px 10px;
+  font-size: var(--ui-text-xs);
+}

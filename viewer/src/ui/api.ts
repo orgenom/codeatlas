@@ -66,7 +66,7 @@ export interface Api {
   /** Bring these things into view together, with a little room around them. */
   frameThings?(ids: string[]): void;
   /**
-   * A story's start (story/dock.ts): fold the map to its top level of parts (the repositories), then open it a
+   * A story's start (story/dock/ride.ts): fold the map to its top level of parts (the repositories), then open it a
    * level at a time to the deepest over about `seconds`, while the camera flies from where it is in to frame
    * `things()`, asked again as the map opens. `done` runs once the deepest level is open. Returns the way to
    * stop early, which opens the deepest level at once and leaves the camera where it is (`done` does not run).

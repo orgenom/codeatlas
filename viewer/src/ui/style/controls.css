@@ -1,0 +1,187 @@
+/* The layer over the scene, and what every button, field, menu and chip in it looks like. */
+/* Chrome. */
+.chrome {
+  position: absolute;
+  inset: 0;
+  /* Above the scene and the names pinned in it. */
+  z-index: 10;
+  pointer-events: none;
+}
+.chrome > * {
+  pointer-events: auto;
+}
+[hidden] {
+  display: none !important;
+}
+.surface {
+  /* Opaque, so names pinned in the scene never show through a panel's text. */
+  background: linear-gradient(var(--ui-panel), var(--ui-panel)), var(--ui-bg);
+  border: 1px solid var(--ui-border);
+  border-radius: calc(10px * var(--ui-round));
+  box-shadow: var(--ui-shadow);
+}
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+/* Every text box looks like one of ours unless its own class says more, so a new one never shows as the browser's grey field. */
+:where(input:is(:not([type]), [type="text"], [type="search"])) {
+  box-sizing: border-box;
+  padding: 5px 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: calc(7px * var(--ui-round));
+  background: color-mix(in srgb, var(--ui-bg) 70%, transparent);
+  color: var(--ui-ink);
+}
+:where(input:is(:not([type]), [type="text"], [type="search"]))::placeholder {
+  color: var(--ui-muted);
+  opacity: 1;
+}
+:where(input:is(:not([type]), [type="text"], [type="search"])):focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
+}
+button {
+  cursor: pointer;
+  border: 1px solid var(--ui-border);
+  background: color-mix(in srgb, var(--ui-ink) 9%, transparent);
+  border-radius: calc(7px * var(--ui-round));
+  padding: 3px 10px;
+}
+button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ui-ink) 17%, transparent);
+}
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+button.ghost {
+  background: transparent;
+  border-color: transparent;
+}
+/* Every control is at least 24 by 24 CSS px to hit (WCAG 2.2 SC 2.5.8; round 22 research, report 15 D10). Name
+   pins on the map are exempt as inline targets, as the criterion allows. */
+button:not(.pin-more),
+select,
+summary {
+  min-height: 24px;
+}
+button:not(.pin-more) {
+  min-width: 24px;
+}
+button.small {
+  padding: 0 6px;
+  font-size: var(--ui-text-xs);
+}
+button[aria-pressed="true"],
+button[aria-current="true"] {
+  background: color-mix(in srgb, var(--ui-accent) 30%, transparent);
+  border-color: var(--ui-accent);
+}
+:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
+}
+select {
+  background: color-mix(in srgb, var(--ui-ink) 9%, transparent);
+  border: 1px solid var(--ui-border);
+  border-radius: calc(7px * var(--ui-round));
+  padding: 3px 6px;
+  max-width: 220px;
+}
+/* The opened list is drawn by the browser, so give it both colours ourselves:
+   leaving either to the system is how dark text ends up on a dark list. */
+[data-theme="dark"] { color-scheme: dark; }
+[data-theme="light"] { color-scheme: light; }
+/* The light accent is too dark for the page colour on it (4.35:1); white reads at 4.75:1. `:where` keeps
+   this as weak as `#app`, so a page's own sheet (`?ui=`) still wins. */
+#app:where([data-theme="light"]) { --ui-accent-ink: #ffffff; }
+select option,
+select optgroup {
+  background-color: var(--ui-bg);
+  color: var(--ui-ink);
+}
+select option:disabled {
+  color: var(--ui-muted);
+}
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+a {
+  color: var(--ui-accent);
+}
+code {
+  font: var(--ui-text-xs) var(--ui-mono);
+  color: var(--ui-muted);
+}
+.hint {
+  color: var(--ui-muted);
+  font-size: var(--ui-text-xs);
+}
+
+.toolbar {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 6px 5px 12px;
+}
+.toolbar .title {
+  margin-right: 8px;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.badge {
+  color: var(--ui-muted);
+}
+.badge.bad {
+  color: var(--bad);
+}
+
+.controls {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  max-width: 300px;
+}
+.control {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  align-items: center;
+  gap: 8px;
+}
+.control > span {
+  color: var(--ui-muted);
+  white-space: nowrap;
+}
+.control input[type="range"] {
+  width: 100%;
+  accent-color: var(--ui-accent);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.chip {
+  display: inline-block;
+  align-self: flex-start;
+  border: 1px solid var(--ui-border);
+  border-radius: calc(10px * var(--ui-round));
+  padding: 0 8px;
+  font-size: var(--ui-text-xs);
+  background: transparent;
+}

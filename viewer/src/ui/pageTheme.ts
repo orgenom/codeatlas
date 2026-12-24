@@ -1,7 +1,7 @@
 // A page's own look: `?ui=<stylesheet>` puts the page's stylesheet after the viewer's, so a site that frames
 // the viewer (or links to it full screen) can dress the panels, cards, buttons and labels in its own style.
 //
-// The stylesheet sets the UI tokens that ui/style.css declares at its top (`--ui-font`, `--ui-accent`,
+// The stylesheet sets the UI tokens that ui/style/tokens.css declares (`--ui-font`, `--ui-accent`,
 // `--ui-round`, ...) on `#app`, and may restyle anything else it wants. Only the page that asks gets it: the
 // viewer's own look is the default, so a frame on any other site is untouched. The address must be on the
 // viewer's own origin (a relative path, or the same host), so a link cannot pull in someone else's styles.

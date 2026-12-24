@@ -1,0 +1,188 @@
+/* Where the story asks which way to go (story/fork.ts). */
+/* Where the story asks which way to go (story/fork.ts): a card over the map, low on the right, above the dock. */
+.story-fork {
+  position: absolute;
+  right: 16px;
+  bottom: calc(var(--bar-h, 0px) + var(--story-dock, 0px) + 14px);
+  z-index: 3;
+  width: min(320px, calc(100% - 32px));
+  box-sizing: border-box;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid var(--warn);
+  border-radius: calc(12px * var(--ui-round));
+  background: linear-gradient(var(--ui-panel), var(--ui-panel)), var(--ui-bg);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  font-size: var(--ui-text-sm);
+  line-height: 1.35;
+}
+.story-fork p {
+  margin: 0;
+}
+.story-fork-head strong {
+  color: var(--warn);
+}
+.story-fork-ways {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.story-fork-way {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 7px 12px;
+  text-align: left;
+  white-space: normal;
+  border-radius: calc(8px * var(--ui-round));
+  border: 1px solid var(--ui-border);
+  background: transparent;
+}
+.story-fork-way.is-previewed,
+.story-fork-way:focus-visible {
+  border-color: var(--way);
+  background: color-mix(in srgb, var(--way) 14%, transparent);
+}
+.story-fork-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--way);
+}
+/* The way the route is on now. */
+.story-fork-way[aria-pressed="true"] .story-fork-dot {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--way) 40%, transparent);
+}
+.story-fork-preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ui-border);
+}
+.story-fork-preview strong {
+  color: var(--way);
+}
+/* Every preview stacked in one cell: the box keeps the tallest one's height whatever is hovered. */
+.story-fork-panes {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.story-fork-pane {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  margin: 0;
+  visibility: hidden;
+}
+.story-fork-pane.is-shown {
+  visibility: visible;
+}
+.story-fork-idle {
+  justify-content: center;
+}
+.story-fork-click:not(.is-on),
+.story-fork-take.is-off {
+  visibility: hidden;
+}
+.story-fork-take {
+  flex: none;
+  min-height: 40px;
+  padding: 0 14px;
+  border-color: var(--warn);
+  background: var(--warn);
+  color: var(--ui-bg);
+  font-weight: 600;
+}
+/* With a mouse, hovering previews and a click takes: the button is for fingers. */
+@media (hover: hover) {
+  .story-fork-take {
+    display: none;
+  }
+}
+.story-ask .story-fork-head strong {
+  color: var(--ui-ink);
+}
+.story-ask-when {
+  color: var(--warn);
+}
+.story-ask-actions {
+  display: flex;
+  gap: 8px;
+}
+.story-ask-actions button {
+  flex: 1;
+  min-height: 40px;
+}
+.story-ask-go {
+  border-color: var(--way);
+  background: color-mix(in srgb, var(--way) 16%, transparent);
+}
+/* The wait before playback goes there by itself, as a line running out. */
+.story-ask-count {
+  position: relative;
+  padding-bottom: 5px;
+  font-size: var(--ui-text-xs);
+}
+.story-ask-count::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 2px;
+  border-radius: calc(1px * var(--ui-round));
+  background: var(--way);
+  transform-origin: left;
+  transform: scaleX(var(--ask-share, 0));
+  animation: story-ask-count var(--ask-seconds, 0s) linear forwards;
+}
+.story-ask-count.is-held::after {
+  display: none;
+}
+@keyframes story-ask-count {
+  to {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .story-ask-count::after {
+    animation: none;
+  }
+}
+/* A narrow frame: a sheet along the foot of the map, the ways two by two. */
+@media (max-width: 600px) {
+  .story-fork {
+    left: 8px;
+    right: 8px;
+    width: auto;
+    bottom: calc(var(--bar-h, 0px) + var(--story-dock, 0px) + 8px);
+  }
+  .story-fork-ways {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+/* A short frame (an embed on a phone): the card never runs past the top, where the question and the
+   first ways would be cut off. It stands at the foot, as an embed has no bar there, and scrolls if a
+   long set of ways still does not fit. */
+@media (max-height: 420px) {
+  .story-fork {
+    max-height: calc(100% - var(--bar-h, 0px) - var(--story-dock, 0px) - 16px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .embed .story-fork {
+    bottom: calc(var(--story-dock, 0px) + 8px);
+    max-height: calc(100% - var(--story-dock, 0px) - 16px);
+  }
+}

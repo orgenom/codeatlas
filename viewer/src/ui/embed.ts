@@ -1,7 +1,7 @@
 // Embed mode: `?embed=1` shows the map alone, for a frame on another page such as a
 // portfolio. The toolbar, the breadcrumb and the minimap are left out; dragging, zooming,
 // clicking a part to read it and a playing flow's caption strip stay; the depth control and the
-// layout switch stand in the frame's top corners (ui/chrome.ts). One link in the corner
+// layout switch stand in the frame's top corners (ui/chrome/embedCorner.ts). One link in the corner
 // opens the same view full screen in a new tab, unless `full=0` says the page around the frame
 // has its own.
 //

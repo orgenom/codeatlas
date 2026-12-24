@@ -1,7 +1,7 @@
 // Why a story goes where it goes next.
 //
 // While playback travels from one place to the next, a card over the map says why
-// (story/dock.ts). The atlas's own words come first: a step's `why`. A step without
+// (story/dock/overMap.ts). The atlas's own words come first: a step's `why`. A step without
 // one is said from what the atlas does know about the hop: the link it takes, what it
 // carries and when it happens, so every move is explained, if only by how it travels.
 import type { World } from "../atlas/world";

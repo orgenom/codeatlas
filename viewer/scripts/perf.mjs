@@ -97,7 +97,7 @@ try {
     out.fpsIdle = Math.round(await frames(2000));
     // With motion on but no live data, nothing may loop for ever (only short one-shot motion is allowed), so once
     // what was opened has settled a still scene draws nothing either. Catches an endless animation coming back.
-    for (let waited = 0; waited < 10000 && (scene.unsettled?.size || scene.pinsDue); waited += 200) {
+    for (let waited = 0; waited < 10000 && (scene.parts.unsettled?.size || scene.names.pinsDue); waited += 200) {
       await new Promise((r) => setTimeout(r, 200));
     }
     await new Promise((r) => setTimeout(r, 800));

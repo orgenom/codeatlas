@@ -43,7 +43,7 @@ export interface Pin {
   y: number;
 }
 
-/** How far above its anchor a name's foot stands, in pixels (`.pin` in ui/style.css): the length of its stalk. */
+/** How far above its anchor a name's foot stands, in pixels (`.pin` in ui/style/pins.css): the length of its stalk. */
 export const PIN_LIFT = 14;
 
 const point = new THREE.Vector3();

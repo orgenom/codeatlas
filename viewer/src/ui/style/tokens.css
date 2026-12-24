@@ -1,0 +1,77 @@
+/* The viewer's own look. Colours come from the theme as CSS variables, set on
+   #app by the app, so the UI always matches the scene.
+
+   UI tokens. Every panel, card, button and label reads these, never the scene's tokens directly, so a page
+   that frames the viewer can restyle all of it with one stylesheet of its own (`?ui=<url>`, ui/pageTheme.ts;
+   docs/embed.md "Your page's look"). Unset, each follows the scene's theme, which is CodeAtlas's own look.
+   The scene (shapes, prints on boards, the backdrop) never reads them. */
+:root {
+  /* Type: body text, numbers and small labels, and names (a panel's or card's title). */
+  --ui-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ui-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --ui-display: var(--ui-font);
+  /* Small labels (tab names, section heads, tile labels, note tags): their face, case and spacing. */
+  --ui-label-font: var(--ui-font);
+  --ui-label-case: none;
+  --ui-label-spacing: normal;
+  /* Corners: every rounded corner is its size times this. 0 squares them all; dots stay round. */
+  --ui-round: 1;
+  /* The shadow under floating surfaces (cards, panels, menus). */
+  --ui-shadow: 0 6px 24px rgba(0, 0, 0, 0.22);
+  /* Type scale: seven steps, and no text under the first (round 22 research, report 15 E1: a 12 px floor, 14 px
+     body in Carbon's productive set). Every font size in the UI is one of these. */
+  --ui-text-xs: 12px;
+  --ui-text-sm: 13px;
+  --ui-text-md: 14px;
+  --ui-text-lg: 16px;
+  --ui-text-xl: 18px;
+  --ui-text-2xl: 22px;
+  --ui-text-3xl: 28px;
+  font: var(--ui-text-sm) / 1.45 var(--ui-font);
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #0a0e17;
+}
+#app {
+  /* The scene's theme, until the app sets it from the atlas (app.ts applyTheme). */
+  --bg: #0a0e17;
+  --bg-edge: #141c2e;
+  --ink: #e8edf6;
+  --muted: #7d8aa3;
+  --panel: rgba(16, 22, 36, 0.86);
+  --panel-border: rgba(140, 160, 200, 0.22);
+  /* UI colours: text, quiet text, a surface's fill and edge, the accent (focus, picked, links), text on
+     the accent, and the colour behind surfaces. */
+  --ui-ink: var(--ink);
+  --ui-muted: var(--muted);
+  --ui-panel: var(--panel);
+  --ui-border: var(--panel-border);
+  --ui-accent: var(--accent-1, #5aa9ff);
+  --ui-accent-ink: var(--bg);
+  --ui-bg: var(--bg);
+  --ui-tray-bg: color-mix(in srgb, var(--ui-bg) 96%, var(--ui-ink) 4%);
+  /* Height of the bottom bar plus its margin. Everything else stands above it. */
+  --bar-h: 60px;
+  position: fixed;
+  inset: 0;
+  color: var(--ui-ink);
+  background: var(--bg);
+}
+.scene,
+.scene canvas,
+.pin-layer {
+  position: absolute !important;
+  inset: 0;
+}
+.scene canvas {
+  display: block;
+  outline: none;
+}
+.pin-layer {
+  pointer-events: none;
+  overflow: hidden;
+}

@@ -149,7 +149,7 @@ const shoot = (page, png = null) =>
       if (inside && frame.nodes.includes(n)) onScreen++;
     }
     const share = Number.isFinite(x0) ? (Math.max(0, Math.min(W, x1) - Math.max(0, x0)) * Math.max(0, Math.min(H, y1) - Math.max(0, y0))) / (W * H) : 0;
-    const prints = scene.drawnPrints ? [...scene.drawnPrints().values()] : [];
+    const prints = [...scene.names.drawnPrints().values()];
     const pins = [...document.querySelectorAll(".pin, .name-pin, [data-pin]")].filter((el) => el.offsetParent && parseFloat(getComputedStyle(el).fontSize) >= 12).length;
     return {
       full: enc(Math.min(1600, img.width), 0.82),
@@ -174,8 +174,8 @@ function apply({ set, field, value, apply, isFit, pose }) {
   else if (apply === "build") { d.retune(false); d.scene.restyle(); }
   else if (apply === "look") d.restyle();
   else if (apply === "light") d.retune(true);
-  if (isFit) d.scene.fit(false);
-  else d.scene.setPose(pose);
+  if (isFit) d.scene.trips.fit(false);
+  else d.scene.trips.setPose(pose);
 }
 
 /** UI states some rows need before their picture: a part selected, a tray open, a viewpoint on. */
@@ -236,14 +236,14 @@ async function runSituation(browser, sit) {
       d.restyle();
     }, { look: looksPicked, layout: sit.layout, level: sit.level ?? 0 });
     await settle(page);
-    await page.evaluate(() => window.codeatlas.debug().scene.fit(false));
+    await page.evaluate(() => window.codeatlas.debug().scene.trips.fit(false));
     await settle(page);
     // A close-up: frame the parts drawn with the named shapes (all of them, or the first `count`).
     if (sit.focus) {
       const found = await page.evaluate(({ shapes, ids: wanted, count, room }) => {
         const d = window.codeatlas.debug();
         const ids = d.frame().nodes.filter((n) => (wanted ? wanted.some((w) => n.id === w || n.id.startsWith(w + "/")) : shapes.includes(n.look?.shape))).map((n) => n.id).slice(0, count ?? 99);
-        d.scene.frameThings(ids, room ?? 1.4);
+        d.scene.trips.frameThings(ids, room ?? 1.4);
         return ids.length;
       }, sit.focus);
       if (!found) console.log(`  [${sit.id}] nothing to frame for ${JSON.stringify(sit.focus)}`);
@@ -251,7 +251,7 @@ async function runSituation(browser, sit) {
     }
   };
   await open(null);
-  const basePose = await page.evaluate(() => window.codeatlas.debug().scene.pose());
+  const basePose = await page.evaluate(() => window.codeatlas.debug().scene.trips.pose());
   for (const row of rows) {
     // A close-up situation that frames each row's own pieces (the parts that row draws), at the shipped picks.
     let pose = basePose;
@@ -261,7 +261,7 @@ async function runSituation(browser, sit) {
         const d = window.codeatlas.debug();
         const ids = d.frame().nodes.filter((n) => shapes.includes(n.look?.shape)).map((n) => n.id);
         // A real close-up of one piece: frameThings keeps a radius of at least 4, which on a small board is the whole board.
-        const sc = d.scene, rec = ids.length && sc.nodes.get(ids[0]);
+        const sc = d.scene, rec = ids.length && sc.parts.nodes.get(ids[0]);
         if (rec) {
           const [x, y, z] = Array.isArray(rec.size) ? rec.size : [rec.size.x, rec.size.y, rec.size.z];
           const radius = Math.max(0.35, Math.hypot(x, y, z) / 2);
@@ -271,13 +271,13 @@ async function runSituation(browser, sit) {
           dir = dir.map((v) => v / len);
           const dist = (radius / Math.sin((sc.camera.fov * Math.PI) / 360)) * room;
           const c = rec.target;
-          sc.setPose({ target: [c.x, c.y, c.z], position: [c.x + dir[0] * dist, c.y + dir[1] * dist, c.z + dir[2] * dist] });
+          sc.trips.setPose({ target: [c.x, c.y, c.z], position: [c.x + dir[0] * dist, c.y + dir[1] * dist, c.z + dir[2] * dist] });
         }
         return ids.length;
       }, { shapes, room: sit.room ?? 1.6 });
       if (!n) { console.log(`  [${sit.id}] ${row.id}: no ${shapes.join("/")} drawn here, skipped`); continue; }
       await settle(page);
-      pose = await page.evaluate(() => window.codeatlas.debug().scene.pose());
+      pose = await page.evaluate(() => window.codeatlas.debug().scene.trips.pose());
     }
     const cells = [];
     let dirty = false;
@@ -312,7 +312,7 @@ async function runSituation(browser, sit) {
         } else {
           await page.evaluate(apply, { set: row.set, field: row.field, value: opt.value, apply: row.apply, isFit: row.set === "fit", pose });
           await settle(page);
-          if (row.set !== "fit") await page.evaluate((pose) => window.codeatlas.debug().scene.setPose(pose), pose);
+          if (row.set !== "fit") await page.evaluate((pose) => window.codeatlas.debug().scene.trips.setPose(pose), pose);
         }
         let png = null;
         if (row.screen) {

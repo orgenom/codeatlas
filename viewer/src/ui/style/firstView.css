@@ -1,0 +1,89 @@
+/* The first view: the header and the names that must read. */
+/* -- The first view (round 22, view/firstView.ts) -------------------------------------------------- */
+/* The header: the title, what it is, and the counts under it. Quiet, in the UI's own tokens. */
+.crumb {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+.crumb-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  min-width: 0;
+}
+.crumb-name {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.crumb-about {
+  color: var(--ui-muted);
+  font-size: var(--ui-text-sm);
+}
+.crumb-counts {
+  margin-top: 1px;
+  color: var(--ui-muted);
+  font-size: var(--ui-text-xs);
+}
+/* The outline starts under the counts, not over them. */
+.crumb:has(> .crumb-counts) ~ .outline {
+  top: 64px;
+}
+.crumb.has-header strong {
+  font-size: var(--ui-text-xl);
+}
+/* Names that must be read: landmarks at 12.5 px, region names at 14 px in ink on a backing that keeps them 4.5:1 over any board. */
+.first-legible .pin {
+  font-size: var(--ui-text-sm);
+}
+.first-legible .pin-enclosure {
+  font-size: var(--ui-text-md);
+  font-weight: 600;
+  color: var(--ui-ink);
+  background: color-mix(in srgb, var(--ui-bg) 72%, transparent);
+  border-color: transparent;
+  text-shadow: 0 0 2px var(--ui-bg);
+}
+/* An embed shows the header's one line under its corner control. */
+.embed .crumb {
+  display: flex !important;
+  top: 52px;
+  left: 12px;
+  max-width: calc(100% - 24px);
+}
+.embed .crumb-counts {
+  display: none;
+}
+.embed .crumb.has-header strong {
+  font-size: var(--ui-text-lg);
+}
+@media (max-width: 599px) {
+  .embed .crumb {
+    top: 12px;
+    max-width: calc(100% - 110px);
+  }
+  /* A phone: the title keeps the width of the screen, and the depth control comes first in the bar. */
+  .crumb {
+    max-width: calc(100% - 28px);
+  }
+  .bar > .stepper,
+  .bar > .segmented.depth {
+    order: -2;
+  }
+}
+/* A phone: the find box gives up width before Back and Forward fold (ui/chrome/bar.ts). */
+.bar.is-tight .find {
+  min-width: 96px;
+}
+
+/* The "why it looks like this" line, folded under a part's name. */
+.look-why-fold > summary {
+  cursor: pointer;
+}
+.look-why-fold > p {
+  margin: 2px 0 0;
+}

@@ -2,7 +2,7 @@
 //
 // A small frame (under NARROW_FRAME) folds the depth control and the layout switch behind one "View" button, opens
 // Details as a sheet from its foot, and leaves out the chip for a story's own filter while the page draws the story.
-// The style sheet does that under `.embed` (ui/style.css); chrome.ts asks `narrowFrame` for the rest.
+// The style sheet does that under `.embed` (ui/style/embed.css); chrome.ts asks `narrowFrame` for the rest.
 import { TWO_FINGERS_EVENT, touchGestures } from "../scene/cameras";
 import { h } from "./dom";
 import { isEmbedded } from "./embed";

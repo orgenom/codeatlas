@@ -2,7 +2,7 @@
   "overlay_version": "0.1.0",
   "kind": "code",
   "atlas": "CodeAtlas",
-  "generated_at": "2026-12-24T04:01:31+00:00",
+  "generated_at": "2026-12-24T04:13:12+00:00",
   "metric_defs": {
     "files": {
       "label": "Files",
@@ -81,15 +81,15 @@
   "entities": {
     "codeatlas": {
       "metrics": {
-        "files": 1444,
-        "loc": 356922,
-        "complexity": 34976,
+        "files": 1520,
+        "loc": 357893,
+        "complexity": 34953,
         "todos": 30,
-        "symbols": 8058,
-        "public": 4883,
-        "test_files": 196,
+        "symbols": 8000,
+        "public": 4959,
+        "test_files": 197,
         "test_share": 0.107,
-        "density": 9.8
+        "density": 9.77
       },
       "files": [
         {
@@ -427,7 +427,7 @@
     "codeatlas/examples": {
       "metrics": {
         "files": 159,
-        "loc": 73845,
+        "loc": 73857,
         "complexity": 169,
         "todos": 4,
         "symbols": 83,
@@ -1420,7 +1420,7 @@
     "codeatlas/examples/showcase": {
       "metrics": {
         "files": 22,
-        "loc": 11900,
+        "loc": 11912,
         "complexity": 0,
         "todos": 0,
         "symbols": 0,
@@ -1457,7 +1457,7 @@
         {
           "path": "examples/showcase/work/12-codeatlas.entities-viewer.json",
           "source": "codeatlas",
-          "loc": 1166
+          "loc": 1178
         },
         {
           "path": "examples/showcase/work/13-codeatlas.symbols.json",
@@ -2140,7 +2140,7 @@
     "codeatlas/py": {
       "metrics": {
         "files": 740,
-        "loc": 158744,
+        "loc": 158692,
         "complexity": 18606,
         "todos": 16,
         "symbols": 3383,
@@ -3159,7 +3159,7 @@
     "codeatlas/py/demo": {
       "metrics": {
         "files": 4,
-        "loc": 94673,
+        "loc": 94621,
         "complexity": 43,
         "todos": 4,
         "symbols": 8,
@@ -3234,18 +3234,18 @@
         {
           "path": "src/codeatlas/showcase/codeatlas.atlas.json",
           "source": "codeatlas",
-          "loc": 29050
+          "loc": 29323
         },
         {
           "path": "src/codeatlas/showcase/codeatlas.metrics.overlay.json",
           "source": "codeatlas",
-          "loc": 58284,
+          "loc": 58105,
           "todos": 4
         },
         {
           "path": "src/codeatlas/showcase/codeatlas.overlay.json",
           "source": "codeatlas",
-          "loc": 7201
+          "loc": 7055
         }
       ]
     },
@@ -21437,13 +21437,13 @@
     "codeatlas/py/serving": {
       "metrics": {
         "files": 13,
-        "loc": 95911,
+        "loc": 95859,
         "complexity": 350,
         "todos": 4,
         "symbols": 69,
         "public": 55,
         "test_share": 0.0,
-        "density": 0.36
+        "density": 0.37
       }
     },
     "codeatlas/py/skill": {
@@ -35339,15 +35339,15 @@
     },
     "codeatlas/viewer": {
       "metrics": {
-        "files": 415,
-        "loc": 89052,
-        "complexity": 12724,
+        "files": 491,
+        "loc": 90063,
+        "complexity": 12701,
         "todos": 9,
-        "symbols": 3201,
-        "public": 1533,
-        "test_files": 98,
-        "test_share": 0.148,
-        "density": 14.29
+        "symbols": 3143,
+        "public": 1609,
+        "test_files": 99,
+        "test_share": 0.146,
+        "density": 14.1
       },
       "files": [
         {
@@ -37657,15 +37657,15 @@
     },
     "codeatlas/viewer/build": {
       "metrics": {
-        "files": 133,
-        "loc": 23911,
+        "files": 134,
+        "loc": 23916,
         "complexity": 2115,
         "todos": 4,
         "symbols": 384,
-        "public": 5,
-        "test_files": 98,
+        "public": 6,
+        "test_files": 99,
         "test_share": 0.551,
-        "density": 8.85
+        "density": 8.84
       }
     },
     "codeatlas/viewer/examples": {
@@ -37705,14 +37705,14 @@
     },
     "codeatlas/viewer/features": {
       "metrics": {
-        "files": 61,
-        "loc": 14950,
-        "complexity": 3114,
+        "files": 82,
+        "loc": 15249,
+        "complexity": 3105,
         "todos": 5,
-        "symbols": 741,
-        "public": 313,
+        "symbols": 680,
+        "public": 335,
         "test_share": 0.0,
-        "density": 20.83
+        "density": 20.36
       }
     },
     "codeatlas/viewer/gallery": {
@@ -42277,340 +42277,82 @@
     },
     "codeatlas/viewer/scene": {
       "metrics": {
-        "files": 24,
-        "loc": 8048,
-        "complexity": 1742,
+        "files": 41,
+        "loc": 8395,
+        "complexity": 1737,
         "todos": 0,
-        "symbols": 226,
-        "public": 102,
+        "symbols": 236,
+        "public": 133,
         "test_share": 0.0,
-        "density": 21.65
+        "density": 20.69
       },
       "files": [
         {
           "path": "viewer/src/scene/SceneView.ts",
           "source": "codeatlas",
-          "loc": 3418,
-          "complexity": 873,
+          "loc": 502,
+          "complexity": 78,
           "symbols": [
-            {
-              "name": "Connector",
-              "kind": "type",
-              "line": 16,
-              "end": 16
-            },
-            {
-              "name": "ConnectorContext",
-              "kind": "type",
-              "line": 17,
-              "end": 17
-            },
-            {
-              "name": "ConnectorShape",
-              "kind": "type",
-              "line": 18,
-              "end": 18
-            },
-            {
-              "name": "EnclosureShape",
-              "kind": "type",
-              "line": 19,
-              "end": 19
-            },
-            {
-              "name": "NodeShape",
-              "kind": "type",
-              "line": 20,
-              "end": 20
-            },
-            {
-              "name": "BuildContext",
-              "kind": "type",
-              "line": 21,
-              "end": 21
-            },
-            {
-              "name": "Params",
-              "kind": "type",
-              "line": 22,
-              "end": 57
-            },
-            {
-              "name": "SceneOverlay",
-              "kind": "type",
-              "line": 58,
-              "end": 65,
-              "public": true
-            },
-            {
-              "name": "Pick",
-              "kind": "type",
-              "line": 66,
-              "end": 92,
-              "public": true
-            },
-            {
-              "name": "SceneCallbacks",
-              "kind": "type",
-              "line": 67,
-              "end": 92,
-              "public": true
-            },
-            {
-              "name": "Quality",
-              "kind": "type",
-              "line": 93,
-              "end": 120,
-              "public": true
-            },
-            {
-              "name": "SceneStats",
-              "kind": "type",
-              "line": 94,
-              "end": 120,
-              "public": true
-            },
-            {
-              "name": "Seen",
-              "kind": "type",
-              "line": 121,
-              "end": 126
-            },
-            {
-              "name": "unseen",
-              "kind": "function",
-              "line": 127,
-              "end": 127
-            },
-            {
-              "name": "sameAs",
-              "kind": "function",
-              "line": 128,
-              "end": 137
-            },
-            {
-              "name": "DetailItem",
-              "kind": "type",
-              "line": 138,
-              "end": 197
-            },
-            {
-              "name": "NodeRecord",
-              "kind": "type",
-              "line": 142,
-              "end": 181
-            },
-            {
-              "name": "EnclosureRecord",
-              "kind": "type",
-              "line": 182,
-              "end": 197
-            },
-            {
-              "name": "StoryRoute",
-              "kind": "type",
-              "line": 198,
-              "end": 211,
-              "public": true
-            },
-            {
-              "name": "MarkerState",
-              "kind": "type",
-              "line": 212,
-              "end": 253
-            },
-            {
-              "name": "EdgeRecord",
-              "kind": "type",
-              "line": 220,
-              "end": 253
-            },
-            {
-              "name": "TrunkRecord",
-              "kind": "type",
-              "line": 254,
-              "end": 271
-            },
-            {
-              "name": "StartRecord",
-              "kind": "type",
-              "line": 272,
-              "end": 280
-            },
-            {
-              "name": "CHEVRON",
-              "kind": "function",
-              "line": 281,
-              "end": 306
-            },
-            {
-              "name": "lookKey",
-              "kind": "function",
-              "line": 307,
-              "end": 359
-            },
-            {
-              "name": "v3",
-              "kind": "function",
-              "line": 360,
-              "end": 364
-            },
-            {
-              "name": "sub3",
-              "kind": "function",
-              "line": 365,
-              "end": 366
-            },
-            {
-              "name": "shapeKey",
-              "kind": "function",
-              "line": 367,
-              "end": 376
-            },
-            {
-              "name": "disposeShared",
-              "kind": "function",
-              "line": 377,
-              "end": 386
-            },
-            {
-              "name": "setGlass",
-              "kind": "function",
-              "line": 387,
-              "end": 405
-            },
-            {
-              "name": "exitPoint",
-              "kind": "function",
-              "line": 406,
-              "end": 3628
-            },
             {
               "name": "SceneView",
               "kind": "class",
-              "line": 417,
-              "end": 3628,
+              "line": 52,
+              "end": 551,
+              "public": true
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/scene/backdrop.ts",
+          "source": "codeatlas",
+          "loc": 33,
+          "complexity": 4,
+          "symbols": [
+            {
+              "name": "Backdrop",
+              "kind": "class",
+              "line": 8,
+              "end": 36,
               "public": true
             },
             {
               "name": "random",
               "kind": "function",
-              "line": 859,
-              "end": 1543
-            },
+              "line": 22,
+              "end": 36
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/scene/compileAside.ts",
+          "source": "codeatlas",
+          "loc": 56,
+          "complexity": 13,
+          "symbols": [
             {
-              "name": "spent",
-              "kind": "function",
-              "line": 1544,
-              "end": 1628
-            },
-            {
-              "name": "consider",
-              "kind": "function",
-              "line": 1607,
-              "end": 1628
-            },
-            {
-              "name": "visit",
-              "kind": "function",
-              "line": 1629,
-              "end": 2119
-            },
-            {
-              "name": "ask",
-              "kind": "function",
-              "line": 2120,
-              "end": 2148
-            },
-            {
-              "name": "near",
-              "kind": "function",
-              "line": 2149,
-              "end": 2177
-            },
-            {
-              "name": "grow",
-              "kind": "function",
-              "line": 2178,
-              "end": 2194
-            },
-            {
-              "name": "frame",
-              "kind": "function",
-              "line": 2195,
-              "end": 2231
-            },
-            {
-              "name": "goal",
-              "kind": "function",
-              "line": 2232,
-              "end": 2237
-            },
-            {
-              "name": "ease",
-              "kind": "function",
-              "line": 2238,
-              "end": 2372
-            },
-            {
-              "name": "ease",
-              "kind": "function",
-              "line": 2373,
-              "end": 2946
+              "name": "CompileAside",
+              "kind": "class",
+              "line": 8,
+              "end": 59,
+              "public": true
             },
             {
               "name": "prepare",
               "kind": "function",
-              "line": 2947,
-              "end": 2951
+              "line": 37,
+              "end": 41
             },
             {
               "name": "waiting",
               "kind": "function",
-              "line": 2952,
-              "end": 3225
+              "line": 42,
+              "end": 59
             },
             {
               "name": "check",
               "kind": "function",
-              "line": 2959,
-              "end": 3225
-            },
-            {
-              "name": "rank",
-              "kind": "function",
-              "line": 3226,
-              "end": 3320
-            },
-            {
-              "name": "reveal",
-              "kind": "function",
-              "line": 3295,
-              "end": 3320
-            },
-            {
-              "name": "see",
-              "kind": "function",
-              "line": 3321,
-              "end": 3478
-            },
-            {
-              "name": "scaleAt",
-              "kind": "function",
-              "line": 3454,
-              "end": 3457
-            },
-            {
-              "name": "judge",
-              "kind": "function",
-              "line": 3458,
-              "end": 3478
-            },
-            {
-              "name": "same",
-              "kind": "function",
-              "line": 3479,
-              "end": 3628
+              "line": 49,
+              "end": 59
             }
           ]
         },
@@ -42727,6 +42469,54 @@
               "name": "refKey",
               "kind": "function",
               "line": 97,
+              "end": 99,
+              "public": true
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/scene/detail.ts",
+          "source": "codeatlas",
+          "loc": 219,
+          "complexity": 72,
+          "symbols": [
+            {
+              "name": "DetailItem",
+              "kind": "type",
+              "line": 44,
+              "end": 238
+            },
+            {
+              "name": "Detail",
+              "kind": "class",
+              "line": 48,
+              "end": 238,
+              "public": true
+            },
+            {
+              "name": "consider",
+              "kind": "function",
+              "line": 107,
+              "end": 128
+            },
+            {
+              "name": "visit",
+              "kind": "function",
+              "line": 129,
+              "end": 238
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/scene/emphasis.ts",
+          "source": "codeatlas",
+          "loc": 88,
+          "complexity": 22,
+          "symbols": [
+            {
+              "name": "Emphasis",
+              "kind": "class",
+              "line": 9,
               "end": 99,
               "public": true
             }
@@ -42851,6 +42641,21 @@
               "kind": "class",
               "line": 5,
               "end": 53,
+              "public": true
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/scene/frameStats.ts",
+          "source": "codeatlas",
+          "loc": 20,
+          "complexity": 2,
+          "symbols": [
+            {
+              "name": "FrameStats",
+              "kind": "class",
+              "line": 2,
+              "end": 22,
               "public": true
             }
           ]
@@ -43321,6 +43126,51 @@
           ]
         },
         {
+          "path": "viewer/src/scene/linksLayer.ts",
+          "source": "codeatlas",
+          "loc": 477,
+          "complexity": 151,
+          "symbols": [
+            {
+              "name": "exitPoint",
+              "kind": "function",
+              "line": 33,
+              "end": 506
+            },
+            {
+              "name": "LinksLayer",
+              "kind": "class",
+              "line": 44,
+              "end": 506,
+              "public": true
+            },
+            {
+              "name": "spent",
+              "kind": "function",
+              "line": 397,
+              "end": 483
+            },
+            {
+              "name": "scaleAt",
+              "kind": "function",
+              "line": 459,
+              "end": 462
+            },
+            {
+              "name": "judge",
+              "kind": "function",
+              "line": 463,
+              "end": 483
+            },
+            {
+              "name": "same",
+              "kind": "function",
+              "line": 484,
+              "end": 506
+            }
+          ]
+        },
+        {
           "path": "viewer/src/scene/look.ts",
           "source": "codeatlas",
           "loc": 62,
@@ -43437,6 +43287,90 @@
               "kind": "function",
               "line": 383,
               "end": 486
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/scene/names.ts",
+          "source": "codeatlas",
+          "loc": 247,
+          "complexity": 102,
+          "symbols": [
+            {
+              "name": "Names",
+              "kind": "class",
+              "line": 14,
+              "end": 261,
+              "public": true
+            },
+            {
+              "name": "reveal",
+              "kind": "function",
+              "line": 64,
+              "end": 89
+            },
+            {
+              "name": "see",
+              "kind": "function",
+              "line": 90,
+              "end": 219
+            },
+            {
+              "name": "rank",
+              "kind": "function",
+              "line": 220,
+              "end": 261
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/scene/nudges.ts",
+          "source": "codeatlas",
+          "loc": 45,
+          "complexity": 14,
+          "symbols": [
+            {
+              "name": "Nudges",
+              "kind": "class",
+              "line": 4,
+              "end": 49,
+              "public": true
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/scene/onPage.ts",
+          "source": "codeatlas",
+          "loc": 85,
+          "complexity": 24,
+          "symbols": [
+            {
+              "name": "OnPage",
+              "kind": "class",
+              "line": 7,
+              "end": 93,
+              "public": true
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/scene/partsLayer.ts",
+          "source": "codeatlas",
+          "loc": 471,
+          "complexity": 125,
+          "symbols": [
+            {
+              "name": "PartsLayer",
+              "kind": "class",
+              "line": 22,
+              "end": 500,
+              "public": true
+            },
+            {
+              "name": "grow",
+              "kind": "function",
+              "line": 484,
+              "end": 500
             }
           ]
         },
@@ -43578,6 +43512,21 @@
           ]
         },
         {
+          "path": "viewer/src/scene/pointing.ts",
+          "source": "codeatlas",
+          "loc": 234,
+          "complexity": 62,
+          "symbols": [
+            {
+              "name": "Pointing",
+              "kind": "class",
+              "line": 15,
+              "end": 249,
+              "public": true
+            }
+          ]
+        },
+        {
           "path": "viewer/src/scene/prints.ts",
           "source": "codeatlas",
           "loc": 183,
@@ -43662,6 +43611,197 @@
           ]
         },
         {
+          "path": "viewer/src/scene/sharedFinishes.ts",
+          "source": "codeatlas",
+          "loc": 42,
+          "complexity": 5,
+          "symbols": [
+            {
+              "name": "SharedFinishes",
+              "kind": "class",
+              "line": 6,
+              "end": 47,
+              "public": true
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/scene/stage.ts",
+          "source": "codeatlas",
+          "loc": 319,
+          "complexity": 13,
+          "symbols": [
+            {
+              "name": "Stage",
+              "kind": "type",
+              "line": 34,
+              "end": 91,
+              "public": true
+            },
+            {
+              "name": "SceneOverlay",
+              "kind": "type",
+              "line": 92,
+              "end": 99,
+              "public": true
+            },
+            {
+              "name": "Pick",
+              "kind": "type",
+              "line": 100,
+              "end": 126,
+              "public": true
+            },
+            {
+              "name": "SceneCallbacks",
+              "kind": "type",
+              "line": 101,
+              "end": 126,
+              "public": true
+            },
+            {
+              "name": "Quality",
+              "kind": "type",
+              "line": 127,
+              "end": 150,
+              "public": true
+            },
+            {
+              "name": "SceneStats",
+              "kind": "type",
+              "line": 128,
+              "end": 150,
+              "public": true
+            },
+            {
+              "name": "StoryRoute",
+              "kind": "type",
+              "line": 151,
+              "end": 168,
+              "public": true
+            },
+            {
+              "name": "Seen",
+              "kind": "type",
+              "line": 169,
+              "end": 273,
+              "public": true
+            },
+            {
+              "name": "unseen",
+              "kind": "function",
+              "line": 175,
+              "end": 176,
+              "public": true
+            },
+            {
+              "name": "sameAs",
+              "kind": "function",
+              "line": 177,
+              "end": 185,
+              "public": true
+            },
+            {
+              "name": "NodeRecord",
+              "kind": "type",
+              "line": 186,
+              "end": 225,
+              "public": true
+            },
+            {
+              "name": "EnclosureRecord",
+              "kind": "type",
+              "line": 226,
+              "end": 239,
+              "public": true
+            },
+            {
+              "name": "EdgeRecord",
+              "kind": "type",
+              "line": 240,
+              "end": 273,
+              "public": true
+            },
+            {
+              "name": "TrunkRecord",
+              "kind": "type",
+              "line": 274,
+              "end": 291,
+              "public": true
+            },
+            {
+              "name": "StartRecord",
+              "kind": "type",
+              "line": 292,
+              "end": 313,
+              "public": true
+            },
+            {
+              "name": "lookKey",
+              "kind": "function",
+              "line": 302,
+              "end": 307,
+              "public": true
+            },
+            {
+              "name": "v3",
+              "kind": "function",
+              "line": 308,
+              "end": 309,
+              "public": true
+            },
+            {
+              "name": "sub3",
+              "kind": "function",
+              "line": 310,
+              "end": 313,
+              "public": true
+            },
+            {
+              "name": "shapeKey",
+              "kind": "function",
+              "line": 314,
+              "end": 317,
+              "public": true
+            },
+            {
+              "name": "disposeShared",
+              "kind": "function",
+              "line": 318,
+              "end": 327,
+              "public": true
+            },
+            {
+              "name": "setGlass",
+              "kind": "function",
+              "line": 328,
+              "end": 344,
+              "public": true
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/scene/startMarkers.ts",
+          "source": "codeatlas",
+          "loc": 89,
+          "complexity": 11,
+          "symbols": [
+            {
+              "name": "CHEVRON",
+              "kind": "function",
+              "line": 9,
+              "end": 97
+            },
+            {
+              "name": "StartMarkers",
+              "kind": "class",
+              "line": 23,
+              "end": 97,
+              "public": true
+            }
+          ]
+        },
+        {
           "path": "viewer/src/scene/still.ts",
           "source": "codeatlas",
           "loc": 15,
@@ -43680,6 +43820,93 @@
               "line": 15,
               "end": 17,
               "public": true
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/scene/storyRide.ts",
+          "source": "codeatlas",
+          "loc": 227,
+          "complexity": 56,
+          "symbols": [
+            {
+              "name": "MarkerState",
+              "kind": "type",
+              "line": 13,
+              "end": 248
+            },
+            {
+              "name": "StoryRide",
+              "kind": "class",
+              "line": 33,
+              "end": 248,
+              "public": true
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/scene/storyRoutes.ts",
+          "source": "codeatlas",
+          "loc": 117,
+          "complexity": 24,
+          "symbols": [
+            {
+              "name": "StoryRoutes",
+              "kind": "class",
+              "line": 5,
+              "end": 125,
+              "public": true
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/scene/trips.ts",
+          "source": "codeatlas",
+          "loc": 494,
+          "complexity": 90,
+          "symbols": [
+            {
+              "name": "CameraTrips",
+              "kind": "class",
+              "line": 15,
+              "end": 532,
+              "public": true
+            },
+            {
+              "name": "frame",
+              "kind": "function",
+              "line": 170,
+              "end": 200
+            },
+            {
+              "name": "near",
+              "kind": "function",
+              "line": 201,
+              "end": 249
+            },
+            {
+              "name": "goal",
+              "kind": "function",
+              "line": 250,
+              "end": 255
+            },
+            {
+              "name": "ease",
+              "kind": "function",
+              "line": 256,
+              "end": 424
+            },
+            {
+              "name": "ease",
+              "kind": "function",
+              "line": 425,
+              "end": 476
+            },
+            {
+              "name": "ask",
+              "kind": "function",
+              "line": 477,
+              "end": 532
             }
           ]
         }
@@ -44907,12 +45134,12 @@
       "metrics": {
         "files": 8,
         "loc": 2010,
-        "complexity": 480,
+        "complexity": 479,
         "todos": 0,
         "symbols": 52,
         "public": 21,
         "test_share": 0.0,
-        "density": 23.88
+        "density": 23.83
       },
       "files": [
         {
@@ -44970,19 +45197,19 @@
       "metrics": {
         "files": 1,
         "loc": 1281,
-        "complexity": 389,
+        "complexity": 388,
         "todos": 0,
         "symbols": 14,
         "public": 1,
         "test_share": 0.0,
-        "density": 30.37
+        "density": 30.29
       },
       "files": [
         {
           "path": "viewer/src/app.ts",
           "source": "codeatlas",
           "loc": 1281,
-          "complexity": 389,
+          "complexity": 388,
           "symbols": [
             {
               "name": "Place",
@@ -45381,14 +45608,14 @@
     },
     "codeatlas/viewer/story": {
       "metrics": {
-        "files": 14,
-        "loc": 5920,
-        "complexity": 1156,
+        "files": 35,
+        "loc": 6219,
+        "complexity": 1147,
         "todos": 0,
-        "symbols": 291,
-        "public": 110,
+        "symbols": 230,
+        "public": 132,
         "test_share": 0.0,
-        "density": 19.53
+        "density": 18.44
       },
       "files": [
         {
@@ -45859,601 +46086,400 @@
         {
           "path": "viewer/src/story/story.css",
           "source": "codeatlas",
-          "loc": 1299
+          "loc": 9
+        },
+        {
+          "path": "viewer/src/story/style/board.css",
+          "source": "codeatlas",
+          "loc": 291
+        },
+        {
+          "path": "viewer/src/story/style/chapters.css",
+          "source": "codeatlas",
+          "loc": 199
+        },
+        {
+          "path": "viewer/src/story/style/dock.css",
+          "source": "codeatlas",
+          "loc": 88
+        },
+        {
+          "path": "viewer/src/story/style/fork.css",
+          "source": "codeatlas",
+          "loc": 188
+        },
+        {
+          "path": "viewer/src/story/style/people.css",
+          "source": "codeatlas",
+          "loc": 130
+        },
+        {
+          "path": "viewer/src/story/style/picking.css",
+          "source": "codeatlas",
+          "loc": 50
+        },
+        {
+          "path": "viewer/src/story/style/scenes.css",
+          "source": "codeatlas",
+          "loc": 241
+        },
+        {
+          "path": "viewer/src/story/style/timeline.css",
+          "source": "codeatlas",
+          "loc": 119
         }
       ]
     },
     "codeatlas/viewer/story/dock": {
       "metrics": {
-        "files": 2,
-        "loc": 2450,
-        "complexity": 631,
+        "files": 15,
+        "loc": 2733,
+        "complexity": 622,
         "todos": 0,
-        "symbols": 162,
-        "public": 47,
+        "symbols": 101,
+        "public": 69,
         "test_share": 0.0,
-        "density": 25.76
+        "density": 22.76
       },
       "files": [
         {
           "path": "viewer/src/story/dock.ts",
           "source": "codeatlas",
-          "loc": 1747,
-          "complexity": 446,
+          "loc": 426,
+          "complexity": 91,
           "symbols": [
             {
-              "name": "Beat",
-              "kind": "type",
-              "line": 47,
-              "end": 47
-            },
-            {
-              "name": "Blueprint",
-              "kind": "type",
-              "line": 48,
-              "end": 48
-            },
-            {
-              "name": "Part",
-              "kind": "type",
-              "line": 49,
-              "end": 49
-            },
-            {
-              "name": "Route",
-              "kind": "type",
-              "line": 50,
-              "end": 50
-            },
-            {
-              "name": "Stop",
-              "kind": "type",
+              "name": "storyDock",
+              "kind": "function",
               "line": 51,
-              "end": 51
+              "end": 468,
+              "public": true
             },
             {
-              "name": "StopTimes",
-              "kind": "type",
+              "name": "mountStories",
+              "kind": "function",
               "line": 52,
-              "end": 52
+              "end": 62,
+              "public": true
             },
             {
-              "name": "Story",
-              "kind": "type",
-              "line": 53,
-              "end": 80
+              "name": "Dock",
+              "kind": "class",
+              "line": 63,
+              "end": 468
             },
+            {
+              "name": "onKey",
+              "kind": "function",
+              "line": 138,
+              "end": 468
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/story/dock/boardArt.ts",
+          "source": "codeatlas",
+          "loc": 127,
+          "complexity": 19,
+          "symbols": [
+            {
+              "name": "BoardArt",
+              "kind": "class",
+              "line": 11,
+              "end": 134,
+              "public": true
+            },
+            {
+              "name": "y",
+              "kind": "function",
+              "line": 42,
+              "end": 46
+            },
+            {
+              "name": "dotsOf",
+              "kind": "function",
+              "line": 47,
+              "end": 134
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/story/dock/desk.ts",
+          "source": "codeatlas",
+          "loc": 59,
+          "symbols": [
+            {
+              "name": "Desk",
+              "kind": "type",
+              "line": 17,
+              "end": 63,
+              "public": true
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/story/dock/foot.ts",
+          "source": "codeatlas",
+          "loc": 140,
+          "complexity": 43,
+          "symbols": [
+            {
+              "name": "Foot",
+              "kind": "class",
+              "line": 9,
+              "end": 143,
+              "public": true
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/story/dock/forkCard.ts",
+          "source": "codeatlas",
+          "loc": 67,
+          "complexity": 11,
+          "symbols": [
+            {
+              "name": "ForkCard",
+              "kind": "class",
+              "line": 11,
+              "end": 73,
+              "public": true
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/story/dock/head.ts",
+          "source": "codeatlas",
+          "loc": 128,
+          "complexity": 40,
+          "symbols": [
+            {
+              "name": "Head",
+              "kind": "class",
+              "line": 7,
+              "end": 136,
+              "public": true
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/story/dock/overMap.ts",
+          "source": "codeatlas",
+          "loc": 233,
+          "complexity": 52,
+          "symbols": [
+            {
+              "name": "OverMap",
+              "kind": "class",
+              "line": 13,
+              "end": 249,
+              "public": true
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/story/dock/picker.ts",
+          "source": "codeatlas",
+          "loc": 151,
+          "complexity": 32,
+          "symbols": [
+            {
+              "name": "Picker",
+              "kind": "class",
+              "line": 10,
+              "end": 158,
+              "public": true
+            },
+            {
+              "name": "forRole",
+              "kind": "function",
+              "line": 61,
+              "end": 158
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/story/dock/reader.ts",
+          "source": "codeatlas",
+          "loc": 180,
+          "complexity": 49,
+          "symbols": [
+            {
+              "name": "stopTimes",
+              "kind": "function",
+              "line": 11,
+              "end": 16,
+              "public": true
+            },
+            {
+              "name": "sentenceOf",
+              "kind": "function",
+              "line": 17,
+              "end": 201,
+              "public": true
+            },
+            {
+              "name": "Reader",
+              "kind": "class",
+              "line": 28,
+              "end": 201,
+              "public": true
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/story/dock/remember.ts",
+          "source": "codeatlas",
+          "loc": 18,
+          "complexity": 2,
+          "symbols": [
+            {
+              "name": "Choice",
+              "kind": "type",
+              "line": 2,
+              "end": 2,
+              "public": true
+            },
+            {
+              "name": "key",
+              "kind": "function",
+              "line": 3,
+              "end": 5
+            },
+            {
+              "name": "recall",
+              "kind": "function",
+              "line": 6,
+              "end": 20,
+              "public": true
+            },
+            {
+              "name": "remember",
+              "kind": "function",
+              "line": 13,
+              "end": 20,
+              "public": true
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/story/dock/ride.ts",
+          "source": "codeatlas",
+          "loc": 370,
+          "complexity": 85,
+          "symbols": [
+            {
+              "name": "Ride",
+              "kind": "class",
+              "line": 9,
+              "end": 395,
+              "public": true
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/story/dock/storyFacet.ts",
+          "source": "codeatlas",
+          "loc": 54,
+          "complexity": 7,
+          "symbols": [
+            {
+              "name": "storyFacet",
+              "kind": "function",
+              "line": 12,
+              "end": 35,
+              "public": true
+            },
+            {
+              "name": "LentFilter",
+              "kind": "class",
+              "line": 36,
+              "end": 60,
+              "public": true
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/story/dock/svg.ts",
+          "source": "codeatlas",
+          "loc": 22,
+          "complexity": 4,
+          "symbols": [
             {
               "name": "Attrs",
               "kind": "type",
-              "line": 81,
-              "end": 82
+              "line": 3,
+              "end": 4
             },
             {
               "name": "svg",
               "kind": "function",
-              "line": 83,
-              "end": 89
+              "line": 5,
+              "end": 11,
+              "public": true
             },
             {
               "name": "tip",
               "kind": "function",
-              "line": 90,
-              "end": 90
+              "line": 12,
+              "end": 12,
+              "public": true
             },
             {
               "name": "clip",
               "kind": "function",
-              "line": 91,
-              "end": 91
+              "line": 13,
+              "end": 13,
+              "public": true
             },
             {
               "name": "minutes",
               "kind": "function",
-              "line": 92,
-              "end": 94
+              "line": 14,
+              "end": 16,
+              "public": true
             },
+            {
+              "name": "token",
+              "kind": "function",
+              "line": 17,
+              "end": 18
+            },
+            {
+              "name": "chapterColour",
+              "kind": "function",
+              "line": 19,
+              "end": 20,
+              "public": true
+            },
+            {
+              "name": "chapterHex",
+              "kind": "function",
+              "line": 21,
+              "end": 24,
+              "public": true
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/story/dock/types.ts",
+          "source": "codeatlas",
+          "loc": 55,
+          "complexity": 2,
+          "symbols": [
             {
               "name": "Reading",
               "kind": "type",
-              "line": 95,
-              "end": 148,
+              "line": 7,
+              "end": 57,
               "public": true
             },
             {
               "name": "StoryDock",
               "kind": "type",
-              "line": 118,
-              "end": 148,
+              "line": 30,
+              "end": 57,
               "public": true
-            },
-            {
-              "name": "storyDock",
-              "kind": "function",
-              "line": 149,
-              "end": 154,
-              "public": true
-            },
-            {
-              "name": "storyFacet",
-              "kind": "function",
-              "line": 155,
-              "end": 1815
-            },
-            {
-              "name": "mountStories",
-              "kind": "function",
-              "line": 176,
-              "end": 1815,
-              "public": true
-            },
-            {
-              "name": "whyHold",
-              "kind": "function",
-              "line": 243,
-              "end": 256
-            },
-            {
-              "name": "notify",
-              "kind": "function",
-              "line": 257,
-              "end": 282
-            },
-            {
-              "name": "scenesFor",
-              "kind": "function",
-              "line": 283,
-              "end": 290
-            },
-            {
-              "name": "setDetail",
-              "kind": "function",
-              "line": 291,
-              "end": 299
-            },
-            {
-              "name": "setFolded",
-              "kind": "function",
-              "line": 300,
-              "end": 311
-            },
-            {
-              "name": "report",
-              "kind": "function",
-              "line": 312,
-              "end": 324
-            },
-            {
-              "name": "stop",
-              "kind": "function",
-              "line": 323,
-              "end": 324
-            },
-            {
-              "name": "partIndex",
-              "kind": "function",
-              "line": 325,
-              "end": 325
-            },
-            {
-              "name": "part",
-              "kind": "function",
-              "line": 326,
-              "end": 327
-            },
-            {
-              "name": "overview",
-              "kind": "function",
-              "line": 328,
-              "end": 328
-            },
-            {
-              "name": "write",
-              "kind": "function",
-              "line": 329,
-              "end": 334
-            },
-            {
-              "name": "colorVar",
-              "kind": "function",
-              "line": 335,
-              "end": 335
-            },
-            {
-              "name": "colorHex",
-              "kind": "function",
-              "line": 336,
-              "end": 339
-            },
-            {
-              "name": "resequence",
-              "kind": "function",
-              "line": 340,
-              "end": 348
-            },
-            {
-              "name": "lend",
-              "kind": "function",
-              "line": 349,
-              "end": 365
-            },
-            {
-              "name": "show",
-              "kind": "function",
-              "line": 366,
-              "end": 389
-            },
-            {
-              "name": "placesOf",
-              "kind": "function",
-              "line": 390,
-              "end": 410
-            },
-            {
-              "name": "frameStory",
-              "kind": "function",
-              "line": 411,
-              "end": 419
-            },
-            {
-              "name": "halt",
-              "kind": "function",
-              "line": 420,
-              "end": 434
-            },
-            {
-              "name": "go",
-              "kind": "function",
-              "line": 435,
-              "end": 445
-            },
-            {
-              "name": "ride",
-              "kind": "function",
-              "line": 446,
-              "end": 463
-            },
-            {
-              "name": "beginChapter",
-              "kind": "function",
-              "line": 464,
-              "end": 478
-            },
-            {
-              "name": "showTitle",
-              "kind": "function",
-              "line": 479,
-              "end": 491
-            },
-            {
-              "name": "rideKeys",
-              "kind": "function",
-              "line": 492,
-              "end": 495
-            },
-            {
-              "name": "foldKeys",
-              "kind": "function",
-              "line": 496,
-              "end": 511
-            },
-            {
-              "name": "foldedAfter",
-              "kind": "function",
-              "line": 512,
-              "end": 526
-            },
-            {
-              "name": "stopTimes",
-              "kind": "function",
-              "line": 527,
-              "end": 531
-            },
-            {
-              "name": "storySeconds",
-              "kind": "function",
-              "line": 532,
-              "end": 537
-            },
-            {
-              "name": "readFor",
-              "kind": "function",
-              "line": 538,
-              "end": 579
-            },
-            {
-              "name": "scheduleRide",
-              "kind": "function",
-              "line": 539,
-              "end": 579
-            },
-            {
-              "name": "land",
-              "kind": "function",
-              "line": 580,
-              "end": 595
-            },
-            {
-              "name": "ask",
-              "kind": "function",
-              "line": 596,
-              "end": 602
-            },
-            {
-              "name": "goThere",
-              "kind": "function",
-              "line": 603,
-              "end": 612
-            },
-            {
-              "name": "skipIt",
-              "kind": "function",
-              "line": 613,
-              "end": 621
-            },
-            {
-              "name": "holdAsk",
-              "kind": "function",
-              "line": 622,
-              "end": 634
-            },
-            {
-              "name": "waysHere",
-              "kind": "function",
-              "line": 635,
-              "end": 641
-            },
-            {
-              "name": "wayColour",
-              "kind": "function",
-              "line": 642,
-              "end": 642
-            },
-            {
-              "name": "wayHex",
-              "kind": "function",
-              "line": 643,
-              "end": 643
-            },
-            {
-              "name": "setPreview",
-              "kind": "function",
-              "line": 644,
-              "end": 651
-            },
-            {
-              "name": "renderFork",
-              "kind": "function",
-              "line": 652,
-              "end": 685
-            },
-            {
-              "name": "stepping",
-              "kind": "function",
-              "line": 686,
-              "end": 686
-            },
-            {
-              "name": "stepStops",
-              "kind": "function",
-              "line": 687,
-              "end": 689
-            },
-            {
-              "name": "next",
-              "kind": "function",
-              "line": 690,
-              "end": 700
-            },
-            {
-              "name": "prev",
-              "kind": "function",
-              "line": 701,
-              "end": 717
-            },
-            {
-              "name": "togglePlay",
-              "kind": "function",
-              "line": 718,
-              "end": 753
-            },
-            {
-              "name": "uncover",
-              "kind": "function",
-              "line": 754,
-              "end": 767
-            },
-            {
-              "name": "reframe",
-              "kind": "function",
-              "line": 768,
-              "end": 773
-            },
-            {
-              "name": "setOpened",
-              "kind": "function",
-              "line": 774,
-              "end": 780
-            },
-            {
-              "name": "openStory",
-              "kind": "function",
-              "line": 781,
-              "end": 809
-            },
-            {
-              "name": "goTo",
-              "kind": "function",
-              "line": 810,
-              "end": 820
-            },
-            {
-              "name": "follow",
-              "kind": "function",
-              "line": 821,
-              "end": 919
-            },
-            {
-              "name": "back",
-              "kind": "function",
-              "line": 830,
-              "end": 838
-            },
-            {
-              "name": "choose",
-              "kind": "function",
-              "line": 839,
-              "end": 854
-            },
-            {
-              "name": "setPasses",
-              "kind": "function",
-              "line": 855,
-              "end": 890
-            },
-            {
-              "name": "onKey",
-              "kind": "function",
-              "line": 891,
-              "end": 919
-            },
-            {
-              "name": "linksOf",
-              "kind": "function",
-              "line": 920,
-              "end": 941
-            },
-            {
-              "name": "paintRoutes",
-              "kind": "function",
-              "line": 942,
-              "end": 971
-            },
-            {
-              "name": "placeStations",
-              "kind": "function",
-              "line": 972,
-              "end": 1004
-            },
-            {
-              "name": "personOf",
-              "kind": "function",
-              "line": 1005,
-              "end": 1010
-            },
-            {
-              "name": "speakerOf",
-              "kind": "function",
-              "line": 1011,
-              "end": 1014
-            },
-            {
-              "name": "paintOverlay",
-              "kind": "function",
-              "line": 1015,
-              "end": 1053
-            },
-            {
-              "name": "placeName",
-              "kind": "function",
-              "line": 1054,
-              "end": 1073
-            },
-            {
-              "name": "startOverlay",
-              "kind": "function",
-              "line": 1074,
-              "end": 1076
-            },
-            {
-              "name": "stopOverlay",
-              "kind": "function",
-              "line": 1077,
-              "end": 1199
-            },
-            {
-              "name": "render",
-              "kind": "function",
-              "line": 1087,
-              "end": 1123
-            },
-            {
-              "name": "renderHead",
-              "kind": "function",
-              "line": 1124,
-              "end": 1199
-            },
-            {
-              "name": "renderScenicHead",
-              "kind": "function",
-              "line": 1200,
-              "end": 1238
-            },
-            {
-              "name": "shapeOf",
-              "kind": "function",
-              "line": 1239,
-              "end": 1247
-            },
-            {
-              "name": "storyCard",
-              "kind": "function",
-              "line": 1248,
-              "end": 1265
-            },
-            {
-              "name": "renderPicker",
-              "kind": "function",
-              "line": 1266,
-              "end": 1374
-            },
-            {
-              "name": "renderBoard",
-              "kind": "function",
-              "line": 1375,
-              "end": 1487
-            },
-            {
-              "name": "y",
-              "kind": "function",
-              "line": 1393,
-              "end": 1397
-            },
-            {
-              "name": "dotsOf",
-              "kind": "function",
-              "line": 1398,
-              "end": 1487
-            },
-            {
-              "name": "setReason",
-              "kind": "function",
-              "line": 1488,
-              "end": 1520
-            },
-            {
-              "name": "renderSpotName",
-              "kind": "function",
-              "line": 1497,
-              "end": 1520
-            },
-            {
-              "name": "sentenceOf",
-              "kind": "function",
-              "line": 1521,
-              "end": 1815
-            },
-            {
-              "name": "renderFoot",
-              "kind": "function",
-              "line": 1532,
-              "end": 1657
-            },
-            {
-              "name": "closeStory",
-              "kind": "function",
-              "line": 1658,
-              "end": 1815
             }
           ]
         },
@@ -49501,13 +49527,13 @@
     },
     "codeatlas/viewer/tests": {
       "metrics": {
-        "files": 98,
-        "loc": 13180,
+        "files": 99,
+        "loc": 13185,
         "complexity": 1222,
         "todos": 0,
         "symbols": 260,
-        "public": 3,
-        "test_files": 98,
+        "public": 4,
+        "test_files": 99,
         "test_share": 1.0,
         "density": 9.27
       },
@@ -51404,7 +51430,7 @@
         {
           "path": "viewer/tests/ui-css.test.ts",
           "source": "codeatlas",
-          "loc": 48,
+          "loc": 46,
           "complexity": 9,
           "test": true,
           "symbols": [
@@ -51412,19 +51438,13 @@
               "name": "v",
               "kind": "function",
               "line": 13,
-              "end": 59
+              "end": 56
             },
             {
               "name": "minified",
               "kind": "function",
               "line": 15,
-              "end": 59
-            },
-            {
-              "name": "read",
-              "kind": "function",
-              "line": 43,
-              "end": 59
+              "end": 56
             }
           ]
         },
@@ -53245,14 +53265,14 @@
     },
     "codeatlas/viewer/ui": {
       "metrics": {
-        "files": 30,
-        "loc": 7524,
-        "complexity": 1021,
+        "files": 67,
+        "loc": 7884,
+        "complexity": 1013,
         "todos": 0,
-        "symbols": 266,
-        "public": 116,
+        "symbols": 259,
+        "public": 138,
         "test_share": 0.0,
-        "density": 13.57
+        "density": 12.85
       },
       "files": [
         {
@@ -54008,398 +54028,520 @@
     },
     "codeatlas/viewer/ui/chrome": {
       "metrics": {
-        "files": 3,
-        "loc": 4123,
-        "complexity": 354,
+        "files": 40,
+        "loc": 4483,
+        "complexity": 346,
         "todos": 0,
-        "symbols": 72,
-        "public": 12,
+        "symbols": 65,
+        "public": 33,
         "test_share": 0.0,
-        "density": 8.59
+        "density": 7.72
       },
       "files": [
         {
           "path": "viewer/src/ui/chrome.ts",
           "source": "codeatlas",
-          "loc": 1453,
-          "complexity": 334,
+          "loc": 202,
+          "complexity": 23,
           "symbols": [
-            {
-              "name": "CardSpot",
-              "kind": "type",
-              "line": 40,
-              "end": 81,
-              "public": true
-            },
             {
               "name": "Chrome",
               "kind": "type",
-              "line": 41,
-              "end": 81,
-              "public": true
-            },
-            {
-              "name": "typingIn",
-              "kind": "function",
-              "line": 82,
-              "end": 104
-            },
-            {
-              "name": "WelcomeOptions",
-              "kind": "type",
-              "line": 94,
-              "end": 104,
-              "public": true
-            },
-            {
-              "name": "traceLabel",
-              "kind": "function",
-              "line": 105,
-              "end": 1503,
+              "line": 30,
+              "end": 68,
               "public": true
             },
             {
               "name": "createChrome",
               "kind": "function",
-              "line": 115,
-              "end": 1503,
+              "line": 69,
+              "end": 211,
               "public": true
-            },
-            {
-              "name": "fillMenu",
-              "kind": "function",
-              "line": 205,
-              "end": 276
-            },
-            {
-              "name": "closeTray",
-              "kind": "function",
-              "line": 277,
-              "end": 291
-            },
-            {
-              "name": "refillTray",
-              "kind": "function",
-              "line": 292,
-              "end": 301
-            },
-            {
-              "name": "placeTray",
-              "kind": "function",
-              "line": 302,
-              "end": 311
-            },
-            {
-              "name": "toggleTray",
-              "kind": "function",
-              "line": 312,
-              "end": 327
-            },
-            {
-              "name": "trayButton",
-              "kind": "function",
-              "line": 328,
-              "end": 352
-            },
-            {
-              "name": "isTerm",
-              "kind": "function",
-              "line": 353,
-              "end": 353
-            },
-            {
-              "name": "termsOf",
-              "kind": "function",
-              "line": 354,
-              "end": 354
-            },
-            {
-              "name": "typed",
-              "kind": "function",
-              "line": 355,
-              "end": 384
-            },
-            {
-              "name": "findMatches",
-              "kind": "function",
-              "line": 365,
-              "end": 384
-            },
-            {
-              "name": "paletteRows",
-              "kind": "function",
-              "line": 385,
-              "end": 460
-            },
-            {
-              "name": "hits",
-              "kind": "function",
-              "line": 387,
-              "end": 407
-            },
-            {
-              "name": "fillFind",
-              "kind": "function",
-              "line": 408,
-              "end": 460
-            },
-            {
-              "name": "example",
-              "kind": "function",
-              "line": 413,
-              "end": 460
-            },
-            {
-              "name": "fly",
-              "kind": "function",
-              "line": 461,
-              "end": 539
-            },
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/ui/chrome/bar.ts",
+          "source": "codeatlas",
+          "loc": 230,
+          "complexity": 43,
+          "symbols": [
             {
               "name": "sep",
               "kind": "function",
-              "line": 527,
-              "end": 539
-            },
-            {
-              "name": "tally",
-              "kind": "function",
-              "line": 540,
-              "end": 665
-            },
-            {
-              "name": "renderBar",
-              "kind": "function",
-              "line": 552,
-              "end": 665
-            },
-            {
-              "name": "toggleShow",
-              "kind": "function",
-              "line": 584,
-              "end": 589
+              "line": 28,
+              "end": 29
             },
             {
               "name": "label",
               "kind": "function",
-              "line": 590,
-              "end": 665
+              "line": 30,
+              "end": 31
             },
             {
-              "name": "layoutControl",
+              "name": "wordsOf",
               "kind": "function",
-              "line": 666,
-              "end": 672
+              "line": 32,
+              "end": 240
             },
             {
-              "name": "fitBar",
-              "kind": "function",
-              "line": 673,
-              "end": 711
+              "name": "Bar",
+              "kind": "class",
+              "line": 33,
+              "end": 240,
+              "public": true
             },
             {
               "name": "over",
               "kind": "function",
-              "line": 675,
-              "end": 689
+              "line": 179,
+              "end": 193
             },
             {
               "name": "named",
               "kind": "function",
-              "line": 690,
-              "end": 694
+              "line": 194,
+              "end": 198
             },
             {
               "name": "fold",
               "kind": "function",
-              "line": 695,
-              "end": 711
+              "line": 199,
+              "end": 240
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/ui/chrome/chips.ts",
+          "source": "codeatlas",
+          "loc": 46,
+          "complexity": 9,
+          "symbols": [
+            {
+              "name": "traceLabel",
+              "kind": "function",
+              "line": 10,
+              "end": 50,
+              "public": true
             },
             {
-              "name": "fillMore",
-              "kind": "function",
-              "line": 712,
-              "end": 743
-            },
+              "name": "InForce",
+              "kind": "class",
+              "line": 13,
+              "end": 50,
+              "public": true
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/ui/chrome/clickCard.ts",
+          "source": "codeatlas",
+          "loc": 216,
+          "complexity": 38,
+          "symbols": [
             {
-              "name": "renderCrumb",
-              "kind": "function",
-              "line": 744,
-              "end": 772
-            },
-            {
-              "name": "countsOf",
-              "kind": "function",
-              "line": 773,
-              "end": 783
-            },
-            {
-              "name": "hop",
-              "kind": "function",
-              "line": 784,
-              "end": 802
-            },
-            {
-              "name": "name",
-              "kind": "function",
-              "line": 795,
-              "end": 802
-            },
-            {
-              "name": "renderChips",
-              "kind": "function",
-              "line": 803,
-              "end": 878
-            },
-            {
-              "name": "fillLook",
-              "kind": "function",
-              "line": 838,
-              "end": 878
-            },
-            {
-              "name": "shapeKey",
-              "kind": "function",
-              "line": 879,
-              "end": 885
-            },
-            {
-              "name": "emptyLegend",
-              "kind": "function",
-              "line": 886,
-              "end": 915
-            },
-            {
-              "name": "renderLegendDock",
-              "kind": "function",
-              "line": 890,
-              "end": 915
-            },
-            {
-              "name": "channelChooser",
-              "kind": "function",
-              "line": 916,
-              "end": 937
-            },
-            {
-              "name": "renderLegend",
-              "kind": "function",
-              "line": 938,
-              "end": 983
-            },
-            {
-              "name": "toggle",
-              "kind": "function",
-              "line": 941,
-              "end": 961
-            },
-            {
-              "name": "says",
-              "kind": "function",
-              "line": 944,
-              "end": 961
-            },
-            {
-              "name": "stop",
-              "kind": "function",
-              "line": 962,
-              "end": 983
-            },
-            {
-              "name": "renderSettings",
-              "kind": "function",
-              "line": 984,
-              "end": 1071
-            },
-            {
-              "name": "row",
-              "kind": "function",
-              "line": 986,
-              "end": 1010
-            },
-            {
-              "name": "group",
-              "kind": "function",
-              "line": 1011,
-              "end": 1071
-            },
-            {
-              "name": "renderHelp",
-              "kind": "function",
-              "line": 1072,
-              "end": 1212
-            },
-            {
-              "name": "renderProblems",
-              "kind": "function",
-              "line": 1085,
-              "end": 1097
-            },
-            {
-              "name": "renderStrip",
-              "kind": "function",
-              "line": 1098,
-              "end": 1162
-            },
-            {
-              "name": "renderOutline",
-              "kind": "function",
-              "line": 1163,
-              "end": 1172
-            },
-            {
-              "name": "drawOutline",
-              "kind": "function",
-              "line": 1173,
-              "end": 1212
-            },
-            {
-              "name": "measureAround",
-              "kind": "function",
-              "line": 1213,
-              "end": 1227
-            },
-            {
-              "name": "put",
-              "kind": "function",
-              "line": 1228,
-              "end": 1503
-            },
-            {
-              "name": "press",
-              "kind": "function",
-              "line": 1280,
-              "end": 1290
+              "name": "CardButton",
+              "kind": "type",
+              "line": 17,
+              "end": 24
             },
             {
               "name": "keyChip",
               "kind": "function",
-              "line": 1291,
-              "end": 1291
+              "line": 25,
+              "end": 28
+            },
+            {
+              "name": "buttonsOf",
+              "kind": "function",
+              "line": 29,
+              "end": 42
             },
             {
               "name": "plain",
               "kind": "function",
-              "line": 1292,
-              "end": 1312
+              "line": 30,
+              "end": 42
             },
             {
-              "name": "label",
+              "name": "labelOf",
               "kind": "function",
-              "line": 1313,
-              "end": 1362
+              "line": 43,
+              "end": 52
             },
             {
-              "name": "place",
+              "name": "bodyOf",
               "kind": "function",
-              "line": 1363,
-              "end": 1503
+              "line": 53,
+              "end": 231
+            },
+            {
+              "name": "ClickCard",
+              "kind": "class",
+              "line": 82,
+              "end": 231,
+              "public": true
+            },
+            {
+              "name": "press",
+              "kind": "function",
+              "line": 137,
+              "end": 231
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/ui/chrome/colourTray.ts",
+          "source": "codeatlas",
+          "loc": 68,
+          "complexity": 10,
+          "symbols": [
+            {
+              "name": "fillColour",
+              "kind": "function",
+              "line": 11,
+              "end": 51,
+              "public": true
+            },
+            {
+              "name": "channelChooser",
+              "kind": "function",
+              "line": 52,
+              "end": 71
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/ui/chrome/crumb.ts",
+          "source": "codeatlas",
+          "loc": 66,
+          "complexity": 16,
+          "symbols": [
+            {
+              "name": "Crumb",
+              "kind": "class",
+              "line": 6,
+              "end": 71,
+              "public": true
+            },
+            {
+              "name": "name",
+              "kind": "function",
+              "line": 65,
+              "end": 71
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/ui/chrome/embedCorner.ts",
+          "source": "codeatlas",
+          "loc": 45,
+          "complexity": 5,
+          "symbols": [
+            {
+              "name": "EmbedCorner",
+              "kind": "class",
+              "line": 12,
+              "end": 50,
+              "public": true
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/ui/chrome/findBox.ts",
+          "source": "codeatlas",
+          "loc": 245,
+          "complexity": 56,
+          "symbols": [
+            {
+              "name": "Row",
+              "kind": "type",
+              "line": 17,
+              "end": 25
+            },
+            {
+              "name": "isTerm",
+              "kind": "function",
+              "line": 24,
+              "end": 25
+            },
+            {
+              "name": "termsOf",
+              "kind": "function",
+              "line": 26,
+              "end": 28
+            },
+            {
+              "name": "findMatches",
+              "kind": "function",
+              "line": 29,
+              "end": 265,
+              "public": true
+            },
+            {
+              "name": "FindBox",
+              "kind": "class",
+              "line": 46,
+              "end": 265,
+              "public": true
             },
             {
               "name": "hits",
               "kind": "function",
-              "line": 1392,
-              "end": 1503
+              "line": 182,
+              "end": 208
+            },
+            {
+              "name": "example",
+              "kind": "function",
+              "line": 209,
+              "end": 265
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/ui/chrome/flowStrip.ts",
+          "source": "codeatlas",
+          "loc": 55,
+          "complexity": 7,
+          "symbols": [
+            {
+              "name": "FlowStrip",
+              "kind": "class",
+              "line": 5,
+              "end": 58,
+              "public": true
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/ui/chrome/helpTray.ts",
+          "source": "codeatlas",
+          "loc": 46,
+          "complexity": 31,
+          "symbols": [
+            {
+              "name": "fillHelp",
+              "kind": "function",
+              "line": 37,
+              "end": 48,
+              "public": true
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/ui/chrome/hoverTag.ts",
+          "source": "codeatlas",
+          "loc": 37,
+          "complexity": 11,
+          "symbols": [
+            {
+              "name": "HoverTag",
+              "kind": "class",
+              "line": 5,
+              "end": 40,
+              "public": true
+            },
+            {
+              "name": "hits",
+              "kind": "function",
+              "line": 30,
+              "end": 40
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/ui/chrome/legend.ts",
+          "source": "codeatlas",
+          "loc": 89,
+          "complexity": 13,
+          "symbols": [
+            {
+              "name": "shapeKey",
+              "kind": "function",
+              "line": 12,
+              "end": 17,
+              "public": true
+            },
+            {
+              "name": "legendOf",
+              "kind": "function",
+              "line": 18,
+              "end": 95,
+              "public": true
+            },
+            {
+              "name": "drawn",
+              "kind": "function",
+              "line": 25,
+              "end": 63
+            },
+            {
+              "name": "toggle",
+              "kind": "function",
+              "line": 28,
+              "end": 48
+            },
+            {
+              "name": "says",
+              "kind": "function",
+              "line": 31,
+              "end": 48
+            },
+            {
+              "name": "stop",
+              "kind": "function",
+              "line": 49,
+              "end": 63
+            },
+            {
+              "name": "LegendDock",
+              "kind": "class",
+              "line": 64,
+              "end": 95,
+              "public": true
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/ui/chrome/menu.ts",
+          "source": "codeatlas",
+          "loc": 68,
+          "complexity": 14,
+          "symbols": [
+            {
+              "name": "Menu",
+              "kind": "class",
+              "line": 7,
+              "end": 73,
+              "public": true
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/ui/chrome/outline.ts",
+          "source": "codeatlas",
+          "loc": 75,
+          "complexity": 11,
+          "symbols": [
+            {
+              "name": "Outline",
+              "kind": "class",
+              "line": 9,
+              "end": 79,
+              "public": true
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/ui/chrome/page.ts",
+          "source": "codeatlas",
+          "loc": 33,
+          "complexity": 2,
+          "symbols": [
+            {
+              "name": "Page",
+              "kind": "type",
+              "line": 8,
+              "end": 25,
+              "public": true
+            },
+            {
+              "name": "CardSpot",
+              "kind": "type",
+              "line": 26,
+              "end": 36,
+              "public": true
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/ui/chrome/problemsTray.ts",
+          "source": "codeatlas",
+          "loc": 14,
+          "symbols": [
+            {
+              "name": "fillProblems",
+              "kind": "function",
+              "line": 4,
+              "end": 15,
+              "public": true
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/ui/chrome/settingsTray.ts",
+          "source": "codeatlas",
+          "loc": 70,
+          "complexity": 6,
+          "symbols": [
+            {
+              "name": "fillSettings",
+              "kind": "function",
+              "line": 15,
+              "end": 72,
+              "public": true
+            },
+            {
+              "name": "row",
+              "kind": "function",
+              "line": 18,
+              "end": 42
+            },
+            {
+              "name": "rows",
+              "kind": "function",
+              "line": 43,
+              "end": 43
+            },
+            {
+              "name": "group",
+              "kind": "function",
+              "line": 44,
+              "end": 72
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/ui/chrome/trays.ts",
+          "source": "codeatlas",
+          "loc": 116,
+          "complexity": 21,
+          "symbols": [
+            {
+              "name": "typingIn",
+              "kind": "function",
+              "line": 11,
+              "end": 124
+            },
+            {
+              "name": "Trays",
+              "kind": "class",
+              "line": 23,
+              "end": 124,
+              "public": true
+            }
+          ]
+        },
+        {
+          "path": "viewer/src/ui/chrome/welcome.ts",
+          "source": "codeatlas",
+          "loc": 52,
+          "complexity": 10,
+          "symbols": [
+            {
+              "name": "WelcomeOptions",
+              "kind": "type",
+              "line": 4,
+              "end": 12,
+              "public": true
+            },
+            {
+              "name": "Welcome",
+              "kind": "class",
+              "line": 13,
+              "end": 56,
+              "public": true
             }
           ]
         },
@@ -54481,7 +54623,102 @@
         {
           "path": "viewer/src/ui/style.css",
           "source": "codeatlas",
-          "loc": 2554
+          "loc": 22
+        },
+        {
+          "path": "viewer/src/ui/style/around.css",
+          "source": "codeatlas",
+          "loc": 133
+        },
+        {
+          "path": "viewer/src/ui/style/bar.css",
+          "source": "codeatlas",
+          "loc": 115
+        },
+        {
+          "path": "viewer/src/ui/style/card.css",
+          "source": "codeatlas",
+          "loc": 235
+        },
+        {
+          "path": "viewer/src/ui/style/controls.css",
+          "source": "codeatlas",
+          "loc": 185
+        },
+        {
+          "path": "viewer/src/ui/style/embed.css",
+          "source": "codeatlas",
+          "loc": 197
+        },
+        {
+          "path": "viewer/src/ui/style/find.css",
+          "source": "codeatlas",
+          "loc": 130
+        },
+        {
+          "path": "viewer/src/ui/style/firstView.css",
+          "source": "codeatlas",
+          "loc": 88
+        },
+        {
+          "path": "viewer/src/ui/style/gallery.css",
+          "source": "codeatlas",
+          "loc": 59
+        },
+        {
+          "path": "viewer/src/ui/style/lists.css",
+          "source": "codeatlas",
+          "loc": 92
+        },
+        {
+          "path": "viewer/src/ui/style/look.css",
+          "source": "codeatlas",
+          "loc": 143
+        },
+        {
+          "path": "viewer/src/ui/style/menu.css",
+          "source": "codeatlas",
+          "loc": 110
+        },
+        {
+          "path": "viewer/src/ui/style/notices.css",
+          "source": "codeatlas",
+          "loc": 157
+        },
+        {
+          "path": "viewer/src/ui/style/panel.css",
+          "source": "codeatlas",
+          "loc": 449
+        },
+        {
+          "path": "viewer/src/ui/style/pins.css",
+          "source": "codeatlas",
+          "loc": 98
+        },
+        {
+          "path": "viewer/src/ui/style/readouts.css",
+          "source": "codeatlas",
+          "loc": 117
+        },
+        {
+          "path": "viewer/src/ui/style/strip.css",
+          "source": "codeatlas",
+          "loc": 46
+        },
+        {
+          "path": "viewer/src/ui/style/surfaces.css",
+          "source": "codeatlas",
+          "loc": 56
+        },
+        {
+          "path": "viewer/src/ui/style/tokens.css",
+          "source": "codeatlas",
+          "loc": 76
+        },
+        {
+          "path": "viewer/src/ui/style/tray.css",
+          "source": "codeatlas",
+          "loc": 86
         }
       ]
     },
@@ -55069,7 +55306,7 @@
         "complexity": 132,
         "todos": 0,
         "symbols": 27,
-        "public": 12,
+        "public": 13,
         "test_share": 0.0,
         "density": 24.77
       },
@@ -55212,7 +55449,8 @@
               "name": "toggled",
               "kind": "function",
               "line": 34,
-              "end": 40
+              "end": 40,
+              "public": true
             },
             {
               "name": "chip",
@@ -58100,6 +58338,6 @@
     }
   },
   "files": {
-    "codeatlas": 1447
+    "codeatlas": 1523
   }
 }
