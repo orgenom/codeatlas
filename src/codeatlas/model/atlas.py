@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, ClassVar
 
 from pydantic import Field, StringConstraints
 
+from .. import ATLAS_VERSION
 from .common import AtlasModel, NonEmptyStr
 from .constraint import Constraint
 from .entity import Entity
 from .flow import Flow
+from .formats import VersionedModel
 from .group import Group
 from .knowledge import Decision, Home, Lens, Term
 from .relationship import Relationship
@@ -40,8 +42,11 @@ class PackUse(AtlasModel):
     version: str | None = None
 
 
-class Atlas(AtlasModel):
+class Atlas(VersionedModel):
     """A versioned description of one or more codebases, ready for a viewer to render."""
+
+    version_field: ClassVar[str] = "atlas_version"
+    current_version: ClassVar[str] = ATLAS_VERSION
 
     schema_: str | None = Field(default=None, alias="$schema")
     atlas_version: SemVer

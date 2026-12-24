@@ -5,7 +5,7 @@ The machine-readable version is [`schema/atlas/v0.2/atlas.schema.json`](../schem
 
 Rules that hold everywhere:
 
-- Objects are closed. An unknown field is an error, so a typo is caught.
+- Objects are closed. An unknown field is an error, so a typo is caught. The exception is a file from a later patch of the format: see [Versioning](#versioning).
 - Any key starting with `x-` is allowed anywhere and ignored by readers.
 - Ids are lowercase path-like slugs: `^[a-z0-9][a-z0-9._/-]*$`. Keep them stable between runs.
 - Names from the vocabulary (kinds, aspects, shapes) are plain for core and `pack:name` for a pack.
@@ -14,7 +14,7 @@ Rules that hold everywhere:
 
 | Field | Required | Meaning |
 |---|---|---|
-| `atlas_version` | yes | Semver of the format, currently `0.2.0`. Files saying `0.1.x` still read. See [Versioning](#versioning). |
+| `atlas_version` | yes | Semver of the format, currently `0.2.1`. Files saying `0.1.x` still read. See [Versioning](#versioning). |
 | `meta` | yes | `title` (required), `description`, `generated_at`, `generator` (`name`, `version`, `model`, `profile`). |
 | `entities` | yes, at least one | The things in the scene. |
 | `$schema` | no | URL of the JSON Schema. |
@@ -40,7 +40,7 @@ Rules that hold everywhere:
 The smallest valid atlas:
 
 ```json
-{ "atlas_version": "0.2.0", "meta": { "title": "Mine" },
+{ "atlas_version": "0.2.1", "meta": { "title": "Mine" },
   "entities": [ { "id": "app", "kind": "repository", "name": "app" } ] }
 ```
 
@@ -224,7 +224,7 @@ Runtime traces, test coverage and ownership are the obvious next ones. Every sec
 
 - **A number per entity** (line coverage, error rate, open issues) needs no new section. Put it in `entities.<id>.metrics`, describe it in `metric_defs`, and set `kind` to what wrote it. The viewer offers it for colour, height, base and the filter at once.
 - **Anything else** (calls observed at run time, the owners of each part) is a new optional field: a section on `Overlay`, or a fact on `EntityFacts`, with its own model and an empty default. Declare a field that holds an entity id with `entity_ref(...)`, or a map keyed by entity ids with `entity_keys(...)`. That mark is written into the schema as `x-entity-ref`, so the validator and the viewer both check those ids against the atlas with no other change.
-- Bump the minor `overlay_version`, run `codeatlas schema export` and `npm run gen`, and teach the viewer to draw the new section (a layer, see [Extending](extending.md#a-layer-and-what-its-parts-say)).
+- Raise the patch of `overlay_version`, run `codeatlas schema export` and `npm run gen`, and teach the viewer to draw the new section (a layer, see [Extending](extending.md#a-layer-and-what-its-parts-say)).
 
 `codeatlas live snapshot` writes `<name>.runtime.json` through the same model, with `kind: "runtime"`: live rate, errors, p95, logs and fill level per entity, the window it covers, and under `live` the whole live state for the panel. See [live.md](live.md#snapshots).
 
@@ -329,8 +329,16 @@ There are no coordinates in an atlas. Positions a viewer computes or a person dr
 
 ## Versioning
 
-Patch releases change wording, minor releases add things, major releases break. While the version is `0.x`, a minor release may break.
-A reader accepts atlases of the same major version up to its own minor (while at `0.x`, only the minors it lists as releases) and ignores what it does not know.
-So far every minor only added: 0.2 reads 0.1.x files unchanged, and the old schema stays at `schema/atlas/v0.1/` for files that point at it.
+`atlas_version` says what an older CodeAtlas may do with a newer file.
+
+| Change | Number | An older CodeAtlas |
+|---|---|---|
+| A new optional field, or a new word in the vocabulary (a kind, tag, aspect, shape or param) | patch | Opens the file, leaves out what it does not know and says so (W104). |
+| Anything it cannot leave out: a field removed, renamed or now required, a new value in a closed list, a new meaning | minor (major from 1.0) | Refuses the file, and says to update (E101). |
+
+A newer CodeAtlas opens every older file: 0.2 reads 0.1.x unchanged, and the old schema stays at `schema/atlas/v0.1/` for files that point at it. Overlays follow the same rule with `overlay_version`.
+CodeAtlas 0.5.0 and older do not know this rule: they refuse a file with any field they lack.
+
+`fields.json` beside each schema records which version added what. `codeatlas schema export` keeps it, and stops with the number to raise when a change to the models would break a format that has shipped.
 The validator says which version an atlas needs from the features it uses (I101), and warns when it declares an older one (W102); see [diagnostics](diagnostics.md#format-versions).
 What changed in each release is in the [changelog](../CHANGELOG.md).

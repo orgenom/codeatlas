@@ -184,6 +184,61 @@ def test_what_cannot_be_mapped_is_said_and_leaves_nothing_behind(tmp_path: Path)
 # ------------------------------------------------------------------ parts
 
 
+TEAM_FILE = """
+[[team]]
+id = "core"
+name = "Core"
+
+[[owner]]
+entity = "shop/basket"
+team = "core"
+
+[[owner]]
+path = "src/parcel/store.py"
+team = "core"
+
+[[term]]
+term = "Parcel"
+means = "One box on its way to one person."
+maps = ["shop/basket"]
+
+[[guide]]
+id = "add-carrier"
+kind = "recipe"
+name = "Add a carrier"
+for = ["programmer"]
+
+[[guide.beats]]
+kind = "stop"
+at = "shop/basket"
+caption = "Look here first."
+
+[[guide.beats]]
+kind = "edit"
+at = "shop/carriers"
+path = "src/parcel/carriers/{name}.py"
+caption = "Write the carrier."
+"""
+
+
+def test_a_team_file_written_for_another_atlas_does_not_stop_the_map(library, capsys) -> None:
+    _write(library, {
+        ".codeatlas/team.toml": TEAM_FILE,
+        "docs/adr/0001-files.md": "# 1. Keep files\n\n## Status\n\nSuperseded by ADR-0009\n",
+    })  # fmt: skip
+    assert main(["map", str(library), "--no-view", "--no-history"]) == 0
+    said = capsys.readouterr().out
+    assert "does not have: shop/basket, shop/carriers, parcel/adr-0009. Nothing" in said
+    doc = json.loads((library / FOLDER / "atlas.json").read_text(encoding="utf-8"))
+    # What was written is kept, and what fits this map still counts.
+    assert doc["terms"][0]["means"].startswith("One box")
+    assert [b["kind"] for b in doc["guides"][0]["beats"]] == ["moment", "edit"]
+    assert doc["guides"][0]["beats"][0]["caption"] == "Look here first."
+    store = next(e for e in doc["entities"] if e["id"].endswith("/store"))
+    assert [o["team"] for o in store["owners"]] == ["core"]
+    assert all(r.get("path") for r in doc["owner_rules"])
+
+
 def _parts(root: Path) -> dict[str, str]:
     return {p.path: p.place for p in find_parts(survey_source("x", root)).values()}
 

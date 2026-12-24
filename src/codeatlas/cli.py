@@ -15,7 +15,8 @@ from . import ATLAS_VERSION, __version__
 from .commands import CONTEXT, CliContext, add_commands
 from .coverage import measure, percent_text
 from .model import Atlas
-from .schema_export import DOCUMENTS, default_path, render_schema
+from .schema_export import DOCUMENTS, default_path, fields_path, render_fields, render_schema
+from .schema_fields import FormatRuleBroken
 from .validate import Options, validate_file
 from .validate.overlay import is_overlay, validate_overlay_file
 
@@ -76,18 +77,24 @@ def cmd_schema(args: argparse.Namespace) -> int:
     names = args.document or (["atlas"] if args.out else sorted(DOCUMENTS))
     worst = 0
     for name in names:
-        text = render_schema(name)
-        target = Path(args.out) if args.out else default_path(Path.cwd(), name)
-        if args.check:
-            if not target.is_file() or target.read_text(encoding="utf-8") != text:
+        schema = Path(args.out) if args.out else default_path(Path.cwd(), name)
+        files = {schema: render_schema(name)}
+        if not args.out:
+            try:
+                files[fields_path(Path.cwd(), name)] = render_fields(Path.cwd(), name)
+            except FormatRuleBroken as exc:
+                print(f"{name}: {exc}", file=sys.stderr)
+                worst = 1
+        for target, text in files.items():
+            if not args.check:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(text, encoding="utf-8")
+                print(f"Wrote {target}")
+            elif not target.is_file() or target.read_text(encoding="utf-8") != text:
                 print(f"{target} is stale. Run: codeatlas schema export", file=sys.stderr)
                 worst = 1
             else:
                 print(f"{target} is up to date.")
-            continue
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(text, encoding="utf-8")
-        print(f"Wrote {target}")
     return worst
 
 

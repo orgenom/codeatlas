@@ -106,6 +106,25 @@ describe("loading", () => {
     }
   });
 
+  it("reads a later patch of its format, and says what it left out", () => {
+    const doc = structuredClone(readJson("examples/tiny/tiny.atlas.json")) as Record<string, unknown> & { entities: Record<string, unknown>[]; stories: { beats: Record<string, unknown>[] }[] };
+    const plain = loadAtlas(doc).atlas!;
+    doc.mood = "calm";
+    doc.entities[1]!.weather = { now: "rain" };
+    doc.stories[0]!.beats[0]!.mood = "calm";
+    const later = loadAtlas({ ...doc, atlas_version: "0.2.99" });
+    expect(later.problems.map((p) => p.code)).toEqual(["W104"]);
+    expect(later.problems[0]!.message).toContain("mood (2 times), weather (1 time)");
+    expect({ ...later.atlas, atlas_version: null }).toEqual({ ...plain, atlas_version: null });
+    // In a format this viewer knows, the same field is a typo.
+    expect(loadAtlas(doc).problems.every((p) => p.code === "E100")).toBe(true);
+  });
+
+  it("says only that the format is newer when it cannot read it", () => {
+    const base = readJson("examples/invalid/valid-base.atlas.json") as Record<string, unknown>;
+    expect(loadAtlas({ ...base, atlas_version: "0.3.0", mood: 1 }).problems.map((p) => p.code)).toEqual(["E101"]);
+  });
+
   it("repairs dangling references instead of failing", () => {
     for (const file of files.filter((f) => /^E20[2-9]|^E210/.test(f))) {
       const loaded = loadAtlas(readJson(`examples/invalid/${file}`));
