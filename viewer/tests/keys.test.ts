@@ -23,6 +23,12 @@ describe("keys", () => {
     for (const letter of heard) expect(APP_LETTERS as readonly string[], letter).toContain(letter);
   });
 
+  it("the Stories dock takes no letter the camera travels by", () => {
+    const code = readFileSync(new URL("../src/story/dock.ts", import.meta.url), "utf8");
+    const heard = [...code.matchAll(/event\.key === "([A-Za-z])"/g)].map((m) => m[1]!.toLowerCase());
+    for (const letter of heard) expect(Object.keys(TRAVEL_KEYS), letter).not.toContain(letter);
+  });
+
   it("Enter opens the details from the map, not from a focused control", () => {
     expect(press()).toBe(true);
     expect(press({ key: "d" })).toBe(false);
