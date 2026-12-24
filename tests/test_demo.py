@@ -101,8 +101,12 @@ def viewer_build(tmp_path: Path) -> Path:
     return viewer
 
 
-def test_demo_works_without_any_source(tmp_path: Path, viewer_build: Path) -> None:
+def test_demo_works_without_any_source(
+    tmp_path: Path, viewer_build: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Installed from a wheel: no source folder, live demo traffic on, the map still served."""
+    # Outside a checkout: started in one of CodeAtlas, the viewer finds the source by itself.
+    monkeypatch.chdir(tmp_path)
     atlas = demo.unpack_showcase(tmp_path / "work")
     options = demo.demo_options(atlas, candidates=[], open_browser=False, viewer_dir=viewer_build)
     assert options.roots == {} and options.demo and not options.keep_layout
