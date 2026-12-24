@@ -286,7 +286,7 @@ export class App {
       this.chrome.welcome({ problems: [], onOpenFile: () => this.pickFile(), blocked: { title: UNAVAILABLE.title, body: unavailableHelp((message) => this.chrome.toast(message)) } });
       return;
     }
-    // A click puts the card away (chrome.ts); turning and zooming keep it beside its spot (part card pick 12C).
+    // A click puts the card away (ui/chrome.ts); turning and zooming keep it beside its spot (part card pick 12C).
     this.scene.onDrawn(() => this.chrome.follow());
     this.scene.setMotion(state.motion);
     this.scene.trips.setInsets(this.insetBottom);

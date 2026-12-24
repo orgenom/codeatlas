@@ -75,7 +75,7 @@
     order: -2;
   }
 }
-/* A phone: the find box gives up width before Back and Forward fold (chrome.ts fitBar). */
+/* A phone: the find box gives up width before Back and Forward fold (ui/chrome/bar.ts). */
 .bar.is-tight .find {
   min-width: 96px;
 }

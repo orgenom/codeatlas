@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { traceLabel } from "../src/ui/chrome";
+import { traceLabel } from "../src/ui/chrome/chips";
 
 describe("the trace chip", () => {
   it("says what the part feeds when the trace runs downstream", () => {
