@@ -465,7 +465,7 @@
         {
           "source": "codeatlas",
           "path": "viewer/src/story/dock.ts",
-          "find": "stage.open(next, route, personOf());"
+          "find": "stage.open(story, reader.route, reader.personOf());"
         }
       ]
     },
@@ -490,7 +490,7 @@
       "evidence": [
         {
           "source": "codeatlas",
-          "path": "viewer/src/ui/chrome.ts",
+          "path": "viewer/src/ui/chrome/bar.ts",
           "find": "if (storiesOpen) dock.close();"
         }
       ]

@@ -276,8 +276,8 @@
       "evidence": [
         {
           "source": "codeatlas",
-          "path": "viewer/src/story/dock.ts",
-          "find": "write({ flow: { id: at.beat.flow.id, step: at.step }, selection: null, playing: false, panel: false });"
+          "path": "viewer/src/story/dock/ride.ts",
+          "find": "desk.write({ flow: { id: at.beat.flow.id, step: at.step }, selection: null, playing: false, panel: false });"
         }
       ]
     },

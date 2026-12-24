@@ -2085,7 +2085,7 @@
             {
               "source": "codeatlas",
               "path": "viewer/src/scene/SceneView.ts",
-              "find": "// only what changed and easing everything else into place."
+              "find": "// three.js objects in step with them, building only what changed and easing everything else into place."
             }
           ]
         }

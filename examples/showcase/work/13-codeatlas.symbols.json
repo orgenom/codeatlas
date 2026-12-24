@@ -110,7 +110,7 @@
         {
           "source": "codeatlas",
           "path": "viewer/src/scene/SceneView.ts",
-          "find": "export class SceneView {"
+          "find": "export class SceneView implements Stage {"
         }
       ]
     }
